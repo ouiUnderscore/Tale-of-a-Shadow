@@ -335,35 +335,199 @@ def ours(M):
     return obj
 
 
+def loft(bm, spine, largeur, epaisseur, face_vers, seg=12, mi=0, decalage=0.0):
+    """Volume plat le long d'une courbe (oreille, ruban) : section en ellipse
+    largeur(t) x epaisseur(t), à plat face à `face_vers`. `decalage` pousse la
+    section vers cette face (pour poser un intérieur d'oreille dessus).
+    Bout fermé en dôme, base ouverte (enfouie dans la tête)."""
+    n = len(spine)
+    anneaux = []
+    for k, c in enumerate(spine):
+        t = k / (n - 1)
+        tan = (spine[min(k + 1, n - 1)] - spine[max(k - 1, 0)]).normalized()
+        nrm = (face_vers - tan * face_vers.dot(tan)).normalized()   # vers la face avant
+        cote = tan.cross(nrm).normalized()
+        w, e = largeur(t), epaisseur(t)
+        centre = c + nrm * decalage
+        anneaux.append([bm.verts.new(centre + cote * (math.cos(a) * w) + nrm * (math.sin(a) * e))
+                        for a in (2 * math.pi * i / seg for i in range(seg))])
+    for a, b in zip(anneaux, anneaux[1:]):
+        for i in range(seg):
+            f = bm.faces.new((a[i], a[(i + 1) % seg], b[(i + 1) % seg], b[i]))
+            f.material_index = mi
+    bout = bm.verts.new(spine[-1] + (spine[-1] - spine[-2]).normalized() * epaisseur(1.0) * 0.6
+                        + (face_vers - face_vers.dot((spine[-1] - spine[-2]).normalized())
+                           * (spine[-1] - spine[-2]).normalized()).normalized() * decalage)
+    for i in range(seg):
+        f = bm.faces.new((anneaux[-1][i], anneaux[-1][(i + 1) % seg], bout))
+        f.material_index = mi
+
+
+def bezier(points, n):
+    """Courbe lisse (Catmull-Rom) passant par `points`, n échantillons."""
+    pts = [points[0]] + list(points) + [points[-1]]
+    out = []
+    for k in range(n):
+        u = k / (n - 1) * (len(points) - 1)
+        i = min(int(u), len(points) - 2)
+        f = u - i
+        p0, p1, p2, p3 = pts[i], pts[i + 1], pts[i + 2], pts[i + 3]
+        out.append(0.5 * ((2 * p1) + (-p0 + p2) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f
+                          + (-p0 + 3 * p1 - 3 * p2 + p3) * f * f * f))
+    return out
+
+
 def lapin(M):
-    """Petit lapin en tissu assis sur l'oreiller, oreilles tombantes."""
-    ref = bpy.data.objects["SET_Lit_Peluche_Corps"]
+    """Lapin en tissu assis sur l'oreiller, un peu avachi, regarde vers -Y.
+    Vieux doudou : une oreille tombe sur le côté, l'autre se plie en arrière,
+    deux boutons dépareillés en guise d'yeux, nez brodé, couture au milieu de
+    la tête, pièce sur le ventre, coussinets de feutre, ruban au cou."""
+    ref = bpy.data.objects.get("SET_Lit_Peluche_Corps") or bpy.data.objects["SET_Lit_Peluche"]
+    rose = mat("M_Peluche_Rose", (0.42, 0.29, 0.27), 0.95)
+    fil_clair = mat("M_Fil_Clair", (0.46, 0.41, 0.33), 0.9)
     o0 = V((0.75, 2.85, 0.69))
+    avant = V((0, -1, 0))
+    rot = Matrix.Rotation(math.radians(-12), 4, "Y") @ Matrix.Rotation(math.radians(6), 4, "X")
+    tete = o0 + V((0.004, -0.012, 0.255))
+
+    def T(p):  # repère de la tête (penchée sur le côté, un peu vers l'avant)
+        return tete + (rot @ V(p))
+
     bm = bmesh.new()
-    ellipsoide(bm, o0 + V((0, 0.01, 0.1)), (0.085, 0.075, 0.105))
-    tete = o0 + V((0.0, -0.01, 0.26))
-    rot = Matrix.Rotation(math.radians(-14), 4, "Y")
-    ellipsoide(bm, tete, (0.075, 0.068, 0.068), rot=rot)
-    ellipsoide(bm, tete + V((0, -0.06, -0.015)), (0.04, 0.03, 0.03), rot=rot)
+    # Corps en poire, ventre bas et rond, dos un peu voûté.
+    ellipsoide(bm, o0 + V((0, 0.012, 0.085)), (0.084, 0.074, 0.085))
+    ellipsoide(bm, o0 + V((0, -0.008, 0.06)), (0.075, 0.07, 0.06))
+    ellipsoide(bm, o0 + V((0, 0.014, 0.16)), (0.06, 0.054, 0.06))
+    # Tête : œuf plus large aux joues, museau qui avance, front bombé.
+    ellipsoide(bm, tete, (0.07, 0.063, 0.062), rot=rot)
     for s in (-1, 1):
-        # Oreilles longues qui retombent de chaque côté de la tête.
-        a = tete + V((0.035 * s, 0.01, 0.055))
-        capsule(bm, a, a + V((0.06 * s, 0.0, 0.03)), 0.022, 0.026, n=4)
-        capsule(bm, a + V((0.06 * s, 0.0, 0.03)), a + V((0.1 * s, -0.01, -0.09)), 0.026, 0.02, n=6)
-        capsule(bm, o0 + V((0.07 * s, -0.02, 0.15)), o0 + V((0.09 * s, -0.07, 0.06)), 0.024, 0.027, n=4)
-        capsule(bm, o0 + V((0.05 * s, -0.03, 0.03)), o0 + V((0.06 * s, -0.12, 0.03)), 0.034, 0.03, n=4)
-    bm = fondre(bm, 0.004, 0.18)
+        ellipsoide(bm, T((0.032 * s, -0.03, -0.018)), (0.036, 0.032, 0.03), rot=rot)
+    ellipsoide(bm, T((0, -0.052, -0.02)), (0.026, 0.02, 0.019), rot=rot)
+    ellipsoide(bm, T((0, -0.012, 0.03)), (0.05, 0.045, 0.035), rot=rot)
+    for s in (-1, 1):
+        # Bras effilés qui tombent le long du corps, pattes rondes posées.
+        epaule = o0 + V((0.06 * s, -0.014, 0.17))
+        coude = o0 + V((0.09 * s, -0.056, 0.115))
+        patte = o0 + V((0.084 * s, -0.092, 0.062 if s < 0 else 0.07))
+        capsule(bm, epaule, coude, 0.019, 0.016, n=6)
+        capsule(bm, coude, patte, 0.016, 0.019, n=6)
+        ellipsoide(bm, patte + V((0, -0.006, -0.004)), (0.02, 0.023, 0.02))
+        # Cuisses, jambes tendues, gros pieds qui se relèvent.
+        hanche = o0 + V((0.045 * s, -0.03, 0.03))
+        cheville = o0 + V((0.06 * s, -0.115, 0.024))
+        capsule(bm, hanche, cheville, 0.034, 0.025, n=6)
+        ellipsoide(bm, cheville + V((0.003 * s, -0.02, 0.012)), (0.026, 0.038, 0.03),
+                   rot=Matrix.Rotation(math.radians(-25), 4, "X"))
+    bm = fondre(bm, 0.0028, 0.2, lisse=4)
     bvh = BVHTree.FromBMesh(bm)
-    for s in (-1, 1):
-        loc, nor = poser(bvh, tete + V((0.03 * s, -0.3, 0.012)), V((0, 1, 0)))
-        if loc:
-            cylindre(bm, loc + nor * 0.003, 0.011, 0.011, 0.005, rot=vers(nor), seg=12, mi=3)
-    loc, nor = poser(bvh, tete + V((0, -0.3, -0.02)), V((0, 1, 0)))
+    # Matériaux : 0 peluche, 1 feutre, 2 fil, 3 bouton, 4 pièce, 5 intérieur rose,
+    # 6 ruban, 7 fil clair.
+
+    # Oreilles plates, larges au milieu, bout arrondi ; intérieur de feutre rose.
+    def largeur(t):
+        return 0.0125 + 0.0105 * math.sin(math.pi * min(t * 1.15, 1.0)) ** 0.7
+
+    def epaisseur(t):
+        return 0.0062 - 0.0018 * t
+
+    oreilles = {
+        # Gauche : se lève puis tombe sur le côté, le long de la joue.
+        -1: [T((-0.024, 0.006, 0.05)), T((-0.032, 0.004, 0.086)), T((-0.06, -0.004, 0.097)),
+             T((-0.086, -0.012, 0.062)), T((-0.094, -0.02, 0.004)), T((-0.088, -0.028, -0.04))],
+        # Droite : plus haute, se plie en arrière et retombe derrière la tête.
+        1: [T((0.024, 0.004, 0.05)), T((0.03, 0.01, 0.098)), T((0.042, 0.032, 0.122)),
+            T((0.062, 0.06, 0.108)), T((0.076, 0.074, 0.07)), T((0.082, 0.078, 0.032))],
+    }
+    for s, pts in oreilles.items():
+        courbe = bezier(pts, 22)
+        face = rot @ V((0.25 * s, -1, 0.15))
+        loft(bm, courbe, largeur, epaisseur, face, seg=14, mi=0)
+        interieur = courbe[3:-1]
+        loft(bm, interieur, lambda t: largeur(0.12 + 0.82 * t) * 0.62, lambda t: 0.0016, face,
+             seg=10, mi=5, decalage=epaisseur(0.5) - 0.0006)
+
+    def sur(p, direction, ecart=0.15):
+        return poser(bvh, p - direction * ecart, direction)
+
+    # Yeux : un gros bouton à quatre trous (fil en croix), un petit bouton
+    # rond plus bas (remplacé un jour), légèrement de travers.
+    loc, nor = sur(T((-0.027, -0.06, 0.008)), rot @ V((0.1, 1, 0)))
     if loc:
-        ellipsoide(bm, loc, (0.012, 0.008, 0.008), rot=vers(nor), mi=2)
-    coutures(bm, bvh, o0 + V((-0.07, -0.3, 0.19)), o0 + V((0.07, -0.3, 0.19)), 7, V((0, -1, 0)), 0.01, 2)
-    obj = nouvel_objet("SET_Lit_Peluche", bm, [M["peluche"], M["feutre"], M["fil"], M["bouton"]], ref)
-    supprimer([n for n in [o.name for o in bpy.data.objects] if n.startswith("SET_Lit_Peluche_")])
+        r = vers(nor)
+        cylindre(bm, loc + nor * 0.002, 0.0115, 0.0105, 0.004, rot=r, seg=20, mi=3)
+        for ang in (45, -45):
+            d = r @ (Matrix.Rotation(math.radians(ang), 4, "Z") @ V((0.0055, 0, 0)))
+            c = loc + nor * 0.0045
+            capsule(bm, c - d, c + d, 0.0012, 0.0012, n=4, mi=7, seg=6)
+    loc, nor = sur(T((0.029, -0.06, 0.0)), rot @ V((-0.1, 1, 0)))
+    if loc:
+        ellipsoide(bm, loc + nor * 0.003, (0.0085, 0.0085, 0.0055), rot=vers(nor), seg=16, anneaux=8, mi=3)
+        coutures(bm, bvh, loc + V((0.006, 0, 0.012)), loc + V((0.014, 0, 0.012)), 1, -avant, 0.006, 2)
+    # Nez brodé : triangle de points serrés, puis la bouche en Y.
+    loc, nor = sur(T((0, -0.08, -0.013)), rot @ V((0, 1, 0)))
+    if loc:
+        r = vers(nor)
+        for k in range(6):
+            y = 0.0045 - k * 0.0016
+            demi = 0.0065 * (1 - k / 6)
+            c = loc + nor * 0.0012 + r @ V((0, y, 0))
+            capsule(bm, c - r @ V((demi, 0, 0)), c + r @ V((demi, 0, 0)), 0.0011, 0.0011, n=4, mi=6, seg=6)
+        bas = loc + r @ V((0, -0.006, 0)) + nor * 0.001
+        capsule(bm, loc + r @ V((0, -0.003, 0)) + nor * 0.001, bas, 0.0009, 0.0009, n=4, mi=2, seg=6)
+        for s in (-1, 1):
+            capsule(bm, bas, bas + r @ V((0.007 * s, -0.004, 0)), 0.0009, 0.0009, n=4, mi=2, seg=6)
+    # Pièce de tissu sur le ventre, de travers, points tout autour.
+    loc, nor = sur(o0 + V((0.028, -0.06, 0.1)), V((0, 1, 0.1)))
+    if loc:
+        r = vers(nor) @ Matrix.Rotation(math.radians(-14), 4, "Z")
+        ellipsoide(bm, loc + nor * 0.001, (0.026, 0.022, 0.0025), rot=r, seg=14, anneaux=6, mi=4)
+        for i in range(10):
+            a = 2 * math.pi * i / 10
+            p = loc + nor * 0.003 + (r @ V((math.cos(a) * 0.024, math.sin(a) * 0.02, 0)))
+            capsule(bm, p - (r @ V((math.cos(a), math.sin(a), 0))) * 0.004,
+                    p + (r @ V((math.cos(a), math.sin(a), 0))) * 0.004, 0.0009, 0.0009, n=3, mi=2, seg=6)
+    # Coussinets de feutre sous les pieds, avec trois petits points.
+    for s in (-1, 1):
+        pied = o0 + V((0.063 * s, -0.135, 0.036))
+        loc, nor = sur(pied, V((0, 1, 0.25)), 0.12)
+        if loc:
+            r = vers(nor)
+            ellipsoide(bm, loc - nor * 0.0004, (0.013, 0.017, 0.0024), rot=r, seg=14, anneaux=6, mi=1)
+    # Queue en pompon, toute ronde, dans le dos.
+    loc, nor = sur(o0 + V((0, 0.08, 0.04)), V((0, -1, 0)))
+    if loc:
+        for k in range(7):
+            a = 2 * math.pi * k / 7
+            ellipsoide(bm, loc + nor * 0.012 + V((math.cos(a) * 0.009, 0, math.sin(a) * 0.009)),
+                       (0.011, 0.011, 0.011), seg=10, anneaux=6)
+        ellipsoide(bm, loc + nor * 0.014, (0.014, 0.014, 0.014), seg=12, anneaux=8)
+    # Ruban noué au cou, un peu défraîchi : tour, nœud, deux pans.
+    cou_c = o0 + V((0, 0.004, 0.196))
+    tour_pts = []
+    for k in range(25):
+        a = 2 * math.pi * k / 24
+        d = V((math.cos(a), math.sin(a), 0))
+        loc, nor = poser(bvh, cou_c, d)            # de l'intérieur : la surface du cou
+        tour_pts.append((loc if loc else cou_c + d * 0.05) + d * 0.0025)
+    loft(bm, tour_pts, lambda t: 0.0095, lambda t: 0.0018, V((0, 0, 1)), seg=8, mi=6)
+    noeud = min(tour_pts, key=lambda p: p.y) + V((0.016, -0.006, 0.0))
+    for s in (-1, 1):
+        boucle = bezier([noeud, noeud + V((0.012 * s, -0.004, 0.008)), noeud + V((0.022 * s, -0.002, 0.0)),
+                         noeud + V((0.012 * s, -0.004, -0.007)), noeud], 12)
+        loft(bm, boucle, lambda t: 0.0055, lambda t: 0.0016, V((0, -1, 0)), seg=8, mi=6)
+        pan = bezier([noeud, noeud + V((0.006 * s, -0.008, -0.014)), noeud + V((0.012 * s, -0.012, -0.03))], 10)
+        loft(bm, pan, lambda t: 0.005 + 0.002 * t, lambda t: 0.0015, V((0, -1, 0.3)), seg=8, mi=6)
+    ellipsoide(bm, noeud + V((0, -0.002, 0)), (0.0055, 0.0045, 0.006), seg=12, anneaux=8, mi=6)
+
+    # Le tour du ruban se referme sur son premier point : sommets en double.
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    mats = [M["peluche"], M["feutre"], M["fil"], M["bouton"], M["piece"], rose, M["sauge"], fil_clair]
+    ancien = bpy.data.objects.get("SET_Lit_Peluche")
+    obj = nouvel_objet("SET_Lit_Peluche_Neuf", bm, mats, ref)
+    supprimer([n for n in [o.name for o in bpy.data.objects]
+               if n.startswith("SET_Lit_Peluche") and n != "SET_Lit_Peluche_Neuf"])
+    obj.name = "SET_Lit_Peluche"
+    obj.data.name = "SET_Lit_Peluche"
     return obj
 
 

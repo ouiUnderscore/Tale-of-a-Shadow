@@ -41,7 +41,7 @@ func _run() -> void:
 	var tabs: TabContainer = menu.get_node("Root").find_child("Tabs", true, false)
 	_check(tabs.get_tab_title(0) == "Commandes" and not tabs.is_tab_disabled(0), "onglet Commandes actif")
 	_check(tabs.get_tab_title(1) == "Sons" and tabs.is_tab_disabled(1), "onglet Sons désactivé")
-	_check(tabs.get_tab_title(2) == "Graphisme" and tabs.is_tab_disabled(2), "onglet Graphisme désactivé")
+	_check(tabs.get_tab_title(2) == "Graphisme" and not tabs.is_tab_disabled(2), "onglet Graphisme actif")
 
 	# Réaffecter « Sauter » sur J.
 	menu.begin_rebind(&"jump")

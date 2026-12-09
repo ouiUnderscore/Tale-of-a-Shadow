@@ -4,8 +4,9 @@ extends CanvasLayer
 ##
 ## Page principale : Reprendre, Charger, Sauvegarder, Options, Quitter.
 ## Charger et Sauvegarder sont désactivés tant que la sauvegarde n'existe pas.
-## Options : onglet Commandes (réaffecter les touches du clavier), onglets
-## Sons et Graphisme désactivés pour l'instant.
+## Options : onglet Commandes (réaffecter les touches du clavier), onglet
+## Graphisme (qualité, résolution de rendu, plein écran : GraphicsConfig),
+## onglet Sons désactivé pour l'instant.
 ## Le jeu est en pause tant que le menu est ouvert. Échap revient en arrière
 ## (Options → page principale → jeu).
 
@@ -24,6 +25,12 @@ var _resume_button: Button
 var _key_buttons := {}
 var _waiting_action: StringName = &""
 var _status: Label
+var _qualite: OptionButton
+var _rendu: HSlider
+var _rendu_texte: Label
+var _plein_ecran: CheckBox
+var _graphisme_note: Label
+var _defaults_button: Button
 
 
 func _ready() -> void:
@@ -65,6 +72,7 @@ func open_options() -> void:
 	_options.visible = true
 	_tabs.current_tab = 0
 	_refresh_keys()
+	_refresh_graphics()
 	var first: Button = _key_buttons.get(ControlsConfig.ACTIONS[0][0])
 	if first:
 		first.grab_focus()
@@ -234,9 +242,8 @@ func _build_options() -> Control:
 	box.add_child(_tabs)
 	_tabs.add_child(_build_controls_tab())
 	_tabs.add_child(_placeholder_tab("Sons", "Volume général, musique, effets : à venir."))
-	_tabs.add_child(_placeholder_tab("Graphisme", "Résolution, plein écran, qualité des ombres : à venir."))
+	_tabs.add_child(_build_graphics_tab())
 	_tabs.set_tab_disabled(1, true)
-	_tabs.set_tab_disabled(2, true)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override(&"separation", 12)
@@ -244,6 +251,9 @@ func _build_options() -> Control:
 	var reset := _button("Touches par défaut", true, _on_reset_defaults)
 	reset.name = "Defaults"
 	row.add_child(reset)
+	_defaults_button = reset
+	# « Touches par défaut » ne concerne que l'onglet Commandes.
+	_tabs.tab_changed.connect(func(t: int): _defaults_button.visible = t == 0)
 	var back := _button("Retour", true, _show_main)
 	back.name = "Retour"
 	row.add_child(back)
@@ -292,6 +302,101 @@ func _build_controls_tab() -> Control:
 	_status.add_theme_font_size_override(&"font_size", 15)
 	tab.add_child(_status)
 	return tab
+
+
+func _build_graphics_tab() -> Control:
+	GraphicsConfig.charger()
+	var tab := VBoxContainer.new()
+	tab.name = "Graphisme"
+	tab.add_theme_constant_override(&"separation", 14)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override(&"h_separation", 24)
+	grid.add_theme_constant_override(&"v_separation", 14)
+	tab.add_child(grid)
+
+	grid.add_child(_label("Qualité"))
+	_qualite = OptionButton.new()
+	_qualite.name = "Qualite"
+	_qualite.custom_minimum_size = Vector2(240, 36)
+	_qualite.add_theme_font_size_override(&"font_size", 18)
+	for i in GraphicsConfig.NOMS_QUALITE.size():
+		_qualite.add_item(GraphicsConfig.NOMS_QUALITE[i], i)
+	_qualite.item_selected.connect(func(i: int):
+		GraphicsConfig.choisir_qualite(i as GraphicsConfig.Qualite)
+		_graphisme_change())
+	grid.add_child(_qualite)
+
+	grid.add_child(_label("Résolution du rendu"))
+	var ligne := HBoxContainer.new()
+	ligne.add_theme_constant_override(&"separation", 10)
+	_rendu = HSlider.new()
+	_rendu.name = "Rendu"
+	_rendu.min_value = 0.4
+	_rendu.max_value = 1.0
+	_rendu.step = 0.05
+	_rendu.custom_minimum_size = Vector2(180, 30)
+	_rendu.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_rendu.value_changed.connect(func(v: float):
+		GraphicsConfig.rendu = v
+		_graphisme_change())
+	ligne.add_child(_rendu)
+	_rendu_texte = _label("")
+	_rendu_texte.custom_minimum_size = Vector2(50, 0)
+	ligne.add_child(_rendu_texte)
+	grid.add_child(ligne)
+
+	grid.add_child(_label("Plein écran"))
+	_plein_ecran = CheckBox.new()
+	_plein_ecran.name = "PleinEcran"
+	_plein_ecran.text = "Activé"
+	_plein_ecran.add_theme_font_size_override(&"font_size", 18)
+	_plein_ecran.toggled.connect(func(on: bool):
+		GraphicsConfig.plein_ecran = on
+		_graphisme_change())
+	grid.add_child(_plein_ecran)
+
+	_graphisme_note = Label.new()
+	_graphisme_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_graphisme_note.add_theme_color_override(&"font_color", DIM)
+	_graphisme_note.add_theme_font_size_override(&"font_size", 14)
+	tab.add_child(_graphisme_note)
+	_refresh_graphics()
+	return tab
+
+
+func _label(text: String) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_color_override(&"font_color", TEXT)
+	l.add_theme_font_size_override(&"font_size", 18)
+	return l
+
+
+## Un réglage a changé : appliqué tout de suite (on voit le jeu derrière le
+## menu) et enregistré.
+func _graphisme_change() -> void:
+	GraphicsConfig.appliquer(get_tree(), get_parent())
+	GraphicsConfig.sauver()
+	_refresh_graphics()
+
+
+func _refresh_graphics() -> void:
+	_qualite.set_block_signals(true)
+	_rendu.set_block_signals(true)
+	_plein_ecran.set_block_signals(true)
+	_qualite.select(GraphicsConfig.qualite)
+	_rendu.value = GraphicsConfig.rendu
+	_plein_ecran.button_pressed = GraphicsConfig.plein_ecran
+	_qualite.set_block_signals(false)
+	_rendu.set_block_signals(false)
+	_plein_ecran.set_block_signals(false)
+	_rendu_texte.text = "%d %%" % roundi(GraphicsConfig.rendu * 100.0)
+	_graphisme_note.text = [
+		"Bas : pour les PC modestes. Sans brouillard ni halo (le faisceau de la lampe ne se voit plus), ombres nettes et moins précises, image plus floue.",
+		"Moyen : brouillard allégé, ombres moins précises.",
+		"Haut : le rendu prévu.",
+	][GraphicsConfig.qualite] + "\nLe jeu ne change pas : seule l'image est allégée."
 
 
 func _placeholder_tab(tab_name: String, text: String) -> Control:

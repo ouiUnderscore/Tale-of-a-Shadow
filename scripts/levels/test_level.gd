@@ -38,6 +38,7 @@ var _pause_menu: PauseMenu
 
 
 func _ready() -> void:
+	GraphicsConfig.appliquer(get_tree(), self)
 	_base_ambient_energy = _env.ambient_light_energy
 	_pause_menu = get_node_or_null("PauseMenu")
 	if _pause_menu == null:
