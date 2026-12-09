@@ -29,6 +29,8 @@ signal ink_changed(ink: float)
 signal focus_changed(interactable: Interactable)
 ## Émis à l'atterrissage après un saut ou une chute (force 0..1).
 signal landed(strength: float)
+## Émis quand l'ombre entre dans un hôte ou en sort (null).
+signal possession_changed(host: PossessableHost)
 
 enum Form { FLAT, HUMAN }
 
@@ -76,6 +78,17 @@ enum Form { FLAT, HUMAN }
 		if is_node_ready():
 			_sensor.size = min_scale * BLOB_DIAMETER
 
+@export_group("Possession")
+## Durée maximale d'une possession : l'encre se vide en ce temps, en secondes.
+@export var possession_time: float = 8.0
+## Durée de l'animation d'entrée : l'encre noircit l'ombre de l'hôte, il faut
+## rester sur elle jusqu'au bout.
+@export var possess_charge_time: float = 0.8
+## Hauteur des petites marches (coussin, rebord) que l'ombre gravit seule.
+@export var max_step_height: float = 0.3
+## Encre restante quand l'ombre est éjectée d'un hôte, encre épuisée.
+@export_range(0.05, 1.0) var eject_ink: float = 0.2
+
 @export_group("Interactions")
 ## Vitesse quand l'ombre pousse ou tire un objet, en m/s.
 @export var grab_speed: float = 1.6
@@ -98,6 +111,12 @@ var is_sprinting: bool = false
 var morph: float = 0.0
 ## Objet saisi (poussé / tiré), ou null.
 var held: Grabbable
+## Hôte possédé, ou null. `focus_host` : hôte dont on touche la trace d'ombre.
+var possessed: PossessableHost
+var focus_host: PossessableHost
+## Hôte en cours de noircissement (entrée en possession), ou null.
+var possess_target: PossessableHost
+var _charge: float = 0.0
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _input_basis: Basis = Basis.IDENTITY
@@ -133,6 +152,10 @@ var _drop_up: Vector3 = Vector3.UP
 func _ready() -> void:
 	_spawn_transform = global_transform
 	add_to_group(&"shadow_player")
+	# Couche 2 « ombre » : l'ombre heurte le monde (masque 1) mais rien ne
+	# se pose sur elle (un hôte ne la prend pas pour une plateforme).
+	collision_layer = 1 << 1
+	collision_mask = 1
 	_interact_area.collision_layer = 0
 	_interact_area.collision_mask = Interactable.LAYER
 	_sensor.size = min_scale * BLOB_DIAMETER
@@ -144,6 +167,9 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if is_dead:
+		return
+	if possessed:
+		_physics_possessed(delta)
 		return
 	_update_light(delta)
 	if is_dead:
@@ -159,6 +185,9 @@ func _physics_process(delta: float) -> void:
 		focus_activate.interact(self)
 	if focus_move and Input.is_action_just_pressed(&"grab"):
 		focus_move.interact(self)
+	_update_possess_charge(delta)
+	if possessed:
+		return
 
 	var input := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 	_refresh_input_basis(input)
@@ -199,7 +228,11 @@ func _physics_process(delta: float) -> void:
 
 	_move_held(delta)
 	var fall_speed := -velocity.y
+	var was_on_floor := is_on_floor()
+	var wanted := Vector3(velocity.x, 0.0, velocity.z) * delta
 	move_and_slide()
+	if was_on_floor and is_on_wall() and wanted.length_squared() > 1e-6:
+		_try_step_up(wanted)
 	_track_landing(delta, fall_speed)
 
 	# Orienter la tache dans le sens de la marche (lisible même vue de dessus).
@@ -211,6 +244,7 @@ func _physics_process(delta: float) -> void:
 
 ## Retour au début de la pièce (GDD : la mort coûte peu).
 func respawn() -> void:
+	_drop_possession()
 	release()
 	set_form(Form.FLAT, true)
 	global_transform = _spawn_transform
@@ -246,6 +280,7 @@ func _set_ink(value: float) -> void:
 
 
 func _die() -> void:
+	_drop_possession()
 	release()
 	set_form(Form.FLAT, true)
 	is_dead = true
@@ -326,6 +361,8 @@ func is_room_dark() -> bool:
 
 ## Raison pour laquelle la transformation est impossible ("" = possible).
 func get_transform_block_reason() -> String:
+	if possessed:
+		return "pendant une possession"
 	if form != Form.FLAT or is_dead:
 		return "déjà transformée"
 	if not is_room_dark():
@@ -424,6 +461,13 @@ func _update_focus() -> void:
 		elif held == null and d < d_move:
 			d_move = d
 			best_move = it
+	var best_host: PossessableHost = null
+	if possessed == null and form == Form.FLAT and not is_dead:
+		for node in get_tree().get_nodes_in_group(PossessableHost.GROUP):
+			if (node as PossessableHost).trace_contains(global_position):
+				best_host = node
+				break
+	focus_host = best_host
 	var changed := best_activate != focus_activate or best_move != focus_move
 	focus_activate = best_activate
 	focus_move = best_move
@@ -440,6 +484,11 @@ func _setup_ink_material() -> void:
 
 
 func _process(delta: float) -> void:
+	if possessed:
+		_visual.visible = false
+		_air_drop.visible = false
+		_haze.visible = false
+		return
 	# Coulée : étirement selon la vitesse ; agitation et mirage selon la lumière.
 	var speed := Vector2(velocity.x, velocity.z).length()
 	var k := 1.0 - exp(-8.0 * delta)
@@ -489,7 +538,8 @@ func _update_air_drop(delta: float) -> void:
 	var v := velocity
 	if _gather < 0.02 or is_dead:
 		_air_drop.visible = false
-		_visual.visible = not is_dead
+		# En humanoïde, la flaque résiduelle aux pieds ne suit pas le saut.
+		_visual.visible = not is_dead and not (morph > 0.5 and not is_on_floor())
 		air_phase = &"ground"
 		return
 	var apex_speed := jump_velocity * 0.25
@@ -532,3 +582,159 @@ func get_air_drop_state() -> Dictionary:
 		"axis": _drop_up.normalized(),
 		"visible": _air_drop.visible,
 	}
+
+
+# --- Possession -------------------------------------------------------------
+
+## Entre dans un hôte (en flaque, sur sa trace d'ombre).
+func possess(host: PossessableHost) -> void:
+	if possessed or host == null or form != Form.FLAT or is_dead:
+		return
+	release()
+	possessed = host
+	host.set_controlled(true)
+	_collision.disabled = true
+	velocity = Vector3.ZERO
+	is_lit = false
+	global_position = host.global_position
+	possession_changed.emit(host)
+
+
+## Sort de l'hôte, à l'endroit le moins éclairé autour de lui. `forced` :
+## l'encre est épuisée, l'ombre est éjectée affaiblie.
+func unpossess(forced: bool = false) -> void:
+	if possessed == null:
+		return
+	var host := possessed
+	var spot := find_exit_spot(host)
+	host.set_controlled(false)
+	possessed = null
+	global_position = spot
+	velocity = Vector3.ZERO
+	_collision.disabled = false
+	if forced:
+		_set_ink(maxf(ink, eject_ink))
+	possession_changed.emit(null)
+
+
+## Part de la possession écoulée : 1 = encre pleine, 0 = éjection.
+func get_possession_left() -> float:
+	return ink
+
+
+func _physics_possessed(delta: float) -> void:
+	global_position = possessed.global_position
+	velocity = Vector3.ZERO
+	is_lit = false
+	_update_focus()
+	if focus_activate and Input.is_action_just_pressed(&"interact"):
+		focus_activate.interact(self)
+	if Input.is_action_just_pressed(&"possess"):
+		unpossess()
+		return
+	_set_ink(ink - delta / maxf(possession_time, 0.01))
+	if ink <= 0.0:
+		unpossess(true)
+
+
+func _drop_possession() -> void:
+	_cancel_charge()
+	if possessed:
+		possessed.set_controlled(false)
+		possessed = null
+		_collision.disabled = false
+		possession_changed.emit(null)
+
+
+## Endroit libre, au sol, le moins éclairé autour de l'hôte (à score égal,
+## le plus proche).
+func find_exit_spot(host: PossessableHost) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var origin := host.global_position
+	var exclude: Array[RID] = [get_rid(), host.get_rid()]
+	var probe := SphereShape3D.new()
+	probe.radius = FLAT_RADIUS
+	var shape_query := PhysicsShapeQueryParameters3D.new()
+	shape_query.shape = probe
+	shape_query.collision_mask = 1
+	shape_query.exclude = exclude
+	var best := origin
+	var best_score := INF
+	for r in [host.trace_radius + 0.5, host.trace_radius + 1.3, host.trace_radius + 2.2]:
+		for i in 16:
+			var a := TAU * i / 16.0
+			var p: Vector3 = origin + Vector3(cos(a) * r, 0.0, sin(a) * r)
+			var sight := PhysicsRayQueryParameters3D.create(origin + Vector3.UP * 0.5, p + Vector3.UP * 0.5, 1, exclude)
+			if not space.intersect_ray(sight).is_empty():
+				continue
+			var down := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.0, p + Vector3.DOWN * 1.5, 1, exclude)
+			var hit := space.intersect_ray(down)
+			if hit.is_empty():
+				continue
+			p = hit.position + Vector3.UP * 0.02
+			shape_query.transform = Transform3D(Basis.IDENTITY, p + Vector3.UP * (FLAT_RADIUS + 0.05))
+			if not space.intersect_shape(shape_query, 1).is_empty():
+				continue
+			# L'hôte reste sur place : son ombre projetée protège (non exclu).
+			var score: float = _sensor.lit_count_at(p) * 10.0 + r
+			if score < best_score:
+				best_score = score
+				best = p
+	return best
+
+
+## Entrée en possession : P sur l'ombre d'un hôte lance le noircissement ;
+## il faut y rester jusqu'au bout (sortir de l'ombre ou rappuyer sur P annule).
+func _update_possess_charge(delta: float) -> void:
+	if possess_target == null:
+		if focus_host and Input.is_action_just_pressed(&"possess"):
+			possess_target = focus_host
+			_charge = 0.0
+		return
+	if Input.is_action_just_pressed(&"possess") and _charge > 0.05:
+		_cancel_charge()
+		return
+	if form != Form.FLAT or not possess_target.trace_contains(global_position):
+		_cancel_charge()
+		return
+	_charge = minf(_charge + delta / maxf(possess_charge_time, 0.01), 1.0)
+	possess_target.set_possession_fill(_charge, global_position)
+	if _charge >= 1.0:
+		var host := possess_target
+		possess_target = null
+		_charge = 0.0
+		possess(host)
+
+
+func _cancel_charge() -> void:
+	if possess_target:
+		possess_target.set_possession_fill(0.0, global_position)
+	possess_target = null
+	_charge = 0.0
+
+
+## Avancement de l'animation d'entrée (0..1), 0 si aucune.
+func get_possess_charge() -> float:
+	return _charge if possess_target else 0.0
+
+
+## Gravit seule une marche négligeable (≤ max_step_height) : monter, avancer,
+## puis se reposer dessus. Rien ne se passe si l'obstacle est plus haut.
+func _try_step_up(motion: Vector3) -> void:
+	var up := Vector3.UP * max_step_height
+	var xf := global_transform
+	if test_move(xf, up):
+		return
+	var raised := xf.translated(up)
+	var forward := motion.normalized() * maxf(motion.length(), 0.08)
+	if test_move(raised, forward):
+		return
+	var stepped := raised.translated(forward)
+	var hit := KinematicCollision3D.new()
+	if not test_move(stepped, -up * 1.05, hit):
+		return
+	var top := stepped.origin.y + hit.get_travel().y
+	if top - xf.origin.y < 0.01:
+		return
+	global_position = Vector3(stepped.origin.x, top, stepped.origin.z)
+	apply_floor_snap()

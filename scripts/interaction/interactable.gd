@@ -40,6 +40,11 @@ func get_prompt() -> String:
 	return prompt
 
 
+## Ce qui manque pour agir (affiché grisé par le HUD).
+func get_requirement_text() -> String:
+	return "forme humanoïde requise"
+
+
 func can_interact(shadow: ShadowController) -> bool:
 	return not requires_human_form or shadow.form == ShadowController.Form.HUMAN
 

@@ -22,12 +22,13 @@ const ACTIONS: Array[Array] = [
 	[&"interact", "Activer / désactiver"],
 	[&"grab", "Déplacer un objet (humanoïde)"],
 	[&"transform", "Se transformer"],
+	[&"possess", "Posséder / quitter un hôte"],
 	[&"reset_room", "Recommencer la pièce"],
 	[&"toggle_controls", "Afficher les commandes"],
 ]
 
 ## Touches réservées : on ne peut pas les affecter à une action.
-const RESERVED: Array[Key] = [KEY_ESCAPE, KEY_F1, KEY_1, KEY_2, KEY_3]
+const RESERVED: Array[Key] = [KEY_ESCAPE, KEY_F1, KEY_1, KEY_2, KEY_3, KEY_4]
 
 
 ## Touche principale (code physique) d'une action, ou KEY_NONE.

@@ -1,0 +1,24 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/hosts/possessable_host.gd" id="1_host"]
+[ext_resource type="PackedScene" path="res://assets/models/host_cat.glb" id="2_model"]
+
+[sub_resource type="BoxShape3D" id="Shape_body"]
+size = Vector3(0.8, 1.2, 1.6)
+
+[node name="Host" type="CharacterBody3D"]
+script = ExtResource("1_host")
+host_name = "le chat"
+walk_speed = 4.0
+jump_velocity = 8.2
+can_touch_light = false
+trace_radius = 1.0
+return_home = true
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+shape = SubResource("Shape_body")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+
+[node name="ShadowTrace" type="MeshInstance3D" parent="."]

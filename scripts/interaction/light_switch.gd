@@ -22,6 +22,14 @@ func get_prompt() -> String:
 	return verb if target_name.is_empty() else "%s %s" % [verb, target_name]
 
 
+func can_interact(shadow: ShadowController) -> bool:
+	return shadow.possessed == null or shadow.possessed.can_touch_light
+
+
+func get_requirement_text() -> String:
+	return "cet hôte ne peut pas toucher la lumière"
+
+
 func _interact(_shadow: ShadowController) -> void:
 	is_on = not is_on
 	_apply()
