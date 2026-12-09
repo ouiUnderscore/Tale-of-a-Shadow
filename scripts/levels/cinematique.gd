@@ -1,0 +1,166 @@
+class_name Cinematique
+extends Node
+## Petite mise en scène d'action clé : la caméra quitte le plan de jeu pour
+## des plans rapprochés, bandes noires, arrêt sur image et ralenti à l'impact,
+## puis revient en douceur au cadrage de jeu. Le HUD est masqué pendant ce temps.
+##
+## Usage (coroutine, dans le script du niveau) :
+##     var cin := Cinematique.new()
+##     add_child(cin)
+##     cin.demarrer(camera_jeu)
+##     cin.couper(position, cible)                  # plan coupé
+##     cin.plan(position, cible, 1.2)               # mouvement de caméra
+##     cin.plan(position, func(): return lampe.global_position, 0.8)  # cible suivie
+##     cin.impact(0.07, 0.35, 0.45)                 # arrêt sur image puis ralenti
+##     await cin.terminer(0.9)
+
+signal fini
+
+## Hauteur des bandes noires, en part de la hauteur de l'écran.
+@export var bandes: float = 0.1
+## Ouverture de la caméra pendant les plans rapprochés.
+@export var fov: float = 42.0
+
+var _jeu: Camera3D
+var _cam: Camera3D
+var _hud: Node
+var _calque: CanvasLayer
+var _haut: ColorRect
+var _bas: ColorRect
+var _ouverture := 0.0
+var _ouverture_cible := 0.0
+
+# Mouvement en cours : de (_p0, _c0) vers (_p1, cible), sur _duree secondes.
+var _p0: Vector3
+var _p1: Vector3
+var _c0: Vector3
+var _cible: Variant = Vector3.ZERO     # Vector3, Node3D ou Callable -> Vector3
+var _c_courante: Vector3
+var _t := 1.0
+var _duree := 0.0
+var _fov0 := 0.0
+var _fov1 := 0.0
+var _ralenti: Tween
+
+
+func demarrer(camera_jeu: Camera3D) -> void:
+	_jeu = camera_jeu
+	_cam = Camera3D.new()
+	_cam.name = "CameraCinematique"
+	_cam.cull_mask = _jeu.cull_mask
+	_cam.environment = _jeu.environment
+	_cam.attributes = _jeu.attributes
+	_cam.near = minf(_jeu.near, 0.02)
+	_cam.far = _jeu.far
+	add_child(_cam)
+	_cam.global_transform = _jeu.global_transform
+	_cam.fov = _jeu.fov
+	_p1 = _cam.global_position
+	_c_courante = _p1 - _cam.global_basis.z * 3.0
+	_cible = _c_courante
+	_fov1 = _jeu.fov
+	_cam.make_current()
+	_hud = get_parent().get_node_or_null("Hud")
+	if _hud:
+		_hud.set(&"visible", false)
+	_calque = CanvasLayer.new()
+	_calque.layer = 5
+	add_child(_calque)
+	_haut = _bande(Control.PRESET_TOP_WIDE)
+	_bas = _bande(Control.PRESET_BOTTOM_WIDE)
+	_ouverture_cible = 1.0
+
+
+## Plan coupé : la caméra y est tout de suite.
+func couper(position: Vector3, cible: Variant) -> void:
+	_p0 = position
+	_p1 = position
+	_cible = cible
+	_c_courante = _eval(cible)
+	_c0 = _c_courante
+	_t = 1.0
+	_fov1 = fov
+	_cam.fov = fov
+	_appliquer()
+
+
+## Mouvement de caméra vers `position`, en regardant `cible` (fixe ou suivie).
+func plan(position: Vector3, cible: Variant, duree: float, ouverture: float = -1.0) -> void:
+	_p0 = _cam.global_position
+	_p1 = position
+	_c0 = _c_courante
+	_cible = cible
+	_fov0 = _cam.fov
+	_fov1 = fov if ouverture < 0.0 else ouverture
+	_duree = maxf(duree, 0.001)
+	_t = 0.0
+
+
+## Arrêt sur image (`gel` s réelles) puis ralenti (`echelle`, `duree` s réelles).
+func impact(gel: float, echelle: float, duree: float) -> void:
+	if _ralenti:
+		_ralenti.kill()
+	Engine.time_scale = 0.03
+	_ralenti = create_tween().set_ignore_time_scale(true)
+	_ralenti.tween_interval(gel)
+	_ralenti.tween_callback(func(): Engine.time_scale = echelle)
+	_ralenti.tween_interval(duree)
+	_ralenti.tween_method(func(x: float): Engine.time_scale = x, echelle, 1.0, 0.25)
+
+
+## Retour au cadrage de jeu, puis la caméra de jeu reprend la main.
+func terminer(duree: float) -> void:
+	var fin := _jeu.global_transform
+	plan(fin.origin, fin.origin - fin.basis.z * 3.0, duree, _jeu.fov)
+	_ouverture_cible = 0.0
+	await get_tree().create_timer(duree, true, false, true).timeout
+	_jeu.make_current()
+	if _hud:
+		_hud.set(&"visible", true)
+	Engine.time_scale = 1.0
+	fini.emit()
+	queue_free()
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+
+
+func _process(delta: float) -> void:
+	if _cam == null:
+		return
+	# Temps réel : la caméra garde son rythme pendant le ralenti.
+	var reel := delta / maxf(Engine.time_scale, 0.001)
+	if _t < 1.0:
+		_t = minf(_t + reel / _duree, 1.0)
+	_appliquer()
+	_ouverture = move_toward(_ouverture, _ouverture_cible, reel * 3.0)
+	var h := get_viewport().get_visible_rect().size.y * bandes * _ouverture
+	_haut.size.y = h
+	_bas.offset_top = -h
+
+
+func _appliquer() -> void:
+	var e := _t * _t * (3.0 - 2.0 * _t)
+	var pos := _p0.lerp(_p1, e)
+	_c_courante = _c0.lerp(_eval(_cible), e)
+	_cam.fov = lerpf(_fov0, _fov1, e) if _t < 1.0 else _fov1
+	if pos.distance_squared_to(_c_courante) > 1e-6:
+		_cam.look_at_from_position(pos, _c_courante)
+
+
+func _eval(cible: Variant) -> Vector3:
+	if cible is Callable:
+		return (cible as Callable).call()
+	if cible is Node3D:
+		return (cible as Node3D).global_position
+	return cible
+
+
+func _bande(preset: Control.LayoutPreset) -> ColorRect:
+	var b := ColorRect.new()
+	b.color = Color.BLACK
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.set_anchors_preset(preset)
+	_calque.add_child(b)
+	return b

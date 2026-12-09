@@ -9,6 +9,9 @@ extends Node3D
 ## capuche suit avec un ressort (elle traîne derrière en course, se soulève
 ## à la chute, balance quand l'ombre tourne).
 ##
+## Actions (`jouer_action`) : poses clés jouées par-dessus l'animation de base,
+## ex. « pousser » (élan, poussée bras tendus, regard qui suit la chute).
+##
 ## Conventions (repère du modèle, avant = -Z) : un angle positif autour de X
 ## envoie un membre vers l'avant ; autour de Z, vers +X.
 
@@ -34,6 +37,41 @@ var _blink: float = 0.0
 @onready var _model: Node3D = $Model
 @onready var _skel: Skeleton3D = _model.find_children("*", "Skeleton3D", true, false).front() \
 		if not _model.find_children("*", "Skeleton3D", true, false).is_empty() else null
+
+## Actions : poses clés {t (s), lean (penché du modèle, < 0 = en avant),
+## os : Vector3 angles}. Les os absents gardent l'animation de base. Les deux
+## côtés sont symétriques : « _ » désigne L et R (écart Z en miroir).
+const ACTIONS := {
+	&"pousser": {
+		"duree": 1.25,
+		"cles": [
+			{"t": 0.0, "lean": 0.0},
+			# Élan : recule le buste, bras repliés devant la poitrine, coudes
+			# ouverts, jambe avant fléchie.
+			{"t": 0.3, "lean": 0.14, "Spine": Vector3(-0.12, 0, 0), "Head": Vector3(0.15, 0, 0),
+				"UpperArm_": Vector3(0.95, 0, 0.3), "Forearm_": Vector3(1.6, 0, 0), "Hand_": Vector3(-0.6, 0, 0),
+				"Thigh_L": Vector3(0.35, 0, 0), "Shin_L": Vector3(-0.55, 0, 0), "Foot_L": Vector3(0.1, 0, 0),
+				"Thigh_R": Vector3(-0.15, 0, 0), "Shin_R": Vector3(-0.35, 0, 0), "Foot_R": Vector3(0.25, 0, 0)},
+			# Poussée : tout le corps part en avant, bras tendus, paumes à plat.
+			{"t": 0.45, "lean": -0.5, "Spine": Vector3(0.28, 0, 0), "Head": Vector3(-0.3, 0, 0),
+				"UpperArm_": Vector3(1.55, 0, 0.08), "Forearm_": Vector3(0.08, 0, 0), "Hand_": Vector3(-1.0, 0, 0),
+				"Thigh_L": Vector3(0.65, 0, 0), "Shin_L": Vector3(-0.5, 0, 0), "Foot_L": Vector3(-0.15, 0, 0),
+				"Thigh_R": Vector3(-0.5, 0, 0), "Shin_R": Vector3(-0.1, 0, 0), "Foot_R": Vector3(0.45, 0, 0)},
+			# Reste penché, bras encore tendus, la tête suit la chute.
+			{"t": 0.8, "lean": -0.32, "Spine": Vector3(0.2, 0, 0), "Head": Vector3(-0.1, 0.25, 0.2),
+				"UpperArm_": Vector3(1.25, 0, 0.12), "Forearm_": Vector3(0.35, 0, 0), "Hand_": Vector3(-0.5, 0, 0),
+				"Thigh_L": Vector3(0.5, 0, 0), "Shin_L": Vector3(-0.45, 0, 0), "Foot_L": Vector3(-0.05, 0, 0),
+				"Thigh_R": Vector3(-0.35, 0, 0), "Shin_R": Vector3(-0.15, 0, 0), "Foot_R": Vector3(0.35, 0, 0)},
+			{"t": 1.25, "lean": 0.0},
+		],
+		# Instant de la poussée : la capuche part en arrière.
+		"secousse": 0.4,
+	},
+}
+
+var _action: Dictionary = {}
+var _action_t: float = 0.0
+var _secousse_faite := false
 
 ## Pose courante en angles par os : {nom: Vector3(tangage X, lacet Y, roulis Z)}.
 var _angles: Dictionary = {}
@@ -69,10 +107,28 @@ func _ready() -> void:
 	_last_yaw = global_rotation.y
 
 
+## Lance une action (voir ACTIONS) ; renvoie sa durée (0 si inconnue).
+func jouer_action(nom: StringName) -> float:
+	if not ACTIONS.has(nom) or _skel == null:
+		return 0.0
+	_action = ACTIONS[nom]
+	_action_t = 0.0
+	_secousse_faite = false
+	return float(_action["duree"])
+
+
+## Vrai pendant une action.
+func en_action() -> bool:
+	return not _action.is_empty()
+
+
 func _process(delta: float) -> void:
 	if not visible or _body == null:
 		return
 	_time += delta
+	if not _action.is_empty():
+		_jouer(delta)
+		return
 	var v := _body.velocity
 	var speed := Vector2(v.x, v.z).length()
 	var on_floor := _body.is_on_floor()
@@ -141,6 +197,54 @@ func _process(delta: float) -> void:
 	_pose("Hood_2", Vector3(_hood.x, 0, _hood.y), 1.0)
 
 	_update_blink(delta)
+
+
+## Pose de l'action à l'instant courant : interpolation douce entre les clés.
+func _jouer(delta: float) -> void:
+	_action_t += delta
+	var cles: Array = _action["cles"]
+	var duree: float = _action["duree"]
+	if _action_t >= duree:
+		_action = {}
+		return
+	var i := 0
+	while i < cles.size() - 2 and _action_t > float(cles[i + 1]["t"]):
+		i += 1
+	var a: Dictionary = cles[i]
+	var b: Dictionary = cles[i + 1]
+	var f := clampf((_action_t - float(a["t"])) / maxf(float(b["t"]) - float(a["t"]), 1e-4), 0.0, 1.0)
+	f = f * f * (3.0 - 2.0 * f)
+	var k := 1.0 - exp(-28.0 * delta)
+	_model.rotation.x = lerpf(_model.rotation.x, lerpf(float(a.get("lean", 0.0)), float(b.get("lean", 0.0)), f), k)
+	_model.position.y = lerpf(_model.position.y, 0.0, k)
+	for nom in _bones:
+		var cible := _valeur(a, nom).lerp(_valeur(b, nom), f)
+		_pose(nom, cible, k)
+	_lean = _model.rotation.x
+	if not _secousse_faite and _action_t >= float(_action.get("secousse", INF)):
+		_secousse_faite = true
+		_hood_speed.x -= 9.0
+	# La capuche garde son ressort pendant l'action.
+	_hood_speed += (Vector2.ZERO - _hood) * hood_stiffness * delta
+	_hood_speed *= exp(-hood_damping * delta)
+	_hood += _hood_speed * delta
+	_pose("Hood_1", Vector3(_hood.x * 0.6, 0, _hood.y * 0.6), 1.0)
+	_pose("Hood_2", Vector3(_hood.x, 0, _hood.y), 1.0)
+	_update_blink(delta)
+
+
+## Angle d'un os dans une clé (« _ » = les deux côtés, écart Z en miroir).
+func _valeur(cle: Dictionary, nom: String) -> Vector3:
+	if nom.begins_with("Hood"):
+		return _angles[nom]
+	if cle.has(nom):
+		return cle[nom]
+	if nom.ends_with("_L") or nom.ends_with("_R"):
+		var sym := nom.substr(0, nom.length() - 1)
+		if cle.has(sym):
+			var v: Vector3 = cle[sym]
+			return Vector3(v.x, v.y, -v.z if nom.ends_with("_L") else v.z)
+	return Vector3.ZERO
 
 
 ## Lisse vers les angles cibles puis applique la rotation de l'os

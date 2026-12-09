@@ -145,6 +145,9 @@ var _input_basis: Basis = Basis.IDENTITY
 var _last_camera: Camera3D
 var _coyote_left: float = 0.0
 var _jump_buffer_left: float = 0.0
+## Action en cours (animation jouée par l'esprit) : commandes bloquées.
+var _action_restante: float = 0.0
+var _action_lacet: float = 0.0
 var _spawn_transform: Transform3D
 
 @onready var _visual: Node3D = $Visual
@@ -236,14 +239,18 @@ func _physics_process(delta: float) -> void:
 		set_form(Form.FLAT)
 	if held and form != Form.HUMAN:
 		release()
-	if Input.is_action_just_pressed(&"transform"):
-		toggle_form()
-	if focus_activate and Input.is_action_just_pressed(&"interact"):
-		focus_activate.interact(self)
-	if focus_move and Input.is_action_just_pressed(&"grab"):
-		focus_move.interact(self)
+	_action_restante = maxf(_action_restante - delta, 0.0)
+	var en_action := is_in_action()
+	if not en_action:
+		if Input.is_action_just_pressed(&"transform"):
+			toggle_form()
+		if focus_activate and Input.is_action_just_pressed(&"interact"):
+			focus_activate.interact(self)
+		if focus_move and Input.is_action_just_pressed(&"grab"):
+			focus_move.interact(self)
 
-	var input := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
+	var input := Vector2.ZERO if en_action else \
+			Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 	_refresh_input_basis(input)
 
 	# Gravité
@@ -254,7 +261,7 @@ func _physics_process(delta: float) -> void:
 		_coyote_left = maxf(_coyote_left - delta, 0.0)
 
 	# Saut (les deux formes ; plus haut en humanoïde), avec coyote time et buffer.
-	if Input.is_action_just_pressed(&"jump"):
+	if Input.is_action_just_pressed(&"jump") and not en_action:
 		_jump_buffer_left = jump_buffer
 	else:
 		_jump_buffer_left = maxf(_jump_buffer_left - delta, 0.0)
@@ -286,15 +293,55 @@ func _physics_process(delta: float) -> void:
 	_track_landing(delta, fall_speed)
 
 	# Orienter la tache dans le sens de la marche (lisible même vue de dessus).
-	if direction.length_squared() > 0.01:
+	if en_action:
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, _action_lacet, turn_speed * 1.5 * delta)
+	elif direction.length_squared() > 0.01:
 		var target_yaw := atan2(-direction.x, -direction.z)
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, turn_speed * delta)
 	_spirit.rotation.y = _visual.rotation.y
 
 
+## Joue une action de l'esprit (ex. &"pousser") tournée vers `vers` :
+## commandes bloquées pendant sa durée. Renvoie la durée (0 si impossible).
+func play_action(nom: StringName, vers: Vector3) -> float:
+	if form != Form.HUMAN or not _spirit.has_method(&"jouer_action"):
+		return 0.0
+	var d := vers - global_position
+	if Vector2(d.x, d.z).length_squared() > 1e-6:
+		_action_lacet = atan2(-d.x, -d.z)
+	else:
+		_action_lacet = _visual.rotation.y
+	velocity.x = 0.0
+	velocity.z = 0.0
+	_action_restante = _spirit.call(&"jouer_action", nom)
+	return _action_restante
+
+
+## Replace l'ombre d'un coup (sous un plan coupé) en `position`, tournée vers `vers`.
+func placer(position: Vector3, vers: Vector3) -> void:
+	global_position = position
+	velocity = Vector3.ZERO
+	var d := vers - position
+	if Vector2(d.x, d.z).length_squared() > 1e-6:
+		_visual.rotation.y = atan2(-d.x, -d.z)
+		_spirit.rotation.y = _visual.rotation.y
+		_action_lacet = _visual.rotation.y
+
+
+## Bloque les commandes pendant au moins `duree` secondes (mise en scène).
+func bloquer_commandes(duree: float) -> void:
+	_action_restante = maxf(_action_restante, duree)
+
+
+## Vrai pendant une action de l'esprit (commandes bloquées).
+func is_in_action() -> bool:
+	return _action_restante > 0.0
+
+
 ## Retour au début de la pièce (GDD : la mort coûte peu).
 func respawn() -> void:
 	release()
+	_action_restante = 0.0
 	set_form(Form.FLAT, true)
 	global_transform = _spawn_transform
 	velocity = Vector3.ZERO

@@ -30,6 +30,31 @@ const MESSAGE_FIN := "Tu glisses sous la porte. Fin de la chambre."
 ## ne doit pas dévier la chute, pour qu'elle soit identique à chaque partie.
 @export var duree_chute_pile := 2.5
 const INVITE_PILE := "Renverser la pile"
+## Instant où les mains de l'esprit touchent la pile, dans l'animation de
+## poussée (la pile bascule à ce moment-là).
+@export var contact_poussee := 0.42
+## Mise en scène de la poussée (plans rapprochés, ralenti, retour au jeu).
+@export var cinematique_poussee := true
+## Distance entre le centre de l'esprit et le flanc de la pile quand il pousse.
+@export var recul_poussee := 0.1
+## Commandes bloquées pendant la mise en scène, en secondes de jeu.
+@export var duree_cinematique := 4.5
+
+@export_group("Intro")
+## Vol de caméra d'ouverture (IntroCamera). Coupé par les tests.
+@export var intro_active := true
+@export var intro_duree := 16.0
+## Trajet de la caméra (repères : fenêtre et lune, mobile, lit, lampe, porte,
+## puis plongée sur l'ombre) ; le dernier point est la caméra de jeu.
+@export var intro_points := PackedVector3Array([
+	Vector3(1.55, 1.45, -3.15), Vector3(1.5, 1.85, -2.2), Vector3(1.35, 1.2, -1.7),
+	Vector3(2.9, 1.35, -2.4), Vector3(2.4, 0.75, -2.3), Vector3(1.5, 0.26, -2.0),
+])
+## Points regardés, un par point du trajet ; le dernier est remplacé par l'ombre.
+@export var intro_cibles := PackedVector3Array([
+	Vector3(1.55, 1.6, -4.05), Vector3(0.55, 1.72, -2.25), Vector3(0.35, 0.75, -2.85),
+	Vector3(4.1, 0.95, -3.68), Vector3(2.55, 0.08, -4.07), Vector3.ZERO,
+])
 
 const PHYS_MONDE := 1
 const PHYS_OCCULTEUR := 2
@@ -84,6 +109,26 @@ func _ready() -> void:
 
 	_fondu.color.a = 1.0
 	create_tween().tween_property(_fondu, "color:a", 0.0, 1.2)
+	if intro_active:
+		_lancer_intro()
+
+
+func _lancer_intro() -> void:
+	var cam := _decor.find_child("CAM_Chambre", true, false) as Camera3D
+	if cam == null:
+		return
+	var intro := IntroCamera.new()
+	intro.name = "Intro"
+	intro.camera_jeu = cam
+	intro.ombre = _shadow
+	intro.duree = intro_duree
+	intro.points = intro_points.duplicate()
+	var cibles := intro_cibles.duplicate()
+	cibles[cibles.size() - 1] = _shadow.global_position + Vector3(0, 0.02, 0)
+	intro.cibles = cibles
+	intro.titre = "La chambre"
+	intro.sous_titre = "Une ombre s'éveille…"
+	add_child(intro)
 
 
 ## Densité du faisceau de la lampe dans le brouillard (6 au post-import).
@@ -212,13 +257,109 @@ func _preparer_interaction_pile() -> void:
 	_interaction_pile.interacted.connect(_renverser_pile)
 
 
-func _renverser_pile(_ombre_qui_pousse: ShadowController = null) -> void:
+func _renverser_pile(ombre_qui_pousse: ShadowController = null) -> void:
 	if _pile_renversee:
 		return
 	_pile_renversee = true
 	if _interaction_pile:
 		# Désactivée plutôt que supprimée : le HUD la vise encore cette image-ci.
 		_interaction_pile.set_deferred(&"monitorable", false)
+	# L'esprit prend son élan et pousse : la pile part quand ses mains la touchent.
+	var cin: Cinematique = null
+	if ombre_qui_pousse:
+		# Sous le plan coupé de la mise en scène, l'esprit est replacé pile
+		# derrière les livres, face à la lampe, à bonne distance pour la poussée.
+		var mise_en_scene := cinematique_poussee and ombre_qui_pousse.form == ShadowController.Form.HUMAN
+		if mise_en_scene:
+			ombre_qui_pousse.placer(_place_poussee(ombre_qui_pousse), _base_pile + _direction_chute())
+		if ombre_qui_pousse.play_action(&"pousser", _base_pile + _direction_chute()) > 0.0 and mise_en_scene:
+			cin = _ouvrir_cinematique_poussee(ombre_qui_pousse)
+		await get_tree().create_timer(contact_poussee, true, true).timeout
+	if cin:
+		cin.impact(0.08, 0.3, 0.5)
+	_faire_basculer_pile()
+	if cin:
+		_suite_cinematique_poussee(cin)
+
+
+## Sens de la chute de la pile (horizontal) : vers la lampe.
+func _direction_chute() -> Vector3:
+	var dir := _pose_lampe.origin - _base_pile
+	dir.y = 0.0
+	return dir.normalized()
+
+
+## Où se tenir pour pousser : dans l'axe de la chute, côté opposé à la lampe,
+## à `recul_poussee` du flanc de la pile (mesuré sur les boîtes des livres).
+func _place_poussee(ombre: ShadowController) -> Vector3:
+	var dir := _direction_chute()
+	var flanc := 0.0
+	for livre in _livres:
+		for forme in livre.get_children():
+			if forme is CollisionShape3D and (forme as CollisionShape3D).shape is BoxShape3D:
+				var cs := forme as CollisionShape3D
+				var demi := (cs.shape as BoxShape3D).size * 0.5
+				for i in 8:
+					var coin := Vector3(demi.x * (1 if i & 1 else -1), demi.y * (1 if i & 2 else -1),
+							demi.z * (1 if i & 4 else -1))
+					flanc = maxf(flanc, (cs.global_transform * coin - _base_pile).dot(-dir))
+	# Il faut du plateau sous ses pieds, marge comprise : sinon il se rapproche.
+	var marge := ShadowController.HUMAN_RADIUS * ombre.echelle * 1.2
+	var espace := ombre.get_world_3d().direct_space_state
+	var y := ombre.global_position.y
+	var recul := recul_poussee
+	var p := _base_pile - dir * (flanc + recul)
+	for essai in 8:
+		p = _base_pile - dir * (flanc + recul)
+		var bord := Vector3(p.x, y, p.z) - dir * marge
+		var q := PhysicsRayQueryParameters3D.create(bord + Vector3.UP * 0.05, bord + Vector3.DOWN * 0.05,
+				PHYS_MONDE, [ombre.get_rid()])
+		if not espace.intersect_ray(q).is_empty():
+			break
+		recul -= 0.015
+	return Vector3(p.x, y, p.z)
+
+
+## Action clé : plan rapproché de l'esprit qui pousse la pile, vu de côté et
+## un peu en contre-plongée (côté pièce), qui avance lentement.
+func _ouvrir_cinematique_poussee(ombre: ShadowController) -> Cinematique:
+	var cam := _decor.find_child("CAM_Chambre", true, false) as Camera3D
+	if cam == null:
+		return null
+	ombre.bloquer_commandes(duree_cinematique)
+	var cin := Cinematique.new()
+	cin.name = "CinematiquePoussee"
+	add_child(cin)
+	cin.demarrer(cam)
+	var dir := _direction_chute()
+	var cote := dir.cross(Vector3.UP)
+	if cote.z < 0.0:
+		cote = -cote                         # côté pièce (le bureau est contre le mur)
+	var milieu := (ombre.global_position + _base_pile) * 0.5 + Vector3.UP * 0.15
+	cin.couper(milieu + cote * 0.75 - dir * 0.15 + Vector3.UP * 0.02, milieu)
+	cin.plan(milieu + cote * 0.58 - dir * 0.06 + Vector3.UP * 0.06, milieu + dir * 0.03, 1.2)
+	return cin
+
+
+## La caméra suit la conséquence : les livres sur la lampe, la lampe au sol,
+## puis retour au plan de jeu.
+func _suite_cinematique_poussee(cin: Cinematique) -> void:
+	var minuterie := func(d: float): return get_tree().create_timer(d, true, false, true).timeout
+	await minuterie.call(0.55)
+	var lampe := func() -> Vector3: return _lampe.global_position + Vector3.UP * 0.12
+	cin.plan(_pose_lampe.origin + Vector3(0.45, 0.45, 1.15), lampe, 0.9)
+	var attente := 0.0
+	while not _lampe_tombee and attente < 2.0:
+		await get_tree().process_frame
+		attente += get_process_delta_time() / maxf(Engine.time_scale, 0.001)
+	await minuterie.call(0.25)
+	cin.plan(pose_finale_position + Vector3(-0.25, 0.62, 1.15), func() -> Vector3:
+		return _lampe.global_position + Vector3.UP * 0.05, 1.1, 46.0)
+	await minuterie.call(2.0)
+	await cin.terminer(1.0)
+
+
+func _faire_basculer_pile() -> void:
 	var dir := _pose_lampe.origin - _base_pile
 	dir.y = 0.0
 	dir = dir.normalized()

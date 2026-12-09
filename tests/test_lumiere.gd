@@ -108,6 +108,7 @@ func _run() -> void:
 	_room.queue_free()
 	await _frames(2)
 	_room = load("res://scenes/levels/chambre.tscn").instantiate()
+	_room.intro_active = false
 	root.add_child(_room)
 	_shadow = _room.get_node("Shadow")
 	await _frames(5)
