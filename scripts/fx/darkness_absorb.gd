@@ -16,6 +16,10 @@ extends Node3D
 @export var idle_darkening: float = 0.25
 ## Assombrissement au pic de la transformation.
 @export var burst_darkening: float = 1.4
+## Lumière négative d'assombrissement. À couper dans une pièce déjà très
+## sombre (la chambre, tonemap AgX) : la lumière négative y creuse des taches
+## noires bordées de rouge sur les meubles.
+@export var darkening_light: bool = true
 
 var _particles: GPUParticles3D
 var _light: OmniLight3D
@@ -26,26 +30,29 @@ var _burst: float = 0.0
 
 
 func _ready() -> void:
+	# Taille du personnage (ShadowController.echelle) : tout l'effet suit.
+	var e: float = _body.get(&"echelle") if _body and _body.get(&"echelle") != null else 1.0
+	radius *= e
 	_particles = GPUParticles3D.new()
 	_particles.name = "Wisps"
 	_particles.amount = 90
 	_particles.lifetime = 0.9
 	_particles.emitting = false
 	_particles.local_coords = false
-	_particles.visibility_aabb = AABB(Vector3(-4, -1, -4), Vector3(8, 6, 8))
+	_particles.visibility_aabb = AABB(Vector3(-4, -1, -4) * e, Vector3(8, 6, 8) * e)
 	_particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE_SURFACE
 	pm.emission_sphere_radius = radius
 	pm.emission_shape_scale = Vector3(1.0, 0.55, 1.0)
-	pm.emission_shape_offset = Vector3(0, 0.8, 0)
+	pm.emission_shape_offset = Vector3(0, 0.8, 0) * e
 	pm.gravity = Vector3.ZERO
 	pm.direction = Vector3.ZERO
 	pm.spread = 180.0
 	pm.initial_velocity_min = 0.0
-	pm.initial_velocity_max = 0.3
-	pm.radial_accel_min = -9.0
-	pm.radial_accel_max = -6.0
+	pm.initial_velocity_max = 0.3 * e
+	pm.radial_accel_min = -9.0 * e
+	pm.radial_accel_max = -6.0 * e
 	pm.damping_min = 1.0
 	pm.damping_max = 2.0
 	pm.scale_min = 0.6
@@ -68,7 +75,7 @@ func _ready() -> void:
 	_particles.process_material = pm
 	# Volute : quad face caméra, disque flou sombre.
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.22, 0.5)
+	quad.size = Vector2(0.22, 0.5) * e
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -87,7 +94,7 @@ func _ready() -> void:
 	_light.omni_attenuation = 2.0
 	_light.light_energy = 0.0
 	_light.shadow_enabled = false
-	_light.position = Vector3(0, 1.0, 0)
+	_light.position = Vector3(0, 1.0, 0) * e
 	_light.visible = false
 	add_child(_light)
 
@@ -102,7 +109,7 @@ func _process(delta: float) -> void:
 	_particles.emitting = strength > 0.01
 	_particles.amount_ratio = maxf(strength, 0.01)
 	_light.light_energy = idle_darkening * m + burst_darkening * _burst
-	_light.visible = _light.light_energy > 0.01
+	_light.visible = darkening_light and _light.light_energy > 0.01
 
 
 ## Intensité actuelle de l'effet (0..1), pour les tests.

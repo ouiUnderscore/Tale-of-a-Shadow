@@ -35,6 +35,7 @@ camera_attributes = SubResource("CameraAttributes_dark")
 
 [node name="Shadow" parent="." instance=ExtResource("3_shadow")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.05, 2)
+show_halo = true
 
 [node name="Cameras" type="Node3D" parent="."]
 

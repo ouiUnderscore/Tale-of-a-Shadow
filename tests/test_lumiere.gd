@@ -1,0 +1,186 @@
+extends SceneTree
+## Test de la lumière graduée dans la pièce de test 5, sans fenêtre :
+##   godot --headless --path . -s res://tests/test_lumiere.gd
+## Vérifie que tout dépend de l'intensité : noir total sous l'abri,
+## pénombre sans danger, brûlure d'autant plus rapide que la lumière est forte.
+
+const ABRI := Vector3(-5.2, 0.05, -1.0)
+const PENOMBRE := Vector3(-2.5, 0.05, 2.5)
+const SOUS_LAMPE := Vector3(0.0, 0.05, -1.0)
+const BORD_LAMPE := Vector3(-2.2, 0.05, -1.0)
+const PROJECTEUR := Vector3(5.2, 0.05, -1.0)
+const BORD_PROJECTEUR := Vector3(6.9, 0.05, -1.0)
+
+var _failures := 0
+var _room: Node3D
+var _shadow: ShadowController
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_room = load("res://scenes/levels/test_lumiere.tscn").instantiate()
+	root.add_child(_room)
+	_shadow = _room.get_node("Shadow")
+	await _frames(10)
+
+	var abri := await _mesure(ABRI)
+	_check(_shadow.is_in_total_darkness() and _shadow.can_transform(), "abri : noir total, transformation possible (%.3f)" % abri)
+	var penombre := await _mesure(PENOMBRE)
+	_check(not _shadow.is_lit and not _shadow.is_in_total_darkness(), "à découvert : pénombre, ni brûlure ni transformation (%.3f)" % penombre)
+	_check(not _shadow.can_transform(), "pénombre : transformation refusée")
+
+	var centre := await _mesure(SOUS_LAMPE)
+	var burn_centre := _shadow.burn
+	var bord := await _mesure(BORD_LAMPE)
+	var burn_bord := _shadow.burn
+	_check(centre > bord and bord > penombre, "dégradé : centre %.3f > bord %.3f > pénombre" % [centre, bord])
+	_check(burn_centre > burn_bord, "plus de lumière, fonte plus rapide (×%.2f > ×%.2f)" % [burn_centre, burn_bord])
+
+	var lampe: OmniLight3D = _room.get_node("LampeVariateur")
+	lampe.light_energy *= 2.0
+	await _mesure(SOUS_LAMPE)
+	_check(_shadow.burn > burn_centre * 1.5, "variateur ×2 : fonte bien plus rapide (×%.2f)" % _shadow.burn)
+	lampe.light_energy = 0.0
+	await _mesure(SOUS_LAMPE)
+	_check(not _shadow.is_lit, "variateur à 0 : plus de brûlure")
+
+	var proj := await _mesure(PROJECTEUR)
+	var burn_proj := _shadow.burn
+	_check(burn_proj > 2.0, "projecteur : fonte très rapide (×%.2f, lumière %.2f)" % [burn_proj, proj])
+	await _mesure(BORD_PROJECTEUR)
+	_check(_shadow.burn < burn_proj, "bord du projecteur : fonte plus lente (×%.2f)" % _shadow.burn)
+
+	# Durée réelle : sous le projecteur, disparition en light_death_time / brulure_max.
+	_shadow.respawn()
+	_shadow.global_position = PROJECTEUR
+	var t := 0
+	while not _shadow.is_dead and t < 200:
+		await physics_frame
+		t += 1
+	var attendu := _shadow.light_death_time / burn_proj * 60.0
+	_check(absf(t - attendu) <= 3.0, "projecteur : disparue en %d images (≈ %.0f attendues)" % [t, attendu])
+
+	# --- Outils de debug ---
+	_shadow.respawn()
+	await _mesure(SOUS_LAMPE)
+	var capteur: LightSensor = _shadow.get_node("LightSensor")
+	lampe.light_energy = 1.0
+	await _frames(2)
+	var details := []
+	var v := capteur.measure_at(_shadow.global_position, details)
+	var somme := 0.0
+	for d in details:
+		somme += d.level
+	_check(is_equal_approx(v, _shadow.light_level) and absf(somme - v) < 0.0001, "measure_at = lumière reçue = somme des parts (%.3f)" % v)
+	var debug: DebugLumiere = _room.get_node("DebugLumiere")
+	_check(debug != null, "salle 5 : outils de debug installés")
+
+	var burns := []
+	for i in 5:
+		await _mesure(Vector3(-4.0 + i * 2.0, 0.05, 3.9))
+		burns.append(_shadow.burn)
+	_check(burns[0] < burns[1] and burns[1] < burns[2] and burns[2] < burns[3] and burns[3] <= burns[4], "rampe : fonte croissante %s" % str(burns.map(func(b): return snappedf(b, 0.01))))
+
+	_shadow.invincible = true
+	await _mesure(PROJECTEUR)
+	await _frames(30)
+	_check(_shadow.is_lit and is_equal_approx(_shadow.ink, 1.0) and not _shadow.is_dead, "invincible : brûlure mesurée, encre intacte")
+	_shadow.invincible = false
+
+	(debug._cases_outils["Carte de lumière"] as CheckBox).button_pressed = true
+	await _frames(2)
+	var v_abri := debug.carte_valeurs[_case(debug, ABRI)]
+	var v_proj := debug.carte_valeurs[_case(debug, PROJECTEUR)]
+	_check(v_abri >= 0.0 and v_abri < _shadow.seuil_ombre_totale and v_proj > _shadow.lumiere_reference,
+			"carte : abri noir total (%.3f), projecteur brûlant (%.2f)" % [v_abri, v_proj])
+	_check(debug._couleur_lumiere(v_abri).b > debug._couleur_lumiere(v_abri).r
+			and debug._couleur_lumiere(v_proj).r > debug._couleur_lumiere(v_proj).b, "carte : bleu au noir, rouge en brûlure")
+	(debug._cases_outils["Rayons du capteur"] as CheckBox).button_pressed = true
+	await _mesure(BORD_LAMPE)
+	for i in 3:
+		await process_frame
+	_check(debug.rayons_dessines > 0, "rayons du capteur tracés (%d)" % debug.rayons_dessines)
+
+	# --- Chambre : le panneau est là aussi, masqué, ouvert par F1 ---
+	_room.queue_free()
+	await _frames(2)
+	_room = load("res://scenes/levels/chambre.tscn").instantiate()
+	root.add_child(_room)
+	_shadow = _room.get_node("Shadow")
+	await _frames(5)
+	var dbg: DebugLumiere = _room.get_node("DebugLumiere")
+	_check(dbg != null and not dbg.panneau_visible, "chambre : panneau installé, masqué")
+	await _touche(KEY_F2)
+	_check(not _shadow.invincible, "panneau masqué : F2 sans effet")
+	await _action(&"debug_light")
+	_check(dbg.panneau_visible, "F1 : panneau affiché")
+	var noms := dbg._lignes_lampes.keys().map(func(l): return String(l.name))
+	_check(noms.has("LUM_Lune") and noms.has("LUM_Lampe") and noms.has("LUM_Lueur_Fenetre") and noms.has("LUM_Renvoi_Piece"), "chambre : les 4 lumières qui comptent sont listées %s" % str(noms))
+	await _touche(KEY_F2)
+	_check(_shadow.invincible, "panneau affiché : F2 rend invincible")
+	_check(is_equal_approx(dbg.cellule_carte, 0.4 * _shadow.echelle) or dbg.cellule_carte > 0.08, "carte à l'échelle de l'ombre (cases de %.2f m)" % dbg.cellule_carte)
+	await _action(&"debug_light")
+	_check(not dbg.panneau_visible and not _shadow.invincible, "F1 : panneau masqué, outils coupés")
+
+	# --- Chambre : noir total sous les meubles seulement ---
+	var coin := await _mesure(Vector3(4.7, 0.02, -0.5))
+	_check(coin >= _shadow.seuil_ombre_totale and coin <= _shadow.seuil_brulure, "coin à découvert (derrière le coffre) : pénombre (%.3f)" % coin)
+	var bureau := await _mesure(Vector3(4.4, 0.02, -3.8))
+	_check(bureau < _shadow.seuil_ombre_totale, "dessous du bureau : noir total (%.3f)" % bureau)
+	var depart := await _mesure(Vector3(1.475, 0.02, -2.675))
+	_check(depart >= _shadow.seuil_ombre_totale, "départ sous la chaise : pas de transformation (%.3f)" % depart)
+
+	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
+	quit(1 if _failures else 0)
+
+
+func _mesure(pos: Vector3) -> float:
+	_shadow.respawn()
+	_shadow.global_position = pos
+	await _frames(2)
+	return _shadow.light_level
+
+
+## Index de la case de la carte qui contient `pos`.
+func _case(debug: DebugLumiere, pos: Vector3) -> int:
+	var nx := ceili(debug.zone_carte.size.x / debug.cellule_carte)
+	var ix := floori((pos.x - debug.zone_carte.position.x) / debug.cellule_carte)
+	var iz := floori((pos.z - debug.zone_carte.position.y) / debug.cellule_carte)
+	return iz * nx + ix
+
+
+func _touche(code: Key) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.pressed = true
+	Input.parse_input_event(e)
+	await _frames(2)
+	e = e.duplicate()
+	e.pressed = false
+	Input.parse_input_event(e)
+	await _frames(1)
+
+
+func _action(nom: StringName) -> void:
+	Input.action_press(nom)
+	var e := InputEventAction.new()
+	e.action = nom
+	e.pressed = true
+	Input.parse_input_event(e)
+	await _frames(2)
+	Input.action_release(nom)
+	await _frames(1)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _check(ok: bool, label: String) -> void:
+	print("  %s %s" % ["ok  " if ok else "FAIL", label])
+	if not ok:
+		_failures += 1

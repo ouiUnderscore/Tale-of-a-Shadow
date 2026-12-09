@@ -21,6 +21,9 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	var body := get_parent() as ShadowController
+	if body and not is_equal_approx(body.echelle, 1.0):
+		min_speed *= sqrt(body.echelle)
 	_mesh = CylinderMesh.new()
 	_mesh.top_radius = 1.0
 	_mesh.bottom_radius = 1.0
@@ -45,7 +48,7 @@ func _physics_process(delta: float) -> void:
 	if _timer < interval:
 		return
 	_timer = 0.0
-	var s := body.get_blob_scale()
+	var s := body.get_blob_scale() * body.echelle
 	var back := -v.normalized()
 	var side := back.cross(Vector3.UP)
 	var pos := body.global_position + back * 0.35 * s + side * randf_range(-0.2, 0.2) * s
@@ -72,7 +75,7 @@ func _spawn_drip(parent: Node, pos: Vector3, size: float) -> void:
 ## Éclaboussure à l'atterrissage : quelques gouttes autour de l'ombre.
 func splash(strength: float) -> void:
 	var body := get_parent() as ShadowController
-	var s := body.get_blob_scale()
+	var s := body.get_blob_scale() * body.echelle
 	var count := int(4 + 6 * strength)
 	for i in count:
 		var a := TAU * (i + randf_range(-0.3, 0.3)) / count

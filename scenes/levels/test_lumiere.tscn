@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/test_lumiere.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://scenes/player/shadow.tscn" id="2_shadow"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="3_hud"]
+
+[sub_resource type="Environment" id="Environment_lumiere"]
+background_mode = 1
+background_color = Color(0, 0, 0, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.32, 0.36, 0.5, 1)
+ambient_light_energy = 0.15
+tonemap_mode = 2
+tonemap_exposure = 3.0
+
+[node name="TestLumiere" type="Node3D"]
+script = ExtResource("1_level")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_lumiere")
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.7071, 0.7071, 0, -0.7071, 0.7071, 3.2, 11, 10)
+current = true
+fov = 55.0
+
+[node name="Shadow" parent="." instance=ExtResource("2_shadow")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0, 2.5)
+show_halo = true
+
+[node name="Hud" parent="." instance=ExtResource("3_hud")]

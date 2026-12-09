@@ -1,0 +1,129 @@
+[gd_scene format=3 uid="uid://kd58ri0i2nn8"]
+
+[ext_resource type="PackedScene" uid="uid://dcafhserobjot" path="res://assets/levels/chambre/chambre.glb" id="1_glb"]
+[ext_resource type="Script" uid="uid://dilt2jn1kn1kx" path="res://scripts/levels/chambre.gd" id="2_niveau"]
+[ext_resource type="PackedScene" path="res://scenes/player/shadow.tscn" id="3_ombre"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="4_hud"]
+[ext_resource type="Script" path="res://scripts/player/renvoi_piece.gd" id="5_renvoi"]
+
+[sub_resource type="Environment" id="Env_chambre"]
+background_mode = 1
+background_color = Color(0.004, 0.005, 0.008, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.35, 0.42, 0.6, 1)
+ambient_light_energy = 0.1
+reflected_light_source = 1
+ssao_enabled = true
+ssao_radius = 0.6
+ssao_intensity = 2.5
+ssao_power = 1.2
+tonemap_mode = 4
+tonemap_exposure = 3.0
+glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.05
+glow_hdr_threshold = 1.2
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.035
+volumetric_fog_albedo = Color(0.85, 0.85, 0.9, 1)
+volumetric_fog_anisotropy = 0.4
+volumetric_fog_length = 12.0
+
+[node name="Chambre" type="Node3D" unique_id=1813465072]
+script = ExtResource("2_niveau")
+
+[node name="Decor" parent="." unique_id=1005157703 instance=ExtResource("1_glb")]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=900763736]
+environment = SubResource("Env_chambre")
+
+[node name="Appoints" type="Node3D" parent="." unique_id=1288753102]
+
+[node name="LUM_Appoint" type="SpotLight3D" parent="Appoints" unique_id=2036286177]
+transform = Transform3D(-0.9486, 0.1292, -0.289, 0, 0.913, 0.408, 0.3166, 0.387, -0.866, 1.55, 1.5, -3.75)
+light_color = Color(0.55, 0.65, 1, 1)
+light_energy = 1.2
+light_volumetric_fog_energy = 0.0
+light_cull_mask = 1
+spot_range = 6.0
+spot_angle = 70.0
+spot_angle_attenuation = 1.5
+
+[node name="LUM_Contre" type="SpotLight3D" parent="Appoints" unique_id=1046354901]
+transform = Transform3D(-0.9155, 0.1163, -0.3852, 0, 0.9573, 0.2891, 0.4024, 0.2647, -0.8764, 0.5, 2.5, -3.7)
+light_color = Color(0.6, 0.7, 1, 1)
+light_energy = 2.0
+light_volumetric_fog_energy = 0.0
+light_cull_mask = 1
+spot_range = 6.0
+spot_angle = 60.0
+spot_angle_attenuation = 1.5
+
+[node name="LUM_Contre_Bureau" type="SpotLight3D" parent="Appoints" unique_id=1156779169]
+transform = Transform3D(-0.862, -0.4386, 0.2541, 0, 0.5013, 0.8653, -0.5068, 0.7459, -0.4321, 4.95, 2.3, -3.95)
+light_color = Color(0.6, 0.7, 1, 1)
+light_energy = 2.5
+light_volumetric_fog_energy = 0.0
+light_cull_mask = 1
+spot_angle = 60.0
+spot_angle_attenuation = 1.5
+
+[node name="LUM_Lueur_Fenetre" type="SpotLight3D" parent="Appoints"]
+transform = Transform3D(-0.948683, 0.137275, -0.284878, 0, 0.900864, 0.4341, 0.316228, 0.411824, -0.854635, 1.55, 1.6, -3.95)
+light_color = Color(0.55, 0.66, 1, 1)
+light_energy = 0.3
+light_volumetric_fog_energy = 0.0
+light_specular = 0.0
+shadow_enabled = true
+shadow_blur = 2.0
+spot_range = 8.0
+spot_attenuation = 0.3
+spot_angle = 75.0
+spot_angle_attenuation = 0.5
+
+[node name="LUM_Renvoi_Piece" type="Node3D" parent="Appoints"]
+script = ExtResource("5_renvoi")
+light_energy = 0.045
+light_color = Color(0.55, 0.66, 1, 1)
+
+[node name="Shadow" parent="." unique_id=275920013 instance=ExtResource("3_ombre")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.475, 0, -2.675)
+collision_layer = 4
+collision_mask = 17
+echelle = 0.2
+show_halo = true
+flat_speed = 1.23
+human_speed = 1.6
+sprint_speed = 2.0
+
+[node name="Hud" parent="." unique_id=964176605 instance=ExtResource("4_hud")]
+
+[node name="Recit" type="CanvasLayer" parent="." unique_id=1291479544]
+
+[node name="Message" type="Label" parent="Recit" unique_id=879629623]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -600.0
+offset_top = -140.0
+offset_right = 600.0
+offset_bottom = -80.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.93, 0.88, 0.8, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_font_sizes/font_size = 30
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Fondu" type="ColorRect" parent="Recit" unique_id=2020345883]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)

@@ -7,8 +7,13 @@ extends CanvasLayer
 ## - pas d'indice ni de mini-carte ;
 ## - écran de game over quand l'ombre a fondu dans la lumière.
 
-## L'ombre suivie par le HUD (assignée par le niveau).
-var shadow: ShadowController
+## L'ombre suivie par le HUD (assignée par le niveau). La liste des
+## commandes dépend de sa règle de transformation.
+var shadow: ShadowController:
+	set(value):
+		shadow = value
+		if is_node_ready():
+			refresh_controls_text()
 
 @onready var _game_over: Control = $GameOver
 @onready var _prompt: Control = $Prompt
@@ -72,17 +77,22 @@ func refresh_controls_text() -> void:
 		"%s : sauter" % k.call(&"jump"),
 		"%s : activer / désactiver" % k.call(&"interact"),
 		"%s : déplacer un objet (humanoïde)" % k.call(&"grab"),
-		"%s : se transformer (pièce sans lumière)" % k.call(&"transform"),
+		"%s : se transformer (%s)" % [k.call(&"transform"), _transform_condition()],
 		"%s : sprinter (humanoïde)" % k.call(&"sprint"),
 		"%s : recommencer la pièce" % k.call(&"reset_room"),
-		"1 / 2 / 3 : changer de pièce",
-		"F1 : lumière de debug",
+		"1 à 5 : changer de pièce",
+		"F1 : debug de la lumière (F2-F4 : outils)",
 		"%s : masquer les commandes" % k.call(&"toggle_controls"),
 		"Échap : menu (options, quitter)",
 	]
 	($Controls/List as Label).text = "
 ".join(lines)
 	($ControlsHint as Label).text = "%s : afficher les commandes" % k.call(&"toggle_controls")
+
+
+## Condition de transformation affichée.
+func _transform_condition() -> String:
+	return "dans le noir total"
 
 
 func set_controls_visible(value: bool) -> void:

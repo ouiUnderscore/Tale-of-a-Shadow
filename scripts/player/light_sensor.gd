@@ -1,19 +1,32 @@
 class_name LightSensor
 extends Node3D
-## Capteur de lumière de l'ombre.
+## Capteur de lumière de l'ombre : mesure une INTENSITÉ (0 = noir total),
+## pas un simple « éclairé / pas éclairé ».
 ##
 ## Le capteur est une boîte posée au sol, centrée sur l'ombre, dont la taille
 ## est celle de l'ombre à sa taille minimale (juste avant le game over).
-## On teste son centre et ses quatre coins : l'ombre est « dans la lumière »
-## si au moins un de ces points est éclairé.
+## On mesure en son centre et en ses quatre coins, puis on fait la moyenne :
+## une ombre à moitié sous un meuble reçoit environ la moitié de la lumière.
 ##
-## Un point est éclairé par une lumière du groupe `shadow_light` s'il est
-## dans sa portée (et dans son cône pour une SpotLight3D) et si aucun obstacle
-## ne coupe le rayon entre la lampe et le point. Les meubles qui projettent
-## une ombre à l'écran protègent donc aussi l'ombre en jeu.
+## En un point, chaque lumière du groupe `shadow_light` apporte, comme le moteur
+## de rendu : énergie × luminance de sa couleur × atténuation (portée et
+## `*_attenuation`, cône et `spot_angle_attenuation` pour un spot) × incidence
+## sur le sol, si aucun obstacle ne coupe le rayon. Les meubles qui
+## projettent une ombre à l'écran protègent donc aussi l'ombre en jeu, et le
+## bord d'un faisceau, plus faible à l'écran, est aussi moins dangereux.
 ##
-## Les lumières de décor qui ne doivent pas blesser l'ombre restent hors du
-## groupe `shadow_light`.
+## Le groupe peut aussi contenir une `RenvoiPiece` (lumière renvoyée par la
+## pièce, sans direction) : elle compte selon l'ouverture du point vers le
+## haut (noir total sous les meubles), voir renvoi_piece.gd.
+##
+## Cohérence : une lumière du groupe compte TOUJOURS pour ce qu'elle éclaire
+## à l'écran (pas de pondération). Une lumière hors du groupe ne doit pas
+## éclairer le sol où se déplace l'ombre (reflets de mise en scène seulement).
+##
+## Métadonnée facultative d'une lumière :
+##   `capteur_ignore` (Array de CollisionObject3D) : obstacles qui ne lui font
+##       pas d'ombre à l'écran non plus (plafond fantôme exclu de ses
+##       projeteurs d'ombre...).
 
 const LIGHT_GROUP := &"shadow_light"
 
@@ -23,11 +36,6 @@ const LIGHT_GROUP := &"shadow_light"
 	set(value):
 		size = value
 		_update_debug_mesh()
-## Part du cône de la SpotLight3D considérée comme éclairée. Le bord du cône
-## est atténué à l'écran : à 0,85, on ne meurt pas dans la pénombre visible.
-@export_range(0.1, 1.0) var spot_cone_factor: float = 0.85
-## Part de la portée (spot et omni) considérée comme éclairée, pour la même raison.
-@export_range(0.1, 1.0) var range_factor: float = 0.85
 ## Hauteur des points testés au-dessus du sol.
 @export var sample_height: float = 0.05
 ## Masque des obstacles qui bloquent la lumière.
@@ -41,6 +49,9 @@ const LIGHT_GROUP := &"shadow_light"
 
 var _debug_mesh: MeshInstance3D
 var _exclude: Array[RID] = []
+## Par lumière : exclusions des rayons (l'ombre + le corps qui porte la lampe,
+## pour que l'abat-jour ou le pied d'une lampe ne cache pas sa propre lumière).
+var _exclude_by_light: Dictionary = {}
 
 
 func _ready() -> void:
@@ -60,23 +71,67 @@ func _ready() -> void:
 	_debug_mesh.visible = show_debug
 
 
-## Vrai si au moins un point du capteur reçoit la lumière d'une lampe active.
-func is_lit() -> bool:
+## Intensité lumineuse moyenne reçue par l'ombre (0 = noir total).
+func get_light_level() -> float:
+	return measure_at(global_position)
+
+
+## Intensité qu'aurait l'ombre posée en `position` (sol). Pour le debug, si
+## `details` est fourni, il reçoit une entrée par lumière :
+##   { light, level (sa part de l'intensité), points (points du capteur
+##     qu'elle atteint), possibles (points à sa portée, obstacles ignorés),
+##     rayons : [[point, origine, atteint], ...] }.
+func measure_at(position: Vector3, details: Variant = null) -> float:
 	var lights := get_tree().get_nodes_in_group(LIGHT_GROUP)
 	if lights.is_empty():
-		return false
+		return 0.0
 	var space := get_world_3d().direct_space_state
-	for point in get_sample_points():
-		for light in lights:
-			if light is Light3D and _light_reaches(light, point, space):
-				return true
-	return false
+	var points := get_sample_points(position)
+	var total := 0.0
+	var info := {}
+	for light in lights:
+		if light is RenvoiPiece:
+			var renvoi := 0.0
+			var ouverts := 0
+			for point in points:
+				var o := _ouverture(light as RenvoiPiece, point, space)
+				renvoi += o
+				ouverts += int(o > 0.5)
+			renvoi *= (light as RenvoiPiece).get_force()
+			total += renvoi
+			if details is Array:
+				(details as Array).append({
+					"light": light, "level": renvoi / points.size(),
+					"points": ouverts, "possibles": points.size(), "rayons": [],
+				})
+			continue
+		if not light is Light3D:
+			continue
+		var part := 0.0
+		var atteints := 0
+		var possibles := 0
+		var rayons := []
+		for point in points:
+			var v := _light_at(light as Light3D, point, space, info)
+			part += v
+			if info.get("possible", false):
+				possibles += 1
+				atteints += int(v > 0.0)
+				rayons.append([point, info.origin, v > 0.0])
+		total += part
+		if details is Array:
+			(details as Array).append({
+				"light": light, "level": part / points.size(),
+				"points": atteints, "possibles": possibles, "rayons": rayons,
+			})
+	return total / points.size()
 
 
 ## Centre + 4 coins de la boîte, en coordonnées globales (le capteur ne tourne
 ## pas avec la tache : la boîte reste alignée sur le monde).
-func get_sample_points() -> PackedVector3Array:
-	var c := global_position + Vector3(0, sample_height, 0)
+func get_sample_points(position: Variant = null) -> PackedVector3Array:
+	var base: Vector3 = global_position if position == null else position
+	var c := base + Vector3(0, sample_height, 0)
 	var h := size * 0.5
 	return PackedVector3Array([
 		c,
@@ -85,27 +140,105 @@ func get_sample_points() -> PackedVector3Array:
 	])
 
 
-func _light_reaches(light: Light3D, point: Vector3, space: PhysicsDirectSpaceState3D) -> bool:
+## Lumière reçue en `point` (sol horizontal), obstacles compris. `info`
+## reçoit `possible` (le point est à sa portée) et `origin` (départ du rayon).
+func _light_at(light: Light3D, point: Vector3, space: PhysicsDirectSpaceState3D,
+		info: Dictionary = {}) -> float:
+	info["possible"] = false
 	if not light.is_visible_in_tree() or light.light_energy <= 0.0:
-		return false
-	var origin := light.global_position
-	var to_point := point - origin
-	var dist := to_point.length()
-	if light is SpotLight3D:
-		if dist > light.spot_range * range_factor:
-			return false
-		var axis := -light.global_basis.z.normalized()
-		if axis.angle_to(to_point) > deg_to_rad(light.spot_angle) * spot_cone_factor:
-			return false
-	elif light is OmniLight3D:
-		if dist > light.omni_range * range_factor:
-			return false
-	# DirectionalLight3D : pas de portée, on teste seulement l'occlusion
-	# en remontant le long de la direction de la lumière.
+		return 0.0
+	var force := light.light_energy * light.light_color.get_luminance()
+	var origin: Vector3
+	var vers_lumiere: Vector3
 	if light is DirectionalLight3D:
-		origin = point + light.global_basis.z.normalized() * 100.0
-	var query := PhysicsRayQueryParameters3D.create(origin, point, occluder_mask, _exclude)
-	return space.intersect_ray(query).is_empty()
+		vers_lumiere = light.global_basis.z.normalized()
+		origin = point + vers_lumiere * 100.0
+	else:
+		origin = light.global_position
+		var d := origin.distance_to(point)
+		vers_lumiere = (origin - point) / maxf(d, 0.0001)
+		var portee: float
+		var decroissance: float
+		if light is SpotLight3D:
+			var spot := light as SpotLight3D
+			portee = spot.spot_range
+			decroissance = spot.spot_attenuation
+			# Cône : même atténuation que le rendu de Godot.
+			var cos_coupure := cos(deg_to_rad(spot.spot_angle))
+			var cos_angle := (-spot.global_basis.z.normalized()).dot(-vers_lumiere)
+			if cos_angle <= cos_coupure:
+				return 0.0
+			var bord := (1.0 - cos_angle) / (1.0 - cos_coupure)
+			force *= 1.0 - pow(bord, spot.spot_angle_attenuation)
+		elif light is OmniLight3D:
+			var omni := light as OmniLight3D
+			portee = omni.omni_range
+			decroissance = omni.omni_attenuation
+		else:
+			return 0.0
+		if d >= portee:
+			return 0.0
+		# Portée : fenêtre douce jusqu'à 0 au bout, et décroissance en 1/d^n.
+		var nd := pow(d / portee, 4.0)
+		force *= pow(maxf(1.0 - nd, 0.0), 2.0) * pow(maxf(d, 0.1), -decroissance)
+	# Incidence sur le sol : une lumière rasante éclaire peu.
+	force *= maxf(vers_lumiere.y, 0.0)
+	if force <= 0.0001:
+		return 0.0
+	info["possible"] = true
+	info["origin"] = origin
+	var query := PhysicsRayQueryParameters3D.create(origin, point, occluder_mask, _exclusions(light))
+	return force if space.intersect_ray(query).is_empty() else 0.0
+
+
+## Part (0 à 1) de la demi-sphère au-dessus de `point` qui n'est pas couverte
+## par un dessous de meuble (surface tournée vers le bas). Un rayon qui
+## touche un mur compte comme ouvert si ce bout de mur est à découvert.
+func _ouverture(renvoi: RenvoiPiece, point: Vector3, space: PhysicsDirectSpaceState3D) -> float:
+	if renvoi.get_force() <= 0.0:
+		return 0.0
+	var dirs := renvoi.get_directions()
+	var couverts := 0
+	var query := PhysicsRayQueryParameters3D.new()
+	query.collision_mask = occluder_mask
+	query.exclude = _exclusions(renvoi)
+	query.from = point
+	for dir in dirs:
+		query.from = point
+		query.to = point + dir * renvoi.portee
+		var hit := space.intersect_ray(query)
+		if hit.is_empty():
+			continue
+		var n: Vector3 = hit.normal
+		if n.y < -0.3:
+			couverts += 1
+			continue
+		# Un mur ou un côté de meuble ne renvoie la lumière que s'il est
+		# lui-même à découvert (le fond d'un bureau, sous le plateau, non).
+		var depart: Vector3 = hit.position + n * 0.01
+		query.from = depart
+		query.to = depart + Vector3.UP * renvoi.portee
+		var dessus := space.intersect_ray(query)
+		if not dessus.is_empty() and (dessus.normal as Vector3).y < -0.3:
+			couverts += 1
+	return 1.0 - float(couverts) / dirs.size()
+
+
+func _exclusions(light: Node3D) -> Array[RID]:
+	if _exclude_by_light.has(light):
+		return _exclude_by_light[light]
+	var ex: Array[RID] = _exclude.duplicate()
+	for corps in light.get_meta(&"capteur_ignore", []):
+		if corps is CollisionObject3D:
+			ex.append((corps as CollisionObject3D).get_rid())
+	var n := light.get_parent()
+	while n:
+		if n is CollisionObject3D:
+			ex.append((n as CollisionObject3D).get_rid())
+			break
+		n = n.get_parent()
+	_exclude_by_light[light] = ex
+	return ex
 
 
 func _update_debug_mesh() -> void:

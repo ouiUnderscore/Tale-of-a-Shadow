@@ -16,23 +16,44 @@ extends Node3D
 @export var min_lift: float = 3.0
 @export var max_lift: float = 7.0
 
+## Taille du personnage qui explose (ShadowController.echelle) : longueurs
+## multipliées par `echelle`, vitesses par sa racine.
+@export var echelle: float = 1.0
+
 var fragments: Array[InkFragment] = []
 
 
 func _ready() -> void:
+	var e := echelle
+	var v := sqrt(e)
 	for p in [$Drops, $Splash]:
-		(p as GPUParticles3D).emitting = true
+		var gp := p as GPUParticles3D
+		if not is_equal_approx(e, 1.0):
+			gp.position *= e
+			gp.visibility_aabb = AABB(gp.visibility_aabb.position * e, gp.visibility_aabb.size * e)
+			var pm := (gp.process_material as ParticleProcessMaterial).duplicate() as ParticleProcessMaterial
+			pm.emission_sphere_radius *= e
+			pm.emission_ring_radius *= e
+			pm.emission_ring_inner_radius *= e
+			pm.initial_velocity_min *= v
+			pm.initial_velocity_max *= v
+			gp.process_material = pm
+			var mesh := (gp.draw_pass_1 as SphereMesh).duplicate() as SphereMesh
+			mesh.radius *= e
+			mesh.height *= e
+			gp.draw_pass_1 = mesh
+		gp.emitting = true
 	var ink := ShaderMaterial.new()
 	ink.shader = preload("res://shaders/ink_blob.gdshader")
 	ink.set_shader_parameter(&"agitation", 0.7)
 	for i in fragment_count:
 		var f := InkFragment.new()
-		f.radius = randf_range(min_radius, max_radius)
+		f.radius = randf_range(min_radius, max_radius) * e
 		f.ink_material = ink
 		var angle := TAU * (i + randf_range(-0.3, 0.3)) / fragment_count
-		var speed := randf_range(min_speed, max_speed)
-		f.linear_velocity = Vector3(cos(angle) * speed, randf_range(min_lift, max_lift), sin(angle) * speed)
-		f.position = Vector3(cos(angle), 0, sin(angle)) * 0.15 + Vector3.UP * 0.25
+		var speed := randf_range(min_speed, max_speed) * v
+		f.linear_velocity = Vector3(cos(angle) * speed, randf_range(min_lift, max_lift) * v, sin(angle) * speed)
+		f.position = (Vector3(cos(angle), 0, sin(angle)) * 0.15 + Vector3.UP * 0.25) * e
 		add_child(f)
 		fragments.append(f)
 		f.tree_exited.connect(_on_fragment_gone.bind(f))

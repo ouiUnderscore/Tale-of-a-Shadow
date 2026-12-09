@@ -46,9 +46,11 @@ func _process(delta: float) -> void:
 	var k := 1.0 - exp(-10.0 * delta)
 
 	# Marche / sprint : la phase avance avec la distance parcourue.
-	var gait := clampf(speed / 5.5, 0.0, 1.0)   # 0 = arrêt, 1 = sprint
+	# Taille du personnage : vitesses en √echelle, foulées en echelle.
+	var e: float = _body.get(&"echelle") if _body.get(&"echelle") != null else 1.0
+	var gait := clampf(speed / (5.5 * sqrt(e)), 0.0, 1.0)   # 0 = arrêt, 1 = sprint
 	if on_floor:
-		_phase = fmod(_phase + speed * stride_frequency * TAU * delta / 2.0, TAU)
+		_phase = fmod(_phase + speed / e * stride_frequency * TAU * delta / 2.0, TAU)
 	var swing := sin(_phase) * lerpf(0.0, 0.9, gait) if speed > 0.05 else 0.0
 	_air = lerpf(_air, 0.0 if on_floor else 1.0, k)
 
@@ -60,8 +62,8 @@ func _process(delta: float) -> void:
 	_model.position.y = bob * (1.0 - _air)
 
 	# Saut : montée = jambes repliées, bras levés ; descente = bras écartés.
-	var rising := clampf(v.y / 4.0, 0.0, 1.0) * _air
-	var falling := clampf(-v.y / 4.0, 0.0, 1.0) * _air
+	var rising := clampf(v.y / (4.0 * sqrt(e)), 0.0, 1.0) * _air
+	var falling := clampf(-v.y / (4.0 * sqrt(e)), 0.0, 1.0) * _air
 	var tuck := rising * 0.9
 	if _leg_l:
 		_leg_l.rotation.x = lerpf(_leg_l.rotation.x, swing + tuck, k)

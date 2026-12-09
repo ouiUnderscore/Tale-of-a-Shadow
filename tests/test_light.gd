@@ -48,18 +48,25 @@ func _run() -> void:
 	await _place(SPAWN_DARK, 36)
 	_check(_shadow.ink > 0.95, "0,6 s de noir : taille revenue (%.2f)" % _shadow.ink)
 	_check(not _shadow.is_room_dark(), "pièce 2 : la lampe est une source de lumière active")
+	# Transformation : selon la lumière reçue, pas selon la pièce.
+	_check(_shadow.can_transform(), "à l'abri de la lampe (noir total) : transformation possible")
 	var refused := [""]
 	_shadow.transform_refused.connect(func(r): refused[0] = r)
+	await _place(LIT, 3)
 	_shadow.toggle_form()
 	await _frames(2)
-	_check(_shadow.form == ShadowController.Form.FLAT and refused[0] != "", "lampe allumée : transformation refusée (%s)" % refused[0])
+	_check(_shadow.form == ShadowController.Form.FLAT and refused[0] != "", "dans la lumière : transformation refusée (%s)" % refused[0])
 	_shadow.set_form(ShadowController.Form.HUMAN, true)
 	await _frames(2)
-	_check(_shadow.form == ShadowController.Form.FLAT, "humanoïde forcé : redevient flaque car la pièce est éclairée")
+	_check(_shadow.form == ShadowController.Form.FLAT, "humanoïde forcé : redevient flaque dans la lumière")
+	_shadow.respawn()
+	await _frames(2)
 
-	# Game over après 1 s de lumière.
-	await _place(LIT, 66)
-	_check(_shadow.is_dead, "disparue après 1 s de lumière")
+	# Game over : la durée dépend de l'intensité (light_death_time / burn).
+	await _place(LIT, 2)
+	var duree := _shadow.light_death_time / maxf(_shadow.burn, 0.001)
+	await _frames(ceili(duree * 60.0) + 4)
+	_check(_shadow.is_dead, "disparue après %.2f s de lumière (fonte ×%.2f)" % [duree, _shadow.burn])
 	var fx: InkExplosion = null
 	for c in _room.get_children():
 		if c is InkExplosion:

@@ -11,12 +11,17 @@ extends CharacterBody3D
 ##     FLAT  : flaque d'encre ; se déplace, saute (en goutte), active (E).
 ##     HUMAN : esprit d'encre humanoïde, plus grand ; saute plus haut, sprinte,
 ##             déplace les objets (A).
-##   On se transforme avec la touche F, SEULEMENT si la pièce n'a aucune source
-##   de lumière active (demande de Kévin). Si une lumière s'allume ou si l'ombre
-##   est éclairée, elle redevient flaque aussitôt.
-## - Encre (GDD) : dans la lumière, la tache rétrécit jusqu'à sa taille minimale
-##   en `light_death_time` secondes, puis disparaît (signal `died`, game over).
-##   Dans le noir, elle reprend sa taille en `regen_time` secondes.
+## - Lumière : tout dépend de l'INTENSITÉ reçue (`light_level`, mesurée par
+##   LightSensor), avec deux seuils :
+##     sous `seuil_ombre_totale`   : noir total, on peut se transformer (F) ;
+##     jusqu'à `seuil_brulure`     : pénombre, sans danger ;
+##     au-delà                     : l'encre fond, d'autant plus vite que la
+##       lumière est forte (à `lumiere_reference`, en `light_death_time` s).
+##   Pas de zone à placer : le noir sous un meuble suffit. La forme humaine
+##   redevient flaque dès que la lumière la brûle.
+## - Encre (GDD) : la tache rétrécit jusqu'à sa taille minimale puis disparaît
+##   (signal `died`, game over). Hors de la brûlure, elle reprend sa taille en
+##   `regen_time` secondes.
 
 signal form_changed(new_form: Form)
 ## Émis quand une demande de transformation est refusée (raison lisible).
@@ -31,6 +36,15 @@ signal focus_changed(interactable: Interactable)
 signal landed(strength: float)
 
 enum Form { FLAT, HUMAN }
+
+## Taille du personnage. 1 = pièces de test (forme humaine ~1,6 m) ;
+## 0,2 = la chambre (tache de ~20 cm). Les longueurs sont multipliées par
+## `echelle`, les vitesses et accélérations par sa racine : les sauts gardent
+## les mêmes proportions (hauteur et portée suivent la taille).
+@export_range(0.05, 2.0) var echelle: float = 1.0
+## Halo pâle autour de la tache, pour la repérer sur un sol sombre. Il vire au
+## chaud et grésille quand l'ombre est dans la lumière.
+@export var show_halo: bool = false
 
 @export_group("Déplacement")
 ## Vitesse max au sol, en m/s, forme plate.
@@ -63,10 +77,19 @@ enum Form { FLAT, HUMAN }
 @export var jump_buffer: float = 0.12
 
 @export_group("Lumière")
-## Temps passé dans la lumière avant de disparaître, en secondes.
-## Constante de test : à régler ici ou dans l'inspecteur.
+## En dessous de cette intensité : noir total, la transformation est possible.
+@export var seuil_ombre_totale: float = 0.02
+## En dessous de cette intensité, la lumière ne fait pas fondre l'ombre (pénombre).
+@export var seuil_brulure: float = 0.1
+## Intensité à laquelle l'ombre disparaît en `light_death_time` secondes.
+## Deux fois plus de lumière au-delà du seuil : elle fond deux fois plus vite.
+## Même valeur dans toutes les pièces : une même lumière y fait les mêmes dégâts.
+@export var lumiere_reference: float = 1.5
+## Temps de disparition sous `lumiere_reference`, en secondes.
 @export var light_death_time: float = 1.0
-## Temps pour reprendre sa taille normale dans le noir, en secondes.
+## Vitesse de fonte maximale, en multiple de celle de `lumiere_reference`.
+@export var brulure_max: float = 4.0
+## Temps pour reprendre sa taille normale hors de la brûlure, en secondes.
 @export var regen_time: float = 1.0
 ## Échelle de la tache juste avant le game over. Fixe aussi la taille
 ## de la boîte du capteur de lumière.
@@ -74,7 +97,7 @@ enum Form { FLAT, HUMAN }
 	set(value):
 		min_scale = value
 		if is_node_ready():
-			_sensor.size = min_scale * BLOB_DIAMETER
+			_sensor.size = min_scale * BLOB_DIAMETER * echelle
 
 @export_group("Interactions")
 ## Vitesse quand l'ombre pousse ou tire un objet, en m/s.
@@ -89,7 +112,14 @@ var form: Form = Form.FLAT
 ## Encre restante : 1 = taille normale, 0 = disparue.
 var ink: float = 1.0
 var is_dead: bool = false
+## Intensité lumineuse reçue (0 = noir total), mise à jour à chaque image physique.
+var light_level: float = 0.0
+## Vitesse de fonte, en multiple de celle de `lumiere_reference` (0 = ne fond pas).
+var burn: float = 0.0
+## Vrai quand la lumière fait fondre l'ombre (`light_level` > `seuil_brulure`).
 var is_lit: bool = false
+## Debug : la brûlure est mesurée et affichée, mais l'encre ne baisse pas.
+var invincible: bool = false
 ## Éléments interactifs les plus proches, par famille d'action (affichés par le HUD).
 var focus_activate: Interactable
 var focus_move: Interactable
@@ -98,6 +128,17 @@ var is_sprinting: bool = false
 var morph: float = 0.0
 ## Objet saisi (poussé / tiré), ou null.
 var held: Grabbable
+## Vrai quand la flaque est cachée sous un tissu (TapisSouple) : pas de halo
+## ni de silhouette, pas de saut ni de transformation.
+var under_cover: bool = false
+## Couches physiques sur lesquelles seule la forme humaine marche (le dessus
+## d'un tapis : la flaque, elle, passe dessous). Posé par TapisSouple.
+var human_only_layers: int = 0:
+	set(value):
+		human_only_layers = value
+		_apply_form_mask()
+var _flat_radius: float = FLAT_RADIUS
+var _human_radius: float = HUMAN_RADIUS
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _input_basis: Basis = Basis.IDENTITY
@@ -114,8 +155,13 @@ var _spawn_transform: Transform3D
 @onready var _spirit: Node3D = $Spirit
 @onready var _absorb: Node3D = $Absorb
 @onready var _collision: CollisionShape3D = $Collision
+@onready var _halo: MeshInstance3D = $Halo
+@onready var _silhouette: MeshInstance3D = $Silhouette
 
 var _flat_height: float
+var _halo_base_position: Vector3
+var _zone_glow: float = 0.0
+var _silhouette_base_position: Vector3
 var _morph_tween: Tween
 
 var _ink_material: ShaderMaterial
@@ -135,11 +181,43 @@ func _ready() -> void:
 	add_to_group(&"shadow_player")
 	_interact_area.collision_layer = 0
 	_interact_area.collision_mask = Interactable.LAYER
-	_sensor.size = min_scale * BLOB_DIAMETER
 	_collision.shape = _collision.shape.duplicate()
+	_apply_scale()
+	_sensor.size = min_scale * BLOB_DIAMETER * echelle
 	_flat_height = (_collision.shape as CylinderShape3D).height
+	_halo_base_position = _halo.position
+	_silhouette_base_position = _silhouette.position
 	_setup_ink_material()
+	_halo.visible = show_halo
 	_apply_morph(0.0)
+
+
+## Met le personnage à l'échelle `echelle` (une fois, au démarrage).
+func _apply_scale() -> void:
+	if is_equal_approx(echelle, 1.0):
+		return
+	var e := echelle
+	var v := sqrt(e)
+	for prop in [&"flat_speed", &"human_speed", &"sprint_speed", &"grab_speed",
+			&"acceleration", &"deceleration", &"jump_velocity", &"human_jump_velocity"]:
+		set(prop, get(prop) * v)
+	human_height *= e
+	floor_snap_length *= e
+	_flat_radius = FLAT_RADIUS * e
+	_human_radius = HUMAN_RADIUS * e
+	var body := _collision.shape as CylinderShape3D
+	body.height *= e
+	_collision.position *= e
+	for shape_node in _interact_area.get_children():
+		var cs := shape_node as CollisionShape3D
+		if cs and cs.shape is SphereShape3D:
+			cs.shape = cs.shape.duplicate()
+			(cs.shape as SphereShape3D).radius *= e
+			cs.position *= e
+	_haze.position *= e
+	_halo.position *= e
+	_silhouette.position *= e
+	_sensor.sample_height *= e
 
 
 func _physics_process(delta: float) -> void:
@@ -149,7 +227,7 @@ func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
 	_update_focus()
-	if form == Form.HUMAN and (is_lit or not is_room_dark()):
+	if form == Form.HUMAN and is_lit:
 		set_form(Form.FLAT)
 	if held and form != Form.HUMAN:
 		release()
@@ -175,7 +253,7 @@ func _physics_process(delta: float) -> void:
 		_jump_buffer_left = jump_buffer
 	else:
 		_jump_buffer_left = maxf(_jump_buffer_left - delta, 0.0)
-	if _jump_buffer_left > 0.0 and _coyote_left > 0.0 and held == null:
+	if _jump_buffer_left > 0.0 and _coyote_left > 0.0 and held == null and not under_cover:
 		velocity.y = human_jump_velocity if form == Form.HUMAN else jump_velocity
 		_jump_buffer_left = 0.0
 		_coyote_left = 0.0
@@ -226,12 +304,15 @@ func get_blob_scale() -> float:
 
 
 func _update_light(delta: float) -> void:
-	is_lit = _sensor.is_lit()
-	if is_lit:
-		_set_ink(ink - delta / maxf(light_death_time, 0.001))
+	light_level = _sensor.get_light_level()
+	var exces := (light_level - seuil_brulure) / maxf(lumiere_reference - seuil_brulure, 0.0001)
+	burn = clampf(exces, 0.0, brulure_max)
+	is_lit = burn > 0.0
+	if is_lit and not invincible:
+		_set_ink(ink - delta * burn / maxf(light_death_time, 0.001))
 		if ink <= 0.0:
 			_die()
-	elif ink < 1.0:
+	elif ink < 1.0 and not is_lit:
 		_set_ink(ink + delta / maxf(regen_time, 0.001))
 
 
@@ -316,10 +397,13 @@ func _move_held(delta: float) -> void:
 
 ## Vrai si aucune source de lumière de la pièce n'est allumée (lampes,
 ## projecteurs, jour par la fenêtre : tout nœud du groupe des lumières).
+## Indicatif : la transformation, elle, dépend de `light_level`.
 func is_room_dark() -> bool:
 	for node in get_tree().get_nodes_in_group(LightSensor.LIGHT_GROUP):
 		var light := node as Light3D
 		if light and light.is_visible_in_tree() and light.light_energy > 0.0:
+			return false
+		if node is RenvoiPiece and (node as RenvoiPiece).get_force() > 0.0:
 			return false
 	return true
 
@@ -328,12 +412,14 @@ func is_room_dark() -> bool:
 func get_transform_block_reason() -> String:
 	if form != Form.FLAT or is_dead:
 		return "déjà transformée"
-	if not is_room_dark():
-		return "une lumière est allumée dans la pièce"
 	if is_lit:
 		return "l'ombre est dans la lumière"
+	if not is_in_total_darkness():
+		return "il faut le noir total"
 	if held:
 		return "un objet est tenu"
+	if under_cover:
+		return "pas de place sous le tapis"
 	if not is_on_floor():
 		return "pas au sol"
 	# Place au-dessus pour se redresser (pas sous un meuble bas).
@@ -341,6 +427,11 @@ func get_transform_block_reason() -> String:
 	if test_move(up, Vector3.UP * (human_height - _flat_height)):
 		return "pas assez de place pour se redresser"
 	return ""
+
+
+## Vrai dans le noir total (assez peu de lumière pour se redresser).
+func is_in_total_darkness() -> bool:
+	return light_level < seuil_ombre_totale
 
 
 func can_transform() -> bool:
@@ -370,6 +461,7 @@ func set_form(new_form: Form, instant: bool = false) -> void:
 		form = new_form
 		if form == Form.FLAT:
 			release()
+		_apply_form_mask()
 		form_changed.emit(form)
 	if instant or morph_time <= 0.0 or not is_inside_tree():
 		_apply_morph(target)
@@ -382,6 +474,13 @@ func set_form(new_form: Form, instant: bool = false) -> void:
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
+## Seule la forme humaine heurte les couches `human_only_layers`.
+func _apply_form_mask() -> void:
+	collision_mask &= ~human_only_layers
+	if form == Form.HUMAN:
+		collision_mask |= human_only_layers
+
+
 ## Applique l'état intermédiaire de la transformation (0 = flaque, 1 = humanoïde).
 func _apply_morph(m: float) -> void:
 	morph = clampf(m, 0.0, 1.0)
@@ -389,20 +488,20 @@ func _apply_morph(m: float) -> void:
 	var shape := _collision.shape as CylinderShape3D
 	var h := lerpf(_flat_height, human_height, morph)
 	shape.height = h
-	shape.radius = lerpf(FLAT_RADIUS, HUMAN_RADIUS, morph)
+	shape.radius = lerpf(_flat_radius, _human_radius, morph)
 	_collision.position.y = h * 0.5
 	_refresh_visual_scale()
 	# L'esprit sort de la flaque : il pousse vers le haut puis s'élargit.
 	_spirit.visible = morph > 0.01
 	var grow := ease(morph, 0.6)
-	_spirit.scale = Vector3(lerpf(0.35, 1.0, grow), maxf(morph, 0.01), lerpf(0.35, 1.0, grow))
+	_spirit.scale = Vector3(lerpf(0.35, 1.0, grow), maxf(morph, 0.01), lerpf(0.35, 1.0, grow)) * echelle
 
 
 func _refresh_visual_scale() -> void:
 	var s := get_blob_scale()
 	# La flaque se résorbe dans le corps (un peu de flaque reste aux pieds).
 	var k := lerpf(1.0, 0.45, morph)
-	_visual.scale = Vector3(s * k, 1.0, s * k)
+	_visual.scale = Vector3(s * k, 1.0, s * k) * echelle
 
 
 ## Choisit l'élément le plus proche pour chaque famille d'action
@@ -444,7 +543,10 @@ func _process(delta: float) -> void:
 	var speed := Vector2(velocity.x, velocity.z).length()
 	var k := 1.0 - exp(-8.0 * delta)
 	_stretch = lerpf(_stretch, clampf(speed / flat_speed, 0.0, 1.0), k)
-	_agitation = lerpf(_agitation, 1.0 if is_lit and not is_dead else 0.0, 1.0 - exp(-6.0 * delta))
+	# Agitation proportionnelle à la brûlure : la tache tremble plus fort
+	# sous une lumière vive.
+	var cible_agitation := 0.0 if is_dead else clampf(0.35 + 0.65 * burn, 0.0, 1.0) * float(is_lit)
+	_agitation = lerpf(_agitation, cible_agitation, 1.0 - exp(-6.0 * delta))
 	_ink_material.set_shader_parameter(&"stretch", _stretch)
 	_ink_material.set_shader_parameter(&"agitation", _agitation)
 	# Saut : se ramasse en goutte en l'air, s'écrase à l'atterrissage.
@@ -459,7 +561,59 @@ func _process(delta: float) -> void:
 	if haze_mat:
 		haze_mat.set_shader_parameter(&"strength", _agitation)
 	_haze.visible = _agitation > 0.01
-	_haze.scale = Vector3.ONE * get_blob_scale()
+	_haze.scale = Vector3.ONE * get_blob_scale() * echelle
+	_update_halo()
+	_update_silhouette()
+
+
+## Silhouette visible à travers le décor quand un meuble cache l'ombre.
+## La marge ignore ce qui cache le disque de moins que la hauteur de l'ombre
+## (l'ombre elle-même, surtout debout).
+func _update_silhouette() -> void:
+	_silhouette.visible = not is_dead and not under_cover
+	# En saut, le disque suit la goutte de vol (sinon la goutte, juste
+	# au-dessus de lui, le cache et passe pour un meuble).
+	var sol := lerpf(get_blob_scale(), 1.0, morph)
+	var goutte := 0.45 * get_blob_scale() * (1.0 + _drop_elongation * 0.9)
+	_silhouette.scale = Vector3.ONE * echelle * lerpf(sol, goutte, _gather)
+	_silhouette.position = _silhouette_base_position.lerp(_air_drop.position, _gather)
+	var mat := _silhouette.material_override as ShaderMaterial
+	var marge := lerpf(0.25 * echelle, human_height * 0.9, morph)
+	# La goutte est devant son centre d'au plus sa longueur : on l'ignore.
+	marge = maxf(marge, _gather * 0.6 * get_blob_scale() * echelle * (1.0 + _drop_elongation))
+	mat.set_shader_parameter(&"marge", marge)
+	mat.set_shader_parameter(&"face_camera", smoothstep(0.0, 1.0, _gather))
+
+
+func _update_halo() -> void:
+	if not show_halo:
+		return
+	_halo.visible = not is_dead and not under_cover
+	var s := get_blob_scale()
+	# Au sol : suit la flaque (encre restante, coulée, écrasement à
+	# l'atterrissage, mêmes facteurs que ink_blob). Plus petit et plus discret
+	# en forme humanoïde, qui se lit déjà par sa silhouette.
+	var sol := lerpf(s, 0.75, morph) * (1.0 + _splat * 0.4)
+	var coulee := _stretch * 0.45 * (1.0 - morph) * (1.0 - _gather)
+	# En l'air : un petit halo face caméra autour de la goutte de vol.
+	var goutte := 0.55 * s * (1.0 + _drop_elongation * 0.3)
+	var k := lerpf(sol, goutte, _gather)
+	var sx := k / (1.0 + coulee * 0.35)
+	var sz := k * (1.0 + coulee)
+	_halo.basis = Basis(Vector3.UP, _visual.rotation.y).scaled(Vector3(sx, k, sz) * echelle)
+	_halo.position = _halo_base_position.lerp(_air_drop.position, _gather)
+	# Plus il fait noir, plus le halo se refroidit et respire lentement ;
+	# complètement dans le noir total (on peut s'y redresser).
+	var noir := 1.0 - smoothstep(seuil_ombre_totale, seuil_ombre_totale * 3.0, light_level)
+	if form != Form.FLAT:
+		noir = 0.0
+	_zone_glow = move_toward(_zone_glow, noir, get_process_delta_time() * 2.5)
+	var mat := _halo.material_override as ShaderMaterial
+	if mat:
+		mat.set_shader_parameter(&"zone", _zone_glow)
+		mat.set_shader_parameter(&"danger", _agitation)
+		mat.set_shader_parameter(&"intensite", 0.28 * lerpf(1.0, 0.45, morph))
+		mat.set_shader_parameter(&"face_camera", smoothstep(0.0, 1.0, _gather))
 
 
 func _track_landing(delta: float, fall_speed: float) -> void:
@@ -516,7 +670,7 @@ func _update_air_drop(delta: float) -> void:
 	var ref := Vector3.RIGHT if absf(y.dot(Vector3.RIGHT)) < 0.9 else Vector3.FORWARD
 	var x := ref.cross(y).normalized()
 	var z := x.cross(y).normalized()
-	var r := 0.27 * get_blob_scale() * sqrt(_gather)
+	var r := 0.27 * get_blob_scale() * echelle * sqrt(_gather)
 	_air_drop.basis = Basis(x, y, z).scaled(Vector3.ONE * r)
 	_air_drop.position = Vector3(0, r * (1.0 + _drop_elongation * 0.9), 0)
 	_air_drop.visible = true
