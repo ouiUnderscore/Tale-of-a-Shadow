@@ -66,6 +66,10 @@ def exporter():
         export_lights=True,
         export_animations=False,
         export_extras=True,
+        # Textures Poly Haven (blender/textures) : JPEG, sinon le .glb
+        # réencode tout en PNG (~20 Mo).
+        export_image_format="JPEG",
+        export_jpeg_quality=88,
     )
     print(f"[export_chambre] {len(objs)} objets -> {out}")
     return out

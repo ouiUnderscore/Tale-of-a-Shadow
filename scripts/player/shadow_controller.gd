@@ -174,6 +174,11 @@ var _air_time: float = 0.0
 var air_phase: StringName = &"ground"
 var _drop_elongation: float = 0.0
 var _drop_up: Vector3 = Vector3.UP
+## Yeux de la flaque (shadow_blob.glb : ShadowEyes > ShadowEye_L/R) et leur
+## pose de repos dans le repère de $Visual, sans son échelle.
+var _eyes: Node3D
+var _eyes_rest: Transform3D
+var _eyes_fear: float = 0.0
 
 
 func _ready() -> void:
@@ -533,7 +538,60 @@ func _setup_ink_material() -> void:
 	_ink_material = ShaderMaterial.new()
 	_ink_material.shader = preload("res://shaders/ink_blob.gdshader")
 	for mesh in _visual.find_children("*", "MeshInstance3D", true, false):
+		if String(mesh.name).begins_with("ShadowEye"):
+			(mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			continue
 		(mesh as MeshInstance3D).material_override = _ink_material
+	_setup_eyes()
+
+
+## Yeux et animation d'attente (respiration, coup d'œil, clignement) du
+## modèle Blender (blender/build_shadow_blob.py).
+func _setup_eyes() -> void:
+	for player in _visual.find_children("*", "AnimationPlayer", true, false):
+		var anim := player as AnimationPlayer
+		if anim.has_animation(&"idle"):
+			anim.get_animation(&"idle").loop_mode = Animation.LOOP_LINEAR
+			anim.play(&"idle")
+	_eyes = _visual.find_child("ShadowEyes", true, false) as Node3D
+	if _eyes == null:
+		return
+	# Pose dans le repère de $Visual (chaîne des parents, sans $Visual).
+	var t := Transform3D.IDENTITY
+	var node: Node = _eyes
+	while node != _visual and node is Node3D:
+		t = (node as Node3D).transform * t
+		node = node.get_parent()
+	_eyes_rest = t
+
+
+## Les yeux suivent la flaque sans être écrasés par son échelle non uniforme
+## (la flaque rétrécit dans le plan du sol, pas en hauteur) : posés chaque
+## image en repère global, à l'échelle de la tache.
+func _update_eyes(delta: float) -> void:
+	if _eyes == null:
+		return
+	# Disparaissent quand l'ombre se redresse, se résorbe en goutte ou passe
+	# sous un tissu.
+	var vis := (1.0 - smoothstep(0.0, 0.25, morph)) * (1.0 - smoothstep(0.1, 0.6, _gather))
+	if under_cover or is_dead or not _visual.visible:
+		vis = 0.0
+	_eyes.visible = vis > 0.01
+	if not _eyes.visible:
+		return
+	# Peur : dans la lumière, les yeux s'écarquillent.
+	_eyes_fear = lerpf(_eyes_fear, _agitation, 1.0 - exp(-6.0 * delta))
+	var s := get_blob_scale() * lerpf(1.0, 0.45, morph) * echelle
+	var parent_basis := (_visual.get_parent() as Node3D).global_basis.orthonormalized()
+	var yaw := parent_basis * Basis(Vector3.UP, _visual.rotation.y)
+	var o := _eyes_rest.origin
+	# Même coulée vers l'avant que ink_blob.gdshader, même écrasement à l'atterrissage.
+	o.z *= 1.0 + _stretch * 0.45
+	var pos := Vector3(o.x * s, o.y * echelle * (1.0 - _splat * 0.6), o.z * s)
+	# Repère des yeux (glTF) : X largeur, Y hauteur de l'amande.
+	var b := (yaw * _eyes_rest.basis).scaled_local(
+			Vector3(1.0 + 0.15 * _eyes_fear, 1.0 + 0.45 * _eyes_fear, 1.0)) * (s * vis)
+	_eyes.global_transform = Transform3D(b, _visual.global_position + yaw * pos)
 
 
 func _process(delta: float) -> void:
@@ -555,6 +613,7 @@ func _process(delta: float) -> void:
 	_ink_material.set_shader_parameter(&"gather", _gather)
 	_ink_material.set_shader_parameter(&"splat", _splat)
 	_update_air_drop(delta)
+	_update_eyes(delta)
 	var haze_mat := _haze.material_override as ShaderMaterial
 	if haze_mat:
 		haze_mat.set_shader_parameter(&"strength", _agitation)

@@ -5,6 +5,12 @@ shader_type spatial;
 
 uniform vec3 albedo : source_color = vec3(0.2, 0.17, 0.2);
 uniform float roughness : hint_range(0.0, 1.0) = 0.8;
+// Texture du tissu (celle du matériau importé de Blender), plaquée en
+// coordonnées locales : le disque généré par TapisSouple n'a pas d'UV utiles.
+uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D roughness_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+// Taille d'un motif de texture, en mètres (comme dans Blender : 0,5 m).
+uniform float uv_tile = 0.5;
 
 uniform vec2 bosse_centre = vec2(0.0);
 // Direction de marche (unitaire) : la bosse s'allonge dans ce sens.
@@ -18,10 +24,29 @@ uniform float relief_peint : hint_range(0.0, 1.0) = 0.6;
 // Hauteur de bosse à laquelle l'ombrage peint est complet.
 uniform float hauteur_ref = 0.05;
 
+// Tapis tressé : des cordons tressés enroulés en anneaux concentriques.
+// Largeur d'un cordon et longueur d'un maillon de tresse, en mètres.
+uniform float largeur_tresse = 0.034;
+uniform float pas_tresse = 0.026;
+// Relief de la tresse (bump calculé au pixel), en mètres.
+uniform float relief_tresse = 0.003;
+// Brins de couleurs (multiplient la couleur du tissu) : 0 = tissu uni.
+uniform float melange_couleurs : hint_range(0.0, 1.0) = 0.8;
+uniform vec3 teinte_a = vec3(1.0, 1.0, 1.0);
+uniform vec3 teinte_b = vec3(0.8, 0.95, 0.84);
+uniform vec3 teinte_c = vec3(1.15, 1.0, 0.7);
+uniform vec3 teinte_d = vec3(0.75, 0.84, 1.1);
+uniform vec3 teinte_e = vec3(1.25, 1.18, 1.1);
+uniform vec3 teinte_f = vec3(0.72, 0.62, 0.7);
+
 varying float v_crete;
 varying float v_pli;
+varying vec2 v_uv;
+varying vec2 v_loc;
 
 void vertex() {
+	v_uv = VERTEX.xz / uv_tile;
+	v_loc = VERTEX.xz;
 	v_crete = 0.0;
 	v_pli = 0.0;
 	// Seuls le dessus et le haut du bord se soulèvent ; le dessous reste au sol.
@@ -48,9 +73,53 @@ void vertex() {
 	}
 }
 
+float hash(float n) {
+	return fract(sin(n * 12.9898) * 43758.5453);
+}
+
+vec3 teinte(float n) {
+	float i = floor(hash(n) * 6.0);
+	return i < 1.0 ? teinte_a : i < 2.0 ? teinte_b : i < 3.0 ? teinte_c
+		: i < 4.0 ? teinte_d : i < 5.0 ? teinte_e : teinte_f;
+}
+
 void fragment() {
-	float teinte = (1.0 + 1.0 * relief_peint * v_crete) * (1.0 - 1.1 * relief_peint * v_pli);
-	ALBEDO = albedo * teinte;
-	ROUGHNESS = roughness;
+	// Tresse : anneau (bande), position dans la largeur du cordon (u) et le
+	// long du cordon (s, en maillons ; entier par tour, donc sans couture).
+	float r = length(v_loc);
+	float bande = floor(r / largeur_tresse);
+	float u = fract(r / largeur_tresse);
+	float rc = (bande + 0.5) * largeur_tresse;
+	float maillons = max(round(TAU * rc / pas_tresse), 3.0);
+	float s = (atan(v_loc.y, v_loc.x) / TAU + 0.5) * maillons;
+	float sens = mod(bande, 2.0) < 1.0 ? 1.0 : -1.0;
+	float chevron = s + sens * abs(u - 0.5) * 1.4;
+	float g = fract(chevron);
+	float cordon = sqrt(max(1.0 - pow(2.0 * u - 1.0, 2.0), 0.0));
+	float h = cordon * (0.4 + 0.6 * sin(PI * g));
+	// Loin, la tresse devient plus fine que le pixel : on l'efface.
+	float net = clamp(1.5 - fwidth(chevron) * 3.0, 0.0, 1.0);
+	h = mix(0.7, h, net);
+
+	float brin = mod(floor(chevron), 3.0);
+	vec3 c = brin < 1.0 ? teinte(bande) : brin < 2.0 ? teinte(bande + 17.0) : teinte(bande + 41.0);
+	c = mix(vec3(1.0), c, melange_couleurs * mix(0.5, 1.0, net));
+
+	// Bump d'après les dérivées écran (pas de tangentes sur le disque généré).
+	vec3 n = normalize(NORMAL);
+	vec3 dpdx = dFdxFine(VERTEX);
+	vec3 dpdy = dFdyFine(VERTEX);
+	float hh = h * relief_tresse * net;
+	vec3 r1 = cross(dpdy, n);
+	vec3 r2 = cross(n, dpdx);
+	float det = dot(dpdx, r1);
+	vec3 grad = sign(det) * (dFdxFine(hh) * r1 + dFdyFine(hh) * r2);
+	NORMAL = normalize(abs(det) * n - grad);
+
+	float teinte_relief = (1.0 + 1.0 * relief_peint * v_crete) * (1.0 - 1.1 * relief_peint * v_pli);
+	float creux = mix(0.6, 1.0, h);
+	ALBEDO = albedo * texture(albedo_tex, v_uv).rgb * c * creux * teinte_relief;
+	// Rugosité glTF : canal vert.
+	ROUGHNESS = roughness * texture(roughness_tex, v_uv).g;
 	METALLIC = 0.0;
 }

@@ -1,0 +1,1454 @@
+"""Détaille les objets du blockout « La chambre » (Shadow_Chambre.blend).
+
+À lancer dans Blender, chambre ouverte (Scripting > Exécuter), puis
+export_chambre.py. Remplace la géométrie des objets en gardant leurs noms,
+collections, parents et encombrement (les collisions Godot sont générées
+depuis les maillages, voir scripts/import/chambre_post_import.gd).
+
+Direction : jouets et meubles d'enfant usés, un peu inquiétants (ours
+affaissé à l'œil cousu, lapin aux oreilles tombantes, vieux livres), formes
+douces, couleurs du blockout conservées.
+
+Ce qui est fait :
+- ours au sol, lapin du lit : modelés (volumes fondus) + coutures, bouton,
+  pièce rapiécée ;
+- livres (bibliothèque, pile, chaise, table de nuit) : plats, bloc de pages,
+  dos arrondi à nervures ;
+- jouets : cubes à panneaux, balle à quartiers, toupie, tambour cordé,
+  réveil à cloches, corbeille tressée, cartable, pot à crayons, globe cerclé,
+  étoiles et lune du mobile ;
+- meubles : arêtes chanfreinées, panneaux de portes et de tiroirs, oreiller
+  bombé ;
+- UV « boîte » à l'échelle réelle des textures.
+"""
+import math
+import random
+
+import bmesh
+import bpy
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+
+V = Vector
+random.seed(3)
+
+# Taille (m) d'un motif de texture par matériau, comme à la création des
+# textures. Les autres matériaux (couleur unie + relief) : 0,6 m.
+TUILES = {
+    "M_Sol_Parquet": 1.7, "M_Mur_BleuGris": 2.0, "M_Bois_Meuble": 1.0, "M_Armoire": 1.0,
+    "M_Chaise": 1.0, "M_Porte": 1.0, "M_Couverture": 0.4, "M_Rideau": 0.4,
+    "M_Matelas": 0.4, "M_Peluche": 0.3, "M_Tapis": 0.5, "M_Tissu_Sol": 0.3,
+}
+
+
+# --------------------------------------------------------------------------
+# Outils
+# --------------------------------------------------------------------------
+
+def mat(nom, couleur=None, rough=0.8, metal=0.0):
+    m = bpy.data.materials.get(nom)
+    if m:
+        return m
+    m = bpy.data.materials.new(nom)
+    b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    b.inputs["Base Color"].default_value = (*couleur, 1)
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Metallic"].default_value = metal
+    return m
+
+
+def faces_de(verts):
+    return list({f for v in verts for f in v.link_faces})
+
+
+def matiere(geom, index):
+    for f in faces_de(geom["verts"]):
+        f.material_index = index
+    return geom
+
+
+def ellipsoide(bm, centre, r, rot=None, seg=24, anneaux=12, mi=0):
+    m = Matrix.Translation(centre) @ (rot or Matrix.Identity(4)) @ Matrix.Diagonal((*r, 1))
+    return matiere(bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=anneaux, radius=1.0, matrix=m), mi)
+
+
+def cylindre(bm, centre, r1, r2, h, rot=None, seg=24, mi=0, caps=True):
+    m = Matrix.Translation(centre) @ (rot or Matrix.Identity(4))
+    return matiere(bmesh.ops.create_cone(bm, cap_ends=caps, segments=seg, radius1=r1, radius2=r2,
+                                         depth=h, matrix=m), mi)
+
+
+def boite(bm, centre, taille, rot=None, mi=0):
+    m = Matrix.Translation(centre) @ (rot or Matrix.Identity(4)) @ Matrix.Diagonal((*taille, 1))
+    return matiere(bmesh.ops.create_cube(bm, size=1.0, matrix=m), mi)
+
+
+def capsule(bm, a, b, ra, rb, n=7, mi=0, seg=16):
+    for i in range(n + 1):
+        t = i / n
+        r = ra + (rb - ra) * t
+        ellipsoide(bm, a.lerp(b, t), (r, r, r), seg=seg, anneaux=8, mi=mi)
+
+
+def vers(normale):
+    """Matrice qui envoie +Z sur la normale."""
+    return V((0, 0, 1)).rotation_difference(normale.normalized()).to_matrix().to_4x4()
+
+
+def orienter(axe_z, axe_y=V((0, 0, 1))):
+    z = axe_z.normalized()
+    x = axe_y.cross(z)
+    if x.length < 1e-4:
+        x = V((1, 0, 0))
+    x.normalize()
+    y = z.cross(x)
+    return Matrix((x, y, z)).transposed().to_4x4()
+
+
+def figer(obj):
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(obj.evaluated_get(dg))
+    obj.modifiers.clear()
+    old = obj.data
+    obj.data = me
+    if old.users == 0:
+        bpy.data.meshes.remove(old)
+
+
+def fondre(bm, voxel, ratio, lisse=5):
+    """Union des volumes d'un bmesh par remaillage voxel ; renvoie un bmesh."""
+    me = bpy.data.meshes.new("TMP_Fondre")
+    bm.to_mesh(me)
+    o = bpy.data.objects.new("TMP_Fondre", me)
+    bpy.context.scene.collection.objects.link(o)
+    r = o.modifiers.new("R", "REMESH")
+    r.mode = "VOXEL"
+    r.voxel_size = voxel
+    s = o.modifiers.new("S", "SMOOTH")
+    s.factor = 0.6
+    s.iterations = lisse
+    d = o.modifiers.new("D", "DECIMATE")
+    d.ratio = ratio
+    figer(o)
+    out = bmesh.new()
+    out.from_mesh(o.data)
+    m = o.data
+    bpy.data.objects.remove(o)
+    bpy.data.meshes.remove(m)
+    return out
+
+
+def remplacer(obj, bm, mats, lisse=True):
+    """Remplace le maillage d'un objet (coordonnées locales de l'objet)."""
+    me = bpy.data.meshes.new(obj.data.name)
+    bm.normal_update()
+    bm.to_mesh(me)
+    bm.free()
+    for m in mats:
+        me.materials.append(m)
+    for p in me.polygons:
+        p.use_smooth = lisse
+    old = obj.data
+    obj.data = me
+    if old.users == 0:
+        bpy.data.meshes.remove(old)
+    uv_boite(obj)
+    return obj
+
+
+def nouvel_objet(nom, bm, mats, comme, monde=None, lisse=True):
+    """Crée un objet dans les collections (et sous le parent) de `comme`.
+    bm est en coordonnées monde si `monde` est None."""
+    me = bpy.data.meshes.new(nom)
+    o = bpy.data.objects.new(nom, me)
+    for c in comme.users_collection:
+        c.objects.link(o)
+    o.parent = comme.parent
+    o.matrix_world = monde or Matrix.Identity(4)
+    bpy.context.view_layer.update()
+    if monde is None and o.parent:
+        # bm en monde -> local
+        bm.transform(o.matrix_world.inverted())
+    return remplacer(o, bm, mats, lisse)
+
+
+def supprimer(noms):
+    for n in noms:
+        o = bpy.data.objects.get(n)
+        if o:
+            me = o.data if o.type == "MESH" else None
+            bpy.data.objects.remove(o)
+            if me and me.users == 0:
+                bpy.data.meshes.remove(me)
+
+
+def uv_boite(obj):
+    """UV en mètres monde / taille de motif du matériau de chaque face."""
+    me = obj.data
+    if not me.polygons:
+        return
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    uv = bm.loops.layers.uv.verify()
+    mw = obj.matrix_world
+    nm = mw.to_3x3().inverted().transposed()
+    for f in bm.faces:
+        m = me.materials[f.material_index] if f.material_index < len(me.materials) else None
+        tuile = TUILES.get(m.name if m else "", 0.6)
+        n = nm @ f.normal
+        a = max(range(3), key=lambda i: abs(n[i]))
+        for lp in f.loops:
+            p = mw @ lp.vert.co
+            u, v = (p.x, p.y) if a == 2 else (p.y, p.z) if a == 0 else (p.x, p.z)
+            lp[uv].uv = (u / tuile, v / tuile)
+    bm.to_mesh(me)
+    bm.free()
+
+
+def boite_locale(obj):
+    # Depuis les sommets : obj.bound_box n'est pas à jour juste après un
+    # changement de maillage.
+    pts = [v.co for v in obj.data.vertices]
+    mn = V((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    mx = V((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    return (mn + mx) / 2, mx - mn
+
+
+def poser(bvh, origine, direction):
+    hit = bvh.ray_cast(origine, direction.normalized())
+    return (hit[0], hit[1]) if hit[0] is not None else (None, None)
+
+
+# --------------------------------------------------------------------------
+# Matériaux de détail
+# --------------------------------------------------------------------------
+
+def materiaux():
+    return {
+        "peluche": bpy.data.materials["M_Peluche"],
+        "feutre": bpy.data.materials["M_Tissu_Sol"],
+        "piece": bpy.data.materials["M_Couverture"],
+        "fil": mat("M_Couture", (0.05, 0.045, 0.04), 0.9),
+        "bouton": mat("M_Bouton", (0.015, 0.012, 0.012), 0.25),
+        "pages": mat("M_Pages", (0.42, 0.39, 0.31), 0.9),
+        "laiton": mat("M_Laiton_Vieux", (0.30, 0.23, 0.12), 0.45, 0.85),
+        "papier": bpy.data.materials["M_Papier"],
+        "rouge": bpy.data.materials["M_Jouet_Rouge"],
+        "sauge": bpy.data.materials["M_Jouet_Sauge"],
+        "moutarde": bpy.data.materials["M_Jouet_Moutarde"],
+        "bleu": bpy.data.materials["M_Livre_Bleu"],
+        "bois": bpy.data.materials["M_Bois_Meuble"],
+        "cadre": bpy.data.materials["M_Cadre"],
+    }
+
+
+# --------------------------------------------------------------------------
+# Peluches
+# --------------------------------------------------------------------------
+
+def coutures(bm, bvh, a, b, n, normale_vers, longueur, mi):
+    """Rang de petits points de couture posés sur la surface, de a à b."""
+    for i in range(n):
+        p = a.lerp(b, (i + 0.5) / n)
+        loc, nor = poser(bvh, p + normale_vers * 0.2, -normale_vers)
+        if loc is None:
+            continue
+        tangente = (b - a).normalized()
+        perp = nor.cross(tangente).normalized()
+        c = loc + nor * 0.002
+        capsule(bm, c - perp * longueur / 2, c + perp * longueur / 2, 0.0025, 0.0025, n=3, mi=mi, seg=6)
+
+
+def ours(M):
+    """Ours en peluche assis, affaissé, tête penchée ; regarde vers -Y."""
+    o0 = V((4.45, 1.27, 0.0))
+    rot_tete = Matrix.Rotation(math.radians(17), 4, "Y") @ Matrix.Rotation(math.radians(-8), 4, "X")
+    tete_c = o0 + V((-0.03, -0.04, 0.66))
+
+    def t(p):  # point du repère de la tête
+        return tete_c + (rot_tete @ V(p))
+
+    bm = bmesh.new()
+    # Corps en poire, ventre rond.
+    ellipsoide(bm, o0 + V((0, 0.03, 0.27)), (0.22, 0.19, 0.26))
+    ellipsoide(bm, o0 + V((0, -0.05, 0.19)), (0.19, 0.15, 0.17))
+    # Tête, museau, oreilles.
+    ellipsoide(bm, tete_c, (0.18, 0.165, 0.155), rot=rot_tete)
+    ellipsoide(bm, t((0, -0.15, -0.04)), (0.085, 0.07, 0.062), rot=rot_tete)
+    for s in (-1, 1):
+        ellipsoide(bm, t((0.135 * s, 0.0, 0.125)), (0.068, 0.04, 0.062),
+                   rot=rot_tete @ Matrix.Rotation(math.radians(-20 * s), 4, "Y"))
+        # Bras qui tombent, pattes posées au sol (le droit plus bas, avachi).
+        capsule(bm, o0 + V((0.18 * s, -0.01, 0.42)),
+                o0 + V((0.25 * s, -0.13, 0.16 if s > 0 else 0.22)), 0.062, 0.072)
+        # Jambes tendues vers l'avant, pieds relevés.
+        capsule(bm, o0 + V((0.12 * s, -0.04, 0.10)), o0 + V((0.15 * s, -0.27, 0.085)), 0.085, 0.08)
+        ellipsoide(bm, o0 + V((0.15 * s, -0.31, 0.095)), (0.078, 0.045, 0.088))
+    bm = fondre(bm, 0.006, 0.12)
+    bvh = BVHTree.FromBMesh(bm)
+    # Détails (non fondus) : matériau 1 feutre, 2 fil, 3 bouton, 4 pièce.
+    for s in (-1, 1):
+        loc, nor = poser(bvh, o0 + V((0.15 * s, -0.6, 0.095)), V((0, 1, 0)))
+        if loc:
+            ellipsoide(bm, loc + nor * 0.002, (0.05, 0.06, 0.006), rot=vers(nor), mi=1)
+        loc, nor = poser(bvh, t((0.135 * s, -0.3, 0.12)), rot_tete @ V((0, 1, 0)))
+        if loc:
+            ellipsoide(bm, loc + nor * 0.002, (0.038, 0.035, 0.006), rot=vers(nor), mi=1)
+    # Truffe.
+    loc, nor = poser(bvh, t((0, -0.5, -0.02)), rot_tete @ V((0, 1, 0)))
+    if loc:
+        ellipsoide(bm, loc, (0.028, 0.02, 0.016), rot=vers(nor), mi=3)
+        coutures(bm, bvh, loc - V((0, 0, 0.012)), loc - V((0, 0, 0.06)), 4, rot_tete @ V((0, -1, 0)), 0.01, 2)
+    # Œil gauche : bouton à quatre trous, tenu par un fil.
+    loc, nor = poser(bvh, t((-0.065, -0.5, 0.045)), rot_tete @ V((0, 1, 0)))
+    if loc:
+        r = vers(nor)
+        cylindre(bm, loc + nor * 0.004, 0.026, 0.026, 0.008, rot=r, seg=20, mi=3)
+        for i in range(4):
+            a = i * math.pi / 2 + math.pi / 4
+            p = loc + nor * 0.0085 + (r @ V((math.cos(a) * 0.009, math.sin(a) * 0.009, 0)))
+            cylindre(bm, p, 0.0035, 0.0035, 0.002, rot=r, seg=8, mi=2)
+    # Œil droit : cousu en croix.
+    loc, nor = poser(bvh, t((0.07, -0.5, 0.05)), rot_tete @ V((0, 1, 0)))
+    if loc:
+        r = vers(nor)
+        for ang in (45, -45):
+            d = r @ (Matrix.Rotation(math.radians(ang), 4, "Z") @ V((0.022, 0, 0)))
+            c = loc + nor * 0.003
+            capsule(bm, c - d, c + d, 0.004, 0.004, n=6, mi=2, seg=8)
+    # Couture au cou (la tête a été recousue) et le long du ventre.
+    coutures(bm, bvh, t((-0.16, -0.06, -0.12)), t((0.16, -0.06, -0.12)), 11, V((0, -1, 0.3)), 0.016, 2)
+    coutures(bm, bvh, o0 + V((0, -0.2, 0.36)), o0 + V((0, -0.2, 0.08)), 8, V((0, -1, 0)), 0.014, 2)
+    # Pièce rapiécée sur le ventre, côté gauche, points tout autour.
+    loc, nor = poser(bvh, o0 + V((-0.09, -0.5, 0.22)), V((0, 1, 0)))
+    if loc:
+        r = vers(nor) @ Matrix.Rotation(math.radians(12), 4, "Z")
+        boite(bm, loc + nor * 0.003, (0.09, 0.08, 0.006), rot=r, mi=4)
+        for i in range(12):
+            a = 2 * math.pi * i / 12
+            p = loc + nor * 0.007 + (r @ V((math.cos(a) * 0.05, math.sin(a) * 0.045, 0)))
+            capsule(bm, p - nor * 0.002, p + (r @ V((math.cos(a), math.sin(a), 0))) * 0.012, 0.002, 0.002,
+                    n=3, mi=2, seg=6)
+    ref = bpy.data.objects["SET_Jouet_Ours_Corps"]
+    obj = nouvel_objet("SET_Jouet_Ours", bm, [M["peluche"], M["feutre"], M["fil"], M["bouton"], M["piece"]], ref)
+    supprimer([n for n in [o.name for o in bpy.data.objects] if n.startswith("SET_Jouet_Ours_")])
+    return obj
+
+
+def lapin(M):
+    """Petit lapin en tissu assis sur l'oreiller, oreilles tombantes."""
+    ref = bpy.data.objects["SET_Lit_Peluche_Corps"]
+    o0 = V((0.75, 2.85, 0.69))
+    bm = bmesh.new()
+    ellipsoide(bm, o0 + V((0, 0.01, 0.1)), (0.085, 0.075, 0.105))
+    tete = o0 + V((0.0, -0.01, 0.26))
+    rot = Matrix.Rotation(math.radians(-14), 4, "Y")
+    ellipsoide(bm, tete, (0.075, 0.068, 0.068), rot=rot)
+    ellipsoide(bm, tete + V((0, -0.06, -0.015)), (0.04, 0.03, 0.03), rot=rot)
+    for s in (-1, 1):
+        # Oreilles longues qui retombent de chaque côté de la tête.
+        a = tete + V((0.035 * s, 0.01, 0.055))
+        capsule(bm, a, a + V((0.06 * s, 0.0, 0.03)), 0.022, 0.026, n=4)
+        capsule(bm, a + V((0.06 * s, 0.0, 0.03)), a + V((0.1 * s, -0.01, -0.09)), 0.026, 0.02, n=6)
+        capsule(bm, o0 + V((0.07 * s, -0.02, 0.15)), o0 + V((0.09 * s, -0.07, 0.06)), 0.024, 0.027, n=4)
+        capsule(bm, o0 + V((0.05 * s, -0.03, 0.03)), o0 + V((0.06 * s, -0.12, 0.03)), 0.034, 0.03, n=4)
+    bm = fondre(bm, 0.004, 0.18)
+    bvh = BVHTree.FromBMesh(bm)
+    for s in (-1, 1):
+        loc, nor = poser(bvh, tete + V((0.03 * s, -0.3, 0.012)), V((0, 1, 0)))
+        if loc:
+            cylindre(bm, loc + nor * 0.003, 0.011, 0.011, 0.005, rot=vers(nor), seg=12, mi=3)
+    loc, nor = poser(bvh, tete + V((0, -0.3, -0.02)), V((0, 1, 0)))
+    if loc:
+        ellipsoide(bm, loc, (0.012, 0.008, 0.008), rot=vers(nor), mi=2)
+    coutures(bm, bvh, o0 + V((-0.07, -0.3, 0.19)), o0 + V((0.07, -0.3, 0.19)), 7, V((0, -1, 0)), 0.01, 2)
+    obj = nouvel_objet("SET_Lit_Peluche", bm, [M["peluche"], M["feutre"], M["fil"], M["bouton"]], ref)
+    supprimer([n for n in [o.name for o in bpy.data.objects] if n.startswith("SET_Lit_Peluche_")])
+    return obj
+
+
+# --------------------------------------------------------------------------
+# Livres
+# --------------------------------------------------------------------------
+
+def livre_bm(T, H, D, ax_t, ax_h, ax_d, cote_dos, rng):
+    """Livre centré à l'origine. T épaisseur, H hauteur, D profondeur (dos ->
+    tranche). ax_* : index d'axe local ; cote_dos : ±1 (côté du dos sur ax_d).
+    Matériaux : 0 couverture, 1 pages."""
+    bm = bmesh.new()
+
+    def P(t, h, d):
+        p = [0.0, 0.0, 0.0]
+        p[ax_t], p[ax_h], p[ax_d] = t, h, d * cote_dos
+        return V(p)
+
+    def taille(t, h, d):
+        s = [0.0, 0.0, 0.0]
+        s[ax_t], s[ax_h], s[ax_d] = t, h, d
+        return tuple(s)
+
+    c = max(0.0018, min(0.0035, T * 0.09))     # épaisseur d'un plat
+    dos = min(T * 0.5, 0.012)                  # rayon apparent du dos
+    # Plats (un peu plus grands que les pages), du dos à la tranche.
+    for s in (-1, 1):
+        boite(bm, P(s * (T / 2 - c / 2), 0, dos * 0.5), taille(c, H, D - dos), mi=0)
+    # Bloc de pages, en retrait de 2-3 mm sur la tranche, la tête et le pied.
+    retrait = 0.0025 + rng.random() * 0.001
+    boite(bm, P(0, 0, dos * 0.5 - retrait / 2), taille(T - 2 * c, H - 2 * retrait, D - dos - retrait), mi=1)
+    # Dos arrondi : demi-cylindre aplati, le long de la hauteur.
+    rot_h = {0: Matrix.Rotation(math.pi / 2, 4, "Y"), 1: Matrix.Rotation(math.pi / 2, 4, "X"),
+             2: Matrix.Identity(4)}[ax_h]
+    centre_dos = P(0, 0, -(D / 2) + dos)
+    geom = bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=1, radius2=1, depth=H,
+                                 matrix=Matrix.Translation(centre_dos) @ rot_h)
+    for v in geom["verts"]:
+        rel = v.co - centre_dos
+        r = [rel.x, rel.y, rel.z]
+        r[ax_t] *= T / 2
+        # Seulement la moitié côté dos dépasse (l'autre est dans les pages).
+        r[ax_d] = (min(0.0, r[ax_d] * cote_dos) * dos) * cote_dos
+        v.co = centre_dos + V(r)
+    matiere(geom, 0)
+    # Deux nervures sur le dos, près de la tête et du pied.
+    for z in (H / 2 - H * 0.12, -H / 2 + H * 0.12):
+        n = bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=1, radius2=1, depth=0.004,
+                                  matrix=Matrix.Translation(centre_dos + P(0, z, 0)) @ rot_h)
+        for v in n["verts"]:
+            rel = v.co - (centre_dos + P(0, z, 0))
+            r = [rel.x, rel.y, rel.z]
+            r[ax_t] *= T / 2 * 0.97   # dans l'épaisseur : les livres de la pile ne se chevauchent pas
+            r[ax_d] = (min(0.0, r[ax_d] * cote_dos) * dos * 1.25) * cote_dos
+            v.co = centre_dos + P(0, z, 0) + V(r)
+        matiere(n, 0)
+    return bm
+
+
+def detailler_livre(obj, M, spine_monde=None, rng=random):
+    """Remplace un livre-boîte par un vrai livre de même encombrement."""
+    centre, dim = boite_locale(obj)
+    ax_t = min(range(3), key=lambda i: dim[i])
+    autres = [i for i in range(3) if i != ax_t]
+    if spine_monde is not None:
+        # Le dos fait face à cette direction (monde) : axe local le plus aligné.
+        loc_dir = obj.matrix_world.to_3x3().inverted() @ spine_monde
+        ax_d = max(autres, key=lambda i: abs(loc_dir[i]))
+        cote = -1 if loc_dir[ax_d] > 0 else 1   # le dos est du côté « - cote_dos »
+    else:
+        ax_d = min(autres, key=lambda i: dim[i])
+        cote = rng.choice((-1, 1))
+    ax_h = [i for i in autres if i != ax_d][0]
+    couv = obj.material_slots[0].material if obj.material_slots else M["bleu"]
+    bm = livre_bm(dim[ax_t], dim[ax_h], dim[ax_d], ax_t, ax_h, ax_d, cote, rng)
+    bm.transform(Matrix.Translation(centre))
+    remplacer(obj, bm, [couv, M["pages"]], lisse=False)
+
+
+def livres(M):
+    rng = random.Random(5)
+    n = 0
+    for o in list(bpy.data.objects):
+        if o.type != "MESH":
+            continue
+        if o.name.startswith("SET_Biblio_Livre_"):
+            detailler_livre(o, M, spine_monde=V((0, -1, 0)), rng=rng)   # dos vers la pièce
+        elif o.name.startswith(("OBJ_PileLivres_", "SET_Chaise_Livre_")):
+            detailler_livre(o, M, rng=rng)
+        else:
+            continue
+        n += 1
+    # Table de nuit : le bloc devient deux livres empilés, un peu décalés.
+    o = bpy.data.objects["SET_TableNuit_Livres"]
+    centre, dim = boite_locale(o)
+    bm = bmesh.new()
+    for i, (dx, ang, h) in enumerate(((0.0, 0.0, 0.016), (0.006, 0.18, 0.014))):
+        b = livre_bm(h, dim[0] * 0.98, dim[1] * (0.95 - i * 0.1), 2, 0, 1, 1, rng)
+        z = -dim[2] / 2 + (0.016 if i else 0) + h / 2
+        b.transform(Matrix.Translation(centre + V((dx, 0, z))) @ Matrix.Rotation(ang, 4, "Z"))
+        if i:
+            for f in b.faces:
+                f.material_index += 2
+        me = bpy.data.meshes.new("tmp")
+        b.to_mesh(me)
+        b.free()
+        bm.from_mesh(me)
+        bpy.data.meshes.remove(me)
+    remplacer(o, bm, [M["bleu"], M["pages"], M["rouge"], M["pages"]], lisse=False)
+    return n + 1
+
+
+# --------------------------------------------------------------------------
+# Jouets et petits objets
+# --------------------------------------------------------------------------
+
+def cube_jouet(obj, M):
+    """Cube en bois à panneaux en creux (lettres effacées par l'usure)."""
+    centre, dim = boite_locale(obj)
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation(centre) @ Matrix.Diagonal((*dim, 1)))
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=min(dim) * 0.08, segments=2, affect="EDGES",
+                    profile=0.6)
+    grandes = [f for f in bm.faces if f.calc_area() > min(dim) ** 2 * 0.5]
+    res = bmesh.ops.inset_individual(bm, faces=grandes, thickness=min(dim) * 0.14,
+                                     depth=-min(dim) * 0.035)
+    for f in grandes:
+        f.material_index = 1
+    second = {"M_Jouet_Rouge": M["papier"], "M_Jouet_Sauge": M["moutarde"],
+              "M_Jouet_Moutarde": M["rouge"]}
+    m0 = obj.material_slots[0].material
+    remplacer(obj, bm, [m0, second.get(m0.name, M["papier"])], lisse=False)
+
+
+def balle(obj, M):
+    centre, dim = boite_locale(obj)
+    r = dim.x / 2
+    bm = bmesh.new()
+    g = bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=24, radius=r,
+                                  matrix=Matrix.Translation(centre))
+    for f in bm.faces:
+        c = f.calc_center_median() - centre
+        a = math.atan2(c.y, c.x)
+        f.material_index = int(((a + math.pi) / (2 * math.pi)) * 6) % 2
+    # Rainures entre les quartiers.
+    for v in g["verts"]:
+        c = v.co - centre
+        a = math.atan2(c.y, c.x) * 3 / math.pi
+        d = abs(a - round(a))
+        if d < 0.06:
+            v.co = centre + c * (1 - 0.025 * (1 - d / 0.06))
+    remplacer(obj, bm, [obj.material_slots[0].material, M["papier"]])
+
+
+def toupie(obj, M):
+    centre, dim = boite_locale(obj)
+    r = dim.x / 2
+    h = dim.z
+    bas = centre.z - h / 2
+    profil = [(0.0, 0.0), (0.12, 0.05), (0.55, 0.32), (1.0, 0.5), (0.98, 0.58), (0.6, 0.68),
+              (0.22, 0.74), (0.14, 0.78), (0.14, 1.0), (0.0, 1.0)]
+    bm = bmesh.new()
+    seg = 32
+    anneaux = []
+    for (pr, pz) in profil:
+        anneaux.append([bm.verts.new((centre.x + math.cos(2 * math.pi * j / seg) * pr * r,
+                                      centre.y + math.sin(2 * math.pi * j / seg) * pr * r,
+                                      bas + pz * h)) for j in range(seg)])
+    for i in range(len(anneaux) - 1):
+        for j in range(seg):
+            k = (j + 1) % seg
+            f = bm.faces.new((anneaux[i][j], anneaux[i][k], anneaux[i + 1][k], anneaux[i + 1][j]))
+            f.material_index = 1 if i in (2, 5) else 0
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    remplacer(obj, bm, [obj.material_slots[0].material, M["rouge"]])
+
+
+def tambour(obj, M):
+    centre, dim = boite_locale(obj)
+    r = dim.x / 2
+    h = dim.z
+    bm = bmesh.new()
+    cylindre(bm, centre, r * 0.94, r * 0.94, h * 0.86, seg=40, mi=0)
+    for s in (-1, 1):
+        # Cercles de bois et peau tendue.
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=40, radius1=r, radius2=r, depth=h * 0.08,
+                              matrix=Matrix.Translation(centre + V((0, 0, s * (h / 2 - h * 0.04)))))
+    for f in list(bm.faces):
+        if f.material_index == 0 and abs(f.calc_center_median().z - centre.z) > h * 0.42:
+            f.material_index = 1
+    cylindre(bm, centre + V((0, 0, h / 2 - 0.002)), r * 0.93, r * 0.93, 0.004, seg=40, mi=2)
+    # Cordage en zigzag.
+    n = 10
+    for i in range(n):
+        a0 = 2 * math.pi * i / n
+        a1 = 2 * math.pi * (i + 0.5) / n
+        p0 = centre + V((math.cos(a0) * r * 0.955, math.sin(a0) * r * 0.955, h / 2 - h * 0.1))
+        p1 = centre + V((math.cos(a1) * r * 0.955, math.sin(a1) * r * 0.955, -h / 2 + h * 0.1))
+        p2 = centre + V((math.cos(a0 + 2 * math.pi / n) * r * 0.955,
+                         math.sin(a0 + 2 * math.pi / n) * r * 0.955, h / 2 - h * 0.1))
+        capsule(bm, p0, p1, 0.004, 0.004, n=10, mi=3, seg=6)
+        capsule(bm, p1, p2, 0.004, 0.004, n=10, mi=3, seg=6)
+    remplacer(obj, bm, [obj.material_slots[0].material, M["bois"], M["papier"], M["fil"]])
+
+
+def reveil(obj, M):
+    """Réveil à deux cloches. Repère local : +Z = cadran, +Y = haut."""
+    centre, dim = boite_locale(obj)
+    r = min(dim.x, dim.y) * 0.36
+    prof = dim.z * 0.55
+    bm = bmesh.new()
+    rz = Matrix.Identity(4)
+    c = centre + V((0, -dim.y * 0.06, 0))
+    cylindre(bm, c, r, r, prof, rot=rz, seg=32, mi=0)
+    # Lunette en laiton, cadran, index et aiguilles.
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=32, radius1=r * 1.06, radius2=r * 1.06,
+                          depth=prof * 0.18, matrix=Matrix.Translation(c + V((0, 0, prof / 2))))
+    for f in list(bm.faces):
+        if f.material_index == 0 and f.calc_center_median().z > c.z + prof * 0.4:
+            f.material_index = 2
+    cylindre(bm, c + V((0, 0, prof / 2 + prof * 0.095)), r * 0.9, r * 0.9, 0.002, seg=32, mi=1)
+    for i in range(12):
+        a = 2 * math.pi * i / 12
+        boite(bm, c + V((math.cos(a) * r * 0.75, math.sin(a) * r * 0.75, prof / 2 + prof * 0.1)),
+              (0.003, 0.003, 0.002), mi=3)
+    for ang, long in ((math.radians(60), 0.55), (math.radians(-35), 0.75)):
+        d = V((math.cos(ang), math.sin(ang), 0))
+        boite(bm, c + d * r * long * 0.45 + V((0, 0, prof / 2 + prof * 0.11)), (r * long, 0.003, 0.002),
+              rot=Matrix.Rotation(ang, 4, "Z"), mi=3)
+    # Cloches, marteau, pieds.
+    for s in (-1, 1):
+        b = c + V((s * r * 0.62, r * 0.95, 0))
+        g = bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=8, radius=r * 0.42,
+                                      matrix=Matrix.Translation(b) @ Matrix.Rotation(-s * 0.5, 4, "Z"))
+        for v in g["verts"]:
+            if (Matrix.Rotation(s * 0.5, 4, "Z") @ (v.co - b)).y < 0:
+                v.co = b + (v.co - b) * 0.3
+        matiere(g, 2)
+        capsule(bm, c + V((s * r * 0.55, -r * 0.8, 0)), c + V((s * r * 0.8, -r * 1.25, 0)), 0.004, 0.006,
+                n=4, mi=2, seg=8)
+    capsule(bm, c + V((0, r, 0)), c + V((0, r * 1.25, 0)), 0.003, 0.003, n=3, mi=2, seg=8)
+    capsule(bm, c + V((-r * 0.3, r * 1.25, 0)), c + V((r * 0.3, r * 1.25, 0)), 0.004, 0.004, n=4, mi=2, seg=8)
+    remplacer(obj, bm, [obj.material_slots[0].material, M["papier"], M["laiton"], M["bouton"]])
+
+
+def corbeille(obj, M):
+    """Corbeille tressée évasée, remplie de papiers froissés."""
+    centre, dim = boite_locale(obj)
+    r_haut = dim.x / 2
+    r_bas = r_haut * 0.78
+    h = dim.z
+    bas = centre.z - h / 2
+    bm = bmesh.new()
+    seg, rangs = 48, 12
+    ext, inte = [], []
+    for i in range(rangs + 1):
+        t = i / rangs
+        rr = r_bas + (r_haut - r_bas) * t
+        e_, i_ = [], []
+        for j in range(seg):
+            a = 2 * math.pi * j / seg
+            # Tressage : côtes verticales et rangs décalés.
+            tresse = 0.006 * math.cos(a * 24 + (math.pi if i % 2 else 0)) + 0.003
+            e_.append(bm.verts.new((centre.x + math.cos(a) * (rr + tresse), centre.y + math.sin(a) * (rr + tresse),
+                                    bas + t * h)))
+            i_.append(bm.verts.new((centre.x + math.cos(a) * (rr - 0.008), centre.y + math.sin(a) * (rr - 0.008),
+                                    bas + max(t * h, 0.01))))
+        ext.append(e_)
+        inte.append(i_)
+    for i in range(rangs):
+        for j in range(seg):
+            k = (j + 1) % seg
+            bm.faces.new((ext[i][j], ext[i][k], ext[i + 1][k], ext[i + 1][j]))
+            bm.faces.new((inte[i][j], inte[i + 1][j], inte[i + 1][k], inte[i][k]))
+    for j in range(seg):
+        k = (j + 1) % seg
+        bm.faces.new((ext[-1][j], ext[-1][k], inte[-1][k], inte[-1][j]))
+    bm.faces.new(list(reversed(ext[0])))
+    bm.faces.new(inte[0])
+    # Bord roulé (sous la hauteur d'origine : l'îlot garde sa hauteur).
+    for j in range(seg):
+        a = 2 * math.pi * j / seg
+        ellipsoide(bm, centre + V((math.cos(a) * r_haut, math.sin(a) * r_haut, h / 2 - 0.012)),
+                   (0.014, 0.014, 0.012), seg=8, anneaux=6, mi=0)
+    # Fond de papiers tassés juste sous le bord : la corbeille reste une
+    # marche (vers les tiroirs du bureau), l'ombre ne tombe pas dedans.
+    haut_papiers = h / 2 - 0.016
+    cylindre(bm, centre + V((0, 0, haut_papiers - 0.006)), r_haut - 0.006, r_haut - 0.006, 0.012,
+             seg=seg, mi=1)
+    # Papiers froissés, à moitié enfoncés (bosses de 3 cm au plus).
+    rng = random.Random(9)
+    for _ in range(8):
+        a = rng.uniform(0, 2 * math.pi)
+        d = rng.uniform(0, r_haut * 0.6)
+        rr = rng.uniform(0.025, 0.04)
+        g = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=rr,
+                                       matrix=Matrix.Translation(centre + V((math.cos(a) * d, math.sin(a) * d,
+                                                                             haut_papiers - rr * 0.3))))
+        for v in g["verts"]:
+            v.co += V((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * rr * 0.25
+        matiere(g, 1)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    remplacer(obj, bm, [obj.material_slots[0].material, M["papier"]], lisse=False)
+
+
+def cartable(obj, M):
+    """Cartable en cuir : corps arrondi, rabat, deux sangles à boucle, poignée.
+    Face avant : -Y local."""
+    centre, dim = boite_locale(obj)
+    bm = bmesh.new()
+    corps = bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation(centre + V((0, dim.y * 0.05, -dim.z * 0.04)))
+                                  @ Matrix.Diagonal((dim.x * 0.96, dim.y * 0.86, dim.z * 0.9, 1)))
+    bmesh.ops.bevel(bm, geom=[e for e in bm.edges], offset=min(dim) * 0.18, segments=3, affect="EDGES")
+    # Rabat : plaque courbe sur le haut et les 2/3 de l'avant.
+    rx, ry, rz = dim.x * 0.98, dim.y, dim.z
+    av = centre.y - ry / 2
+    rabat = []
+    pts_haut = [V((centre.x + x, av + 0.004 + (ry * 0.9) * (1 - math.cos(min(1, t) * math.pi / 2)), 0))
+                for x in (-rx / 2, rx / 2) for t in ()]
+    n = 10
+    for i in range(n + 1):
+        t = i / n
+        if t < 0.35:   # dessus, de l'arrière vers l'avant
+            y = centre.y + ry * 0.4 - (t / 0.35) * ry * 0.85
+            z = centre.z + rz * 0.43 + 0.006
+        else:          # descend devant
+            y = av - 0.006
+            z = centre.z + rz * 0.43 - ((t - 0.35) / 0.65) * rz * 0.62
+        rabat.append((y, z))
+    rangee = []
+    for (y, z) in rabat:
+        rangee.append([bm.verts.new((centre.x + x * rx / 2 * (1 - 0.0 * 0), y, z)) for x in (-1, -0.5, 0, 0.5, 1)])
+    for i in range(len(rangee) - 1):
+        for j in range(4):
+            f = bm.faces.new((rangee[i][j], rangee[i][j + 1], rangee[i + 1][j + 1], rangee[i + 1][j]))
+            f.material_index = 1
+    # Coins arrondis du rabat : on rentre les deux derniers sommets latéraux.
+    for v in (rangee[-1][0], rangee[-1][4]):
+        v.co.x = centre.x + (v.co.x - centre.x) * 0.8
+        v.co.z += rz * 0.04
+    solid = bmesh.ops.solidify(bm, geom=[f for f in bm.faces if f.material_index == 1], thickness=0.004)
+    for s in (-1, 1):
+        x = centre.x + s * rx * 0.25
+        boite(bm, V((x, av - 0.012, centre.z - rz * 0.05)), (0.022, 0.004, rz * 0.4), mi=1)
+        boite(bm, V((x, av - 0.015, centre.z - rz * 0.18)), (0.03, 0.004, 0.028), mi=2)
+        boite(bm, V((x, av - 0.017, centre.z - rz * 0.18)), (0.018, 0.003, 0.016), mi=3)
+    # Poignée.
+    for i in range(9):
+        a = math.pi * i / 8
+        p = centre + V((math.cos(a) * dim.x * 0.16, ry * 0.05, rz * 0.45 + math.sin(a) * rz * 0.12))
+        ellipsoide(bm, p, (0.012, 0.012, 0.012), seg=8, anneaux=6, mi=1)
+    m0 = obj.material_slots[0].material
+    remplacer(obj, bm, [m0, m0, M["laiton"], M["bouton"]])
+
+
+def pot_crayons(obj, M):
+    centre, dim = boite_locale(obj)
+    r = dim.x / 2
+    h = dim.z
+    bm = bmesh.new()
+    bas = centre.z - h / 2
+    # Pot creux.
+    g = bmesh.ops.create_cone(bm, cap_ends=False, segments=24, radius1=r, radius2=r * 1.04, depth=h,
+                              matrix=Matrix.Translation(centre))
+    bmesh.ops.solidify(bm, geom=faces_de(g["verts"]), thickness=0.004)
+    cylindre(bm, centre + V((0, 0, -h / 2 + 0.003)), r, r, 0.006, seg=24, mi=0)
+    couleurs = [1, 2, 3, 1]
+    rng = random.Random(4)
+    for i in range(4):
+        a = 2 * math.pi * i / 4 + 0.4
+        base = centre + V((math.cos(a) * r * 0.45, math.sin(a) * r * 0.45, -h / 2 + 0.008))
+        axe = V((math.cos(a) * 0.25, math.sin(a) * 0.25, 1)).normalized()
+        L = h * rng.uniform(1.3, 1.8)
+        rot = orienter(axe)
+        cylindre(bm, base + axe * L / 2, 0.0045, 0.0045, L, rot=rot, seg=6, mi=couleurs[i])
+        cylindre(bm, base + axe * (L + 0.008), 0.0045, 0.0007, 0.016, rot=rot, seg=6, mi=4)
+    remplacer(obj, bm, [obj.material_slots[0].material, M["rouge"], M["sauge"], M["bleu"], M["papier"]])
+
+
+def globe(M):
+    """Cercle méridien en laiton et axe autour du globe existant."""
+    g = bpy.data.objects["SET_Bureau_Globe"]
+    c = g.matrix_world.translation
+    r = g.dimensions.x / 2
+    bm = bmesh.new()
+    inc = Matrix.Rotation(math.radians(23), 4, "Y")
+    for i in range(33):
+        a = math.pi * 1.15 * i / 32 - math.pi * 0.575
+        p = c + inc @ V((math.sin(a) * r * 1.1, 0, math.cos(a) * r * 1.1))
+        ellipsoide(bm, p, (0.0045, 0.0045, 0.0045), seg=8, anneaux=6)
+    capsule(bm, c + inc @ V((0, 0, -r * 1.12)), c + inc @ V((0, 0, r * 1.12)), 0.003, 0.003, n=12, seg=8)
+    if not bpy.data.objects.get("SET_Bureau_Globe_Meridien"):
+        nouvel_objet("SET_Bureau_Globe_Meridien", bm, [M["laiton"]], g)
+    # Continents : quelques bosses à peine marquées sur le globe.
+    gbm = bmesh.new()
+    gbm.from_mesh(g.data)
+    if len(gbm.verts) < 400:
+        gc, _ = boite_locale(g)
+        bmesh.ops.subdivide_edges(gbm, edges=list(gbm.edges), cuts=1, use_grid_fill=True)
+        rr = sum(((v.co - gc).length for v in gbm.verts)) / len(gbm.verts)
+        for v in gbm.verts:
+            n = (v.co - gc).normalized()
+            bruit = math.sin(n.x * 7 + 1) * math.sin(n.y * 5 + 2) * math.cos(n.z * 6)
+            v.co = gc + n * rr * (1 + 0.012 * max(0.0, bruit))
+    remplacer(g, gbm, [m for m in g.data.materials])
+
+
+def etoile_bm(centre, r, ep, rot):
+    bm = bmesh.new()
+    haut, bas = [], []
+    for i in range(10):
+        a = math.pi / 2 + i * math.pi / 5
+        rr = r if i % 2 == 0 else r * 0.45
+        p = V((math.cos(a) * rr, 0, math.sin(a) * rr))
+        haut.append(bm.verts.new(centre + rot @ (p + V((0, ep / 2, 0)))))
+        bas.append(bm.verts.new(centre + rot @ (p - V((0, ep / 2, 0)))))
+    bm.faces.new(haut)
+    bm.faces.new(list(reversed(bas)))
+    for i in range(10):
+        k = (i + 1) % 10
+        bm.faces.new((haut[i], bas[i], bas[k], haut[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def mobile(M):
+    for n in ("SET_Mobile_Etoile_2", "SET_Mobile_Etoile_3"):
+        o = bpy.data.objects[n]
+        centre, dim = boite_locale(o)
+        remplacer(o, etoile_bm(centre, dim.x / 2, dim.y, Matrix.Identity(4)),
+                  [o.material_slots[0].material], lisse=False)
+    o = bpy.data.objects["SET_Mobile_Lune"]
+    centre, dim = boite_locale(o)
+    bm = bmesh.new()
+    r = dim.z / 2
+    # Croissant : un disque dont on creuse un second disque décalé.
+    n = 24
+    pts = []
+    for i in range(n + 1):
+        a = -math.pi * 0.8 + 1.6 * math.pi * i / n
+        pts.append(V((0, math.cos(a) * r, math.sin(a) * r)))
+    for i in range(n, -1, -1):
+        a = -math.pi * 0.8 + 1.6 * math.pi * i / n
+        pts.append(V((0, math.cos(a) * r * 0.78 + r * 0.32, math.sin(a) * r * 0.78)))
+    ep = dim.x
+    h = [bm.verts.new(centre + p + V((ep / 2, 0, 0))) for p in pts]
+    b = [bm.verts.new(centre + p - V((ep / 2, 0, 0))) for p in pts]
+    bm.faces.new(h)
+    bm.faces.new(list(reversed(b)))
+    for i in range(len(pts)):
+        k = (i + 1) % len(pts)
+        bm.faces.new((h[i], b[i], b[k], h[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    remplacer(o, bm, [o.material_slots[0].material], lisse=False)
+
+
+# --------------------------------------------------------------------------
+# Meubles
+# --------------------------------------------------------------------------
+
+SANS_CHANFREIN = ("SET_Sol", "SET_Plafond", "SET_Mur", "SET_Brouillard", "SET_Tapis", "SET_Fenetre_Vitre",
+                  "SET_Bureau_Feuille", "SET_Bureau_Dessin", "SET_Cadre_", "ZONE_", "LUM_")
+
+
+def chanfreiner(M):
+    n = 0
+    for o in bpy.data.objects:
+        if o.type != "MESH" or not o.name.startswith(("SET_", "OBJ_")) or o.name.startswith(SANS_CHANFREIN):
+            continue
+        if len(o.data.vertices) != 8 or o.name.startswith(("SET_Biblio_Livre", "OBJ_PileLivres")):
+            continue
+        dim = boite_locale(o)[1]
+        mini = min(dim)
+        if mini < 0.004:
+            continue
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        doux = o.name.startswith(("SET_Lit_Matelas", "SET_Coffre"))
+        larg = min(mini * (0.3 if doux else 0.18), 0.03 if doux else 0.008)
+        bmesh.ops.bevel(bm, geom=list(bm.edges), offset=larg, segments=3 if doux else 2,
+                        affect="EDGES", profile=0.5, clamp_overlap=True)
+        mats = [s.material for s in o.material_slots]
+        # Panneaux moulurés : portes d'armoire, façades de tiroirs, porte.
+        if o.name.startswith(("SET_Armoire_Porte_", "SET_Bureau_Tiroir_", "SET_Porte")) and o.name.endswith(
+                ("Porte_D", "Porte_G", "Facade", "Porte")):
+            grandes = sorted(bm.faces, key=lambda f: f.calc_area(), reverse=True)[:2]
+            bmesh.ops.inset_individual(bm, faces=grandes, thickness=mini * 0.0 + min(
+                sorted(dim)[1] * 0.12, 0.05), depth=-0.004)
+        remplacer(o, bm, mats, lisse=False)
+        n += 1
+    return n
+
+
+def boutons_tiroirs(M):
+    for i in (1, 2, 3):
+        f = bpy.data.objects.get(f"SET_Bureau_Tiroir_{i}_Facade")
+        if not f or bpy.data.objects.get(f"SET_Bureau_Bouton_Tiroir_{i}"):
+            continue
+        centre, dim = boite_locale(f)
+        ax = min(range(3), key=lambda k: dim[k])
+        # Le bouton sort côté pièce (face la plus proche du centre de la chambre).
+        mw = f.matrix_world
+        dirs = []
+        for s in (-1, 1):
+            p = centre.copy()
+            p[ax] += s * dim[ax] / 2
+            dirs.append(((mw @ p - V((2.5, 2.0, 0.5))).length, s, p))
+        _, s, p = min(dirs)
+        n = V((0, 0, 0))
+        n[ax] = s
+        bm = bmesh.new()
+        ellipsoide(bm, p + n * 0.012, (0.014, 0.014, 0.014), seg=12, anneaux=8)
+        cylindre(bm, p + n * 0.005, 0.005, 0.005, 0.01, rot=vers(n), seg=8)
+        o = bpy.data.objects.new(f"SET_Bureau_Bouton_Tiroir_{i}", bpy.data.meshes.new("b"))
+        for c in f.users_collection:
+            c.objects.link(o)
+        o.parent = f
+        o.matrix_parent_inverse = Matrix.Identity(4)
+        o.matrix_basis = Matrix.Identity(4)
+        bpy.context.view_layer.update()
+        remplacer(o, bm, [M["laiton"]])
+
+
+def oreiller(M):
+    o = bpy.data.objects["SET_Lit_Oreiller"]
+    centre, dim = boite_locale(o)
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=2.0)
+    bmesh.ops.subdivide_edges(bm, edges=list(bm.edges), cuts=6, use_grid_fill=True)
+    for v in bm.verts:
+        x, y, z = v.co
+        bord = max(abs(x), abs(y)) ** 3
+        v.co = V((x * dim.x / 2 * (1 - 0.04 * abs(z)), y * dim.y / 2 * (1 - 0.06 * abs(z)),
+                  z * dim.z / 2 * (1 - 0.85 * bord))) + centre
+    sub = bpy.data.meshes.new("tmp")
+    bm.to_mesh(sub)
+    bm.free()
+    tmp = bpy.data.objects.new("TMP_Oreiller", sub)
+    bpy.context.scene.collection.objects.link(tmp)
+    tmp.modifiers.new("S", "SUBSURF").levels = 1
+    figer(tmp)
+    bm = bmesh.new()
+    bm.from_mesh(tmp.data)
+    me = tmp.data
+    bpy.data.objects.remove(tmp)
+    bpy.data.meshes.remove(me)
+    remplacer(o, bm, [s.material for s in o.material_slots])
+
+
+# --------------------------------------------------------------------------
+
+def remplacer_monde(obj, bm, mats, lisse=True):
+    """Comme remplacer(), bm étant en coordonnées monde."""
+    bm.transform(obj.matrix_world.inverted())
+    return remplacer(obj, bm, mats, lisse)
+
+
+def boite_monde(obj):
+    ws = [obj.matrix_world @ v.co for v in obj.data.vertices]
+    mn = V((min(p.x for p in ws), min(p.y for p in ws), min(p.z for p in ws)))
+    mx = V((max(p.x for p in ws), max(p.y for p in ws), max(p.z for p in ws)))
+    return mn, mx
+
+
+def tour(bm, base, profil, seg=16, mi=0):
+    """Pièce tournée : profil [(rayon, z)] de bas en haut, fermée."""
+    anneaux = []
+    for r, z in profil:
+        if r < 1e-5:
+            anneaux.append([bm.verts.new(base + V((0, 0, z)))])
+        else:
+            anneaux.append([bm.verts.new(base + V((math.cos(2 * math.pi * j / seg) * r,
+                                                   math.sin(2 * math.pi * j / seg) * r, z)))
+                            for j in range(seg)])
+    for a, b in zip(anneaux, anneaux[1:]):
+        for j in range(seg):
+            k = (j + 1) % seg
+            if len(a) == 1:
+                f = bm.faces.new((a[0], b[k], b[j]))
+            elif len(b) == 1:
+                f = bm.faces.new((a[j], a[k], b[0]))
+            else:
+                f = bm.faces.new((a[j], a[k], b[k], b[j]))
+            f.material_index = mi
+    return anneaux
+
+
+def planche(bm, centre, taille, rot=None, mi=0, chanfrein=0.004):
+    avant = set(bm.faces)
+    g = bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation(centre) @ (rot or Matrix.Identity(4))
+                              @ Matrix.Diagonal((*taille, 1)))
+    aretes = list({e for v in g["verts"] for e in v.link_edges})
+    bmesh.ops.bevel(bm, geom=aretes, offset=min(chanfrein, min(taille) * 0.3), segments=1, affect="EDGES",
+                    clamp_overlap=True)
+    for f in set(bm.faces) - avant:
+        f.material_index = mi
+
+
+# --------------------------------------------------------------------------
+# Coffre à jouets
+# --------------------------------------------------------------------------
+
+def coffre(M):
+    """Coffre en planches peint, cerclé de laiton, ouvert, plein de jouets ;
+    un bras de poupée pend par-dessus le bord. Repère local de la caisse :
+    -Y = face avant (vers la pièce)."""
+    caisse = bpy.data.objects["SET_Coffre_Caisse"]
+    c, d = boite_locale(caisse)
+    bas, haut = c.z - d.z / 2, c.z + d.z / 2
+    pied = 0.035
+    ep = 0.026
+    bm = bmesh.new()
+    # 0 bois peint, 1 laiton, 2 noir, 3 rouge, 4 moutarde, 5 porcelaine, 6 tissu
+    z0 = bas + pied
+    hauteur = haut - z0
+    n_pl = 3
+    gap = 0.004
+    hp = (hauteur - gap * (n_pl - 1)) / n_pl
+    for i in range(n_pl):
+        zc = z0 + hp / 2 + i * (hp + gap)
+        for s in (-1, 1):
+            planche(bm, V((c.x, c.y + s * (d.y / 2 - ep / 2), zc)), (d.x, ep, hp))
+            planche(bm, V((c.x + s * (d.x / 2 - ep / 2), c.y, zc)), (ep, d.y - 2 * ep, hp))
+    planche(bm, V((c.x, c.y, z0 + 0.012)), (d.x - 2 * ep, d.y - 2 * ep, 0.024))
+    # Montants d'angle (renforts verticaux), feuillards de laiton, rivets.
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            coin = V((c.x + sx * d.x / 2, c.y + sy * d.y / 2, 0))
+            planche(bm, coin + V((-sx * 0.022, -sy * 0.022, z0 + hauteur / 2)), (0.05, 0.05, hauteur + 0.004))
+            for zz in (z0 + 0.05, haut - 0.05):
+                for ax in ((1, 0), (0, 1)):
+                    taille = (0.004, 0.09, 0.06) if ax[0] else (0.09, 0.004, 0.06)
+                    off = V((sx * 0.003, -sy * 0.043, 0)) if ax[0] else V((-sx * 0.043, sy * 0.003, 0))
+                    boite(bm, coin + off + V((0, 0, zz)), taille, mi=1)
+                    for k in (-1, 1):
+                        p = coin + off + V((0, 0, zz)) + (V((0, k * 0.025, 0)) if ax[0] else V((k * 0.025, 0, 0)))
+                        ellipsoide(bm, p + (V((sx * 0.003, 0, 0)) if ax[0] else V((0, sy * 0.003, 0))),
+                                   (0.005, 0.005, 0.005), seg=8, anneaux=4, mi=1)
+            # Pied boule.
+            ellipsoide(bm, coin + V((-sx * 0.04, -sy * 0.04, bas + pied / 2)), (0.03, 0.03, pied / 2 + 0.002),
+                       seg=12, anneaux=6, mi=0)
+    # Serrure : platine, entrée de clé.
+    av = c.y - d.y / 2
+    boite(bm, V((c.x, av - 0.003, haut - 0.06)), (0.075, 0.004, 0.09), mi=1)
+    cylindre(bm, V((c.x, av - 0.006, haut - 0.05)), 0.008, 0.008, 0.003,
+             rot=Matrix.Rotation(math.pi / 2, 4, "X"), seg=10, mi=2)
+    boite(bm, V((c.x, av - 0.006, haut - 0.068)), (0.006, 0.003, 0.016), mi=2)
+    # Poignées latérales en laiton.
+    for s in (-1, 1):
+        x = c.x + s * (d.x / 2 + 0.004)
+        for i in range(11):
+            a = math.pi * i / 10
+            ellipsoide(bm, V((x + s * math.sin(a) * 0.025, c.y + math.cos(a) * 0.06, haut - 0.12 - math.sin(a) * 0.02)),
+                       (0.007, 0.007, 0.007), seg=8, anneaux=4, mi=1)
+        boite(bm, V((x, c.y, haut - 0.11)), (0.004, 0.15, 0.03), mi=1)
+    # Intérieur : un lit de jouets juste sous le bord (le dessus reste
+    # praticable), un cube, une balle, un bras de poupée qui pend dehors.
+    fond = haut - 0.07
+    boite(bm, V((c.x, c.y, fond - 0.005)), (d.x - 2 * ep - 0.004, d.y - 2 * ep - 0.004, 0.01), mi=6)
+    rng = random.Random(21)
+    # Cubes en vrac, de tailles variées, à moitié enfouis les uns dans les autres.
+    places = [(-0.27, 0.12), (-0.18, -0.1), (-0.05, 0.13), (0.02, -0.02), (0.1, 0.12), (0.27, -0.12),
+              (-0.28, -0.05), (0.13, -0.11), (-0.1, 0.02)]
+    for i, (px, py) in enumerate(places):
+        t = rng.uniform(0.055, 0.085)
+        p = V((c.x + px + rng.uniform(-0.02, 0.02), c.y + py + rng.uniform(-0.02, 0.02), fond + t * 0.35))
+        planche(bm, p, (t, t, t), rot=Matrix.Rotation(rng.uniform(0, 1.5), 4, "Z")
+                @ Matrix.Rotation(rng.uniform(-0.5, 0.5), 4, "X"), mi=(3, 4, 0)[i % 3], chanfrein=0.007)
+    # Balle à quartiers et petite balle.
+    for (px, py, r) in ((0.21, 0.06, 0.075), (-0.2, 0.04, 0.045)):
+        e = ellipsoide(bm, V((c.x + px, c.y + py, fond + r * 0.45)), (r, r, r), seg=16, anneaux=10, mi=3)
+        for f in faces_de(e["verts"]):
+            if int((math.atan2(f.calc_center_median().y - c.y - py, f.calc_center_median().x - c.x - px)
+                    + math.pi) / (math.pi / 3)) % 2:
+                f.material_index = 4
+    # Chiffon qui dépasse du bord (écharpe rouge).
+    for i in range(10):
+        t = i / 9
+        ellipsoide(bm, V((c.x + 0.3 - t * 0.04, c.y + d.y / 2 - ep - 0.02 - t * 0.005, fond + 0.02 + t * 0.05)),
+                   (0.035, 0.014, 0.03), seg=10, anneaux=6, mi=3)
+    # Bras de poupée en porcelaine (fondu d'un seul tenant) : épaule dans le
+    # coffre, avant-bras par-dessus le rebord avant, main qui pend.
+    epaule = V((c.x - 0.1, c.y - 0.06, fond + 0.035))
+    coude = V((c.x - 0.14, av + 0.012, haut + 0.028))
+    poignet = V((c.x - 0.15, av - 0.035, haut - 0.09))
+    bras = bmesh.new()
+    capsule(bras, epaule, coude, 0.024, 0.02, n=14, seg=12)
+    capsule(bras, coude, poignet, 0.02, 0.015, n=14, seg=12)
+    ellipsoide(bras, poignet + V((0, -0.004, -0.032)), (0.022, 0.012, 0.034), seg=12, anneaux=8)
+    for k in range(4):
+        base = poignet + V((-0.012 + k * 0.008, -0.004, -0.06))
+        capsule(bras, base, base + V((0, -0.006, -0.028 + abs(k - 1.5) * 0.005)), 0.005, 0.0042, n=6, seg=8)
+    capsule(bras, poignet + V((0.016, -0.002, -0.03)), poignet + V((0.024, -0.012, -0.055)), 0.006, 0.005, n=5, seg=8)
+    bras = fondre(bras, 0.003, 0.4, lisse=4)
+    for f in bras.faces:
+        f.material_index = 5
+    me = bpy.data.meshes.new("TMP_Bras")
+    bras.to_mesh(me)
+    bras.free()
+    bm.from_mesh(me)
+    bpy.data.meshes.remove(me)
+    m_sauge = caisse.material_slots[0].material
+    remplacer(caisse, bm, [m_sauge, M["laiton"], M["bouton"], M["rouge"], M["moutarde"], M["papier"],
+                           M["feutre"]], lisse=False)
+
+    # Couvercle : trois planches, cerclage, moraillon côté opposé à la charnière.
+    lid = bpy.data.objects["SET_Coffre_Couvercle"]
+    lc, ld = boite_locale(lid)
+    ax_t = min(range(3), key=lambda i: ld[i])
+    autres = [i for i in range(3) if i != ax_t]
+    ax_l = max(autres, key=lambda i: ld[i])     # longueur
+    ax_w = min(autres, key=lambda i: ld[i])     # largeur (charnière -> avant)
+    piv = bpy.data.objects["SET_Coffre_Couvercle_Pivot"].matrix_world.translation
+    piv_l = lid.matrix_world.inverted() @ piv
+    sens_avant = -1 if piv_l[ax_w] > lc[ax_w] else 1
+
+    def Q(t, l, w):
+        p = [0.0, 0.0, 0.0]
+        p[ax_t], p[ax_l], p[ax_w] = t, l, w
+        return lc + V(p)
+
+    def S(t, l, w):
+        s = [0.0, 0.0, 0.0]
+        s[ax_t], s[ax_l], s[ax_w] = t, l, w
+        return tuple(s)
+
+    bm = bmesh.new()
+    wp = (ld[ax_w] - 2 * 0.004) / 3
+    for i in range(3):
+        planche(bm, Q(0, 0, -ld[ax_w] / 2 + wp / 2 + i * (wp + 0.004)), S(ld[ax_t], ld[ax_l], wp))
+    for s in (-1, 1):
+        # Feuillards de laiton en travers, près des bouts.
+        boite(bm, Q(0, s * (ld[ax_l] / 2 - 0.07), 0), S(ld[ax_t] + 0.006, 0.035, ld[ax_w] + 0.004), mi=1)
+    # Moraillon : patte qui descend de l'avant du couvercle.
+    boite(bm, Q(0, 0, sens_avant * (ld[ax_w] / 2 + 0.03)), S(0.006, 0.05, 0.07), mi=1)
+    remplacer(lid, bm, [lid.material_slots[0].material, M["laiton"]], lisse=False)
+
+
+# --------------------------------------------------------------------------
+# Lit
+# --------------------------------------------------------------------------
+
+def lit(M):
+    """Lit d'enfant : couverture molletonnée qui tombe sur le côté, drap
+    rabattu, volant plissé, pieds tournés, montants à pommeau, panneaux
+    moulurés, lune et étoiles sur l'arche, passepoil du matelas."""
+    O = bpy.data.objects
+    m_couv = bpy.data.materials["M_Couverture"]
+    m_drap = bpy.data.materials["M_Matelas"]
+    m_bois = bpy.data.materials["M_Bois_Meuble"]
+
+    # --- Couverture (dessus + retombée côté pièce, d'un seul tenant).
+    couv = O["SET_Lit_Couverture"]
+    mn, mx = boite_monde(couv)
+    ret = O.get("SET_Lit_Couverture_Retombee")
+    bas_ret = boite_monde(ret)[0].z if ret else mn.z - 0.2
+    x0, x1 = mn.x, mx.x - 0.01
+    y0, y1 = mn.y + 0.03, mx.y
+    z_top = mx.z - 0.01
+    # Section transversale (x, z) : bordée contre le mur, dessus plat, bord
+    # arrondi, puis tombe le long du lit.
+    section = [(x0, z_top - 0.05), (x0 + 0.03, z_top - 0.005)]
+    nx = 30
+    for i in range(nx + 1):
+        section.append((x0 + 0.06 + (x1 - 0.05 - x0 - 0.06) * i / nx, z_top))
+    for i in range(1, 7):
+        a = (math.pi / 2) * i / 6
+        section.append((x1 - 0.05 + math.sin(a) * 0.05, z_top - 0.05 + math.cos(a) * 0.05))
+    nz = 10
+    for i in range(1, nz + 1):
+        section.append((x1 + 0.002, z_top - 0.05 - (z_top - 0.05 - bas_ret) * i / nz))
+    ny = 56
+    bm = bmesh.new()
+    grille = []
+    for j in range(ny + 1):
+        y = y0 + (y1 - y0) * j / ny
+        rang = []
+        for k, (x, z) in enumerate(section):
+            chute = max(0.0, (z_top - 0.05 - z) / max(z_top - 0.05 - bas_ret, 1e-3))
+            dz = 0.0
+            dx = 0.0
+            if chute == 0.0 and k > 1:
+                # Molleton : losanges piqués + quelques plis lâches.
+                u, v = (x + y) / 0.2, (x - y) / 0.2
+                pique = math.exp(-((u - round(u)) * 6) ** 2) + math.exp(-((v - round(v)) * 6) ** 2)
+                dz = -0.006 * min(pique, 1.0) + 0.008 * math.sin(y * 9 + x * 3) * math.sin(x * 5)
+            else:
+                # Plis verticaux de la retombée, plus profonds vers l'ourlet.
+                dx = (0.006 + 0.014 * chute) * math.sin(y * 31 + math.sin(y * 7) * 2)
+                dz = chute * 0.025 * math.sin(y * 13 + 1.3)
+            # Pied du lit : le tissu s'arrondit vers le bas.
+            fin = max(0.0, 1 - (y - y0) / 0.06)
+            dz -= 0.04 * fin * fin
+            rang.append(bm.verts.new((x + dx, y, z + dz)))
+        grille.append(rang)
+    for j in range(ny):
+        for k in range(len(section) - 1):
+            bm.faces.new((grille[j][k], grille[j][k + 1], grille[j + 1][k + 1], grille[j + 1][k]))
+    bmesh.ops.solidify(bm, geom=list(bm.faces), thickness=0.022)
+    # Drap rabattu sur la couverture, côté oreiller.
+    rabat = bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=0.022, radius2=0.022,
+                                  depth=x1 - x0 - 0.02,
+                                  matrix=Matrix.Translation(V(((x0 + x1) / 2, y1 - 0.02, z_top + 0.012)))
+                                  @ Matrix.Rotation(math.pi / 2, 4, "Y") @ Matrix.Diagonal((0.6, 1, 1, 1)))
+    matiere(rabat, 1)
+    boite(bm, V(((x0 + x1) / 2, y1 - 0.08, z_top + 0.004)), (x1 - x0 - 0.04, 0.12, 0.006), mi=1)
+    remplacer_monde(couv, bm, [m_couv, m_drap])
+    if ret:
+        supprimer([ret.name])
+
+    # --- Volant plissé (sous la retombée).
+    vol = O["SET_Lit_Volant"]
+    mn, mx = boite_monde(vol)
+    xm = (mn.x + mx.x) / 2
+    bm = bmesh.new()
+    ny, nzv = 120, 6
+    g2 = []
+    for j in range(ny + 1):
+        y = mn.y + (mx.y - mn.y) * j / ny
+        pli = math.sin(y * 2 * math.pi / 0.07)
+        pli = math.copysign(abs(pli) ** 0.5, pli)       # plis creux, bien marqués
+        rang = []
+        for i in range(nzv + 1):
+            z = mn.z + (mx.z - mn.z) * i / nzv
+            ouvert = 1.0 - i / nzv * 0.6                 # plus évasé vers le bas
+            rang.append(bm.verts.new((xm + 0.008 * pli * ouvert, y, z + (0.004 * math.sin(y * 11) if i == 0 else 0))))
+        g2.append(rang)
+    for j in range(ny):
+        for i in range(nzv):
+            bm.faces.new((g2[j][i], g2[j + 1][i], g2[j + 1][i + 1], g2[j][i + 1]))
+    bmesh.ops.solidify(bm, geom=list(bm.faces), thickness=0.004)
+    remplacer_monde(vol, bm, [vol.material_slots[0].material])
+
+    # --- Pieds tournés, devenant montants à pommeau (hauts à la tête).
+    tete_y = boite_monde(O["SET_Lit_TeteDeLit"])[0].y
+    for i in (1, 2, 3, 4):
+        p = O[f"SET_Lit_Pied_{i}"]
+        mn, mx = boite_monde(p)
+        base = V(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z))
+        r = (mx.x - mn.x) / 2
+        cote_tete = abs(base.y - tete_y) < 0.1
+        h = 1.28 if cote_tete else 0.82
+        prof = [(0, 0), (r * 0.7, 0), (r * 0.8, 0.03), (r * 0.6, 0.08), (r * 0.75, 0.16), (r, 0.2), (r, h - 0.1),
+                (r * 1.1, h - 0.08), (r * 0.6, h - 0.06), (r * 0.55, h - 0.045)]
+        bm = bmesh.new()
+        tour(bm, base, prof + [(0, h - 0.045)], seg=16)
+        ellipsoide(bm, base + V((0, 0, h)), (r * 1.15, r * 1.15, r * 1.15), seg=16, anneaux=10)
+        remplacer_monde(p, bm, [m_bois])
+
+    # --- Pied de lit : panneau mouluré, barreaux en relief, main courante.
+    pdl = O["SET_Lit_PiedDeLit"]
+    mn, mx = boite_monde(pdl)
+    cx, cy = (mn.x + mx.x) / 2, (mn.y + mx.y) / 2
+    epy = mx.y - mn.y
+    bm = bmesh.new()
+    planche(bm, V((cx, cy, (mn.z + mx.z) / 2 + 0.02)), (mx.x - mn.x - 0.1, epy * 0.6, mx.z - mn.z - 0.08), chanfrein=0.006)
+    for zz, hh in ((mx.z - 0.03, 0.06), (mn.z + 0.31, 0.05)):
+        planche(bm, V((cx, cy, zz)), (mx.x - mn.x - 0.08, epy, hh), chanfrein=0.012)
+    for k in range(5):
+        x = mn.x + 0.17 + k * (mx.x - mn.x - 0.34) / 4
+        for s in (-1, 1):
+            cylindre(bm, V((x, cy + s * epy * 0.32, (mn.z + 0.34 + mx.z - 0.06) / 2)), 0.012, 0.012,
+                     mx.z - mn.z - 0.42, seg=10)
+    remplacer_monde(pdl, bm, [m_bois], lisse=False)
+
+    # --- Tête de lit : panneaux en creux ; arche avec bordure, lune et étoiles.
+    tdl = O["SET_Lit_TeteDeLit"]
+    bm = bmesh.new()
+    bm.from_mesh(tdl.data)
+    grandes = sorted(bm.faces, key=lambda f: f.calc_area(), reverse=True)[:2]
+    bmesh.ops.inset_individual(bm, faces=grandes, thickness=0.06, depth=-0.008)
+    remplacer(tdl, bm, [m_bois], lisse=False)
+    arche = O["SET_Lit_TeteDeLit_Arche"]
+    bm = bmesh.new()
+    bm.from_mesh(arche.data)
+    grandes = sorted(bm.faces, key=lambda f: f.calc_area(), reverse=True)[:2]
+    bmesh.ops.inset_individual(bm, faces=grandes, thickness=0.05, depth=-0.008)
+    remplacer(arche, bm, [m_bois], lisse=False)
+    amn, amx = boite_monde(arche)
+    face_y = amn.y - 0.002            # côté pièce
+    rel = bmesh.new()
+    cxa = (amn.x + amx.x) / 2
+    # Croissant de lune.
+    rl = 0.13
+    cen = V((cxa - 0.12, face_y, amn.z + 0.62))
+    # Croissant = disque R moins disque R1 décalé de dd vers +x.
+    R1, dd = rl * 0.85, rl * 0.4
+    xi = (rl * rl - R1 * R1 + dd * dd) / (2 * dd)
+    zi = math.sqrt(rl * rl - xi * xi)
+    t0 = math.atan2(zi, xi)
+    t1 = math.atan2(zi, xi - dd)
+    pts = []
+    n = 24
+    for i in range(n + 1):
+        a = t0 + (2 * math.pi - 2 * t0) * i / n
+        pts.append(V((math.cos(a) * rl, 0, math.sin(a) * rl)))
+    for i in range(n - 1, 0, -1):
+        a = t1 + (2 * math.pi - 2 * t1) * i / n
+        pts.append(V((dd + math.cos(a) * R1, 0, math.sin(a) * R1)))
+    av_ = [rel.verts.new(cen + p + V((0, -0.006, 0))) for p in pts]
+    ar_ = [rel.verts.new(cen + p) for p in pts]
+    rel.faces.new(av_)
+    rel.faces.new(list(reversed(ar_)))
+    for i in range(len(pts)):
+        k = (i + 1) % len(pts)
+        rel.faces.new((av_[i], ar_[i], ar_[k], av_[k]))
+    for (dx, dz, r) in ((0.16, 0.75, 0.045), (0.25, 0.55, 0.03), (0.05, 0.86, 0.025), (-0.3, 0.5, 0.028)):
+        e = etoile_bm(V((cxa + dx, face_y - 0.003, amn.z + dz)), r, 0.006, Matrix.Identity(4))
+        me = bpy.data.meshes.new("tmp")
+        e.to_mesh(me)
+        e.free()
+        rel.from_mesh(me)
+        bpy.data.meshes.remove(me)
+    bmesh.ops.recalc_face_normals(rel, faces=rel.faces)
+    if not O.get("SET_Lit_TeteDeLit_Relief"):
+        nouvel_objet("SET_Lit_TeteDeLit_Relief", rel, [M["moutarde"]], arche, lisse=False)
+
+    # --- Matelas : passepoil sur le pourtour du dessus.
+    mat_o = O["SET_Lit_Matelas"]
+    mn, mx = boite_monde(mat_o)
+    bm = bmesh.new()
+    bm.from_mesh(mat_o.data)
+    bm.transform(mat_o.matrix_world)
+    z = mx.z - 0.012
+    coins = [V((mn.x + 0.01, mn.y + 0.01, z)), V((mx.x - 0.01, mn.y + 0.01, z)),
+             V((mx.x - 0.01, mx.y - 0.01, z)), V((mn.x + 0.01, mx.y - 0.01, z))]
+    for a, b in zip(coins, coins[1:] + coins[:1]):
+        d = b - a
+        cylindre(bm, (a + b) / 2, 0.007, 0.007, d.length, rot=orienter(d), seg=8, mi=0)
+    remplacer_monde(mat_o, bm, [m_drap])
+
+
+# --------------------------------------------------------------------------
+# Rideaux
+# --------------------------------------------------------------------------
+
+def nappe(bm, f, nu, nv, mi=0):
+    """Surface (u, v) -> point, grille nu x nv ; renvoie les faces."""
+    g = [[bm.verts.new(f(i / nu, j / nv)) for j in range(nv + 1)] for i in range(nu + 1)]
+    faces = []
+    for i in range(nu):
+        for j in range(nv):
+            fa = bm.faces.new((g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1]))
+            fa.material_index = mi
+            faces.append(fa)
+    return faces
+
+
+def tore(bm, centre, R, r, axe, seg=16, seg2=6, mi=0):
+    rot = vers(axe)
+    vs = []
+    for i in range(seg):
+        a = 2 * math.pi * i / seg
+        anneau = []
+        for k in range(seg2):
+            b = 2 * math.pi * k / seg2
+            p = V((math.cos(a) * (R + r * math.cos(b)), math.sin(a) * (R + r * math.cos(b)), r * math.sin(b)))
+            anneau.append(bm.verts.new(centre + rot @ p))
+        vs.append(anneau)
+    for i in range(seg):
+        for k in range(seg2):
+            a, b = vs[i], vs[(i + 1) % seg]
+            bm.faces.new((a[k], b[k], b[(k + 1) % seg2], a[(k + 1) % seg2])).material_index = mi
+
+
+def rideaux(M):
+    """Lourds rideaux plissés : têtes froncées sur anneaux, plis qui s'ouvrent
+    vers le bas, ourlet irrégulier, tissu qui s'affaisse et flaque au sol.
+    Garde l'emprise d'origine (occultation de la fenêtre, traîne franchissable
+    : moins de 3 cm d'épaisseur)."""
+    O = bpy.data.objects
+    m_rid = bpy.data.materials["M_Rideau"]
+    m_cadre = bpy.data.materials["M_Cadre"]
+    tringle = O["SET_Rideau_Tringle"]
+    tmn, tmx = boite_monde(tringle)
+    ty, tz = (tmn.y + tmx.y) / 2, (tmn.z + tmx.z) / 2
+    rng = random.Random(7)
+    for cote, seed in (("G", 1.3), ("D", 4.1)):
+        rid = O[f"SET_Rideau_{cote}"]
+        mn, mx = boite_monde(rid)
+        x0, x1 = mn.x + 0.005, mx.x - 0.005
+        yc = (mn.y + mx.y) / 2
+        haut = tz - 0.03
+        n_plis = 6
+        # Le pan s'évase vers le mur côté extérieur (le tissu s'affaisse).
+        cote_mur = -1 if cote == "G" else 1
+
+        def surf(u, v, x0=x0, x1=x1, yc=yc, haut=haut, seed=seed, cote_mur=cote_mur):
+            z = v * haut
+            t = 1 - v                                     # 0 en haut, 1 en bas
+            amp = 0.012 + 0.03 * t ** 0.7
+            phase = 2 * math.pi * n_plis * u + seed + 0.6 * math.sin(z * 2.3 + seed) * t
+            pli = math.sin(phase)
+            pli = math.copysign(abs(pli) ** 0.7, pli)
+            x = x0 + (x1 - x0) * u
+            x += cote_mur * 0.015 * t * t * (u if cote_mur > 0 else 1 - u)
+            x += 0.004 * math.sin(phase) * t
+            y = yc + amp * pli
+            # Tête froncée : petits plis serrés entre les anneaux.
+            if v > 0.96:
+                y = yc + 0.012 * math.sin(2 * math.pi * n_plis * 2 * u + seed)
+            # Le bas casse au sol et part vers la pièce.
+            if z < 0.06:
+                k = (0.06 - z) / 0.06
+                y -= 0.05 * k * k
+                z = max(z, 0.004)
+            return V((x, y, z))
+
+        bm = bmesh.new()
+        nappe(bm, surf, 72, 60)
+        # Ourlet irrégulier, plus lourd : un bourrelet le long du bas.
+        bmesh.ops.solidify(bm, geom=list(bm.faces), thickness=0.008)
+        for i in range(n_plis * 2 + 1):
+            x = x0 + (x1 - x0) * i / (n_plis * 2)
+            tore(bm, V((x, ty, tz)), 0.019, 0.0035, V((1, 0, 0)), seg=14, seg2=6, mi=1)
+            # Crochet entre l'anneau et la tête du rideau.
+            boite(bm, V((x, yc, haut + 0.006)), (0.006, 0.004, 0.016), mi=1)
+        remplacer_monde(rid, bm, [m_rid, M["laiton"]])
+
+        # Traîne : le tissu qui flaque au sol, plis qui continuent ceux du pan.
+        tr = O[f"SET_Rideau_{cote}_Traine"]
+        tmn2, tmx2 = boite_monde(tr)
+        prof = (yc - 0.05) - tmn2.y
+
+        def flaque(u, v, tmn2=tmn2, tmx2=tmx2, prof=prof, seed=seed, yc=yc):
+            x = tmn2.x + 0.01 + (tmx2.x - tmn2.x - 0.02) * u
+            # Bord avant arrondi et irrégulier.
+            bord = 1.0 - 0.35 * (2 * u - 1) ** 2 + 0.08 * math.sin(u * 17 + seed)
+            y = (yc - 0.05) - prof * v * bord
+            phase = 2 * math.pi * 6 * u + seed
+            h = 0.022 * (1 - v) ** 0.6 * (0.55 + 0.45 * math.sin(phase + v * 2))
+            z = 0.003 + h * (1 - v * v * 0.6)
+            return V((x, y, min(z, 0.026)))
+
+        bm = bmesh.new()
+        nappe(bm, flaque, 60, 10)
+        bmesh.ops.solidify(bm, geom=list(bm.faces), thickness=0.003)
+        remplacer_monde(tr, bm, [m_rid])
+
+    # Tringle : barre, embouts tournés, supports au mur.
+    bm = bmesh.new()
+    xa, xb = tmn.x - 0.06, tmx.x + 0.06
+    cylindre(bm, V(((xa + xb) / 2, ty, tz)), 0.012, 0.012, xb - xa, rot=Matrix.Rotation(math.pi / 2, 4, "Y"), seg=14)
+    for s, xe in ((-1, xa), (1, xb)):
+        tour(bm, V((0, 0, 0)), [(0, 0), (0.016, 0.0), (0.02, 0.012), (0.012, 0.025), (0.022, 0.045),
+                                (0.014, 0.065), (0, 0.07)], seg=14)
+        # (tour() construit le long de +Z à l'origine : on le couche ensuite.)
+        nouv = [v for v in bm.verts if v.co.length < 0.08 and abs(v.co.x) < 0.03 and abs(v.co.y) < 0.03]
+        bmesh.ops.transform(bm, verts=nouv, matrix=Matrix.Translation(V((xe, ty, tz)))
+                            @ Matrix.Rotation(s * math.pi / 2, 4, "Y"))
+        for xs in (xe - s * 0.08,):
+            boite(bm, V((xs, (ty + 3.99) / 2, tz)), (0.012, 3.99 - ty, 0.012))
+            cylindre(bm, V((xs, 3.986, tz)), 0.022, 0.022, 0.008, rot=Matrix.Rotation(math.pi / 2, 4, "X"),
+                     seg=14)
+    remplacer_monde(tringle, bm, [m_cadre])
+
+
+def detailler():
+    M = materiaux()
+    if bpy.data.objects.get("SET_Jouet_Ours_Corps"):
+        ours(M)
+    if bpy.data.objects.get("SET_Lit_Peluche_Corps"):
+        lapin(M)
+    print("livres:", livres(M))
+    for o in list(bpy.data.objects):
+        if o.name.startswith("SET_Jouet_Cube") or o.name == "SET_Ilot_CubeGeant":
+            cube_jouet(o, M)
+    balle(bpy.data.objects["SET_Jouet_Balle"], M)
+    toupie(bpy.data.objects["SET_Jouet_Toupie"], M)
+    tambour(bpy.data.objects["SET_Ilot_Tambour"], M)
+    reveil(bpy.data.objects["SET_TableNuit_Reveil"], M)
+    corbeille(bpy.data.objects["SET_Ilot_Corbeille"], M)
+    cartable(bpy.data.objects["SET_Ilot_Cartable"], M)
+    pot_crayons(bpy.data.objects["SET_Bureau_Pot"], M)
+    globe(M)
+    mobile(M)
+    oreiller(M)
+    print("chanfreins:", chanfreiner(M))
+    boutons_tiroirs(M)
+    coffre(M)
+    lit(M)
+    rideaux(M)
+    print("detail_chambre: OK")
+
+
+if __name__ == "__main__":
+    detailler()

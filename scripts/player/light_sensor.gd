@@ -34,6 +34,8 @@ const LIGHT_GROUP := &"shadow_light"
 		_update_debug_mesh()
 ## Hauteur des points testés au-dessus du sol.
 @export var sample_height: float = 0.05
+## Distance max de la surface cherchée sous l'ombre (voir get_light_level).
+@export var portee_sol: float = 20.0
 ## Masque des obstacles qui bloquent la lumière.
 @export_flags_3d_physics var occluder_mask: int = 1
 ## Affiche la boîte du capteur (bascule avec la lumière de debug).
@@ -68,8 +70,25 @@ func _ready() -> void:
 
 
 ## Intensité lumineuse moyenne reçue par l'ombre (0 = noir total).
+## Mesurée sur la surface sous l'ombre : en plein saut, ou débordant d'une
+## marche, c'est la lumière visible en dessous qui compte, pas celle qui
+## traverse l'air sans rien éclairer à l'écran (le coin de lampe au-dessus des
+## tiroirs du bureau, qui faisait retomber la forme humaine en flaque).
 func get_light_level() -> float:
-	return measure_at(global_position)
+	return measure_at(get_ground_point())
+
+
+## Point de la surface sous l'ombre (rayon vers le bas, sur ce qui la porte) ;
+## sa position si rien n'est trouvé sous elle.
+func get_ground_point() -> Vector3:
+	var body := get_parent() as CollisionObject3D
+	if body == null or not is_inside_tree():
+		return global_position
+	var depart := global_position + Vector3.UP * sample_height
+	var query := PhysicsRayQueryParameters3D.create(depart, depart + Vector3.DOWN * portee_sol,
+			body.collision_mask, _exclude)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return hit.position if not hit.is_empty() else global_position
 
 
 ## Intensité qu'aurait l'ombre posée en `position` (sol). Pour le debug, si

@@ -115,7 +115,7 @@ func _process(_delta: float) -> void:
 	if ombre == null or not panneau_visible:
 		return
 	var details := []
-	_capteur.measure_at(ombre.global_position, details)
+	_capteur.measure_at(_capteur.get_ground_point(), details)
 	_mettre_a_jour_textes(details)
 	if _rayons.visible:
 		_dessiner_rayons(details)

@@ -38,6 +38,10 @@ extends Node
 ## Écart entre deux anneaux du disque dense, en mètres.
 @export var pas_anneaux: float = 0.015
 @export var segments: int = 288
+## Largeur du cordon roulé qui borde le tapis, en mètres.
+@export var largeur_bord: float = 0.04
+## De combien le cordon du bord dépasse le dessus du tapis, en mètres.
+@export var bombe_bord: float = 0.006
 
 var _rayon: float
 var _dessus: float
@@ -64,6 +68,10 @@ func _ready() -> void:
 	if origine:
 		_materiau.set_shader_parameter(&"albedo", origine.albedo_color)
 		_materiau.set_shader_parameter(&"roughness", origine.roughness)
+		if origine.albedo_texture:
+			_materiau.set_shader_parameter(&"albedo_tex", origine.albedo_texture)
+		if origine.roughness_texture:
+			_materiau.set_shader_parameter(&"roughness_tex", origine.roughness_texture)
 	tapis.mesh = _creer_disque(_rayon, aabb.position.y, _dessus)
 	tapis.material_override = _materiau
 	# Le tissu se soulève : il ne faut pas que Godot le coupe hors écran.
@@ -124,8 +132,8 @@ func _dir_locale(dir_monde: Vector2) -> Vector2:
 	return v.normalized() if v.length_squared() > 0.0001 else Vector2.RIGHT
 
 
-## Disque épais, dessus maillé finement (anneaux concentriques), bord et
-## dessous simples. Faces avant dans le sens horaire (convention Godot).
+## Disque épais, dessus maillé finement (anneaux concentriques), bord en
+## cordon roulé, dessous simple. Faces avant dans le sens horaire (convention Godot).
 func _creer_disque(rayon: float, bas: float, haut: float) -> ArrayMesh:
 	var anneaux := maxi(ceili(rayon / pas_anneaux), 1)
 	var st := SurfaceTool.new()
@@ -136,17 +144,19 @@ func _creer_disque(rayon: float, bas: float, haut: float) -> ArrayMesh:
 		var a := TAU * j / segments
 		dirs.append(Vector3(cos(a), 0.0, sin(a)))
 
-	# Dessus
+	# Dessus, jusqu'au cordon roulé du bord.
+	var r_in := rayon - largeur_bord
+	anneaux = maxi(ceili(r_in / pas_anneaux), 1)
 	st.set_normal(Vector3.UP)
 	var centre_haut := Vector3(0, haut, 0)
 	for j in segments:
-		var r1 := rayon / anneaux
+		var r1 := r_in / anneaux
 		st.add_vertex(centre_haut)
 		st.add_vertex(dirs[j] * r1 + centre_haut)
 		st.add_vertex(dirs[j + 1] * r1 + centre_haut)
 	for i in range(1, anneaux):
-		var r0 := rayon * i / anneaux
-		var r1 := rayon * (i + 1) / anneaux
+		var r0 := r_in * i / anneaux
+		var r1 := r_in * (i + 1) / anneaux
 		for j in segments:
 			var a0 := dirs[j] * r0 + centre_haut
 			var b0 := dirs[j + 1] * r0 + centre_haut
@@ -155,18 +165,39 @@ func _creer_disque(rayon: float, bas: float, haut: float) -> ArrayMesh:
 			st.add_vertex(a0); st.add_vertex(a1); st.add_vertex(b0)
 			st.add_vertex(b0); st.add_vertex(a1); st.add_vertex(b1)
 
-	# Bord
-	for j in segments:
-		var h0 := dirs[j] * rayon + centre_haut
-		var h1 := dirs[j + 1] * rayon + centre_haut
-		var b0 := dirs[j] * rayon + Vector3(0, bas, 0)
-		var b1 := dirs[j + 1] * rayon + Vector3(0, bas, 0)
-		st.set_normal(dirs[j]); st.add_vertex(h0)
-		st.set_normal(dirs[j]); st.add_vertex(b0)
-		st.set_normal(dirs[j + 1]); st.add_vertex(h1)
-		st.set_normal(dirs[j + 1]); st.add_vertex(h1)
-		st.set_normal(dirs[j]); st.add_vertex(b0)
-		st.set_normal(dirs[j + 1]); st.add_vertex(b1)
+	# Bord : un gros cordon tressé roulé, qui bombe au-dessus du dessus puis
+	# redescend jusqu'au sol (profil r, y ; normales tirées du profil).
+	var profil: Array[Vector2] = []
+	var n_prof := 10
+	for k in n_prof + 1:
+		var a := PI * k / n_prof
+		var r := r_in + largeur_bord * (1.0 - cos(a)) * 0.5
+		var y := lerpf(haut, bas, smoothstep(0.35, 1.0, float(k) / n_prof)) + bombe_bord * sin(a)
+		profil.append(Vector2(r, maxf(y, bas)))
+	var normales: Array[Vector2] = []
+	for k in profil.size():
+		var t := profil[mini(k + 1, profil.size() - 1)] - profil[maxi(k - 1, 0)]
+		normales.append(Vector2(-t.y, t.x).normalized())
+	for k in profil.size() - 1:
+		var p0 := profil[k]
+		var p1 := profil[k + 1]
+		var n0 := normales[k]
+		var n1 := normales[k + 1]
+		for j in segments:
+			var a0 := dirs[j] * p0.x + Vector3(0, p0.y, 0)
+			var b0 := dirs[j + 1] * p0.x + Vector3(0, p0.y, 0)
+			var a1 := dirs[j] * p1.x + Vector3(0, p1.y, 0)
+			var b1 := dirs[j + 1] * p1.x + Vector3(0, p1.y, 0)
+			var na0 := dirs[j] * n0.x + Vector3(0, n0.y, 0)
+			var nb0 := dirs[j + 1] * n0.x + Vector3(0, n0.y, 0)
+			var na1 := dirs[j] * n1.x + Vector3(0, n1.y, 0)
+			var nb1 := dirs[j + 1] * n1.x + Vector3(0, n1.y, 0)
+			st.set_normal(na0); st.add_vertex(a0)
+			st.set_normal(na1); st.add_vertex(a1)
+			st.set_normal(nb0); st.add_vertex(b0)
+			st.set_normal(nb0); st.add_vertex(b0)
+			st.set_normal(na1); st.add_vertex(a1)
+			st.set_normal(nb1); st.add_vertex(b1)
 
 	# Dessous
 	st.set_normal(Vector3.DOWN)
