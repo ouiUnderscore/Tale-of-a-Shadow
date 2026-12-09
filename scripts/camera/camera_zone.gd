@@ -20,6 +20,7 @@ var _shape_node: CollisionShape3D
 
 func _ready() -> void:
 	monitorable = false
+	monitoring = false
 	for child in get_children():
 		if child is CollisionShape3D and child.shape is BoxShape3D:
 			_shape_node = child
@@ -31,7 +32,8 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	if camera == null or camera.current:
 		return
-	for body in get_overlapping_bodies():
+	# Position du centre de l'ombre (même cachée dans un hôte, collision coupée).
+	for body in get_tree().get_nodes_in_group(&"shadow_player"):
 		if body is ShadowController and contains_point(body.global_position):
 			camera.make_current()
 			camera.snap()

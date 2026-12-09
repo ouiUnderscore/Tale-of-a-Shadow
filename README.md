@@ -21,6 +21,16 @@ Ouvrir le dossier dans Godot 4.7.2 puis F5 : la scène principale est la salle d
   projecteur. Tout éteindre et fermer le volet permet de se transformer.
   HUD : icônes E / A au-dessus du décor, « F » en bas quand la transformation est possible
   (ou la raison du refus), commandes affichables avec H.
+- Pièce 4 : possession. P en flaque dans l'ombre d'un hôte : l'encre noircit son ombre depuis le
+  point de contact (0,8 s, il faut y rester) puis l'hôte est possédé et son ombre reste noire. P pour en sortir : l'ombre ressort à l'endroit le moins éclairé autour de lui. Pendant
+  la possession, l'encre se vide (`possession_time`, 8 s) avec une jauge dans le HUD ; encre épuisée,
+  l'ombre est éjectée affaiblie, sans mourir. Dans un hôte, la lumière ne blesse pas. Le chat (qui
+  dort) saute par-dessus le grand buffet ; le gardien (qui fait sa ronde) touche la lumière et a la
+  clé de la porte du fond. Derrière la porte : la sortie (« Sortie atteinte ! »).
+  L'ombre d'un hôte est projetée par la lampe (étirée à l'opposé) et protège de la lumière. Libéré, le
+  chat rentre seul à sa place (en resautant le buffet). Lampe éteinte, deux caisses à pousser contre le
+  buffet permettent de revenir côté chat en forme humanoïde. La flaque gravit seule les petites
+  hauteurs (`max_step_height`, 30 cm), comme le coussin du chat.
 - Menu Échap : le jeu se met en pause. Reprendre, Options, Quitter ; Charger et Sauvegarder sont
   grisés (pas encore de sauvegarde). Options > Commandes : cliquer sur une touche puis appuyer
   sur la nouvelle (échange si la touche est déjà prise, Échap annule, enregistré dans
@@ -35,9 +45,10 @@ Ouvrir le dossier dans Godot 4.7.2 puis F5 : la scène principale est la salle d
 | Déplacer un objet (humanoïde) | A (AZERTY) / Q (QWERTY) | Y / Triangle |
 | Se transformer (pièce sans lumière) | F | B / Rond |
 | Sprinter (humanoïde) | Maj | LB / L1 |
+| Posséder / quitter un hôte (sur sa trace) | P | RB / R1 |
 | Afficher / masquer les commandes | H | |
 | Menu pause (Reprendre, Options, Quitter) | Échap | Start |
-| Charger la pièce 1 / 2 / 3 | 1 / 2 / 3 | |
+| Charger la pièce 1 à 4 | 1 à 4 | |
 
 ## Organisation
 
@@ -52,3 +63,4 @@ Ouvrir le dossier dans Godot 4.7.2 puis F5 : la scène principale est la salle d
 - `tests/test_light.gd` : test de la lumière et du game over (pièce 2).
 - `tests/test_interactions.gd` : test des interactions et du HUD (pièce 3).
 - `tests/test_menu.gd` : test du menu pause et de la réaffectation des touches.
+- `tests/test_possession.gd` : test de la possession (pièce 4).

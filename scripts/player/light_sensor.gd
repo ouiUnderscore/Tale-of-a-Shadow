@@ -30,8 +30,9 @@ const LIGHT_GROUP := &"shadow_light"
 @export_range(0.1, 1.0) var range_factor: float = 0.85
 ## Hauteur des points testés au-dessus du sol.
 @export var sample_height: float = 0.05
-## Masque des obstacles qui bloquent la lumière.
-@export_flags_3d_physics var occluder_mask: int = 1
+## Masque des obstacles qui bloquent la lumière : le décor (couche 1) et les
+## hôtes (couche 5) : se cacher dans l'ombre projetée d'un hôte protège.
+@export_flags_3d_physics var occluder_mask: int = 1 | (1 << 4)
 ## Affiche la boîte du capteur (bascule avec la lumière de debug).
 @export var show_debug: bool = false:
 	set(value):
@@ -71,6 +72,25 @@ func is_lit() -> bool:
 			if light is Light3D and _light_reaches(light, point, space):
 				return true
 	return false
+
+
+## Nombre de points éclairés (0 à 5) si le capteur était posé en `pos`.
+## Sert à choisir l'endroit le moins éclairé à la sortie d'un hôte.
+func lit_count_at(pos: Vector3, extra_exclude: Array[RID] = []) -> int:
+	var lights := get_tree().get_nodes_in_group(LIGHT_GROUP)
+	var space := get_world_3d().direct_space_state
+	var saved := _exclude
+	_exclude = saved + extra_exclude
+	var count := 0
+	var c := pos + Vector3(0, sample_height, 0)
+	var h := size * 0.5
+	for point in [c, c + Vector3(h, 0, h), c + Vector3(-h, 0, h), c + Vector3(h, 0, -h), c + Vector3(-h, 0, -h)]:
+		for light in lights:
+			if light is Light3D and _light_reaches(light, point, space):
+				count += 1
+				break
+	_exclude = saved
+	return count
 
 
 ## Centre + 4 coins de la boîte, en coordonnées globales (le capteur ne tourne

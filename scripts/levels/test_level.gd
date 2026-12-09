@@ -4,13 +4,14 @@ extends Node3D
 ## F1    : lumière ambiante de debug + affichage du capteur de lumière.
 ## R     : renvoie l'ombre au début de la pièce (et efface le game over).
 ## H     : affiche / masque les commandes.
-## 1-3   : charge la pièce de test 1, 2 ou 3.
+## 1-4   : charge la pièce de test 1 à 4.
 ## Échap : menu pause (Options, Quitter...).
 
 const ROOMS := {
 	KEY_1: "res://scenes/levels/test_room.tscn",
 	KEY_2: "res://scenes/levels/test_room_2.tscn",
 	KEY_3: "res://scenes/levels/test_room_3.tscn",
+	KEY_4: "res://scenes/levels/test_room_4.tscn",
 }
 
 @export var debug_ambient_energy: float = 3.5
@@ -40,6 +41,9 @@ func _ready() -> void:
 	if _hud:
 		_hud.shadow = _shadow
 		_shadow.transform_refused.connect(_hud.show_transform_refused)
+		for zone in find_children("*", "Area3D", true, false):
+			if zone is ExitZone:
+				zone.reached.connect(func(): _hud.show_banner("Sortie atteinte !", 4.0))
 		# Le HUD s'efface derrière le menu et se met à jour (touches réaffectées).
 		_pause_menu.opened.connect(func(): _hud.visible = false)
 		_pause_menu.closed.connect(func():
@@ -54,6 +58,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_shadow.get_node("LightSensor").show_debug = _debug_light
 	elif event.is_action_pressed(&"reset_room"):
 		_shadow.respawn()
+		for host in get_tree().get_nodes_in_group(PossessableHost.GROUP):
+			(host as PossessableHost).reset_to_home()
 		if is_instance_valid(_death_fx_instance):
 			_death_fx_instance.queue_free()
 		if _hud:

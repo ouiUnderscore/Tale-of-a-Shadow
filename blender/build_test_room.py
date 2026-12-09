@@ -288,7 +288,8 @@ def _back_wall_with_window(coll, m_wall, window):
     right_w = full_w / 2 - (cx + w / 2)
     box("Wall_Back_L-col", (left_w, WALL_T, ROOM_H), (-full_w / 2 + left_w / 2, y, 0), m_wall, coll)
     box("Wall_Back_R-col", (right_w, WALL_T, ROOM_H), (full_w / 2 - right_w / 2, y, 0), m_wall, coll)
-    box("Wall_Back_Low-col", (w, WALL_T, z0), (cx, y, 0), m_wall, coll)
+    if z0 > 0:
+        box("Wall_Back_Low-col", (w, WALL_T, z0), (cx, y, 0), m_wall, coll)
     box("Wall_Back_High-col", (w, WALL_T, ROOM_H - z0 - h), (cx, y, z0 + h), m_wall, coll)
 
 
@@ -336,6 +337,144 @@ def build_room_3():
     box("Bench-col", (3.5, 1.0, 1.2), (-3.5, 2.8, 0), m["wood"], coll)
     box("Door_Frame", (0.2, 2.2, 4.2), (ROOM_W / 2 - 0.1, -2.0, 0), m["wood"], coll)
     return coll
+
+
+DOOR_4 = (5.0, 2.4, 0.0, 4.4)   # centre x, largeur, bas, hauteur (porte du fond)
+
+
+def build_room_4():
+    """Pièce 4 : possession.
+
+    Un buffet géant (2,8 m) coupe la pièce en deux : ni la flaque ni l'esprit
+    ne peuvent le franchir, seul le chat (qui saute très haut) y arrive. De
+    l'autre côté, un gardien fait sa ronde ; il a la clé de la porte du fond,
+    éclairée par une lampe. Derrière la porte : la sortie.
+    """
+    coll = new_collection("TestRoom4")
+    m = room_materials()
+    build_shell(coll, m, window=DOOR_4)
+    hd = ROOM_D / 2
+
+    # Buffet séparateur, d'un mur à l'autre.
+    box("Buffet-col", (1.4, ROOM_D, 2.8), (0, 0, 0), m["wood"], coll)
+    for i, y in enumerate((-3.2, -1.0, 1.2, 3.4)):
+        for side in (-1, 1):
+            box(f"Buffet_Drawer_{i}_{'L' if side < 0 else 'R'}", (0.04, 1.8, 0.9),
+                (side * 0.72, y, 1.4), m["cloth"], coll)
+    # Quelques objets posés dessus (bocaux, livre).
+    cylinder("Buffet_Jar_0", 0.25, 0.6, (0, -2.2, 2.8), m["shade"], coll)
+    cylinder("Buffet_Jar_1", 0.2, 0.45, (0.2, 2.6, 2.8), m["shade"], coll)
+
+    # Côté gauche (départ) : coussin du chat (bas : l'ombre le gravit seule) et tabouret.
+    cylinder("Cat_Cushion-col", 0.9, 0.15, (-4.0, -2.0, 0), m["cloth"], coll)
+    box("Stool-col", (1.2, 1.2, 1.2), (-5.5, 3.0, 0), m["wood"], coll)
+
+    # Côté droit : lampe sur pied près de la porte (la SpotLight est dans Godot).
+    lamp_x, lamp_y = 6.6, 2.4
+    cylinder("Lamp4_Base-col", 0.6, 0.2, (lamp_x, lamp_y, 0), m["metal"], coll)
+    cylinder("Lamp4_Pole", 0.08, 4.2, (lamp_x, lamp_y, 0.2), m["metal"], coll)
+    shade = bpy.data.meshes.new("Lamp4_Shade")
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=False, segments=24, radius1=1.0, radius2=0.35, depth=1.0)
+    bm.to_mesh(shade)
+    bm.free()
+    shade.materials.append(m["shade"])
+    s = bpy.data.objects.new("Lamp4_Shade", shade)
+    s.location = (lamp_x, lamp_y, 4.9)
+    coll.objects.link(s)
+
+    # Sortie derrière la porte : petit palier fermé.
+    cx, w = DOOR_4[0], 4.0
+    y0 = hd + WALL_T
+    box("Exit_Floor-col", (w, 3.0, 0.3), (cx, y0 + 1.5, -0.3), m["floor"], coll)
+    box("Exit_Wall_Back-col", (w, WALL_T, ROOM_H), (cx, y0 + 3.0 + WALL_T / 2, 0), m["wall"], coll)
+    for side in (-1, 1):
+        box(f"Exit_Wall_{'L' if side < 0 else 'R'}-col", (WALL_T, 3.0, ROOM_H),
+            (cx + side * (w / 2 + WALL_T / 2), y0 + 1.5, 0), m["wall"], coll)
+    # Chambranle de la porte.
+    for side in (-1, 1):
+        box(f"Door4_Jamb_{'L' if side < 0 else 'R'}", (0.15, 0.5, DOOR_4[3]),
+            (cx + side * (DOOR_4[1] / 2 + 0.07), hd, 0), m["wood"], coll)
+    return coll
+
+
+def build_hosts():
+    """Êtres vivants possédables (pièce 4). Regardent vers +Y (= -Z Godot)."""
+    hosts = {}
+
+    def ell(c, name, radii, loc, mat, rot_x=0.0):
+        mesh = bpy.data.meshes.new(name)
+        bm = bmesh.new()
+        bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=1.0)
+        bmesh.ops.scale(bm, vec=radii, verts=bm.verts)
+        bm.to_mesh(mesh)
+        bm.free()
+        for p in mesh.polygons:
+            p.use_smooth = True
+        mesh.materials.append(mat)
+        o = bpy.data.objects.new(name, mesh)
+        o.location = loc
+        o.rotation_euler.x = math.radians(rot_x)
+        c.objects.link(o)
+        return o
+
+    # Chat : plus grand que la flaque (1,5 m de long), pelage gris sourd.
+    c = new_collection("Host_Cat")
+    fur = make_material("M_Cat_Fur", (0.16, 0.15, 0.14), roughness=0.95)
+    eye = make_material("M_Cat_Eye", (0.55, 0.6, 0.25), roughness=0.3)
+    eb = eye.node_tree.nodes.get("Principled BSDF")
+    eb.inputs["Emission Color"].default_value = (0.5, 0.6, 0.2, 1.0)
+    eb.inputs["Emission Strength"].default_value = 0.8
+    ell(c, "Cat_Body", (0.32, 0.68, 0.33), (0, 0, 0.72), fur)
+    head = ell(c, "Cat_Head", (0.3, 0.27, 0.27), (0, 0.72, 1.02), fur)
+    for side in (-1, 1):
+        ear = bpy.data.meshes.new(f"Cat_Ear_{side}")
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=4, radius1=0.11, radius2=0.0, depth=0.24)
+        bm.to_mesh(ear)
+        bm.free()
+        ear.materials.append(fur)
+        e = bpy.data.objects.new(f"Cat_Ear_{'L' if side < 0 else 'R'}", ear)
+        e.location = (side * 0.16, 0.7, 1.32)
+        e.rotation_euler.y = math.radians(side * 12)
+        c.objects.link(e)
+        ell(c, f"Cat_Eye_{'L' if side < 0 else 'R'}", (0.06, 0.02, 0.045), (side * 0.12, 0.97, 1.07), eye)
+    for ix in (-1, 1):
+        for iy in (-1, 1):
+            cylinder(f"Cat_Leg_{'L' if ix < 0 else 'R'}{'F' if iy > 0 else 'B'}", 0.08, 0.6,
+                     (ix * 0.18, iy * 0.42, 0), fur, c, segments=10)
+    tail = cylinder("Cat_Tail", 0.06, 0.9, (0, 0, 0), fur, c, segments=10)
+    tail.location = (0, -0.62, 0.8)
+    tail.rotation_euler.x = math.radians(-35)
+    hosts["cat"] = c
+
+    # Gardien : grand (3 m, monde démesuré), uniforme sombre, casquette.
+    c = new_collection("Host_Guard")
+    cloth = make_material("M_Guard_Uniform", (0.07, 0.08, 0.13), roughness=0.9)
+    skin = make_material("M_Guard_Skin", (0.33, 0.26, 0.22), roughness=0.8)
+    belt = make_material("M_Guard_Belt", (0.04, 0.03, 0.03), roughness=0.6)
+    brass = make_material("M_Guard_Key", (0.6, 0.45, 0.15), roughness=0.3, metallic=1.0)
+    for side in (-1, 1):
+        box(f"Guard_Leg_{'L' if side < 0 else 'R'}", (0.32, 0.36, 1.35), (side * 0.22, 0, 0), cloth, c)
+        box(f"Guard_Shoe_{'L' if side < 0 else 'R'}", (0.34, 0.55, 0.16), (side * 0.22, 0.08, 0), belt, c)
+        box(f"Guard_Arm_{'L' if side < 0 else 'R'}", (0.22, 0.26, 1.05), (side * 0.6, 0, 1.2), cloth, c)
+        ell(c, f"Guard_Hand_{'L' if side < 0 else 'R'}", (0.12, 0.12, 0.13), (side * 0.6, 0, 1.15), skin)
+    box("Guard_Torso", (0.95, 0.5, 1.0), (0, 0, 1.35), cloth, c)
+    box("Guard_Belt", (0.98, 0.53, 0.12), (0, 0, 1.35), belt, c)
+    box("Guard_Keyring", (0.12, 0.05, 0.18), (0.38, 0.28, 1.2), brass, c)
+    ell(c, "Guard_Head", (0.27, 0.27, 0.3), (0, 0.02, 2.62), skin)
+    cylinder("Guard_Cap", 0.3, 0.16, (0, 0, 2.82), cloth, c)
+    box("Guard_Cap_Visor", (0.45, 0.3, 0.04), (0, 0.3, 2.84), belt, c)
+    hosts["guard"] = c
+
+    # Porte du fond (panneau animé dans Godot, charnière à gauche = origine).
+    c = new_collection("Prop_Door")
+    m = room_materials()
+    box("Door_Panel", (DOOR_4[1] - 0.1, 0.18, DOOR_4[3] - 0.05), (DOOR_4[1] / 2 - 0.05, 0, 0), m["wood"], c)
+    cylinder("Door_Knob", 0.08, 0.12, (DOOR_4[1] - 0.35, 0.1, 2.0), brass, c, segments=10).rotation_euler.x = math.radians(90)
+    box("Door_Lock", (0.14, 0.05, 0.2), (DOOR_4[1] - 0.35, -0.11, 1.75), brass, c)
+    hosts["door"] = c
+    return hosts
 
 
 def build_props():
@@ -583,18 +722,24 @@ def main():
     room = build_room()
     room2 = build_room_2()
     room3 = build_room_3()
+    room4 = build_room_4()
+    hosts = build_hosts()
     props = build_props()
     blob = build_shadow_blob()
     spirit = build_spirit()
     export_collection(room, "test_room.glb")
     export_collection(room2, "test_room_2.glb")
     export_collection(room3, "test_room_3.glb")
+    export_collection(room4, "test_room_4.glb")
+    export_collection(hosts["cat"], "host_cat.glb")
+    export_collection(hosts["guard"], "host_guard.glb")
+    export_collection(hosts["door"], "prop_door.glb")
     for name, coll in props.items():
         export_collection(coll, f"prop_{name}.glb")
     export_collection(blob, "shadow_blob.glb")
     export_collection(spirit, "shadow_spirit.glb")
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, "blender", "test_room.blend"))
-    print("OK: test_room 1-3, props, shadow_blob, shadow_spirit, test_room.blend")
+    print("OK: test_room 1-4, hosts, door, props, shadow_blob, shadow_spirit, test_room.blend")
 
 
 main()
