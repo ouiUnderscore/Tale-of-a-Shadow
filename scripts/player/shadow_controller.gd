@@ -34,6 +34,11 @@ signal ink_changed(ink: float)
 signal focus_changed(interactable: Interactable)
 ## Émis à l'atterrissage après un saut ou une chute (force 0..1).
 signal landed(strength: float)
+## Décolle (saut, les deux formes).
+signal jumped
+## Une transformation animée commence (pas les changements instantanés :
+## mort, retour au départ).
+signal morph_started(new_form: Form)
 
 enum Form { FLAT, HUMAN }
 
@@ -198,6 +203,9 @@ func _ready() -> void:
 	_setup_ink_material()
 	_halo.visible = show_halo
 	_apply_morph(0.0)
+	var sons := SonsOmbre.new()
+	sons.name = &"SonsOmbre"
+	add_child(sons)
 
 
 ## Met le personnage à l'échelle `echelle` (une fois, au démarrage).
@@ -268,6 +276,7 @@ func _physics_process(delta: float) -> void:
 	if _jump_buffer_left > 0.0 and _coyote_left > 0.0 and held == null and not under_cover:
 		velocity.y = human_jump_velocity if form == Form.HUMAN else jump_velocity
 		_jump_buffer_left = 0.0
+		jumped.emit()
 		_coyote_left = 0.0
 
 	# Déplacement horizontal relatif à la caméra.
@@ -507,7 +516,8 @@ func set_form(new_form: Form, instant: bool = false) -> void:
 		_morph_tween.kill()
 		_morph_tween = null
 	var target := 1.0 if new_form == Form.HUMAN else 0.0
-	if new_form != form:
+	var change := new_form != form
+	if change:
 		form = new_form
 		if form == Form.FLAT:
 			release()
@@ -519,6 +529,8 @@ func set_form(new_form: Form, instant: bool = false) -> void:
 	# Se redresser prend le temps de "boire" l'obscurité ; redevenir flaque
 	# est plus rapide (l'encre retombe).
 	var duration := morph_time * absf(target - morph) * (1.0 if target > morph else 0.6)
+	if change:
+		morph_started.emit(form)
 	_morph_tween = create_tween()
 	_morph_tween.tween_method(_apply_morph, morph, target, duration) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

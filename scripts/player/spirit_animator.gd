@@ -15,6 +15,9 @@ extends Node3D
 ## Conventions (repère du modèle, avant = -Z) : un angle positif autour de X
 ## envoie un membre vers l'avant ; autour de Z, vers +X.
 
+## Un pied se pose (marche ou course ; `allure` 0 = lent, 1 = sprint).
+signal pas_pose(allure: float)
+
 ## Échelle du modèle (1,1 m dans Blender → ~1,5 m de haut).
 @export var model_scale: float = 1.4
 ## Foulées par mètre parcouru.
@@ -139,7 +142,11 @@ func _process(delta: float) -> void:
 	var e: float = _body.get(&"echelle") if _body.get(&"echelle") != null else 1.0
 	var gait := clampf(speed / (5.5 * sqrt(e)), 0.0, 1.0)   # 0 = arrêt, 1 = sprint
 	if on_floor:
+		var avant := _phase
 		_phase = fmod(_phase + speed / e * stride_frequency * TAU * delta / 2.0, TAU)
+		# Un pied se pose à chaque demi-tour de phase (0 et PI).
+		if speed > 0.05 and floori(avant / PI) != floori(_phase / PI):
+			pas_pose.emit(gait)
 	var moving := 1.0 if speed > 0.05 else 0.0
 	var swing := sin(_phase) * lerpf(0.0, 0.9, gait) * moving
 	_air = lerpf(_air, 0.0 if on_floor else 1.0, k)

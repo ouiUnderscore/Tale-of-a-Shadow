@@ -56,6 +56,13 @@ const INVITE_PILE := "Renverser la pile"
 	Vector3(4.1, 0.95, -3.68), Vector3(2.55, 0.08, -4.07), Vector3.ZERO,
 ])
 
+@export_group("Son")
+## Fichiers dans assets/audio/ (voir scripts/audio/son.gd).
+@export var volume_ambiance := -4.0
+@export var volume_musique := -2.0
+## Vitesse d'impact (m/s) en dessous de laquelle un livre ne fait pas de bruit.
+@export var choc_livre_min := 0.35
+
 const PHYS_MONDE := 1
 const PHYS_OCCULTEUR := 2
 const PHYS_LAMPE := 16
@@ -76,6 +83,8 @@ var _livres: Array[RigidBody3D] = []
 var _base_pile: Vector3          ## centre de la base de la pile
 var _pile_renversee := false
 var _interaction_pile: Interactable
+var _debut_chute_ms := 0
+var _dernier_choc_ms := 0
 
 
 func _ready() -> void:
@@ -109,6 +118,8 @@ func _ready() -> void:
 
 	_fondu.color.a = 1.0
 	create_tween().tween_property(_fondu, "color:a", 0.0, 1.2)
+	Son.ambiance(&"chambre_nuit", volume_ambiance)
+	Son.musique(&"chambre", volume_musique)       # rien tant qu'il n'y a pas de fichier
 	if intro_active:
 		_lancer_intro()
 
@@ -272,11 +283,16 @@ func _renverser_pile(ombre_qui_pousse: ShadowController = null) -> void:
 		var mise_en_scene := cinematique_poussee and ombre_qui_pousse.form == ShadowController.Form.HUMAN
 		if mise_en_scene:
 			ombre_qui_pousse.placer(_place_poussee(ombre_qui_pousse), _base_pile + _direction_chute())
-		if ombre_qui_pousse.play_action(&"pousser", _base_pile + _direction_chute()) > 0.0 and mise_en_scene:
-			cin = _ouvrir_cinematique_poussee(ombre_qui_pousse)
+		if ombre_qui_pousse.play_action(&"pousser", _base_pile + _direction_chute()) > 0.0:
+			Son.jouer(&"elan", ombre_qui_pousse.global_position, -6.0)
+			if mise_en_scene:
+				cin = _ouvrir_cinematique_poussee(ombre_qui_pousse)
+				# Calé sur le contact : souffle qui monte, coup, notes.
+				Son.jouer(&"action_cle", null, -3.0, 0.0)
 		await get_tree().create_timer(contact_poussee, true, true).timeout
 	if cin:
 		cin.impact(0.08, 0.3, 0.5)
+	Son.jouer(&"livres_glissent", _base_pile + Vector3.UP * 0.1)
 	_faire_basculer_pile()
 	if cin:
 		_suite_cinematique_poussee(cin)
@@ -365,15 +381,35 @@ func _faire_basculer_pile() -> void:
 	dir = dir.normalized()
 	var pivot := _base_pile + dir * 0.1
 	var omega := Vector3.UP.cross(dir) * bascule_pile
+	_debut_chute_ms = Time.get_ticks_msec()
 	for livre in _livres:
 		livre.collision_layer = PHYS_OCCULTEUR | PHYS_LIVRE_EN_CHUTE
 		livre.collision_mask = PHYS_MONDE | PHYS_LAMPE | PHYS_LIVRE_EN_CHUTE
 		livre.freeze = false
 		livre.angular_velocity = omega
 		livre.linear_velocity = omega.cross(livre.global_position - pivot)
+		livre.contact_monitor = true
+		livre.max_contacts_reported = 4
+		if not livre.body_entered.is_connected(_sur_choc_livre):
+			livre.body_entered.connect(_sur_choc_livre.bind(livre))
 	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	t.tween_interval(duree_chute_pile)
 	t.tween_callback(_fin_chute_pile)
+
+
+## Un livre tape le bureau, le sol, un autre livre ou la lampe : bruit sourd,
+## plus fort s'il arrive vite. Un même livre ne claque pas deux fois de suite.
+func _sur_choc_livre(_corps: Node, livre: RigidBody3D) -> void:
+	var vitesse := livre.linear_velocity.length()
+	var maintenant := Time.get_ticks_msec()
+	# Au départ les livres de la pile se décollent les uns des autres : pas un
+	# choc. Ensuite, au plus un choc toutes les 60 ms pour toute la pile.
+	if vitesse < choc_livre_min or maintenant - _debut_chute_ms < 150 or maintenant - _dernier_choc_ms < 60 \
+			or maintenant - int(livre.get_meta(&"dernier_choc", 0)) < 120:
+		return
+	_dernier_choc_ms = maintenant
+	livre.set_meta(&"dernier_choc", maintenant)
+	Son.jouer(&"livre_choc", livre.global_position, linear_to_db(clampf(vitesse / 2.5, 0.2, 1.0)), 0.1)
 
 
 func _fin_chute_pile() -> void:
@@ -401,6 +437,7 @@ func _liberer_lampe(_percutee: bool) -> void:
 	t.tween_method(_poser_lampe.bind(depart, penche), 0.0, 1.0, duree_chute * 0.35) 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	t.tween_method(_poser_lampe.bind(penche, milieu), 0.0, 1.0, duree_chute * 0.3)
 	t.tween_method(_poser_lampe.bind(milieu, fin), 0.0, 1.0, duree_chute * 0.2) 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_callback(func(): Son.jouer(&"lampe_choc", pose_finale_position, 0.0, 0.03))
 	t.tween_method(_poser_lampe.bind(fin, rebond), 0.0, 1.0, 0.06).set_ease(Tween.EASE_OUT)
 	t.tween_method(_poser_lampe.bind(rebond, fin), 0.0, 1.0, 0.08).set_ease(Tween.EASE_IN)
 	t.tween_callback(_gresiller_lampe)
@@ -439,6 +476,7 @@ func _sur_chute_lampe() -> void:
 ## Au sol, l'ampoule grésille puis se stabilise.
 func _gresiller_lampe() -> void:
 	var energie := _spot.light_energy
+	Son.jouer(&"lampe_gresille", _lampe.global_position, -8.0, 0.02)
 	var t := create_tween()
 	for i in 4:
 		t.tween_property(_spot, "light_energy", energie * 0.15, 0.04)

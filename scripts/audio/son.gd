@@ -1,0 +1,246 @@
+class_name Son
+extends Node
+## Sons du jeu : effets ponctuels (2D ou placés dans la pièce), ambiance et
+## musique en boucle avec fondu enchaîné. Rien à déclarer dans le projet : le
+## nœud se crée tout seul sous la racine au premier appel.
+##
+## Les fichiers sont cherchés par nom, dans cet ordre d'extension :
+##   res://assets/audio/effets/<nom>.(ogg|wav|mp3)
+##   res://assets/audio/effets/<nom>_1 … _8   (variantes tirées au hasard)
+##   res://assets/audio/ambiance/<nom>.*       res://assets/audio/musique/<nom>.*
+## Pour remplacer un son provisoire, il suffit de déposer un fichier du même
+## nom ; un nom sans fichier ne joue rien (pas d'erreur).
+##
+## Bus créés au besoin : Musique, Ambiance, Effets (avec une petite réverbération
+## de pièce). Pendant un ralenti (Engine.time_scale < 1), les effets lancés sont
+## plus graves et la réverbération plus longue.
+
+const DOSSIER := "res://assets/audio/"
+## Un fichier compressé (le vrai son) passe avant un .wav du même nom (le son
+## provisoire généré par tools/audio/generer_sons.py).
+const EXTENSIONS := ["ogg", "mp3", "wav"]
+const BUS_MUSIQUE := &"Musique"
+const BUS_AMBIANCE := &"Ambiance"
+const BUS_EFFETS := &"Effets"
+
+## Réglages par son, pour utiliser un fichier tel quel sans le retoucher :
+##   gain     dB ajoutés (les fichiers n'ont pas tous le même niveau)
+##   debut    s sautées au début (silence avant le son)
+##   duree    s jouées, puis fondu de sortie (0 = jusqu'au bout)
+##   decoupes [[debut, duree], …] : plusieurs sons dans un même fichier, un
+##            morceau tiré au hasard à chaque fois
+##   boucle   [debut, fin] : partie jouée en boucle (sons longs avec des
+##            silences ou des à-coups au début et à la fin)
+## Une clé de variante (« effets/x_2 ») complète la clé du son (« effets/x »).
+## Niveaux mesurés sur les fichiers des 9 et 10/12/2026 (pic et moyenne),
+## alignés sur les sons provisoires.
+const REGLAGES := {
+	"effets/action_cle": {"gain": 3.0},        # le coup tombe vers 0,4 s = contact
+	"effets/elan": {"debut": 0.3, "duree": 1.4},
+	"effets/livre_choc": {"gain": 5.0, "decoupes": [[0.47, 0.45], [2.62, 0.45]]},
+	"effets/lampe_choc": {"gain": 2.0, "debut": 0.2},
+	"effets/lampe_gresille": {"gain": 6.0, "duree": 0.8},
+	"effets/glisse_flaque": {"gain": 20.0, "boucle": [0.5, 199.0]},
+	"effets/brulure": {"gain": 12.0, "boucle": [1.5, 80.5]},
+	"effets/pas": {"gain": -10.0, "debut": 0.35, "duree": 0.3},
+	"effets/saut_flaque": {"gain": 4.0},
+	"effets/saut_humain": {"gain": -3.0, "duree": 0.8},
+	"effets/atterrissage_flaque_1": {"gain": 4.0, "debut": 0.06, "duree": 0.9},
+	"effets/atterrissage_flaque_2": {"debut": 0.32, "duree": 0.9},
+	"effets/atterrissage_humain": {"gain": 14.0, "debut": 0.32, "duree": 0.4},
+	"effets/transformation_retombe": {"gain": 2.0, "duree": 1.2},
+	"effets/disparition": {"debut": 0.08},
+	"ambiance/chambre_nuit": {"gain": 26.0},
+	"musique/chambre": {"gain": 16.0},
+}
+
+static var _instance: Son
+
+var _cache := {}                        # chemin sans extension -> Array[AudioStream]
+var _boucles := {}                      # bus -> AudioStreamPlayer en cours
+
+
+static func instance() -> Son:
+	if is_instance_valid(_instance):
+		return _instance
+	var arbre := Engine.get_main_loop() as SceneTree
+	_instance = Son.new()
+	_instance.name = "Son"
+	_instance.process_mode = Node.PROCESS_MODE_ALWAYS
+	# Différé : on est souvent appelé depuis un _ready, racine occupée.
+	arbre.root.add_child.call_deferred(_instance)
+	return _instance
+
+
+## Effet ponctuel. `ou` : position dans la pièce (son 3D) ou null (son 2D).
+static func jouer(nom: StringName, ou: Variant = null, volume_db := 0.0, variation := 0.06) -> void:
+	instance()._jouer(nom, ou, volume_db, variation)
+
+
+## Ambiance en boucle (remplace la précédente en fondu). Nom vide : silence.
+static func ambiance(nom: StringName, volume_db := 0.0, duree_fondu := 2.0) -> void:
+	instance()._boucle(BUS_AMBIANCE, "ambiance/", nom, volume_db, duree_fondu)
+
+
+## Musique en boucle (remplace la précédente en fondu). Nom vide : silence.
+static func musique(nom: StringName, volume_db := 0.0, duree_fondu := 3.0) -> void:
+	instance()._boucle(BUS_MUSIQUE, "musique/", nom, volume_db, duree_fondu)
+
+
+## Effet à faire tourner en boucle par un lecteur à soi (ex. grésillement qui
+## suit l'ombre) : le flux prêt à boucler et son gain, ou null s'il n'y a pas
+## de fichier.
+static func boucle_effet(nom: StringName) -> Array:
+	var base := "effets/" + String(nom)
+	var flux := instance()._charger(base)
+	if flux.is_empty():
+		return [null, 0.0]
+	return [instance()._en_boucle(flux[0]), reglage(base, flux[0])]
+
+
+## Réglages d'un son (`base`, ex. « effets/pas »), complétés par ceux de la
+## variante `flux` si elle en a.
+static func reglage(base: String, flux: AudioStream = null) -> Dictionary:
+	var r: Dictionary = REGLAGES.get(base, {}).duplicate()
+	if flux:
+		var variante := flux.resource_path.get_basename().trim_prefix(DOSSIER)
+		if variante != base:
+			r.merge(REGLAGES.get(variante, {}), true)
+	return r
+
+
+func _init() -> void:
+	_preparer_bus()
+
+
+func _exit_tree() -> void:
+	_cache.clear()
+	if _instance == self:
+		_instance = null
+
+
+func _process(_delta: float) -> void:
+	# Ralenti : la pièce « résonne » plus.
+	var i := AudioServer.get_bus_index(BUS_EFFETS)
+	var reverb := AudioServer.get_bus_effect(i, 0) as AudioEffectReverb
+	if reverb:
+		var lent := 1.0 - clampf(Engine.time_scale, 0.0, 1.0)
+		reverb.room_size = lerpf(0.35, 0.8, lent)
+		reverb.wet = lerpf(0.12, 0.3, lent)
+
+
+func _preparer_bus() -> void:
+	for nom in [BUS_MUSIQUE, BUS_AMBIANCE, BUS_EFFETS]:
+		if AudioServer.get_bus_index(nom) != -1:
+			continue
+		AudioServer.add_bus()
+		var i := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, nom)
+		AudioServer.set_bus_send(i, &"Master")
+		if nom == BUS_EFFETS:
+			var reverb := AudioEffectReverb.new()
+			reverb.room_size = 0.35
+			reverb.damping = 0.6
+			reverb.wet = 0.12
+			reverb.dry = 1.0
+			AudioServer.add_bus_effect(i, reverb)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS_MUSIQUE), -6.0)
+
+
+func _jouer(nom: StringName, ou: Variant, volume_db: float, variation: float) -> void:
+	var base := "effets/" + String(nom)
+	var flux := _charger(base)
+	if flux.is_empty():
+		return
+	if not is_inside_tree():
+		await tree_entered
+	var choisi: AudioStream = flux.pick_random()
+	var r := reglage(base, choisi)
+	var debut: float = r.get("debut", 0.0)
+	var duree: float = r.get("duree", 0.0)
+	if r.has("decoupes"):
+		var morceau: Array = (r["decoupes"] as Array).pick_random()
+		debut = morceau[0]
+		duree = morceau[1]
+	var hauteur := randf_range(1.0 - variation, 1.0 + variation)
+	hauteur *= lerpf(1.0, clampf(Engine.time_scale, 0.25, 1.0), 0.5)
+	var lecteur: Node
+	if ou is Vector3:
+		var l3 := AudioStreamPlayer3D.new()
+		l3.unit_size = 3.0                 # échelle de la pièce : audible à 2-3 m
+		l3.attenuation_filter_cutoff_hz = 12000.0
+		lecteur = l3
+	else:
+		lecteur = AudioStreamPlayer.new()
+	lecteur.set(&"stream", choisi)
+	lecteur.set(&"bus", BUS_EFFETS)
+	lecteur.set(&"volume_db", volume_db + float(r.get("gain", 0.0)))
+	lecteur.set(&"pitch_scale", hauteur)
+	lecteur.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(lecteur)
+	if lecteur is Node3D:
+		(lecteur as Node3D).global_position = ou
+	lecteur.call(&"play", debut)
+	lecteur.connect(&"finished", lecteur.queue_free)
+	if duree > 0.0:
+		# Durée en temps réel : un son ralenti (plus grave) dure plus longtemps.
+		var fondu := minf(0.12, duree * 0.3)
+		var t := lecteur.create_tween().set_ignore_time_scale()
+		t.tween_interval((duree - fondu) / hauteur)
+		t.tween_property(lecteur, "volume_db", -60.0, fondu / hauteur)
+		t.tween_callback(lecteur.queue_free)
+
+
+func _boucle(bus: StringName, dossier: String, nom: StringName, volume_db: float, duree: float) -> void:
+	var ancien: AudioStreamPlayer = _boucles.get(bus)
+	var flux: Array = [] if nom == &"" else _charger(dossier + String(nom))
+	if ancien and is_instance_valid(ancien) and not flux.is_empty() and ancien.stream == flux[0]:
+		return                                  # déjà en cours
+	if ancien and is_instance_valid(ancien):
+		var t := ancien.create_tween()
+		t.tween_property(ancien, "volume_db", -60.0, duree)
+		t.tween_callback(ancien.queue_free)
+		_boucles.erase(bus)
+	if flux.is_empty():
+		return
+	if not is_inside_tree():
+		await tree_entered
+	volume_db += float(REGLAGES.get(dossier + String(nom), {}).get("gain", 0.0))
+	var lecteur := AudioStreamPlayer.new()
+	lecteur.stream = _en_boucle(flux[0])
+	lecteur.bus = bus
+	lecteur.volume_db = -60.0
+	add_child(lecteur)
+	lecteur.play()
+	lecteur.create_tween().tween_property(lecteur, "volume_db", volume_db, duree) \
+			.set_trans(Tween.TRANS_SINE)
+	_boucles[bus] = lecteur
+
+
+func _en_boucle(flux: AudioStream) -> AudioStream:
+	if flux is AudioStreamWAV:
+		var w := flux as AudioStreamWAV
+		if w.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			w.loop_begin = 0
+			w.loop_end = int(w.get_length() * w.mix_rate)
+	elif flux is AudioStreamOggVorbis:
+		(flux as AudioStreamOggVorbis).loop = true
+	elif flux is AudioStreamMP3:
+		(flux as AudioStreamMP3).loop = true
+	return flux
+
+
+## Toutes les variantes d'un son (`nom`, puis `nom_1` … `nom_8`).
+func _charger(base: String) -> Array:
+	if _cache.has(base):
+		return _cache[base]
+	var trouves: Array = []
+	for suffixe in [""] + range(1, 9).map(func(k): return "_%d" % k):
+		for ext in EXTENSIONS:
+			var chemin: String = DOSSIER + base + str(suffixe) + "." + ext
+			if ResourceLoader.exists(chemin):
+				trouves.append(load(chemin))
+				break
+	_cache[base] = trouves
+	return trouves
