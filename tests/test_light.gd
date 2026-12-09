@@ -1,0 +1,116 @@
+extends SceneTree
+## Test de la lumière dans la pièce 2, sans fenêtre :
+##   godot --headless --path . -s res://tests/test_light.gd
+## Vérifie le capteur (cône, ombres portées), le rétrécissement, le game over,
+## le redémarrage et le regonflement dans le noir.
+
+const LIT := Vector3(2.0, 0.05, -1.0)          # près de la lampe, à découvert
+const SPAWN_DARK := Vector3(-6.5, 0.05, 0.0)   # hors du cône
+const BEHIND_WARDROBE := Vector3(0.0, 0.05, 3.6)
+const UNDER_STOOL := Vector3(-3.3, 0.05, -1.8)
+
+var _failures := 0
+var _room: Node3D
+var _shadow: ShadowController
+var _hud: Hud
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_room = load("res://scenes/levels/test_room_2.tscn").instantiate()
+	root.add_child(_room)
+	_shadow = _room.get_node("Shadow")
+	_hud = _room.get_node("Hud")
+	await _frames(20)
+
+	_check(not _shadow.is_lit and is_equal_approx(_shadow.ink, 1.0), "départ dans le noir, taille normale")
+	_check(is_equal_approx(_shadow.get_node("LightSensor").size, _shadow.min_scale), "capteur = taille minimale de l'ombre (%.2f m)" % _shadow.get_node("LightSensor").size)
+
+	await _place(BEHIND_WARDROBE, 10)
+	_check(not _shadow.is_lit, "à l'abri dans l'ombre de l'armoire")
+	await _place(UNDER_STOOL, 10)
+	_check(not _shadow.is_lit, "à l'abri sous le tabouret")
+	_shadow.respawn()
+	await _frames(2)
+
+	# Rétrécissement : 0,5 s dans la lumière -> environ la moitié de l'encre.
+	await _place(LIT, 30)
+	_check(_shadow.is_lit, "éclairée à découvert près de la lampe")
+	_check(_shadow.form == ShadowController.Form.FLAT, "forme plate dans la lumière")
+	_check(_shadow.ink > 0.35 and _shadow.ink < 0.65, "0,5 s de lumière : encre ≈ 0,5 (%.2f)" % _shadow.ink)
+	var v := _shadow.get_node("Visual") as Node3D
+	_check(v.scale.x < 0.7, "la tache a rétréci (échelle %.2f)" % v.scale.x)
+
+	# Regonflement : 0,6 s dans le noir -> taille normale.
+	await _place(SPAWN_DARK, 36)
+	_check(_shadow.ink > 0.95, "0,6 s de noir : taille revenue (%.2f)" % _shadow.ink)
+	_check(not _shadow.is_room_dark(), "pièce 2 : la lampe est une source de lumière active")
+	var refused := [""]
+	_shadow.transform_refused.connect(func(r): refused[0] = r)
+	_shadow.toggle_form()
+	await _frames(2)
+	_check(_shadow.form == ShadowController.Form.FLAT and refused[0] != "", "lampe allumée : transformation refusée (%s)" % refused[0])
+	_shadow.set_form(ShadowController.Form.HUMAN, true)
+	await _frames(2)
+	_check(_shadow.form == ShadowController.Form.FLAT, "humanoïde forcé : redevient flaque car la pièce est éclairée")
+
+	# Game over après 1 s de lumière.
+	await _place(LIT, 66)
+	_check(_shadow.is_dead, "disparue après 1 s de lumière")
+	var fx: InkExplosion = null
+	for c in _room.get_children():
+		if c is InkExplosion:
+			fx = c
+	_check(fx != null and fx.fragments.size() >= 8, "explosion : l'ombre éclate en mini-ombres (%d)" % (fx.fragments.size() if fx else 0))
+	await _frames(20)
+	var flying := 0
+	for f in fx.fragments:
+		if f.global_position.y > 0.5:
+			flying += 1
+	_check(flying >= fx.fragments.size() / 2, "les mini-ombres volent dans la pièce (%d en l'air)" % flying)
+	_check(not _hud.is_game_over_visible(), "game over attendu après l'explosion")
+	await _frames(60)
+	_check(_hud.is_game_over_visible(), "HUD : game over affiché")
+	var waited := 0
+	while is_instance_valid(fx) and waited < 360:
+		await _frames(10)
+		waited += 10
+	_check(not is_instance_valid(fx), "les mini-ombres retombent et se dissolvent (%.1f s)" % (waited / 60.0))
+
+	# R : redémarrage.
+	var ev := InputEventAction.new()
+	ev.action = &"reset_room"
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await _frames(5)
+	_check(not _shadow.is_dead and is_equal_approx(_shadow.ink, 1.0), "R : l'ombre revient, taille normale")
+	_check(not _hud.is_game_over_visible(), "R : game over masqué")
+	_check(_shadow.global_position.distance_to(SPAWN_DARK) < 0.3, "R : retour au début de la pièce")
+
+	# La constante de durée est réglable.
+	_shadow.light_death_time = 2.0
+	await _place(LIT, 72)
+	_check(not _shadow.is_dead, "avec light_death_time = 2 s, encore en vie après 1,2 s")
+
+	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
+	quit(_failures)
+
+
+func _place(pos: Vector3, frames: int) -> void:
+	_shadow.global_position = pos
+	_shadow.velocity = Vector3.ZERO
+	await _frames(frames)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _check(ok: bool, label: String) -> void:
+	print(("  ok   " if ok else "  FAIL ") + label)
+	if not ok:
+		_failures += 1

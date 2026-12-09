@@ -1,0 +1,19 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/prop_switch.glb" id="1_model"]
+[ext_resource type="Script" path="res://scripts/interaction/light_switch.gd" id="2_switch"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_zone"]
+radius = 1.2
+
+[node name="LightSwitch" type="Area3D" node_paths=PackedStringArray("lever")]
+script = ExtResource("2_switch")
+lever = NodePath("Model/Switch_Lever")
+prompt_height = 2.6
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0.8)
+shape = SubResource("SphereShape3D_zone")

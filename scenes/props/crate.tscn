@@ -1,0 +1,28 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/prop_crate.glb" id="1_model"]
+[ext_resource type="Script" path="res://scripts/interaction/grabbable.gd" id="2_grab"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_body"]
+size = Vector3(1.8, 1.8, 1.8)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_grab"]
+radius = 1.3
+
+[node name="Crate" type="CharacterBody3D"]
+motion_mode = 1
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("BoxShape3D_body")
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+
+[node name="Grab" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+script = ExtResource("2_grab")
+prompt = "Saisir"
+prompt_height = 1.8
+
+[node name="Shape" type="CollisionShape3D" parent="Grab"]
+shape = SubResource("SphereShape3D_grab")

@@ -1,0 +1,84 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/test_level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://assets/models/test_room_2.glb" id="2_room"]
+[ext_resource type="PackedScene" path="res://scenes/player/shadow.tscn" id="3_shadow"]
+[ext_resource type="Script" path="res://scripts/camera/fixed_camera.gd" id="4_cam"]
+[ext_resource type="Script" path="res://scripts/camera/camera_zone.gd" id="5_zone"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="6_hud"]
+
+[sub_resource type="Environment" id="Environment_dark"]
+background_mode = 1
+background_color = Color(0, 0, 0, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.32, 0.36, 0.5, 1)
+ambient_light_energy = 1.4
+reflected_light_source = 1
+tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0, 0, 0, 1)
+fog_density = 0.02
+
+[sub_resource type="CameraAttributesPractical" id="CameraAttributes_dark"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_zone"]
+size = Vector3(7.4, 4, 10.8)
+
+[node name="TestRoom2" type="Node3D"]
+script = ExtResource("1_level")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_dark")
+camera_attributes = SubResource("CameraAttributes_dark")
+
+[node name="Room" parent="." instance=ExtResource("2_room")]
+
+[node name="Shadow" parent="." instance=ExtResource("3_shadow")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 0.05, 0)
+
+[node name="Cameras" type="Node3D" parent="."]
+
+[node name="CamLeft" type="Camera3D" parent="Cameras" node_paths=PackedStringArray("target")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 5, 9)
+current = true
+fov = 55.0
+script = ExtResource("4_cam")
+aim_point = Vector3(-2.5, 0.5, -0.5)
+target = NodePath("../../Shadow")
+
+[node name="CamRight" type="Camera3D" parent="Cameras" node_paths=PackedStringArray("target")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2, 6.3, 3.8)
+fov = 60.0
+script = ExtResource("4_cam")
+aim_point = Vector3(1.5, 0, -1.5)
+target = NodePath("../../Shadow")
+
+[node name="CameraZones" type="Node3D" parent="."]
+
+[node name="ZoneLeft" type="Area3D" parent="CameraZones" node_paths=PackedStringArray("camera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 2, 0)
+script = ExtResource("5_zone")
+camera = NodePath("../../Cameras/CamLeft")
+
+[node name="Shape" type="CollisionShape3D" parent="CameraZones/ZoneLeft"]
+shape = SubResource("BoxShape3D_zone")
+
+[node name="ZoneRight" type="Area3D" parent="CameraZones" node_paths=PackedStringArray("camera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 2, 0)
+script = ExtResource("5_zone")
+camera = NodePath("../../Cameras/CamRight")
+
+[node name="Shape" type="CollisionShape3D" parent="CameraZones/ZoneRight"]
+shape = SubResource("BoxShape3D_zone")
+
+[node name="Hud" parent="." instance=ExtResource("6_hud")]
+
+[node name="Lamp" type="SpotLight3D" parent="." groups=["shadow_light"]]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 5.0, -0.5)
+light_color = Color(1, 0.74, 0.45, 1)
+light_energy = 12.0
+shadow_enabled = true
+spot_range = 9.0
+spot_attenuation = 0.6
+spot_angle = 48.0
+spot_angle_attenuation = 0.5
