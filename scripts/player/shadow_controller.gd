@@ -489,7 +489,8 @@ func _update_air_drop(delta: float) -> void:
 	var v := velocity
 	if _gather < 0.02 or is_dead:
 		_air_drop.visible = false
-		_visual.visible = not is_dead
+		# En humanoïde, la flaque résiduelle aux pieds ne suit pas le saut.
+		_visual.visible = not is_dead and not (morph > 0.5 and not is_on_floor())
 		air_phase = &"ground"
 		return
 	var apex_speed := jump_velocity * 0.25
