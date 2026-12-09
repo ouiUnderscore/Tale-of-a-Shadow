@@ -1,0 +1,81 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/shadow_controller.gd" id="1_ctrl"]
+[ext_resource type="PackedScene" path="res://assets/models/shadow_blob.glb" id="2_blob"]
+[ext_resource type="Script" path="res://scripts/player/light_sensor.gd" id="3_sensor"]
+[ext_resource type="Script" path="res://scripts/fx/ink_trail.gd" id="4_trail"]
+[ext_resource type="Shader" path="res://shaders/heat_haze.gdshader" id="5_haze"]
+[ext_resource type="Shader" path="res://shaders/ink_drop.gdshader" id="6_drop"]
+[ext_resource type="PackedScene" path="res://assets/models/shadow_spirit.glb" id="7_spirit"]
+[ext_resource type="Script" path="res://scripts/player/spirit_animator.gd" id="8_anim"]
+[ext_resource type="Script" path="res://scripts/fx/darkness_absorb.gd" id="9_absorb"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_body"]
+height = 0.3
+radius = 0.42
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_interact"]
+radius = 1.4
+
+[sub_resource type="QuadMesh" id="QuadMesh_haze"]
+size = Vector2(1.1, 1.0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_haze"]
+render_priority = 1
+shader = ExtResource("5_haze")
+
+[sub_resource type="SphereMesh" id="SphereMesh_drop"]
+radius = 1.0
+height = 2.0
+radial_segments = 24
+rings = 12
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_drop"]
+shader = ExtResource("6_drop")
+
+[node name="Shadow" type="CharacterBody3D"]
+floor_snap_length = 0.2
+script = ExtResource("1_ctrl")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+shape = SubResource("CylinderShape3D_body")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Blob" parent="Visual" instance=ExtResource("2_blob")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.003, 0)
+
+[node name="LightSensor" type="Node3D" parent="."]
+script = ExtResource("3_sensor")
+
+[node name="InteractArea" type="Area3D" parent="."]
+monitorable = false
+
+[node name="Shape" type="CollisionShape3D" parent="InteractArea"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("SphereShape3D_interact")
+
+[node name="InkTrail" type="Node3D" parent="."]
+script = ExtResource("4_trail")
+
+[node name="HeatHaze" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+visible = false
+cast_shadow = 0
+mesh = SubResource("QuadMesh_haze")
+material_override = SubResource("ShaderMaterial_haze")
+
+[node name="AirDrop" type="MeshInstance3D" parent="."]
+visible = false
+mesh = SubResource("SphereMesh_drop")
+material_override = SubResource("ShaderMaterial_drop")
+
+[node name="Spirit" type="Node3D" parent="."]
+visible = false
+script = ExtResource("8_anim")
+
+[node name="Model" parent="Spirit" instance=ExtResource("7_spirit")]
+
+[node name="Absorb" type="Node3D" parent="."]
+script = ExtResource("9_absorb")

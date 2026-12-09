@@ -1,0 +1,35 @@
+class_name LightSwitch
+extends Interactable
+## Interrupteur (touche E) : allume ou éteint toutes les lumières de `lights`
+## (GDD : « allume ou éteint une pièce entière »). Sert aussi de bouton
+## marche/arrêt sur le projecteur.
+
+@export var lights: Array[Light3D] = []
+## Levier à faire pivoter (facultatif).
+@export var lever: Node3D
+@export var is_on: bool = true
+## Nom affiché après le verbe (ex. « le projecteur »), facultatif.
+@export var target_name: String = ""
+
+
+func _ready() -> void:
+	super()
+	_apply()
+
+
+func get_prompt() -> String:
+	var verb := "Éteindre" if is_on else "Allumer"
+	return verb if target_name.is_empty() else "%s %s" % [verb, target_name]
+
+
+func _interact(_shadow: ShadowController) -> void:
+	is_on = not is_on
+	_apply()
+
+
+func _apply() -> void:
+	for light in lights:
+		if light:
+			light.visible = is_on
+	if lever:
+		lever.rotation.x = deg_to_rad(-35.0 if is_on else 35.0)

@@ -1,0 +1,62 @@
+// Encre liquide de l'ombre.
+// - surface noire très brillante (reflets « mouillés ») ;
+// - bord qui ondule en permanence, plus fort quand l'ombre est éclairée ;
+// - étirement en coulée dans le sens de la marche (le modèle regarde vers -Z) ;
+// - saut : se résorbe dans la goutte de vol (ink_drop.gdshader), s'écrase à l'atterrissage.
+shader_type spatial;
+render_mode cull_back;
+
+uniform vec3 ink_color : source_color = vec3(0.004, 0.004, 0.007);
+// 0 = immobile, 1 = vitesse max : étire la tache vers l'avant et l'arrière.
+uniform float stretch : hint_range(0.0, 1.0) = 0.0;
+// 0 = dans le noir, 1 = éclairée : le bord « bout ».
+uniform float agitation : hint_range(0.0, 1.0) = 0.0;
+// Saut : 0 = flaque, 1 = flaque résorbée dans la goutte de vol (ink_drop).
+uniform float gather : hint_range(0.0, 1.0) = 0.0;
+// Atterrissage : 1 = écrasée au moment de l'impact, revient à 0.
+uniform float splat : hint_range(0.0, 1.0) = 0.0;
+uniform float wobble = 0.05;
+uniform float blob_radius = 0.5;
+
+float edge_noise(float a, float t) {
+	return sin(a * 5.0 + t * 2.1) * 0.5
+		+ sin(a * 9.0 - t * 3.3) * 0.3
+		+ sin(a * 15.0 + t * 5.2) * 0.2;
+}
+
+void vertex() {
+	float r = length(VERTEX.xz);
+	float a = atan(VERTEX.z, VERTEX.x);
+	float t = TIME * (1.0 + agitation * 1.2);
+	float edge = smoothstep(0.15, 1.0, r / blob_radius);
+
+	// Bord vivant.
+	float amp = wobble * (1.0 + agitation * 1.0 + stretch * 1.5);
+	VERTEX.xz *= 1.0 + edge_noise(a, t) * amp * edge;
+
+	// Coulée : allongée vers l'avant, l'arrière traîne davantage.
+	float s = stretch * 0.45;
+	VERTEX.z *= 1.0 + s;
+	VERTEX.x /= 1.0 + s * 0.35;
+	VERTEX.z += s * 0.35 * blob_radius * smoothstep(-0.2, 1.0, VERTEX.z / blob_radius);
+
+	// Saut : la flaque se résorbe (la goutte de vol prend le relais), puis s'écrase à l'atterrissage.
+	float rn = clamp(r / blob_radius, 0.0, 1.0);
+	VERTEX.xz *= 1.0 - gather * 0.92;
+	VERTEX.y += gather * blob_radius * 0.15 * (1.0 - rn * rn);
+	VERTEX.xz *= 1.0 + splat * 0.4;
+	VERTEX.y *= 1.0 - splat * 0.6;
+
+	// Petites vagues à la surface.
+	VERTEX.y += sin(TIME * 6.0 + r * 25.0) * 0.003 * (1.0 + agitation * 3.0) * edge;
+}
+
+void fragment() {
+	ALBEDO = ink_color;
+	ROUGHNESS = 0.06;
+	METALLIC = 0.0;
+	SPECULAR = 0.7;
+	// Liseré plus clair en incidence rasante : on lit la tache comme un liquide.
+	RIM = 0.25;
+	RIM_TINT = 0.2;
+}

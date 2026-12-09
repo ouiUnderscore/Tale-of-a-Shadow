@@ -1,0 +1,8 @@
+# Godot
+.godot/
+/android/
+*.translation
+
+# Blender
+*.blend1
+*.blend@

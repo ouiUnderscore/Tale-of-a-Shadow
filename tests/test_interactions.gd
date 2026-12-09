@@ -1,0 +1,178 @@
+extends SceneTree
+## Test des interactions et du HUD dans la pièce 3, sans fenêtre :
+##   godot --headless --path . -s res://tests/test_interactions.gd
+
+var _failures := 0
+var _room: Node3D
+var _shadow: ShadowController
+var _hud: Hud
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_room = load("res://scenes/levels/test_room_3.tscn").instantiate()
+	root.add_child(_room)
+	_shadow = _room.get_node("Shadow")
+	_hud = _room.get_node("Hud")
+	await _frames(20)
+
+	# --- HUD : commandes affichables / masquables ---
+	_check(_hud.are_controls_visible(), "commandes affichées au départ")
+	await _action(&"toggle_controls")
+	_check(not _hud.are_controls_visible(), "H : commandes masquées")
+	await _action(&"toggle_controls")
+	_check(_hud.are_controls_visible(), "H : commandes réaffichées")
+	_check(not _hud.is_prompt_visible(), "pas d'icône loin du décor interactif")
+
+	# --- Interrupteur (E) ---
+	var lamp: Light3D = _room.get_node("HangingLight")
+	await _place(Vector3(0, 0.05, 1.5), 3)
+	_check(_shadow.is_lit, "lampe suspendue allumée : le centre est éclairé")
+	_shadow.respawn()
+	await _place(Vector3(-7.0, 0.05, -1.0), 5)
+	_check(_shadow.focus_activate is LightSwitch, "près de l'interrupteur : focus E dessus")
+	await _frames(2)
+	_check(_hud.is_prompt_visible() and _hud.get_prompt_text() == "Éteindre", "HUD : icône E « Éteindre » (%s)" % _hud.get_prompt_text())
+	await _action(&"interact")
+	_check(not lamp.visible, "E : la lampe s'éteint (forme flaque)")
+	await _frames(2)
+	_check(_hud.get_prompt_text() == "Allumer", "HUD : l'icône propose « Allumer »")
+	await _place(Vector3(0, 0.05, 1.5), 3)
+	_check(not _shadow.is_lit, "lampe éteinte : le centre est sombre")
+
+	# --- Projecteur : deux actions ---
+	var proj: CharacterBody3D = _room.get_node("Projector")
+	var beam: Light3D = proj.get_node("Beam")
+	await _place(Vector3(5.5, 0.05, 4.5), 10)
+	_check(not _shadow.is_room_dark(), "projecteur allumé : la pièce n'est pas noire")
+	await _action(&"transform")
+	await _frames(5)
+	_check(_shadow.form == ShadowController.Form.FLAT, "F refusé tant que le projecteur est allumé")
+	_check(_hud.is_form_prompt_visible() and _hud.get_form_prompt_text().begins_with("Impossible"), "HUD : raison du refus (%s)" % _hud.get_form_prompt_text())
+	_check(_shadow.focus_activate is LightSwitch and _shadow.focus_activate.get_parent() == proj, "projecteur : focus E sur son interrupteur")
+	_check(_shadow.focus_move is Grabbable and _shadow.focus_move.get_body() == proj, "projecteur : focus A pour le déplacer")
+	_check(_hud.is_prompt_visible() and _hud.is_move_prompt_visible(), "HUD : deux icônes, E et A")
+	_check(_hud.get_prompt_text() == "Éteindre le projecteur", "HUD : E « Éteindre le projecteur » (%s)" % _hud.get_prompt_text())
+	_check(_hud.get_move_prompt_text().contains("forme humanoïde requise"), "HUD : A grisé en flaque (%s)" % _hud.get_move_prompt_text())
+	await _action(&"grab")
+	_check(_shadow.held == null, "A en flaque : impossible de déplacer")
+	await _action(&"interact")
+	_check(not beam.visible, "E : le projecteur s'éteint")
+	await _frames(2)
+	_check(_shadow.is_room_dark(), "lampe, projecteur et volet coupés : pièce noire")
+	_check(_hud.is_form_prompt_visible() and _hud.get_form_prompt_text() == "Se transformer", "HUD : « F  Se transformer »")
+
+	# --- Transformation (F) ---
+	await _action(&"transform")
+	await _frames(40)
+	_check(_shadow.form == ShadowController.Form.HUMAN, "F : forme humanoïde dans la pièce noire")
+
+	# --- Déplacer le projecteur (A) ---
+	await _frames(2)
+	_check(not _hud.get_move_prompt_text().contains("requise"), "HUD : A actif en humanoïde (%s)" % _hud.get_move_prompt_text())
+	await _action(&"grab")
+	_check(_shadow.held != null and _shadow.held.get_body() == proj, "A : projecteur saisi")
+	var b0 := beam.global_position
+	Input.action_press(&"move_left")
+	await _frames(40)
+	Input.action_release(&"move_left")
+	_check(beam.global_position.distance_to(b0) > 0.5, "le projecteur (et son faisceau) se déplace")
+	await _action(&"grab")
+	_check(_shadow.held == null, "A : projecteur lâché")
+
+	# --- Saisir / pousser la caisse ---
+	var crate: CharacterBody3D = _room.get_node("Crate")
+	await _place(Vector3(-1.0, 0.05, 2.2), 5)
+	_check(_shadow.focus_move is Grabbable and _shadow.focus_move.get_body() == crate, "près de la caisse : focus A dessus")
+	await _action(&"interact")
+	_check(_shadow.held == null, "E ne saisit pas la caisse")
+	await _action(&"grab")
+	_check(_shadow.held != null, "A : la caisse est saisie")
+	var c0 := crate.global_position
+	var s0 := _shadow.global_position
+	Input.action_press(&"move_left")
+	await _frames(40)
+	Input.action_release(&"move_left")
+	await _frames(10)
+	var dc := crate.global_position - c0
+	var ds := _shadow.global_position - s0
+	dc.y = 0
+	ds.y = 0
+	_check(dc.length() > 0.5, "la caisse suit l'ombre (%.2f m)" % dc.length())
+	_check(dc.distance_to(ds) < 0.05, "caisse et ombre bougent ensemble (caisse %s, ombre %s)" % [dc, ds])
+	await _action(&"grab")
+	_check(_shadow.held == null, "A : la caisse est lâchée")
+	c0 = crate.global_position
+	Input.action_press(&"move_back")
+	await _frames(30)
+	Input.action_release(&"move_back")
+	_check(crate.global_position.distance_to(c0) < 0.05, "lâchée, la caisse ne bouge plus")
+
+	# --- Bute contre le mur ---
+	crate.global_position = Vector3(-5.0, 0, -2.5)
+	await _place(Vector3(-5.0, 0.05, -1.0), 5)
+	await _action(&"grab")
+	for i in 120:
+		_shadow.velocity.x = -2.0
+		await physics_frame
+	_check(crate.global_position.x > -8.0 + 0.9 - 0.05, "la caisse bute contre le mur (x=%.2f)" % crate.global_position.x)
+	_check(_shadow.global_position.x > crate.global_position.x - 0.1, "l'ombre ne traverse pas la caisse")
+	_shadow.release()
+
+	# --- Volet : la lumière du jour rend la forme flaque ---
+	var sun_spot := Vector3(3, 0.05, -0.65)
+	await _place(Vector3(3, 0.05, -3.6), 5)
+	_check(_shadow.focus_activate is Shutter, "sous la fenêtre : focus E sur le volet")
+	await _action(&"interact")
+	await _frames(5)
+	_check(_shadow.form == ShadowController.Form.FLAT, "volet ouvert : l'humanoïde redevient flaque")
+	await _frames(50)
+	_check((_room.get_node("Room/Shutter") as Node3D).position.y > 4.5, "E : le volet coulisse vers le haut")
+	await _place(sun_spot, 3)
+	_check(_shadow.is_lit, "volet ouvert : la tache de soleil éclaire le sol")
+	_shadow.respawn()
+	await _frames(5)
+
+	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
+	quit(_failures)
+
+
+func _action(action: StringName) -> void:
+	if action == &"toggle_controls":
+		# Géré par le niveau dans _unhandled_input : il faut un vrai événement.
+		var ev := InputEventAction.new()
+		ev.action = action
+		ev.pressed = true
+		Input.parse_input_event(ev)
+		await _frames(2)
+		ev = ev.duplicate()
+		ev.pressed = false
+		Input.parse_input_event(ev)
+		await _frames(1)
+		return
+	# action_press : pris en compte à la prochaine image physique, sans
+	# dépendre du rythme des images d'affichage (plus fiable sans fenêtre).
+	Input.action_press(action)
+	await _frames(2)
+	Input.action_release(action)
+	await _frames(1)
+
+
+func _place(pos: Vector3, frames: int) -> void:
+	_shadow.global_position = pos
+	_shadow.velocity = Vector3.ZERO
+	await _frames(frames)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _check(ok: bool, label: String) -> void:
+	print(("  ok   " if ok else "  FAIL ") + label)
+	if not ok:
+		_failures += 1

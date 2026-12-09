@@ -1,0 +1,59 @@
+class_name Interactable
+extends Area3D
+## Élément de décor avec lequel l'ombre peut interagir.
+##
+## Deux familles d'actions, sur deux touches (demande de Kévin, pièce 3) :
+## - ACTIVATE (touche E, action « interact ») : allumer, éteindre, ouvrir...
+## - MOVE     (touche A sur AZERTY / Q sur QWERTY, action « grab ») :
+##   saisir un objet pour le pousser ou le tirer.
+## Un même objet peut porter les deux (le projecteur : A le déplace, E l'allume).
+##
+## L'ombre détecte les Interactable proches grâce à son InteractArea ; pour
+## chaque famille, le plus proche reçoit le focus et le HUD affiche sa touche
+## au-dessus de lui (GDD : « le décor interactif est indiqué par une icône/touche »).
+
+signal interacted(shadow: ShadowController)
+
+enum Action { ACTIVATE, MOVE }
+
+## Couche physique des zones d'interaction (couche 4, « interactions »).
+const LAYER := 1 << 3
+
+@export var action: Action = Action.ACTIVATE
+## Texte affiché à côté de la touche.
+@export var prompt: String = "Interagir"
+## Hypothèse : activer (E) est possible sous les deux formes, déplacer (A)
+## demande la forme humanoïde (action physique, GDD).
+@export var requires_human_form: bool = false
+## Hauteur de l'icône au-dessus de l'origine de la zone, en mètres.
+@export var prompt_height: float = 1.0
+
+
+func _ready() -> void:
+	collision_layer = LAYER
+	collision_mask = 0
+	monitoring = false
+	monitorable = true
+
+
+func get_prompt() -> String:
+	return prompt
+
+
+func can_interact(shadow: ShadowController) -> bool:
+	return not requires_human_form or shadow.form == ShadowController.Form.HUMAN
+
+
+func get_prompt_position() -> Vector3:
+	return global_position + Vector3.UP * prompt_height
+
+
+func interact(shadow: ShadowController) -> void:
+	if not can_interact(shadow):
+		return
+	_interact(shadow)
+	interacted.emit(shadow)
+
+
+func _interact(_shadow: ShadowController) -> void:
+	pass
