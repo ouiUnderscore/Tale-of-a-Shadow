@@ -21,6 +21,10 @@ Ouvrir le dossier dans Godot 4.7.2 puis F5 : la scène principale est la salle d
   projecteur. Tout éteindre et fermer le volet permet de se transformer.
   HUD : icônes E / A au-dessus du décor, « F » en bas quand la transformation est possible
   (ou la raison du refus), commandes affichables avec H.
+- Menu Échap : le jeu se met en pause. Reprendre, Options, Quitter ; Charger et Sauvegarder sont
+  grisés (pas encore de sauvegarde). Options > Commandes : cliquer sur une touche puis appuyer
+  sur la nouvelle (échange si la touche est déjà prise, Échap annule, enregistré dans
+  user://controls.cfg). Onglets Sons et Graphisme grisés pour l'instant.
 | Action | Clavier | Manette |
 |---|---|---|
 | Se déplacer | ZQSD (AZERTY) / WASD (QWERTY) / flèches | stick gauche, croix |
@@ -31,9 +35,9 @@ Ouvrir le dossier dans Godot 4.7.2 puis F5 : la scène principale est la salle d
 | Déplacer un objet (humanoïde) | A (AZERTY) / Q (QWERTY) | Y / Triangle |
 | Se transformer (pièce sans lumière) | F | B / Rond |
 | Sprinter (humanoïde) | Maj | LB / L1 |
-| Afficher / masquer les commandes | H | Start |
+| Afficher / masquer les commandes | H | |
+| Menu pause (Reprendre, Options, Quitter) | Échap | Start |
 | Charger la pièce 1 / 2 / 3 | 1 / 2 / 3 | |
-| Quitter | Échap | |
 
 ## Organisation
 
@@ -47,3 +51,4 @@ Ouvrir le dossier dans Godot 4.7.2 puis F5 : la scène principale est la salle d
   `godot --headless --path . -s res://tests/test_movement.gd`
 - `tests/test_light.gd` : test de la lumière et du game over (pièce 2).
 - `tests/test_interactions.gd` : test des interactions et du HUD (pièce 3).
+- `tests/test_menu.gd` : test du menu pause et de la réaffectation des touches.

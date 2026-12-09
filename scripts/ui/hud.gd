@@ -34,6 +34,7 @@ func _ready() -> void:
 	_form_prompt = _prompt.duplicate()
 	_form_prompt.name = "FormPrompt"
 	add_child(_form_prompt)
+	refresh_controls_text()
 	set_controls_visible(true)
 
 
@@ -60,6 +61,28 @@ func is_game_over_visible() -> bool:
 
 func toggle_controls() -> void:
 	set_controls_visible(not _controls.visible)
+
+
+## Liste des commandes, avec les touches actuelles (réaffectables).
+func refresh_controls_text() -> void:
+	var k := ControlsConfig.label_for_action
+	var lines := [
+		"COMMANDES",
+		"%s%s%s%s / flèches : se déplacer" % [k.call(&"move_forward"), k.call(&"move_left"), k.call(&"move_back"), k.call(&"move_right")],
+		"%s : sauter" % k.call(&"jump"),
+		"%s : activer / désactiver" % k.call(&"interact"),
+		"%s : déplacer un objet (humanoïde)" % k.call(&"grab"),
+		"%s : se transformer (pièce sans lumière)" % k.call(&"transform"),
+		"%s : sprinter (humanoïde)" % k.call(&"sprint"),
+		"%s : recommencer la pièce" % k.call(&"reset_room"),
+		"1 / 2 / 3 : changer de pièce",
+		"F1 : lumière de debug",
+		"%s : masquer les commandes" % k.call(&"toggle_controls"),
+		"Échap : menu (options, quitter)",
+	]
+	($Controls/List as Label).text = "
+".join(lines)
+	($ControlsHint as Label).text = "%s : afficher les commandes" % k.call(&"toggle_controls")
 
 
 func set_controls_visible(value: bool) -> void:
@@ -105,20 +128,7 @@ func show_transform_refused(reason: String) -> void:
 
 ## Libellé de la touche d'une action selon le clavier (AZERTY, QWERTY...).
 static func key_label(action: StringName) -> String:
-	for event in InputMap.action_get_events(action):
-		var key := event as InputEventKey
-		if key == null:
-			continue
-		var code := key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
-		var shown := code
-		# Libellé réel du clavier (AZERTY : la touche physique Q affiche « A »).
-		if key.physical_keycode != KEY_NONE and DisplayServer.get_name() != "headless":
-			shown = DisplayServer.keyboard_get_label_from_physical(code)
-		var text := OS.get_keycode_string(shown if shown != KEY_NONE else code)
-		if text == "Shift":
-			return "Maj"
-		return text.to_upper() if text.length() == 1 else text
-	return "?"
+	return ControlsConfig.label_for_action(action)
 
 
 func _update_prompt() -> void:

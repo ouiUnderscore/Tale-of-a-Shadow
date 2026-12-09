@@ -5,7 +5,7 @@ extends Node3D
 ## R     : renvoie l'ombre au début de la pièce (et efface le game over).
 ## H     : affiche / masque les commandes.
 ## 1-3   : charge la pièce de test 1, 2 ou 3.
-## Échap : quitte.
+## Échap : menu pause (Options, Quitter...).
 
 const ROOMS := {
 	KEY_1: "res://scenes/levels/test_room.tscn",
@@ -27,14 +27,24 @@ var _debug_light: bool = false
 @onready var _env: Environment = $WorldEnvironment.environment
 @onready var _shadow: ShadowController = $Shadow
 @onready var _hud: Hud = get_node_or_null("Hud")
+var _pause_menu: PauseMenu
 
 
 func _ready() -> void:
 	_base_ambient_energy = _env.ambient_light_energy
+	_pause_menu = get_node_or_null("PauseMenu")
+	if _pause_menu == null:
+		_pause_menu = preload("res://scenes/ui/pause_menu.tscn").instantiate()
+		add_child(_pause_menu)
 	_shadow.died.connect(_on_shadow_died)
 	if _hud:
 		_hud.shadow = _shadow
 		_shadow.transform_refused.connect(_hud.show_transform_refused)
+		# Le HUD s'efface derrière le menu et se met à jour (touches réaffectées).
+		_pause_menu.opened.connect(func(): _hud.visible = false)
+		_pause_menu.closed.connect(func():
+			_hud.visible = true
+			_hud.refresh_controls_text())
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -51,8 +61,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"toggle_controls"):
 		if _hud:
 			_hud.toggle_controls()
-	elif event.is_action_pressed(&"ui_cancel"):
-		get_tree().quit()
 	elif event is InputEventKey and event.pressed and not event.echo \
 			and ROOMS.has(event.physical_keycode):
 		get_tree().change_scene_to_file(ROOMS[event.physical_keycode])

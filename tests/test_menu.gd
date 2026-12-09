@@ -1,0 +1,138 @@
+extends SceneTree
+## Test du menu pause et de la réaffectation des touches, sans fenêtre :
+##   godot --headless --path . -s res://tests/test_menu.gd
+
+var _failures := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	# Le fichier de touches du joueur est sauvegardé puis restauré à la fin.
+	var backup := FileAccess.get_file_as_bytes(ControlsConfig.SAVE_PATH) if FileAccess.file_exists(ControlsConfig.SAVE_PATH) else PackedByteArray()
+	# Repartir des touches par défaut (sans toucher au fichier du joueur).
+	ControlsConfig.reset_defaults()
+	var room: Node3D = load("res://scenes/levels/test_room.tscn").instantiate()
+	root.add_child(room)
+	await _frames(10)
+	var menu: PauseMenu = room.get_node("PauseMenu")
+	_check(menu != null and not menu.is_open(), "menu présent et fermé au départ")
+
+	await _key(KEY_ESCAPE)
+	_check(menu.is_open() and paused, "Échap : menu ouvert, jeu en pause")
+	var main: Node = menu.get_node("Root").find_child("Main", true, false)
+	_check(main.find_child("Charger", true, false).disabled, "Charger désactivé")
+	_check(main.find_child("Sauvegarder", true, false).disabled, "Sauvegarder désactivé")
+	_check(not main.find_child("Options", true, false).disabled and not main.find_child("Quitter", true, false).disabled, "Options et Quitter actifs")
+
+	# L'ombre ne bouge pas pendant la pause.
+	var sh: ShadowController = room.get_node("Shadow")
+	var p0 := sh.global_position
+	Input.action_press(&"move_right")
+	await _frames(20)
+	Input.action_release(&"move_right")
+	_check(sh.global_position.distance_to(p0) < 0.01, "pause : l'ombre est figée")
+
+	menu.open_options()
+	await _frames(2)
+	_check(menu.is_options_open(), "Options ouvertes")
+	var tabs: TabContainer = menu.get_node("Root").find_child("Tabs", true, false)
+	_check(tabs.get_tab_title(0) == "Commandes" and not tabs.is_tab_disabled(0), "onglet Commandes actif")
+	_check(tabs.get_tab_title(1) == "Sons" and tabs.is_tab_disabled(1), "onglet Sons désactivé")
+	_check(tabs.get_tab_title(2) == "Graphisme" and tabs.is_tab_disabled(2), "onglet Graphisme désactivé")
+
+	# Réaffecter « Sauter » sur J.
+	menu.begin_rebind(&"jump")
+	_check(menu.is_waiting_for_key(), "attend une touche")
+	await _key(KEY_J)
+	_check(ControlsConfig.get_key(&"jump") == KEY_J, "Sauter → J")
+	_check(_has_key(&"jump", KEY_J) and not _has_key(&"jump", KEY_SPACE), "l'InputMap utilise J pour sauter")
+	_check(_has_joy(&"jump"), "la manette reste affectée")
+	_check(menu.is_options_open(), "la touche capturée ne ferme pas le menu")
+
+	# Échange : « Activer » sur J → « Sauter » récupère E.
+	menu.begin_rebind(&"interact")
+	await _key(KEY_J)
+	_check(ControlsConfig.get_key(&"interact") == KEY_J and ControlsConfig.get_key(&"jump") == KEY_E, "conflit : les deux touches sont échangées")
+
+	# Échap annule, touche réservée refusée.
+	menu.begin_rebind(&"grab")
+	await _key(KEY_ESCAPE)
+	_check(ControlsConfig.get_key(&"grab") == KEY_Q and menu.is_options_open(), "Échap annule la réaffectation")
+	menu.begin_rebind(&"grab")
+	await _key(KEY_F1)
+	_check(ControlsConfig.get_key(&"grab") == KEY_Q, "F1 réservée : refusée")
+
+	# Les flèches restent pour se déplacer.
+	menu.begin_rebind(&"move_left")
+	await _key(KEY_K)
+	_check(_has_key(&"move_left", KEY_K) and _has_key(&"move_left", KEY_LEFT), "Aller à gauche → K, la flèche reste")
+
+	# Enregistrement puis rechargement.
+	var cfg := ConfigFile.new()
+	_check(cfg.load(ControlsConfig.SAVE_PATH) == OK and cfg.get_value("clavier", "move_left") == KEY_K, "touches enregistrées dans user://controls.cfg")
+	ControlsConfig.reset_defaults()
+	ControlsConfig.load_saved()
+	_check(ControlsConfig.get_key(&"move_left") == KEY_K, "touches rechargées au lancement")
+
+	# Défauts.
+	menu.get_node("Root").find_child("Defaults", true, false).emit_signal(&"pressed")
+	_check(ControlsConfig.get_key(&"jump") == KEY_SPACE and ControlsConfig.get_key(&"move_left") == KEY_A, "Touches par défaut rétablies")
+
+	# Échap : Options → page principale → jeu.
+	await _key(KEY_ESCAPE)
+	_check(menu.is_open() and not menu.is_options_open(), "Échap depuis Options : retour à la page principale")
+	await _key(KEY_ESCAPE)
+	_check(not menu.is_open() and not paused, "Échap : menu fermé, le jeu reprend")
+
+	if backup.is_empty():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(ControlsConfig.SAVE_PATH))
+	else:
+		var f := FileAccess.open(ControlsConfig.SAVE_PATH, FileAccess.WRITE)
+		f.store_buffer(backup)
+		f.close()
+	ControlsConfig.reset_defaults()
+	ControlsConfig.load_saved()
+
+	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
+	quit(_failures)
+
+
+func _key(code: Key) -> void:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = code
+	ev.keycode = code
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await _frames(2)
+	ev = ev.duplicate()
+	ev.pressed = false
+	Input.parse_input_event(ev)
+	await _frames(1)
+
+
+func _has_key(action: StringName, code: Key) -> bool:
+	for e in InputMap.action_get_events(action):
+		if e is InputEventKey and e.physical_keycode == code:
+			return true
+	return false
+
+
+func _has_joy(action: StringName) -> bool:
+	for e in InputMap.action_get_events(action):
+		if e is InputEventJoypadButton:
+			return true
+	return false
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _check(ok: bool, label: String) -> void:
+	print(("  ok   " if ok else "  FAIL ") + label)
+	if not ok:
+		_failures += 1
