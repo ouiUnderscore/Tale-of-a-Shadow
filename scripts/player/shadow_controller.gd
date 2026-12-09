@@ -403,8 +403,6 @@ func is_room_dark() -> bool:
 		var light := node as Light3D
 		if light and light.is_visible_in_tree() and light.light_energy > 0.0:
 			return false
-		if node is RenvoiPiece and (node as RenvoiPiece).get_force() > 0.0:
-			return false
 	return true
 
 

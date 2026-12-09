@@ -4,8 +4,8 @@ extends "res://scripts/levels/test_level.gd"
 ## Mort, R, F1, H, pause et touches 1-5 : voir test_level.gd.
 ##
 ## Solution : sauter d'îlot d'ombre en îlot d'ombre jusqu'au bureau,
-## prendre forme humaine dessous (noir total : la lueur de la fenêtre n'y
-## passe pas, voir `_preparer_ambiance`), grimper par les
+## prendre forme humaine dessous (noir total : même la lumière renvoyée par
+## la pièce n'y passe pas, voir `_preparer_ambiance`), grimper par les
 ## tiroirs, renverser la pile de livres sur la lampe. Lampe tombée face au
 ## mur, le chemin vers la porte est dans l'ombre.
 
@@ -88,58 +88,43 @@ func _ready() -> void:
 
 ## Densité du faisceau de la lampe dans le brouillard (6 au post-import).
 @export var voile_lampe := 1.0
-## Lueur de la lune qui passe par la fenêtre, en part de la lune directe.
-## Comptée à 100 % par le capteur : à 0,7, elle apporte 0,015 à 0,055 au sol
-## selon la distance à la fenêtre ; le dessous du bureau, collé au mur de la
-## fenêtre, n'en reçoit rien.
-@export var part_lueur_fenetre := 0.7
-## Lumière renvoyée par la pièce, en part de la lune : à 0,13, elle apporte
-## ≈ 0,03 à découvert (coins compris) et presque rien sous les meubles.
-## Avec la lueur de la fenêtre : pénombre partout à découvert (0,03 à 0,09),
-## noir total seulement sous les meubles.
-@export var part_renvoi := 0.13
+## Lumière que la pièce se renvoie, en part de la lune directe. Comptée à
+## 100 % par le capteur : à 0,3, le sol à découvert est de la pénombre
+## (≈ 0,07), sous le seuil de brûlure (0,1) ; noir total sous les meubles.
+@export var part_renvoi := 0.3
 ## Éclat de la vitre éclairée par la lune (émission, en part de la lune).
 @export var eclat_vitre := 0.6
 const COUCHE_FANTOMES := 4  # bit 3 de VisualInstance3D.layers
 const FANTOMES := ["SET_Plafond", "SET_Mur_Avant_Fantome", "SET_Mur_Droit_Fantome"]
 
 var _lune: DirectionalLight3D
-var _lueur: SpotLight3D
-var _renvoi: RenvoiPiece
+var _renvoi: DirectionalLight3D
 var _vitre: StandardMaterial3D
 
 
-## Lumières de la chambre (toutes ont une source visible dans la pièce) :
-##   LUM_Lune          clair de lune par la fenêtre. Compte (brûle là où il tombe).
+## Lumières de la chambre (toutes expliquées) :
+##   LUM_Lune          clair de lune par la fenêtre (la vitre luit). Compte
+##                     (brûle là où il tombe).
 ##   LUM_Lampe         lampe du bureau, 2700 K. Compte (brûle fort près d'elle).
-##   LUM_Lueur_Fenetre la lune diffusée par la vitre : projecteur large et doux
-##                     posé contre la vitre (qui luit), passant entre les
-##                     rideaux ; même couleur, énergie = `part_lueur_fenetre`
-##                     × lune. Compte : pénombre à découvert, plus claire près
-##                     de la fenêtre ; noir total derrière les meubles vus
-##                     depuis la fenêtre (c'est elle qui fait du dessous du
-##                     bureau un abri).
-##   LUM_Renvoi_Piece  la lumière que la pièce se renvoie (murs, sol éclairé
-##                     par la lune), sans direction : à l'écran, la lumière
-##                     ambiante assombrie sous les meubles (SSAO). Énergie =
-##                     `part_renvoi` × lune. Compte selon l'ouverture vers le
-##                     haut : pénombre dans les coins, noir total sous les
-##                     meubles (voir renvoi_piece.gd).
+##   LUM_Renvoi_Piece  la lumière que la pièce se renvoie : la tache de lune et
+##                     la lampe éclairent le sol et les murs, qui renvoient vers
+##                     le plafond, qui renvoie vers le bas. Elle arrive donc
+##                     d'en haut, douce, sans source nette ; même couleur que
+##                     la lune, énergie = `part_renvoi` × lune. Compte :
+##                     pénombre à découvert, noir total sous les meubles
+##                     (c'est elle qui fait du dessous du bureau un abri).
 ##   LUM_Appoint, LUM_Contre, LUM_Contre_Bureau
 ##                     reflets de lune sur les meubles, pour la lisibilité.
 ##                     Ne comptent pas : ils n'éclairent pas le sol
 ##                     (light_cull_mask = 1, le sol est sur la couche 2).
 ##   LUM_Fente_Couloir lueur du couloir sous la porte : un objet lumineux, pas
 ##                     une lumière ; n'éclaire rien, c'est la sortie.
-## Il n'y a pas de lumière directe venue du plafond : la chambre est fermée.
 ## Le plafond et les murs fantômes (qui n'existent que pour faire de l'ombre)
-## sont ignorés par la lueur, à l'écran (couche de rendu à part, exclue de ses
-## projeteurs d'ombre) comme pour le capteur (`capteur_ignore`), et ne
-## couvrent rien pour le renvoi.
+## ne font pas d'ombre au renvoi, ni à l'écran (couche de rendu à part,
+## exclue de ses projeteurs d'ombre) ni pour le capteur (`capteur_ignore`).
 func _preparer_ambiance() -> void:
 	_lune = _decor.find_child("LUM_Lune", true, false) as DirectionalLight3D
-	_lueur = get_node_or_null("Appoints/LUM_Lueur_Fenetre") as SpotLight3D
-	_renvoi = get_node_or_null("Appoints/LUM_Renvoi_Piece") as RenvoiPiece
+	_renvoi = get_node_or_null("Appoints/LUM_Renvoi_Piece") as DirectionalLight3D
 	var vitre := _decor.find_child("SET_Fenetre_Vitre", true, false) as MeshInstance3D
 	if vitre and vitre.get_active_material(0) is StandardMaterial3D:
 		_vitre = vitre.get_active_material(0).duplicate() as StandardMaterial3D
@@ -151,11 +136,8 @@ func _preparer_ambiance() -> void:
 		if mur:
 			mur.layers = COUCHE_FANTOMES
 			ignores.append_array(mur.find_children("*", "CollisionObject3D", false, false))
-	if _lueur:
-		_lueur.shadow_caster_mask = 0xFFFFF & ~COUCHE_FANTOMES
-		_lueur.set_meta(&"capteur_ignore", ignores)
-		_lueur.add_to_group(LightSensor.LIGHT_GROUP)
 	if _renvoi:
+		_renvoi.shadow_caster_mask = 0xFFFFF & ~COUCHE_FANTOMES
 		_renvoi.set_meta(&"capteur_ignore", ignores)
 		_renvoi.add_to_group(LightSensor.LIGHT_GROUP)
 	_suivre_lune()
@@ -165,16 +147,12 @@ func _preparer_ambiance() -> void:
 		_spot.light_volumetric_fog_energy = voile_lampe
 
 
-## La lueur de la fenêtre, le renvoi de la pièce et l'éclat de la vitre
-## suivent la lune : couleur, énergie, allumée ou non.
+## Le renvoi de la pièce et l'éclat de la vitre suivent la lune : couleur,
+## énergie, allumée ou non.
 func _suivre_lune() -> void:
 	if _lune == null:
 		return
 	var allumee := _lune.is_visible_in_tree()
-	if _lueur:
-		_lueur.light_color = _lune.light_color
-		_lueur.light_energy = _lune.light_energy * part_lueur_fenetre
-		_lueur.visible = allumee
 	if _renvoi:
 		_renvoi.light_color = _lune.light_color
 		_renvoi.light_energy = _lune.light_energy * part_renvoi

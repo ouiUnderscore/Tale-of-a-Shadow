@@ -4,7 +4,6 @@
 [ext_resource type="Script" uid="uid://dilt2jn1kn1kx" path="res://scripts/levels/chambre.gd" id="2_niveau"]
 [ext_resource type="PackedScene" path="res://scenes/player/shadow.tscn" id="3_ombre"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="4_hud"]
-[ext_resource type="Script" path="res://scripts/player/renvoi_piece.gd" id="5_renvoi"]
 
 [sub_resource type="Environment" id="Env_chambre"]
 background_mode = 1
@@ -13,10 +12,6 @@ ambient_light_source = 2
 ambient_light_color = Color(0.35, 0.42, 0.6, 1)
 ambient_light_energy = 0.1
 reflected_light_source = 1
-ssao_enabled = true
-ssao_radius = 0.6
-ssao_intensity = 2.5
-ssao_power = 1.2
 tonemap_mode = 4
 tonemap_exposure = 3.0
 glow_enabled = true
@@ -68,23 +63,16 @@ light_cull_mask = 1
 spot_angle = 60.0
 spot_angle_attenuation = 1.5
 
-[node name="LUM_Lueur_Fenetre" type="SpotLight3D" parent="Appoints"]
-transform = Transform3D(-0.948683, 0.137275, -0.284878, 0, 0.900864, 0.4341, 0.316228, 0.411824, -0.854635, 1.55, 1.6, -3.95)
+[node name="LUM_Renvoi_Piece" type="DirectionalLight3D" parent="Appoints"]
+transform = Transform3D(1, 0, 0, 0, 0.0872, 0.9962, 0, -0.9962, 0.0872, 2.5, 3, -2)
 light_color = Color(0.55, 0.66, 1, 1)
-light_energy = 0.3
+light_energy = 0.105
 light_volumetric_fog_energy = 0.0
 light_specular = 0.0
 shadow_enabled = true
 shadow_blur = 2.0
-spot_range = 8.0
-spot_attenuation = 0.3
-spot_angle = 75.0
-spot_angle_attenuation = 0.5
-
-[node name="LUM_Renvoi_Piece" type="Node3D" parent="Appoints"]
-script = ExtResource("5_renvoi")
-light_energy = 0.045
-light_color = Color(0.55, 0.66, 1, 1)
+directional_shadow_mode = 0
+directional_shadow_max_distance = 9.0
 
 [node name="Shadow" parent="." unique_id=275920013 instance=ExtResource("3_ombre")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.475, 0, -2.675)

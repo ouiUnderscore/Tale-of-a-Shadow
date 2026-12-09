@@ -55,7 +55,7 @@ var _panneau: Control
 var _jauge: Control
 var _courbe: Control
 var _etat: Label
-var _lignes_lampes := {}  ## Light3D ou RenvoiPiece -> {check, slider, valeur, part}
+var _lignes_lampes := {}  ## Light3D -> {check, slider, valeur, part}
 var _cases_outils := {}   ## nom -> CheckBox
 var _historique_lumiere := PackedFloat32Array()
 var _historique_encre := PackedFloat32Array()
@@ -196,8 +196,8 @@ func _construire_panneau() -> void:
 
 	_titre(boite, "LAMPES  (part · points du capteur atteints)")
 	for light in get_tree().get_nodes_in_group(LightSensor.LIGHT_GROUP):
-		if light is Light3D or light is RenvoiPiece:
-			_ligne_lampe(boite, light as Node3D)
+		if light is Light3D:
+			_ligne_lampe(boite, light as Light3D)
 
 
 func _titre(parent: Control, texte: String) -> void:

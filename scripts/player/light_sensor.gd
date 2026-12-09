@@ -15,10 +15,6 @@ extends Node3D
 ## projettent une ombre à l'écran protègent donc aussi l'ombre en jeu, et le
 ## bord d'un faisceau, plus faible à l'écran, est aussi moins dangereux.
 ##
-## Le groupe peut aussi contenir une `RenvoiPiece` (lumière renvoyée par la
-## pièce, sans direction) : elle compte selon l'ouverture du point vers le
-## haut (noir total sous les meubles), voir renvoi_piece.gd.
-##
 ## Cohérence : une lumière du groupe compte TOUJOURS pour ce qu'elle éclaire
 ## à l'écran (pas de pondération). Une lumière hors du groupe ne doit pas
 ## éclairer le sol où se déplace l'ombre (reflets de mise en scène seulement).
@@ -90,21 +86,6 @@ func measure_at(position: Vector3, details: Variant = null) -> float:
 	var total := 0.0
 	var info := {}
 	for light in lights:
-		if light is RenvoiPiece:
-			var renvoi := 0.0
-			var ouverts := 0
-			for point in points:
-				var o := _ouverture(light as RenvoiPiece, point, space)
-				renvoi += o
-				ouverts += int(o > 0.5)
-			renvoi *= (light as RenvoiPiece).get_force()
-			total += renvoi
-			if details is Array:
-				(details as Array).append({
-					"light": light, "level": renvoi / points.size(),
-					"points": ouverts, "possibles": points.size(), "rayons": [],
-				})
-			continue
 		if not light is Light3D:
 			continue
 		var part := 0.0
@@ -191,40 +172,7 @@ func _light_at(light: Light3D, point: Vector3, space: PhysicsDirectSpaceState3D,
 	return force if space.intersect_ray(query).is_empty() else 0.0
 
 
-## Part (0 à 1) de la demi-sphère au-dessus de `point` qui n'est pas couverte
-## par un dessous de meuble (surface tournée vers le bas). Un rayon qui
-## touche un mur compte comme ouvert si ce bout de mur est à découvert.
-func _ouverture(renvoi: RenvoiPiece, point: Vector3, space: PhysicsDirectSpaceState3D) -> float:
-	if renvoi.get_force() <= 0.0:
-		return 0.0
-	var dirs := renvoi.get_directions()
-	var couverts := 0
-	var query := PhysicsRayQueryParameters3D.new()
-	query.collision_mask = occluder_mask
-	query.exclude = _exclusions(renvoi)
-	query.from = point
-	for dir in dirs:
-		query.from = point
-		query.to = point + dir * renvoi.portee
-		var hit := space.intersect_ray(query)
-		if hit.is_empty():
-			continue
-		var n: Vector3 = hit.normal
-		if n.y < -0.3:
-			couverts += 1
-			continue
-		# Un mur ou un côté de meuble ne renvoie la lumière que s'il est
-		# lui-même à découvert (le fond d'un bureau, sous le plateau, non).
-		var depart: Vector3 = hit.position + n * 0.01
-		query.from = depart
-		query.to = depart + Vector3.UP * renvoi.portee
-		var dessus := space.intersect_ray(query)
-		if not dessus.is_empty() and (dessus.normal as Vector3).y < -0.3:
-			couverts += 1
-	return 1.0 - float(couverts) / dirs.size()
-
-
-func _exclusions(light: Node3D) -> Array[RID]:
+func _exclusions(light: Light3D) -> Array[RID]:
 	if _exclude_by_light.has(light):
 		return _exclude_by_light[light]
 	var ex: Array[RID] = _exclude.duplicate()

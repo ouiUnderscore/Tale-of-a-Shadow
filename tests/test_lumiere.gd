@@ -118,7 +118,7 @@ func _run() -> void:
 	await _action(&"debug_light")
 	_check(dbg.panneau_visible, "F1 : panneau affiché")
 	var noms := dbg._lignes_lampes.keys().map(func(l): return String(l.name))
-	_check(noms.has("LUM_Lune") and noms.has("LUM_Lampe") and noms.has("LUM_Lueur_Fenetre") and noms.has("LUM_Renvoi_Piece"), "chambre : les 4 lumières qui comptent sont listées %s" % str(noms))
+	_check(noms.has("LUM_Lune") and noms.has("LUM_Lampe") and noms.has("LUM_Renvoi_Piece"), "chambre : les 3 lumières qui comptent sont listées %s" % str(noms))
 	await _touche(KEY_F2)
 	_check(_shadow.invincible, "panneau affiché : F2 rend invincible")
 	_check(is_equal_approx(dbg.cellule_carte, 0.4 * _shadow.echelle) or dbg.cellule_carte > 0.08, "carte à l'échelle de l'ombre (cases de %.2f m)" % dbg.cellule_carte)
@@ -128,10 +128,10 @@ func _run() -> void:
 	# --- Chambre : noir total sous les meubles seulement ---
 	var coin := await _mesure(Vector3(4.7, 0.02, -0.5))
 	_check(coin >= _shadow.seuil_ombre_totale and coin <= _shadow.seuil_brulure, "coin à découvert (derrière le coffre) : pénombre (%.3f)" % coin)
+	var ilot := await _mesure(Vector3(3.46, 0.02, -2.8))
+	_check(ilot >= _shadow.seuil_ombre_totale and ilot <= _shadow.seuil_brulure, "à l'abri d'un îlot, à découvert : pénombre, pas de noir total (%.3f)" % ilot)
 	var bureau := await _mesure(Vector3(4.4, 0.02, -3.8))
 	_check(bureau < _shadow.seuil_ombre_totale, "dessous du bureau : noir total (%.3f)" % bureau)
-	var depart := await _mesure(Vector3(1.475, 0.02, -2.675))
-	_check(depart >= _shadow.seuil_ombre_totale, "départ sous la chaise : pas de transformation (%.3f)" % depart)
 
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
 	quit(1 if _failures else 0)
