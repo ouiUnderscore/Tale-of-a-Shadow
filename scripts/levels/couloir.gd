@@ -4,8 +4,10 @@ extends "res://scripts/levels/test_level.gd"
 ##
 ## On y arrive en glissant sous la porte de la chambre (nœud Entree_Chambre).
 ## Une veilleuse au pied du mur éclaire le milieu du couloir ; on passe dans la
-## pénombre, côté caméra. Plus tard : le premier morceau de soi, piégé dans le
-## halo de la veilleuse (le mur), et l'escalier à descendre le long du mur.
+## pénombre, côté caméra. Le premier morceau de soi (le mur) est piégé dans
+## son halo : on éteint la veilleuse à la multiprise, plus loin dans le noir,
+## puis on accule la goutte qui fuit vers la porte de la chambre.
+## Plus tard : l'escalier à descendre le long du mur.
 
 @export var titre := "Le couloir"
 

@@ -217,7 +217,12 @@ func _ready() -> void:
 	_interact_area.collision_layer = 0
 	_interact_area.collision_mask = Interactable.LAYER
 	_collision.shape = _collision.shape.duplicate()
-	_apply_scale()
+	for shape_node in _interact_area.get_children():
+		var cs := shape_node as CollisionShape3D
+		if cs and cs.shape is SphereShape3D:
+			cs.shape = cs.shape.duplicate()
+	if not is_equal_approx(echelle, 1.0):
+		_scale_by(echelle)
 	_sensor.size = min_scale * BLOB_DIAMETER * echelle
 	_flat_height = (_collision.shape as CylinderShape3D).height
 	_halo_base_position = _halo.position
@@ -230,32 +235,48 @@ func _ready() -> void:
 	add_child(sons)
 
 
-## Met le personnage à l'échelle `echelle` (une fois, au démarrage).
-func _apply_scale() -> void:
-	if is_equal_approx(echelle, 1.0):
-		return
-	var e := echelle
+## Multiplie la taille du personnage par `e` : longueurs × e, vitesses et
+## accélérations × √e (au démarrage avec e = echelle, puis à chaque morceau de
+## soi récupéré, voir `grandir`).
+func _scale_by(e: float) -> void:
 	var v := sqrt(e)
 	for prop in [&"flat_speed", &"human_speed", &"sprint_speed", &"grab_speed",
 			&"acceleration", &"deceleration", &"jump_velocity", &"human_jump_velocity"]:
 		set(prop, get(prop) * v)
 	human_height *= e
 	floor_snap_length *= e
-	_flat_radius = FLAT_RADIUS * e
-	_human_radius = HUMAN_RADIUS * e
+	max_step_height *= e
+	_flat_radius *= e
+	_human_radius *= e
 	var body := _collision.shape as CylinderShape3D
 	body.height *= e
 	_collision.position *= e
 	for shape_node in _interact_area.get_children():
 		var cs := shape_node as CollisionShape3D
 		if cs and cs.shape is SphereShape3D:
-			cs.shape = cs.shape.duplicate()
 			(cs.shape as SphereShape3D).radius *= e
 			cs.position *= e
 	_haze.position *= e
 	_halo.position *= e
 	_silhouette.position *= e
 	_sensor.sample_height *= e
+
+
+## Nouvelle taille en cours de jeu (un morceau de soi retrouvé). Le visuel
+## suit `echelle` à chaque image ; la physique est remise à l'échelle ici.
+func grandir(nouvelle_echelle: float) -> void:
+	if nouvelle_echelle <= 0.0 or is_equal_approx(nouvelle_echelle, echelle):
+		return
+	var r := nouvelle_echelle / echelle
+	echelle = nouvelle_echelle
+	_scale_by(r)
+	_flat_height *= r
+	_halo_base_position *= r
+	_silhouette_base_position *= r
+	_sensor.size = min_scale * BLOB_DIAMETER * echelle
+	_apply_morph(morph)
+	# Le corps grandit vers le haut : il ne doit pas s'enfoncer dans le sol.
+	global_position.y += 0.01 * echelle
 
 
 func _physics_process(delta: float) -> void:

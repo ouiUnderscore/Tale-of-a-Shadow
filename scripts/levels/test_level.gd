@@ -74,6 +74,8 @@ func _ready() -> void:
 	for zone in find_children("*", "Area3D", true, false):
 		if zone is ExitZone:
 			zone.reached.connect(_sur_sortie.bind(zone))
+	for morceau in get_tree().get_nodes_in_group(Morceau.GROUPE):
+		(morceau as Morceau).recupere.connect(_sur_morceau)
 	if _hud:
 		_hud.shadow = _shadow
 		_shadow.transform_refused.connect(_hud.show_transform_refused)
@@ -121,6 +123,11 @@ func _arriver() -> void:
 		push_warning("Entrée « %s » introuvable dans %s" % [Monde.entree, scene_file_path])
 		return
 	_shadow.poser_depart(Transform3D(repere.global_basis.orthonormalized(), repere.global_position))
+
+
+func _sur_morceau(morceau: Morceau) -> void:
+	if _hud:
+		_hud.show_banner(morceau.message, 5.0)
 
 
 func _sur_sortie(zone: ExitZone) -> void:
