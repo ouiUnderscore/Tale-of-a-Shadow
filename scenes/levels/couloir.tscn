@@ -1,159 +1,47 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/levels/couloir.gd" id="1_level"]
-[ext_resource type="PackedScene" path="res://scenes/player/shadow.tscn" id="2_shadow"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="3_hud"]
-[ext_resource type="Script" path="res://scripts/camera/fixed_camera.gd" id="4_cam"]
-[ext_resource type="Script" path="res://scripts/levels/exit_zone.gd" id="5_exit"]
-[ext_resource type="Script" path="res://scripts/ombre/morceau.gd" id="6_morceau"]
-[ext_resource type="Script" path="res://scripts/interaction/light_switch.gd" id="7_switch"]
+[ext_resource type="PackedScene" uid="uid://hw7a76vgnl8y" path="res://assets/levels/couloir/couloir.glb" id="1_glb"]
+[ext_resource type="Script" uid="uid://bi0op537q3m1j" path="res://scripts/levels/couloir.gd" id="2_niveau"]
+[ext_resource type="PackedScene" path="res://scenes/player/shadow.tscn" id="3_ombre"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="4_hud"]
+[ext_resource type="Script" uid="uid://uirwlm6inwlk" path="res://scripts/camera/fixed_camera.gd" id="5_cam"]
+[ext_resource type="Script" uid="uid://feuc4f3tobrs" path="res://scripts/camera/camera_zone.gd" id="6_zone"]
 
-[sub_resource type="Environment" id="Environment_couloir"]
+[sub_resource type="Environment" id="Env_couloir"]
 background_mode = 1
-background_color = Color(0, 0, 0, 1)
+background_color = Color(0.004, 0.005, 0.008, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.32, 0.36, 0.5, 1)
-ambient_light_energy = 0.15
-tonemap_mode = 2
+ambient_light_color = Color(0.35, 0.42, 0.6, 1)
+ambient_light_energy = 0.1
+reflected_light_source = 1
+tonemap_mode = 4
 tonemap_exposure = 3.0
+glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.05
+glow_hdr_threshold = 1.2
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.035
+volumetric_fog_albedo = Color(0.85, 0.85, 0.9, 1)
+volumetric_fog_anisotropy = 0.4
+volumetric_fog_length = 12.0
 
-[sub_resource type="StandardMaterial3D" id="Mat_sol"]
-albedo_color = Color(0.32, 0.22, 0.15, 1)
-roughness = 0.8
+[sub_resource type="BoxShape3D" id="Box_couloir"]
+size = Vector3(4.9, 3.0, 1.6)
 
-[sub_resource type="StandardMaterial3D" id="Mat_mur"]
-albedo_color = Color(0.36, 0.4, 0.46, 1)
-roughness = 0.95
-
-[sub_resource type="StandardMaterial3D" id="Mat_porte"]
-albedo_color = Color(0.45, 0.38, 0.3, 1)
-roughness = 0.7
-
-[sub_resource type="StandardMaterial3D" id="Mat_veilleuse"]
-albedo_color = Color(1, 0.85, 0.6, 1)
-emission_enabled = true
-emission = Color(1, 0.75, 0.45, 1)
-emission_energy_multiplier = 2.0
-
-[sub_resource type="StandardMaterial3D" id="Mat_prise"]
-albedo_color = Color(0.85, 0.83, 0.78, 1)
-roughness = 0.5
-
-[sub_resource type="StandardMaterial3D" id="Mat_voyant"]
-albedo_color = Color(1, 0.2, 0.1, 1)
-emission_enabled = true
-emission = Color(1, 0.15, 0.05, 1)
-
-[sub_resource type="SphereShape3D" id="Sphere_interrupteur"]
-radius = 0.3
-
-[sub_resource type="BoxShape3D" id="Box_bord"]
-size = Vector3(7.4, 2.5, 0.1)
-
-[sub_resource type="BoxShape3D" id="Box_sortie"]
-size = Vector3(0.5, 0.6, 1.2)
+[sub_resource type="BoxShape3D" id="Box_escalier"]
+size = Vector3(4.4, 4.0, 1.6)
 
 [node name="Couloir" type="Node3D"]
-script = ExtResource("1_level")
+script = ExtResource("2_niveau")
+
+[node name="Decor" parent="." instance=ExtResource("1_glb")]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-environment = SubResource("Environment_couloir")
+environment = SubResource("Env_couloir")
 
-[node name="Maquette" type="Node3D" parent="."]
-
-[node name="Sol" type="CSGBox3D" parent="Maquette"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, -0.05, 0)
-use_collision = true
-size = Vector3(7.4, 0.1, 1.4)
-material = SubResource("Mat_sol")
-
-[node name="MurFond" type="CSGBox3D" parent="Maquette"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 1.25, -0.65)
-use_collision = true
-size = Vector3(7.4, 2.5, 0.1)
-material = SubResource("Mat_mur")
-
-[node name="MurChambre" type="CSGBox3D" parent="Maquette"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 1.25, 0)
-use_collision = true
-size = Vector3(0.1, 2.5, 1.4)
-material = SubResource("Mat_mur")
-
-[node name="PorteChambre" type="CSGBox3D" parent="Maquette"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.01, 1.02, 0)
-size = Vector3(0.03, 2.0, 0.85)
-material = SubResource("Mat_porte")
-
-[node name="MurEscalier" type="CSGBox3D" parent="Maquette"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.05, 1.25, 0)
-use_collision = true
-size = Vector3(0.1, 2.5, 1.4)
-material = SubResource("Mat_mur")
-
-[node name="Plinthe" type="CSGBox3D" parent="Maquette"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0.05, -0.585)
-use_collision = true
-size = Vector3(7.0, 0.1, 0.03)
-material = SubResource("Mat_porte")
-
-[node name="Veilleuse" type="CSGBox3D" parent="Maquette"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0.3, -0.57)
-size = Vector3(0.07, 0.09, 0.06)
-material = SubResource("Mat_veilleuse")
-
-[node name="Cable" type="CSGBox3D" parent="Maquette"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.35, 0.008, -0.57)
-size = Vector3(1.7, 0.012, 0.012)
-material = SubResource("Mat_prise")
-
-[node name="Multiprise" type="CSGBox3D" parent="Maquette"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.3, 0.025, -0.53)
-use_collision = true
-size = Vector3(0.22, 0.05, 0.07)
-material = SubResource("Mat_prise")
-
-[node name="Voyant" type="CSGBox3D" parent="Maquette/Multiprise"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, 0.027, 0)
-size = Vector3(0.03, 0.01, 0.03)
-material = SubResource("Mat_voyant")
-
-[node name="LUM_Veilleuse" type="OmniLight3D" parent="." groups=["shadow_light"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0.3, -0.5)
-light_color = Color(1, 0.78, 0.5, 1)
-light_energy = 1.2
-shadow_enabled = true
-omni_range = 1.1
-omni_attenuation = 1.5
-
-[node name="Interrupteur" type="Area3D" parent="." node_paths=PackedStringArray("lights")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.3, 0, -0.45)
-script = ExtResource("7_switch")
-prompt_height = 0.15
-lights = [NodePath("../LUM_Veilleuse")]
-target_name = "la veilleuse"
-
-[node name="Shape" type="CollisionShape3D" parent="Interrupteur"]
-shape = SubResource("Sphere_interrupteur")
-
-[node name="Goutte_Couloir" type="CharacterBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, -0.35)
-script = ExtResource("6_morceau")
-id = &"goutte_couloir"
-capacite = &"mur"
-message = "Un morceau de toi revient.
-Tu te souviens : une ombre, ça monte aux murs."
-
-[node name="BordCamera" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 1.25, 0.66)
-
-[node name="Shape" type="CollisionShape3D" parent="BordCamera"]
-shape = SubResource("Box_bord")
-
-[node name="Entree_Chambre" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0, 0)
-
-[node name="Shadow" parent="." instance=ExtResource("2_shadow")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0, 0)
+[node name="Shadow" parent="." instance=ExtResource("3_ombre")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.55, 0, -4.35)
 collision_layer = 4
 echelle = 0.2
 show_halo = true
@@ -161,23 +49,43 @@ flat_speed = 1.23
 human_speed = 1.6
 sprint_speed = 2.0
 
-[node name="Camera" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 1.0, 2.4)
+[node name="Cameras" type="Node3D" parent="."]
+
+[node name="CamCouloir" type="Camera3D" parent="Cameras" node_paths=PackedStringArray("target")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.0, 0.95, -2.2)
 current = true
 fov = 50.0
-script = ExtResource("4_cam")
-aim_point = Vector3(1.2, 0.25, -0.2)
-target = NodePath("../Shadow")
+script = ExtResource("5_cam")
+aim_point = Vector3(3.0, 0.2, -5.0)
+target = NodePath("../../Shadow")
 follow_on_rail = true
-rail_half_length = 2.6
+rail_half_length = 2.4
 
-[node name="Sortie_Escalier" type="Area3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.75, 0.3, 0)
-monitoring = false
-monitorable = false
-script = ExtResource("5_exit")
+[node name="CamEscalier" type="Camera3D" parent="Cameras" node_paths=PackedStringArray("target")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.0, 0.3, -1.6)
+fov = 55.0
+script = ExtResource("5_cam")
+aim_point = Vector3(8.2, -1.3, -4.9)
+target = NodePath("../../Shadow")
+follow_on_rail = true
+rail_half_length = 1.4
 
-[node name="Shape" type="CollisionShape3D" parent="Sortie_Escalier"]
-shape = SubResource("Box_sortie")
+[node name="CameraZones" type="Node3D" parent="."]
 
-[node name="Hud" parent="." instance=ExtResource("3_hud")]
+[node name="ZoneCouloir" type="Area3D" parent="CameraZones" node_paths=PackedStringArray("camera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.35, 1.0, -4.75)
+script = ExtResource("6_zone")
+camera = NodePath("../../Cameras/CamCouloir")
+
+[node name="Shape" type="CollisionShape3D" parent="CameraZones/ZoneCouloir"]
+shape = SubResource("Box_couloir")
+
+[node name="ZoneEscalier" type="Area3D" parent="CameraZones" node_paths=PackedStringArray("camera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.6, -1.2, -4.75)
+script = ExtResource("6_zone")
+camera = NodePath("../../Cameras/CamEscalier")
+
+[node name="Shape" type="CollisionShape3D" parent="CameraZones/ZoneEscalier"]
+shape = SubResource("Box_escalier")
+
+[node name="Hud" parent="." instance=ExtResource("4_hud")]

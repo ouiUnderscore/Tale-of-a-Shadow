@@ -4,7 +4,7 @@ extends SceneTree
 ## Caméra du couloir face au mur du fond (z = -0,6) : droite = +x,
 ## avant = -z (vers le mur du fond).
 
-const COULOIR := "res://scenes/levels/couloir.tscn"
+const COULOIR := "res://scenes/levels/test_couloir.tscn"
 
 var _failures := 0
 var _ombre: ShadowController

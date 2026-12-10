@@ -4,7 +4,7 @@ extends SceneTree
 ## Goutte piégée dans le halo de la veilleuse, libérée à la multiprise, puis
 ## poursuivie au clavier jusqu'à l'acculer et la récupérer.
 
-const COULOIR := "res://scenes/levels/couloir.tscn"
+const COULOIR := "res://scenes/levels/test_couloir.tscn"
 
 var _failures := 0
 

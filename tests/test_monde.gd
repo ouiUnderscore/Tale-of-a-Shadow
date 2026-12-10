@@ -43,35 +43,45 @@ func _run() -> void:
 
 	# --- Arrivée au couloir : taille et entrée ---
 	var piece: Node3D = (load(COULOIR) as PackedScene).instantiate()
-	(piece.get_node("Entree_Chambre") as Node3D).position = Vector3(1.0, 0.0, 0.1)
 	root.add_child(piece)
 	current_scene = piece
 	await _frames(5)
+	var entree := (piece.find_child("Entree_Chambre", true, false) as Node3D).global_position
 	var ombre: ShadowController = piece.get_node("Shadow")
 	_check(is_equal_approx(ombre.echelle, 0.2 * (1.0 + Monde.GAIN_PAR_MORCEAU)),
 			"un morceau récupéré : l'ombre est plus grande (%.3f)" % ombre.echelle)
-	_check(ombre.global_position.distance_to(Vector3(1.0, 0.0, 0.1)) < 0.08,
+	_check(ombre.global_position.distance_to(entree) < 0.08,
 			"l'ombre apparaît sur l'entrée (%s)" % ombre.global_position)
+	_check(piece.find_child("Goutte_Couloir", true, false) == null, "un morceau déjà récupéré ne revient pas")
 	await _frames(20)
 	_check(not ombre.is_lit, "l'entrée est dans le noir (lumière %.3f)" % ombre.light_level)
 	ombre.respawn()
 	await _frames(2)
-	_check(ombre.global_position.distance_to(Vector3(1.0, 0.0, 0.1)) < 0.08, "R ramène à l'entrée")
+	_check(ombre.global_position.distance_to(entree) < 0.08, "R ramène à l'entrée")
 
-	# Un chemin de pénombre longe le couloir, côté caméra.
+	# Un chemin de pénombre longe le couloir, côté caméra (le halo de la
+	# veilleuse couvre le reste de la largeur).
 	var capteur: LightSensor = ombre.get_node("LightSensor")
 	var pire := 0.0
-	for i in 31:
-		pire = maxf(pire, capteur.measure_at(Vector3(0.3 + i * 0.21, 0.0, 0.5)))
+	for i in 23:
+		pire = maxf(pire, capteur.measure_at(Vector3(1.3 + i * 0.2, 0.015, -4.28)))
 	_check(pire < ombre.seuil_brulure, "on traverse le couloir dans la pénombre (max %.3f)" % pire)
-	var halo := capteur.measure_at(Vector3(3.5, 0.0, -0.4))
+	var halo := capteur.measure_at(Vector3(2.9, 0.015, -4.9))
 	_check(halo > ombre.seuil_brulure, "le halo de la veilleuse brûle (%.3f)" % halo)
+	var inter: LightSwitch = piece.find_child("Interrupteur", true, false)
+	_check(inter != null, "la multiprise a son interrupteur")
+	if inter:
+		inter._interact(ombre)
+		await _frames(2)
+		halo = capteur.measure_at(Vector3(2.9, 0.015, -4.9))
+		_check(halo < ombre.seuil_brulure, "la multiprise éteint la veilleuse (%.3f)" % halo)
 
-	# --- Passage par une sortie ---
-	var sortie: ExitZone = piece.get_node("Sortie_Escalier")
+	# --- Passage par une sortie (en bas de l'escalier) ---
+	var sortie: ExitZone = piece.find_child("ZONE_Sortie_Cuisine", true, false)
+	_check(sortie != null and sortie.scene_suivante.ends_with("cuisine.tscn"), "l'escalier mène à la cuisine")
 	sortie.scene_suivante = COULOIR
 	sortie.entree_suivante = &"Entree_Chambre"
-	ombre.poser_depart(Transform3D(Basis.IDENTITY, sortie.global_position + Vector3(0, -0.3, 0)))
+	ombre.poser_depart(Transform3D(Basis.IDENTITY, sortie.global_position + Vector3(0, -0.15, 0)))
 	await _frames(5)
 	_check(sortie.done, "la sortie détecte l'ombre")
 	_check(not ombre.is_physics_processing(), "l'ombre s'arrête pendant le passage")
