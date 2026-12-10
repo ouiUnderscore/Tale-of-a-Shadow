@@ -114,6 +114,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## le nœud d'entrée prévu (sinon, le départ de la scène).
 func _arriver() -> void:
 	Monde.charger()
+	_shadow.peut_monter_murs = Monde.a(&"mur")
 	var attendue := Monde.piece == scene_file_path
 	Monde.arriver(scene_file_path)
 	if not attendue or Monde.entree == &"":
@@ -126,6 +127,7 @@ func _arriver() -> void:
 
 
 func _sur_morceau(morceau: Morceau) -> void:
+	_shadow.peut_monter_murs = _shadow.peut_monter_murs or Monde.a(&"mur")
 	if _hud:
 		_hud.show_banner(morceau.message, 5.0)
 

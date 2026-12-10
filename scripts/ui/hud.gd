@@ -89,6 +89,7 @@ func refresh_controls_text() -> void:
 		"%s : sauter" % k.call(&"jump"),
 		"%s : activer / désactiver" % k.call(&"interact"),
 		"%s : déplacer un objet (humanoïde)" % k.call(&"grab"),
+		"%s : se plaquer au mur / s'en décrocher (flaque)" % k.call(&"grab"),
 		"%s : se transformer (%s)" % [k.call(&"transform"), _transform_condition()],
 		"%s : sprinter (humanoïde)" % k.call(&"sprint"),
 		"%s : posséder / quitter un hôte (sur sa trace)" % k.call(&"possess"),
