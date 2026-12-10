@@ -36,8 +36,9 @@ const LIGHT_GROUP := &"shadow_light"
 @export var sample_height: float = 0.05
 ## Distance max de la surface cherchée sous l'ombre (voir get_light_level).
 @export var portee_sol: float = 20.0
-## Masque des obstacles qui bloquent la lumière.
-@export_flags_3d_physics var occluder_mask: int = 1
+## Masque des obstacles qui bloquent la lumière : le décor (couche 1) et les
+## hôtes (couche 7) : se cacher dans l'ombre projetée d'un hôte protège.
+@export_flags_3d_physics var occluder_mask: int = 1 | (1 << 6)
 ## Affiche la boîte du capteur (bascule avec la lumière de debug).
 @export var show_debug: bool = false:
 	set(value):
@@ -125,6 +126,31 @@ func measure_at(position: Vector3, details: Variant = null) -> float:
 				"points": atteints, "possibles": possibles, "rayons": rayons,
 			})
 	return total / points.size()
+
+
+## Nombre de points éclairés (0 à 5) si le capteur était posé en `pos` : un
+## point compte quand la lumière y dépasse `seuil` (par défaut le seuil de
+## brûlure de l'ombre ; la pénombre sans danger ne compte pas).
+## Sert à choisir l'endroit le moins éclairé à la sortie d'un hôte.
+func lit_count_at(pos: Vector3, extra_exclude: Array[RID] = [], seuil: float = 0.1) -> int:
+	var lights := get_tree().get_nodes_in_group(LIGHT_GROUP)
+	var space := get_world_3d().direct_space_state
+	# Exclusions temporaires : le cache par lumière est mis de côté le temps
+	# du calcul (il contient les exclusions sans `extra_exclude`).
+	var saved := _exclude
+	var saved_cache := _exclude_by_light
+	_exclude = saved + extra_exclude
+	_exclude_by_light = {}
+	var count := 0
+	for point in get_sample_points(pos):
+		var v := 0.0
+		for light in lights:
+			if light is Light3D:
+				v += _light_at(light as Light3D, point, space)
+		count += int(v > seuil)
+	_exclude = saved
+	_exclude_by_light = saved_cache
+	return count
 
 
 ## Centre + 4 coins de la boîte, en coordonnées globales (le capteur ne tourne

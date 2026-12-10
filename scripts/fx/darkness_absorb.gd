@@ -13,9 +13,9 @@ extends Node3D
 ## Proportion de volutes en forme humanoïde stable (0..1).
 @export var idle_ratio: float = 0.25
 ## Assombrissement en forme humanoïde stable.
-@export var idle_darkening: float = 0.25
+@export var idle_darkening: float = 0.08
 ## Assombrissement au pic de la transformation.
-@export var burst_darkening: float = 1.4
+@export var burst_darkening: float = 0.6
 ## Lumière négative d'assombrissement. À couper dans une pièce déjà très
 ## sombre (la chambre, tonemap AgX) : la lumière négative y creuse des taches
 ## noires bordées de rouge sur les meubles.
@@ -90,7 +90,7 @@ func _ready() -> void:
 	_light.name = "Darkening"
 	_light.light_negative = true
 	_light.light_color = Color(1, 1, 1)
-	_light.omni_range = radius * 0.9
+	_light.omni_range = radius * 0.7
 	_light.omni_attenuation = 2.0
 	_light.light_energy = 0.0
 	_light.shadow_enabled = false
