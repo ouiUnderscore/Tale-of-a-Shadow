@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://cd4wuhdhmxfl8" path="res://assets/levels/cuisine/cuisine.glb" id="1_glb"]
+[ext_resource type="Script" uid="uid://g1ukp443xyk5" path="res://scripts/levels/cuisine.gd" id="2_niveau"]
+[ext_resource type="PackedScene" path="res://scenes/player/shadow.tscn" id="3_ombre"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="4_hud"]
+[ext_resource type="Script" uid="uid://uirwlm6inwlk" path="res://scripts/camera/fixed_camera.gd" id="5_cam"]
+
+[sub_resource type="Environment" id="Env_cuisine"]
+background_mode = 1
+background_color = Color(0.004, 0.005, 0.008, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.35, 0.42, 0.6, 1)
+ambient_light_energy = 0.1
+reflected_light_source = 1
+tonemap_mode = 4
+tonemap_exposure = 3.0
+glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.05
+glow_hdr_threshold = 1.2
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.035
+volumetric_fog_albedo = Color(0.85, 0.85, 0.9, 1)
+volumetric_fog_anisotropy = 0.4
+volumetric_fog_length = 12.0
+
+[node name="Cuisine" type="Node3D"]
+script = ExtResource("2_niveau")
+
+[node name="Decor" parent="." instance=ExtResource("1_glb")]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_cuisine")
+
+[node name="Shadow" parent="." instance=ExtResource("3_ombre")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.95, -2.6, -4.65)
+collision_layer = 4
+echelle = 0.2
+show_halo = true
+flat_speed = 1.23
+human_speed = 1.6
+sprint_speed = 2.0
+
+[node name="Camera" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.0, -1.45, -1.5)
+current = true
+fov = 55.0
+script = ExtResource("5_cam")
+aim_point = Vector3(13.0, -2.2, -4.8)
+target = NodePath("../Shadow")
+follow_on_rail = true
+rail_half_length = 1.6
+
+[node name="Hud" parent="." instance=ExtResource("4_hud")]

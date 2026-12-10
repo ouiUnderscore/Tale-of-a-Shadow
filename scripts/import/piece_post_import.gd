@@ -12,7 +12,8 @@ extends EditorScenePostImport
 ##   non_adherent   l'ombre ne peut pas s'y plaquer (vitre, barrière...) ;
 ##   lumiere        lumière du jeu (groupe shadow_light, mesurée par
 ##                  LightSensor) ; energie, portee, attenuation, brouillard ;
-##   scene_suivante, entree (ZONE_Sortie_*) : sortie vers la pièce suivante.
+##   scene_suivante, entree (ZONE_Sortie_*) : sortie vers la pièce suivante ;
+##                  flaque_seulement, par_hote : qui peut la prendre.
 ## Les ZONE_* (plans au sol) deviennent des Area3D ; une sortie reçoit le
 ## script ExitZone. Couches physiques : les mêmes que la chambre.
 
@@ -204,6 +205,7 @@ func _convertir_zone(plan: Node3D, racine: Node) -> void:
 		zone.set(&"scene_suivante", String(ex["scene_suivante"]))
 		zone.set(&"entree_suivante", StringName(String(ex.get("entree", ""))))
 		zone.set(&"flaque_seulement", _vrai(ex, "flaque_seulement"))
+		zone.set(&"par_hote", _vrai(ex, "par_hote"))
 	var parent := plan.get_parent()
 	var index := plan.get_index()
 	parent.remove_child(plan)

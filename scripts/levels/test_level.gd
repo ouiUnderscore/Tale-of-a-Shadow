@@ -5,8 +5,8 @@ extends Node3D
 ##         panneau DebugLumiere (puis F2 invincible, F3 carte, F4 rayons).
 ## R     : renvoie l'ombre au début de la pièce (et efface le game over).
 ## H     : affiche / masque les commandes.
-## 1-7   : charge une pièce (1-3 : tests, 4 : chambre, 5 : test de la lumière,
-##         6 : possession, 7 : couloir).
+## 1-8   : charge une pièce (1-3 : tests, 4 : chambre, 5 : test de la lumière,
+##         6 : possession, 7 : couloir, 8 : cuisine).
 ## Échap : menu pause (Options, Quitter...).
 
 const ROOMS := {
@@ -17,6 +17,7 @@ const ROOMS := {
 	KEY_5: "res://scenes/levels/test_lumiere.tscn",
 	KEY_6: "res://scenes/levels/test_room_4.tscn",
 	KEY_7: "res://scenes/levels/couloir.tscn",
+	KEY_8: "res://scenes/levels/cuisine.tscn",
 }
 
 ## Pièce du monde continu (Monde) : l'ombre y garde sa taille retrouvée,
@@ -136,6 +137,10 @@ func _sur_sortie(zone: ExitZone) -> void:
 	if zone.scene_suivante == "" or not monde_continu:
 		if _hud:
 			_hud.show_banner("Sortie atteinte !", 4.0)
+		return
+	if not ResourceLoader.exists(zone.scene_suivante):   # pièce pas encore faite
+		if _hud:
+			_hud.show_banner("À suivre…", 4.0)
 		return
 	passer(zone.scene_suivante, zone.entree_suivante)
 

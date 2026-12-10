@@ -15,6 +15,9 @@ signal reached
 @export var entree_suivante: StringName = &""
 ## Seule la flaque passe (sous une porte, une chatière fermée...).
 @export var flaque_seulement := false
+## Seul un hôte possédé passe (la chatière, trop lourde pour une flaque) :
+## c'est la position de l'hôte qui compte.
+@export var par_hote := false
 
 var done: bool = false
 
@@ -26,11 +29,13 @@ func _physics_process(_delta: float) -> void:
 	var box := shape.shape as BoxShape3D
 	for node in get_tree().get_nodes_in_group(&"shadow_player"):
 		var sh := node as ShadowController
-		if sh == null or sh.is_dead or sh.possessed:
+		if sh == null or sh.is_dead or (sh.possessed != null) != par_hote:
 			continue
 		if flaque_seulement and sh.form != ShadowController.Form.FLAT:
 			continue
-		var local := shape.global_transform.affine_inverse() * sh.global_position
+		# Hôte : un peu au-dessus de ses pattes (la zone part du sol).
+		var pos := sh.possessed.global_position + Vector3.UP * 0.05 if par_hote else sh.global_position
+		var local := shape.global_transform.affine_inverse() * pos
 		if absf(local.x) <= box.size.x / 2 and absf(local.y) <= box.size.y / 2 and absf(local.z) <= box.size.z / 2:
 			done = true
 			reached.emit()
