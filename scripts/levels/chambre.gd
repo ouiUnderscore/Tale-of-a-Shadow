@@ -43,6 +43,10 @@ const INVITE_PILE := "Renverser la pile"
 @export_group("Intro")
 ## Vol de caméra d'ouverture (IntroCamera). Coupé par les tests.
 @export var intro_active := true
+## Ouverture complète (PrologueEclair) : la tempête, l'enfant qui dort, son
+## ombre arrachée, puis la présentation de la pièce sur le même trajet que le
+## vol. Sinon, le vol seul (IntroCamera).
+@export var prologue_actif := true
 @export var intro_duree := 16.0
 ## Trajet de la caméra (repères : fenêtre et lune, mobile, lit, lampe, porte,
 ## puis plongée sur l'ombre) ; le dernier point est la caméra de jeu.
@@ -98,6 +102,11 @@ func _ready() -> void:
 	var repere := _decor.find_child("OBJ_Ombre", true, false) as Node3D
 	if repere:
 		repere.visible = false
+	# Le lit est vide : la tempête a emporté l'enfant (le prologue le montre
+	# encore, puis le dissout ; la couverture garde sa forme de base, plate).
+	var enfant := _decor.find_child("SET_Lit_Enfant", true, false) as Node3D
+	if enfant:
+		enfant.visible = false
 
 	_lampe = _decor.find_child("OBJ_Lampe", true, false) as RigidBody3D
 	_spot = _decor.find_child("LUM_Lampe", true, false) as SpotLight3D
@@ -121,7 +130,27 @@ func _ready() -> void:
 	Son.ambiance(&"chambre_nuit", volume_ambiance)
 	Son.musique(&"chambre", volume_musique)       # rien tant qu'il n'y a pas de fichier
 	if intro_active:
+		if prologue_actif:
+			_lancer_prologue()
+		else:
+			_lancer_intro()
+
+
+func _lancer_prologue() -> void:
+	var cam := _decor.find_child("CAM_Chambre", true, false) as Camera3D
+	if cam == null:
 		_lancer_intro()
+		return
+	var prologue := PrologueEclair.new()
+	prologue.name = "Prologue"
+	prologue.camera_jeu = cam
+	prologue.ombre = _shadow
+	prologue.lune = _decor.find_child("LUM_Lune", true, false) as DirectionalLight3D
+	prologue.points = intro_points.duplicate()
+	prologue.cibles = intro_cibles.duplicate()
+	prologue.volume_ambiance = volume_ambiance
+	prologue.volume_musique = volume_musique
+	add_child(prologue)
 
 
 func _lancer_intro() -> void:

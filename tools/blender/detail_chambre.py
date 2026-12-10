@@ -1586,6 +1586,424 @@ def rideaux(M):
     remplacer_monde(tringle, bm, [m_cadre])
 
 
+# --------------------------------------------------------------------------
+# L'enfant endormi (prologue : son ombre se détache de lui)
+# --------------------------------------------------------------------------
+
+# Squelette du corps sous la couverture, couché sur le flanc droit, tourné vers
+# la pièce (+X), genoux ramenés : (point en plan x, y), hauteur de la bosse au
+# point, rayon de la bosse.
+CORPS_ENFANT = [
+    ((0.60, 2.60), 0.17, 0.11),   # épaule
+    ((0.56, 2.38), 0.22, 0.13),   # buste
+    ((0.52, 2.14), 0.18, 0.12),   # taille
+    ((0.53, 1.99), 0.21, 0.13),   # hanche
+    ((0.74, 1.83), 0.13, 0.09),   # genou
+    ((0.67, 1.60), 0.095, 0.075), # tibia
+    ((0.60, 1.47), 0.085, 0.07),  # pied
+]
+
+
+def _bosse_corps(x, y):
+    """Hauteur de la couverture soulevée par le corps en (x, y) : union douce
+    des segments du squelette, bords arrondis."""
+    meilleur = 0.0
+    for (a, ha, ra), (b, hb, rb) in zip(CORPS_ENFANT, CORPS_ENFANT[1:]):
+        ax, ay = a
+        bx, by = b
+        dx, dy = bx - ax, by - ay
+        t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+        d = math.hypot(x - (ax + dx * t), y - (ay + dy * t))
+        h, r = ha + (hb - ha) * t, ra + (rb - ra) * t
+        if d < r * 1.8:
+            u = d / (r * 1.8)
+            meilleur = max(meilleur, h * (1 - u * u) ** 2.2)
+    return meilleur
+
+
+def tube(bm, a, b, ra, rb, mi=0, seg=14):
+    """Capsule lisse : des sphères assez serrées pour ne pas faire de perles."""
+    n = max(3, int((b - a).length / (min(ra, rb) * 0.35)))
+    capsule(bm, a, b, ra, rb, n=n, mi=mi, seg=seg)
+
+
+def metaboules(elements, resolution=0.0022):
+    """Volumes fondus d'un seul tenant (métaballes) : les formes se mêlent en
+    douceur, sans pli à la jonction. `elements` : (centre, demi-axes, rotation
+    (Matrix 3x3 ou None), raideur). Une boule seule donne une surface à
+    0,575 × son rayon d'influence. Renvoie un bmesh (coordonnées monde)."""
+    mb = bpy.data.metaballs.new("TMP_Meta")
+    mb.resolution = resolution
+    mb.render_resolution = resolution
+    mb.threshold = 0.6
+    o = bpy.data.objects.new("TMP_Meta", mb)
+    bpy.context.scene.collection.objects.link(o)
+    for centre, axes, rot, raideur in elements:
+        e = mb.elements.new()
+        e.type = "ELLIPSOID"
+        r = max(axes)
+        e.radius = r / 0.575
+        e.size_x, e.size_y, e.size_z = (a / r for a in axes)
+        e.co = centre
+        e.stiffness = raideur
+        if rot is not None:
+            e.rotation = rot.to_3x3().to_quaternion()
+    dg = bpy.context.evaluated_depsgraph_get()
+    dg.update()
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+    out = bmesh.new()
+    out.from_mesh(me)
+    bpy.data.meshes.remove(me)
+    bpy.data.objects.remove(o)
+    bpy.data.metaballs.remove(mb)
+    bmesh.ops.remove_doubles(out, verts=out.verts, dist=1e-5)
+    return out
+
+
+def trait(bm, pts, r, mi=0, cotes=8, bouts=0.35):
+    """Trait lisse (tube) le long d'une suite de points, effilé aux bouts."""
+    n = len(pts)
+    if n < 2:
+        return
+    anneaux = []
+    for i, p in enumerate(pts):
+        t = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized()
+        u = t.cross(V((0, 0, 1)))
+        if u.length < 1e-3:
+            u = t.cross(V((1, 0, 0)))
+        u.normalize()
+        v = t.cross(u)
+        s_ = i / (n - 1)
+        k = bouts + (1 - bouts) * math.sin(math.pi * s_) ** 0.5
+        anneaux.append([bm.verts.new(p + (u * math.cos(a) + v * math.sin(a)) * r * k)
+                        for a in (math.tau * c / cotes for c in range(cotes))])
+    for a_, b_ in zip(anneaux, anneaux[1:]):
+        for c in range(cotes):
+            f = bm.faces.new((a_[c], a_[(c + 1) % cotes], b_[(c + 1) % cotes], b_[c]))
+            f.material_index = mi
+            f.smooth = True
+    for anneau, sens in ((anneaux[0], -1), (anneaux[-1], 1)):
+        f = bm.faces.new(anneau if sens > 0 else list(reversed(anneau)))
+        f.material_index = mi
+
+
+def enfant(M):
+    """L'enfant qui dort, couché sur le côté, tourné vers la pièce : la tête
+    sur l'oreiller, le corps qui soulève la couverture, un bras de pyjama posé
+    dessus. Le lapin glisse dans le coin de l'oreiller, contre le mur."""
+    peau = mat("M_Peau", (0.58, 0.47, 0.42), 0.7)
+    cheveux = mat("M_Cheveux", (0.13, 0.075, 0.045), 0.6)
+    pyjama = mat("M_Pyjama", (0.27, 0.30, 0.38), 0.85)
+    couv = bpy.data.objects["SET_Lit_Couverture"]
+    oreiller = bpy.data.objects["SET_Lit_Oreiller"]
+
+    supprimer(["SET_Lit_Enfant"])
+    # 1. La couverture se soulève sur le corps : clé de forme « Corps ». La
+    # forme de base reste plate (le lit vide du jeu, et ses collisions) ; le
+    # prologue dégonfle la clé quand la tempête emporte l'enfant.
+    me = couv.data
+    if me.shape_keys:
+        couv.shape_key_clear()
+    origine = bpy.data.meshes.get("SET_Lit_Couverture_SansCorps")
+    if origine is None:
+        origine = me.copy()
+        origine.name = "SET_Lit_Couverture_SansCorps"
+        origine.use_fake_user = True
+    else:
+        for v, o in zip(me.vertices, origine.vertices):
+            v.co = o.co
+    me.update()
+    couv.shape_key_add(name="Basis", from_mix=False)
+    cle = couv.shape_key_add(name="Corps", from_mix=False)
+    mw = couv.matrix_world
+    inv = mw.inverted()
+    for i, v in enumerate(me.vertices):
+        p = mw @ v.co
+        if p.z > 0.5 and p.x < 1.06:
+            h = _bosse_corps(p.x, p.y)
+            if h > 0:
+                cle.data[i].co = inv @ (p + V((0, 0, h)))
+    cle.value = 1.0
+    me.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    dg.update()
+
+    def dessus(x, y):
+        """Hauteur de la couverture (ou de l'oreiller) en (x, y)."""
+        hit = bpy.context.scene.ray_cast(dg, V((x, y, 2.0)), V((0, 0, -1)))
+        return hit[1].z if hit[0] else 0.62
+
+    # Le lapin glisse dans le coin de l'oreiller, côté mur, tourné vers l'enfant.
+    lap = bpy.data.objects.get("SET_Lit_Peluche")
+    if lap and lap.get("deplace") is None:
+        cible = V((0.31, 2.86, 0.0))
+        cible.z = dessus(cible.x, cible.y) - 0.006
+        pts = [lap.matrix_world @ v.co for v in lap.data.vertices]
+        bas = min(p.z for p in pts)
+        cx = sum(p.x for p in pts) / len(pts)
+        cy = sum(p.y for p in pts) / len(pts)
+        pivot = V((cx, cy, bas))
+        tour = Matrix.Translation(cible) @ Matrix.Rotation(math.radians(28), 4, "Z") \
+            @ Matrix.Translation(-pivot)
+        lap.matrix_world = tour @ lap.matrix_world
+        lap["deplace"] = True
+    dg = bpy.context.evaluated_depsgraph_get()
+    dg.update()
+
+    # 2. Tête : couchée sur la joue droite, le haut du crâne vers la tête de
+    # lit, le visage vers la pièce. Proportions d'enfant : grand crâne, visage
+    # petit et bas, joues pleines, nez à peine marqué.
+    rot = Matrix.Rotation(math.radians(-10), 4, "Y") @ Matrix.Rotation(math.radians(8), 4, "Z")
+    H = V((0.6, 2.715, 0.0))
+    H.z = dessus(0.6, 2.72) + 0.075
+
+    def T(p):   # repère de la tête : x visage, y sommet du crâne, z oreille du dessus
+        return H + rot @ V(p)
+
+    CRANE_C = V((-0.012, 0.016, 0.0))
+    CRANE_R = (0.088, 0.094, 0.082)
+    # Une seule surface (métaballes) : crâne, joues, menton, nez, oreille et
+    # cou se fondent sans couture.
+    R3 = rot.to_3x3()
+    elems = [
+        (T(CRANE_C), CRANE_R, R3, 2.0),
+        (T((0.032, -0.03, 0.0)), (0.05, 0.046, 0.054), R3, 1.8),            # joues
+        (T((0.05, -0.058, 0.0)), (0.022, 0.016, 0.022), R3, 1.4),           # menton
+        (T((0.08, -0.021, 0.0)), (0.0098, 0.009, 0.0105), R3, 2.6),         # nez
+        (T((0.056, -0.002, 0.03)), (0.012, 0.008, 0.013), R3, 1.2),         # paupières
+        (T((0.056, -0.002, -0.03)), (0.012, 0.008, 0.013), R3, 1.2),
+        (T((-0.01, -0.012, 0.077)), (0.016, 0.022, 0.008), R3, 2.0),         # oreille
+    ]
+    cou_a = T((-0.018, -0.06, 0.0))
+    cou_b = V((0.585, 2.61, H.z - 0.035))
+    n_cou = 8
+    for k in range(n_cou + 1):
+        u = k / n_cou
+        r_ = 0.024 + 0.01 * u
+        elems.append((cou_a.lerp(cou_b, u), (r_, r_, r_), None, 1.1))
+    tete = metaboules(elems)
+    for f in tete.faces:
+        f.smooth = True
+    bvh = BVHTree.FromBMesh(tete)
+
+    # Main qui tient le bord du drap sous le menton, manche qui sort du drap.
+    bord = V((0.7, 2.63, 0.0)); bord.z = dessus(*bord.xy)
+    epaule = bmesh.new()
+    ellipsoide(epaule, V((0.585, 2.595, H.z - 0.075)), (0.06, 0.035, 0.05), mi=1)   # sous le drap
+    ellipsoide(epaule, bord + V((-0.012, -0.03, -0.004)), (0.024, 0.026, 0.02), mi=1)        # poignet de manche
+    epaule = fondre(epaule, 0.0028, 0.25, lisse=4)
+    for f in epaule.faces:
+        f.material_index = 1
+    main = bmesh.new()
+    poing = bord + V((0.002, 0.0, 0.012))
+    ellipsoide(main, poing, (0.022, 0.024, 0.017))
+    for k in range(4):                       # doigts repliés par-dessus le drap
+        y = -0.014 + 0.0095 * k
+        tube(main, poing + V((0.012, y, 0.008)), poing + V((0.024, y + 0.001, -0.006)), 0.0065, 0.006, seg=10)
+    tube(main, poing + V((0.0, 0.018, 0.012)), poing + V((0.014, 0.026, 0.014)), 0.0072, 0.0062, seg=10)  # pouce
+    main = fondre(main, 0.0015, 0.35, lisse=3)
+
+    # 3. Détails du visage (sur la peau, non fondus) : yeux fermés, bouche.
+    def sur(p, d):
+        hit = bvh.ray_cast(p - d * 0.1, d)
+        return (hit[0], hit[1]) if hit[0] is not None else (None, None)
+
+    face = rot @ V((-1, 0, 0))               # direction qui entre dans le visage
+    details = bmesh.new()
+
+    def courbe(f, n):
+        pts = []
+        for k in range(n):
+            loc, nor = sur(T(f(k / (n - 1) * 2 - 1)), face)
+            if loc:
+                pts.append(loc + nor * 0.0007)
+        return pts
+
+    for s_ in (-1, 1):
+        # Paupière close : un arc doux (sourire endormi), plus fin aux bouts.
+        oeil = courbe(lambda u: (0.09, -0.008 - 0.0045 * (1 - u * u), 0.03 * s_ + 0.0125 * u), 15)
+        trait(details, oeil, 0.0011, mi=3)
+        # Trois cils fins côté tempe, qui tombent.
+        for k, c in enumerate((0.55, 0.75, 0.95)):
+            u = c * s_
+            base, nor = sur(T((0.09, -0.008 - 0.0045 * (1 - u * u), 0.03 * s_ + 0.0125 * u)), face)
+            if base:
+                bout = base + rot @ V((0.0025, -0.0045, 0.0025 * s_)) + nor * 0.001
+                trait(details, [base + nor * 0.0007, base.lerp(bout, 0.5) + nor * 0.0012, bout], 0.0007,
+                      mi=3, bouts=0.15, cotes=5)
+    bouche = courbe(lambda u: (0.09, -0.051 + 0.0018 * (1 - u * u), 0.0065 * u), 9)
+    trait(details, bouche, 0.0009, mi=4)
+
+    # 4. Cheveux : une coupe d'un seul tenant, coque posée sur le crâne, creusée
+    # de mèches qui rayonnent depuis l'épi du sommet ; le bord (frange, tempes,
+    # nuque) est découpé en pointes de mèches.
+    epi = V((-0.45, 0.85, 0.25)).normalized()
+    ax1 = epi.cross(V((0, 0, 1))).normalized()
+    ax2 = epi.cross(ax1)
+    NB = 13
+
+    def angle(d):
+        q = d - epi * d.dot(epi)
+        return math.atan2(q.dot(ax2), q.dot(ax1))
+
+    visage_dir = V((0.8, -0.6, 0.0)).normalized()
+
+    TW = 0.9                                  # les mèches tournent autour de l'épi
+    alea = random.Random(5)
+    longueur = [alea.uniform(0.6, 1.3) for _ in range(NB)]
+    relief = [alea.uniform(0.6, 1.2) for _ in range(NB)]
+
+    def meche(ph):
+        return int(math.floor(NB * ph / math.tau + 0.5)) % NB
+
+    def pointe_de(ph):
+        """1 au bout d'une mèche, 0 entre deux (dents en triangle arrondi) ;
+        chaque mèche a sa longueur."""
+        f = (NB * ph / math.tau) % 1.0
+        return (1.0 - abs(f * 2.0 - 1.0)) ** 1.6 * longueur[meche(ph)]
+
+    def marge(d, ph):
+        """> 0 sous les cheveux : distance (en direction) au bord de la coupe."""
+        p = pointe_de(ph)
+        m_visage = (0.72 - 0.12 * p) - d.dot(visage_dir)                  # frange
+        m_oreille = max(0.8 - abs(d.z), d.y + 0.16 + 0.06 * p, -0.35 - d.x)  # oreilles dégagées
+        m_joue = max(d.y + 0.28 + 0.1 * p, -0.2 - d.x)                   # joues, mâchoire
+        m_nuque = d.y + 0.62 + 0.12 * p
+        return min(m_visage, m_oreille, m_joue, m_nuque)
+
+    def direction(ph, th):
+        return (epi * math.cos(th) + (ax1 * math.cos(ph) + ax2 * math.sin(ph)) * math.sin(th)).normalized()
+
+    c_crane = T(CRANE_C)
+
+    def sur_crane(d, e):
+        """Point de la surface de la tête dans la direction d (repère tête),
+        décollé de e : la coupe épouse la tête telle qu'elle est."""
+        dw = (R3 @ d).normalized()
+        hit = bvh.ray_cast(c_crane, dw)
+        if hit[0] is None:
+            return c_crane + dw * 0.09
+        return hit[0] + hit[1] * e
+
+    # Rayons depuis l'épi : la coupe s'arrête exactement au bord.
+    NU, NV = NB * 18, 36
+    R0 = V(CRANE_R)
+    cap = bmesh.new()
+    ep = cap.verts.layers.float.new("ep")
+    centre = cap.verts.new(sur_crane(epi, 0.007))
+    centre[ep] = 1.0
+    grille = []
+    for i in range(NU):
+        ph = math.tau * i / NU
+        lo, hi = 0.0, math.pi
+        th = 0.05
+        while th < math.pi and marge(direction(ph, th), ph + TW * th) > 0:
+            th += 0.03
+        lo, hi = th - 0.03, th
+        for _ in range(12):
+            mi_ = (lo + hi) * 0.5
+            if marge(direction(ph, mi_), ph + TW * mi_) > 0:
+                lo = mi_
+            else:
+                hi = mi_
+        th_max = lo
+        rang = []
+        for j in range(1, NV + 1):
+            th = th_max * (j / NV) ** 0.9
+            d = direction(ph, th)
+            w = min(1.0, (th_max - th) / 0.3)           # 0 au bord : pointe fine
+            haut = max(0.0, d.dot(epi))
+            phs = ph + TW * th
+            sillon = (0.5 + 0.5 * math.cos(NB * phs)) ** 0.8 * relief[meche(phs)]
+            e = (0.004 + 0.006 * sillon * (1 - haut ** 4)) * (0.25 + 0.75 * w)
+            v = cap.verts.new(sur_crane(d, e))
+            v[ep] = w
+            rang.append(v)
+        grille.append(rang)
+    for i in range(NU):
+        a_, b_ = grille[i], grille[(i + 1) % NU]
+        cap.faces.new((centre, b_[0], a_[0]))
+        for j in range(NV - 1):
+            cap.faces.new((a_[j], b_[j], b_[j + 1], a_[j + 1]))
+    bmesh.ops.recalc_face_normals(cap, faces=cap.faces)
+    me_cap = bpy.data.meshes.new("TMP_Cap")
+    cap.to_mesh(me_cap)
+    cap.free()
+    o = bpy.data.objects.new("TMP_Cap", me_cap)
+    bpy.context.scene.collection.objects.link(o)
+    groupe = o.vertex_groups.new(name="ep")
+    poids = me_cap.attributes["ep"].data
+    for i in range(len(me_cap.vertices)):
+        groupe.add([i], poids[i].value, "REPLACE")
+    # Les normales doivent sortir du crâne (épaisseur vers l'intérieur).
+    c_monde = T(CRANE_C)
+    dehors = sum((pl.normal.dot(pl.center - c_monde) for pl in me_cap.polygons))
+    if dehors < 0:
+        for pl in me_cap.polygons:
+            pl.flip()
+    so = o.modifiers.new("E", "SOLIDIFY")
+    so.thickness = 0.016
+    so.offset = -1.0
+    so.use_even_offset = True
+    so.vertex_group = "ep"
+    so.thickness_vertex_group = 0.12
+    su = o.modifiers.new("S", "SUBSURF"); su.levels = 1
+    figer(o)
+    meches = bmesh.new()
+    meches.from_mesh(o.data)
+    me_cap = o.data
+    bpy.data.objects.remove(o)
+    bpy.data.meshes.remove(me_cap)
+
+    # 5. Assemblage : 0 peau, 1 pyjama, 2 cheveux, 3 cils, 4 bouche.
+    final = bmesh.new()
+    for src, mi in ((tete, 0), (epaule, 1), (main, 0), (meches, 2), (details, None)):
+        me_tmp = bpy.data.meshes.new("TMP")
+        src.to_mesh(me_tmp)
+        if mi is not None:
+            for poly in me_tmp.polygons:
+                poly.material_index = mi
+        final.from_mesh(me_tmp)
+        bpy.data.meshes.remove(me_tmp)
+        src.free()
+    obj = nouvel_objet("SET_Lit_Enfant", final,
+                       [peau, pyjama, cheveux, M["fil"], mat("M_Levres", (0.36, 0.2, 0.19), 0.8)], oreiller)
+    # Joues roses : couleur par sommet (blanc = couleur du matériau), lue par
+    # le matériau de peau et exportée avec le glTF.
+    joues = [T((0.072, -0.03, 0.045 * s_)) for s_ in (-1, 1)]
+    me_e = obj.data
+    attr = me_e.color_attributes.new("Joues", "FLOAT_COLOR", "POINT")
+    peau_v = set()
+    for pl in me_e.polygons:
+        if pl.material_index == 0:
+            peau_v.update(pl.vertices)
+    mwe = obj.matrix_world
+    rose = V((1.0, 0.66, 0.66))
+    for i, v in enumerate(me_e.vertices):
+        k = 0.0
+        if i in peau_v:
+            p = mwe @ v.co
+            k = max(math.exp(-((p - j).length / 0.017) ** 2) for j in joues)
+        c = V((1, 1, 1)).lerp(rose, k * 0.75)
+        attr.data[i].color = (c.x, c.y, c.z, 1.0)
+    me_e.color_attributes.active_color = attr
+    nt = peau.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    if not any(n.type == "VERTEX_COLOR" for n in nt.nodes):
+        vc = nt.nodes.new("ShaderNodeVertexColor")
+        vc.layer_name = "Joues"
+        mul = nt.nodes.new("ShaderNodeMix")
+        mul.data_type = "RGBA"
+        mul.blend_type = "MULTIPLY"
+        mul.inputs[0].default_value = 1.0
+        mul.inputs[6].default_value = bsdf.inputs["Base Color"].default_value
+        nt.links.new(vc.outputs["Color"], mul.inputs[7])
+        nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])
+    cle.value = 0.0
+
+    return obj
+
+
 def detailler():
     M = materiaux()
     if bpy.data.objects.get("SET_Jouet_Ours_Corps"):
@@ -1611,6 +2029,8 @@ def detailler():
     coffre(M)
     lit(M)
     rideaux(M)
+    if not bpy.data.objects.get("SET_Lit_Enfant"):
+        enfant(M)
     print("detail_chambre: OK")
 
 

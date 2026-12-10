@@ -32,8 +32,9 @@ const SANS_OMBRE := [
 	"OBJ_Ombre", "LUM_Fente_Couloir",
 ]
 
-## Pas de collision du tout (l'ombre elle-même, la fente lumineuse).
-const SANS_COLLISION := ["OBJ_Ombre", "LUM_Fente_Couloir"]
+## Pas de collision du tout (l'ombre elle-même, la fente lumineuse, l'enfant
+## endormi, qui n'existe que dans le prologue : la tempête l'emporte).
+const SANS_COLLISION := ["OBJ_Ombre", "LUM_Fente_Couloir", "SET_Lit_Enfant"]
 
 ## En dessous de cette épaisseur, un objet posé au sol (tapis, feuille)
 ## ne bloque pas l'ombre : elle monte dessus par ses bords en pente douce.

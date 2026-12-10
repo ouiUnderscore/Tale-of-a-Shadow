@@ -35,6 +35,14 @@ var _hood_speed := Vector2.ZERO
 var _last_yaw: float = 0.0
 var _blink_in: float = 2.0
 var _blink: float = 0.0
+var _bouge: float = 0.0           # 0 = arrêt, 1 = en marche (lissé, pas d'à-coup)
+var _reception: float = 0.0       # écrasement à l'atterrissage, retombe vite
+var _au_sol_avant := true
+var _regard := Vector2.ZERO       # où regarde la tête au repos (lacet, tangage)
+var _regard_cible := Vector2.ZERO
+var _regard_dans: float = 1.5
+var _roulis: float = 0.0
+var _vitesse_y_avant: float = 0.0
 
 @onready var _body: CharacterBody3D = get_parent() as CharacterBody3D
 @onready var _model: Node3D = $Model
@@ -69,6 +77,66 @@ const ACTIONS := {
 		],
 		# Instant de la poussée : la capuche part en arrière.
 		"secousse": 0.4,
+	},
+	# Prologue : arraché du corps de l'enfant, tiré en arrière par la tempête ;
+	# penché en arrière, il tend les bras vers son corps, l'un puis l'autre,
+	# jambes qui traînent.
+	&"arrache": {
+		"duree": 4.6,
+		"cles": [
+			{"t": 0.0, "lean": 0.0},
+			{"t": 0.35, "lean": 0.4, "Spine": Vector3(-0.2, 0, 0), "Head": Vector3(0.25, 0, 0),
+				"UpperArm_L": Vector3(1.75, 0, -0.1), "UpperArm_R": Vector3(1.2, 0, 0.35),
+				"Forearm_": Vector3(0.15, 0, 0), "Hand_": Vector3(-0.3, 0, 0),
+				"Thigh_L": Vector3(-0.55, 0, 0), "Shin_L": Vector3(-0.9, 0, 0),
+				"Thigh_R": Vector3(-0.2, 0, 0), "Shin_R": Vector3(-0.5, 0, 0)},
+			{"t": 1.0, "lean": 0.48, "Spine": Vector3(-0.28, 0, 0.1), "Head": Vector3(0.3, 0.15, 0),
+				"UpperArm_L": Vector3(1.15, 0, -0.4), "UpperArm_R": Vector3(1.8, 0, 0.1),
+				"Forearm_": Vector3(0.1, 0, 0), "Hand_": Vector3(-0.4, 0, 0),
+				"Thigh_L": Vector3(-0.25, 0, 0), "Shin_L": Vector3(-0.6, 0, 0),
+				"Thigh_R": Vector3(-0.6, 0, 0), "Shin_R": Vector3(-1.0, 0, 0)},
+			{"t": 1.7, "lean": 0.42, "Spine": Vector3(-0.22, 0, -0.1), "Head": Vector3(0.2, -0.15, 0),
+				"UpperArm_L": Vector3(1.8, 0, -0.05), "UpperArm_R": Vector3(1.25, 0, 0.4),
+				"Forearm_": Vector3(0.1, 0, 0), "Hand_": Vector3(-0.4, 0, 0),
+				"Thigh_L": Vector3(-0.6, 0, 0), "Shin_L": Vector3(-1.0, 0, 0),
+				"Thigh_R": Vector3(-0.25, 0, 0), "Shin_R": Vector3(-0.55, 0, 0)},
+			{"t": 2.4, "lean": 0.55, "Spine": Vector3(-0.3, 0, 0.08), "Head": Vector3(0.3, 0.1, 0),
+				"UpperArm_L": Vector3(1.2, 0, -0.45), "UpperArm_R": Vector3(1.85, 0, 0.05),
+				"Forearm_": Vector3(0.05, 0, 0), "Hand_": Vector3(-0.5, 0, 0),
+				"Thigh_L": Vector3(-0.3, 0, 0), "Shin_L": Vector3(-0.7, 0, 0),
+				"Thigh_R": Vector3(-0.65, 0, 0), "Shin_R": Vector3(-1.05, 0, 0)},
+			{"t": 3.1, "lean": 0.5, "Spine": Vector3(-0.25, 0, -0.08), "Head": Vector3(0.25, -0.1, 0),
+				"UpperArm_L": Vector3(1.85, 0, -0.05), "UpperArm_R": Vector3(1.3, 0, 0.4),
+				"Forearm_": Vector3(0.05, 0, 0), "Hand_": Vector3(-0.5, 0, 0),
+				"Thigh_L": Vector3(-0.65, 0, 0), "Shin_L": Vector3(-1.05, 0, 0),
+				"Thigh_R": Vector3(-0.3, 0, 0), "Shin_R": Vector3(-0.6, 0, 0)},
+			{"t": 3.8, "lean": 0.55, "Spine": Vector3(-0.3, 0, 0.05), "Head": Vector3(0.35, 0, 0),
+				"UpperArm_": Vector3(1.75, 0, 0.2), "Forearm_": Vector3(0.05, 0, 0), "Hand_": Vector3(-0.5, 0, 0),
+				"Thigh_": Vector3(-0.5, 0, 0), "Shin_": Vector3(-0.9, 0, 0)},
+			{"t": 4.6, "lean": 0.1, "UpperArm_": Vector3(0.6, 0, 0.6), "Thigh_": Vector3(-0.2, 0, 0),
+				"Shin_": Vector3(-0.4, 0, 0)},
+		],
+	},
+	# Prologue : la lumière le brûle ; il recule, les bras devant le visage.
+	&"brule": {
+		"duree": 1.7,
+		"cles": [
+			{"t": 0.0, "lean": 0.0},
+			{"t": 0.15, "lean": 0.35, "Spine": Vector3(-0.3, 0, 0), "Head": Vector3(-0.35, 0, 0),
+				"UpperArm_": Vector3(1.35, 0, 0.4), "Forearm_": Vector3(2.0, 0, 0), "Hand_": Vector3(0.4, 0, 0),
+				"Thigh_L": Vector3(0.35, 0, 0), "Shin_L": Vector3(-0.7, 0, 0), "Foot_L": Vector3(0.3, 0, 0),
+				"Thigh_R": Vector3(-0.15, 0, 0), "Shin_R": Vector3(-0.35, 0, 0)},
+			{"t": 0.7, "lean": 0.28, "Spine": Vector3(-0.22, 0, 0.06), "Head": Vector3(-0.2, 0.2, 0),
+				"UpperArm_": Vector3(1.25, 0, 0.45), "Forearm_": Vector3(2.1, 0, 0), "Hand_": Vector3(0.35, 0, 0),
+				"Thigh_L": Vector3(0.3, 0, 0), "Shin_L": Vector3(-0.6, 0, 0), "Foot_L": Vector3(0.25, 0, 0),
+				"Thigh_R": Vector3(-0.1, 0, 0), "Shin_R": Vector3(-0.3, 0, 0)},
+			{"t": 1.2, "lean": 0.3, "Spine": Vector3(-0.25, 0, -0.06), "Head": Vector3(-0.3, -0.2, 0),
+				"UpperArm_": Vector3(1.3, 0, 0.4), "Forearm_": Vector3(2.0, 0, 0), "Hand_": Vector3(0.4, 0, 0),
+				"Thigh_L": Vector3(0.3, 0, 0), "Shin_L": Vector3(-0.6, 0, 0),
+				"Thigh_R": Vector3(-0.1, 0, 0), "Shin_R": Vector3(-0.3, 0, 0)},
+			{"t": 1.7, "lean": 0.0},
+		],
+		"secousse": 0.1,
 	},
 }
 
@@ -125,6 +193,11 @@ func en_action() -> bool:
 	return not _action.is_empty()
 
 
+## Interrompt l'action en cours (l'animation de base reprend en douceur).
+func arreter_action() -> void:
+	_action = {}
+
+
 func _process(delta: float) -> void:
 	if not visible or _body == null:
 		return
@@ -134,7 +207,8 @@ func _process(delta: float) -> void:
 		return
 	var v := _body.velocity
 	var speed := Vector2(v.x, v.z).length()
-	var on_floor := _body.is_on_floor()
+	# Un corps mené par script (cinématique) peut se dire au sol par une méta.
+	var on_floor := _body.is_on_floor() or bool(_body.get_meta(&"au_sol", false))
 	var k := 1.0 - exp(-10.0 * delta)
 
 	# Marche / sprint : la phase avance avec la distance parcourue.
@@ -147,48 +221,76 @@ func _process(delta: float) -> void:
 		# Un pied se pose à chaque demi-tour de phase (0 et PI).
 		if speed > 0.05 and floori(avant / PI) != floori(_phase / PI):
 			pas_pose.emit(gait)
-	var moving := 1.0 if speed > 0.05 else 0.0
-	var swing := sin(_phase) * lerpf(0.0, 0.9, gait) * moving
+	_bouge = move_toward(_bouge, 1.0 if speed > 0.05 else 0.0, delta * 4.0)
+	var moving := _bouge
+	# Même lent, le pas est franc : amplitude minimale à la marche.
+	var ampleur := lerpf(0.42, 0.95, gait) * moving
+	var swing := sin(_phase) * ampleur
 	_air = lerpf(_air, 0.0 if on_floor else 1.0, k)
+	# Réception : à l'atterrissage, il s'écrase un instant (genoux, buste).
+	if on_floor and not _au_sol_avant:
+		_reception = clampf(_reception + 0.5 + 0.5 * clampf(-_vitesse_y_avant / (3.0 * sqrt(e)), 0.0, 1.0), 0.0, 1.0)
+	_au_sol_avant = on_floor
+	_vitesse_y_avant = v.y
+	_reception = move_toward(_reception, 0.0, delta * 3.5)
+	var rec := _reception * _reception * (3.0 - 2.0 * _reception)
 
 	# Penché en avant en courant (vers -Z, l'avant du modèle).
-	_lean = lerpf(_lean, -0.35 * gait, k)
+	_lean = lerpf(_lean, -0.35 * gait - 0.08 * moving, k)
 	_model.rotation.x = _lean
-	# Respiration au repos, petit rebond à chaque pas.
+	# Respiration, rebond à chaque pas, transfert de poids au repos.
 	var calme := 1.0 - gait
 	var souffle := sin(_time * 2.2)
-	var bob := souffle * 0.012 * calme + absf(sin(_phase)) * 0.05 * gait
-	_model.position.y = bob * (1.0 - _air)
+	var appui := sin(_time * 0.7) * (1.0 - moving)          # balance d'un pied sur l'autre
+	var bob := souffle * 0.015 * calme * (1.0 - moving) + absf(sin(_phase)) * lerpf(0.025, 0.05, gait) * moving
+	_model.position.y = (bob - rec * 0.07) * (1.0 - _air)
+	# Roulis : le corps se penche dans les virages, et d'un pied sur l'autre.
+	var yaw_now := global_rotation.y
+	var vr := angle_difference(_last_yaw, yaw_now) / maxf(delta, 1e-4)
+	_roulis = lerpf(_roulis, clampf(-vr * 0.05 * moving, -0.2, 0.2) + appui * 0.035
+			+ sin(_phase) * 0.04 * moving, 1.0 - exp(-6.0 * delta))
+	_model.rotation.z = _roulis
 
 	# Saut : montée = jambes repliées, bras levés ; descente = bras écartés.
 	var rising := clampf(v.y / (4.0 * sqrt(e)), 0.0, 1.0) * _air
 	var falling := clampf(-v.y / (4.0 * sqrt(e)), 0.0, 1.0) * _air
 	var tuck := rising * 0.9
 
-	# Jambes : la cuisse balance, le genou plie surtout quand la jambe revient
-	# vers l'avant ; le pied compense pour rester à plat.
+	# Jambes : la cuisse balance, le genou plie quand la jambe revient vers
+	# l'avant ; le pied compense ; au repos, une jambe porte plus que l'autre.
 	for c in ["L", "R"]:
 		var sgn := 1.0 if c == "L" else -1.0
-		var cuisse := swing * sgn + tuck * (1.0 if c == "L" else 0.6)
-		var genou := -gait * (0.15 + 0.75 * maxf(0.0, cos(_phase + (0.0 if c == "L" else PI)))) * moving
-		genou -= tuck * 1.4 + 0.1 * calme * (1.0 - moving)
+		var repos := maxf(0.0, appui * sgn) * 0.12
+		var cuisse := swing * sgn + tuck * (1.0 if c == "L" else 0.6) + rec * 0.55 + repos
+		var genou := -ampleur * (0.2 + 0.85 * maxf(0.0, cos(_phase + (0.0 if c == "L" else PI))))
+		genou -= tuck * 1.4 + 0.1 * calme * (1.0 - moving) + rec * 1.0 + repos * 1.6
 		_pose("Thigh_" + c, Vector3(cuisse, 0, 0), k)
 		_pose("Shin_" + c, Vector3(genou, 0, 0), k)
 		_pose("Foot_" + c, Vector3(-(cuisse + genou) * 0.5, 0, 0), k)
 
-		# Bras : balancier opposé aux jambes, coude plié en course, écartés en
-		# chute. Au repos, ils pendent et oscillent un peu (bras trop longs).
-		var bras := -swing * sgn * 0.8 + rising * 1.2 + sin(_time * 1.3 + sgn) * 0.05 * calme
-		var ecart := (falling * 0.9 + 0.08) * (-1.0 if c == "L" else 1.0)
+		# Bras : balancier opposé aux jambes, coude plié, écartés en chute et à
+		# la réception ; au repos, ils pendent et oscillent (bras trop longs).
+		var bras := -swing * sgn * 0.85 + rising * 1.2 + sin(_time * 1.3 + sgn) * 0.06 * calme * (1.0 - moving)
+		bras += rec * 0.35
+		var ecart := (falling * 0.9 + rec * 0.5 + 0.1 + 0.03 * souffle * (1.0 - moving)) * (-1.0 if c == "L" else 1.0)
 		_pose("UpperArm_" + c, Vector3(bras, 0, ecart), k)
-		_pose("Forearm_" + c, Vector3(0.15 + 0.6 * gait + rising * 0.5, 0, 0), k)
-		_pose("Hand_" + c, Vector3(0.2 * gait - 0.1 * falling, 0, 0), k)
+		var coude := 0.2 + 0.35 * moving + 0.45 * gait + rising * 0.5 + maxf(0.0, -swing * sgn) * 0.4
+		_pose("Forearm_" + c, Vector3(coude, 0, 0), k)
+		_pose("Hand_" + c, Vector3(0.2 * gait - 0.1 * falling + 0.15 * sin(_time * 0.9 + sgn) * (1.0 - moving), 0, 0), k)
 
-	# Tronc : respiration ; tête qui compense l'inclinaison et penche au repos
-	# (créature curieuse), avec un léger roulis à chaque pas.
-	_pose("Spine", Vector3(souffle * 0.03 * calme, 0, sin(_phase) * 0.06 * gait), k)
-	var penche := sin(_time * 0.45) * 0.18 * calme * (1.0 - moving)
-	_pose("Head", Vector3(-_lean * 0.5 + falling * 0.2, penche * 0.5, penche), k)
+	# Tronc : respiration, torsion contraire aux hanches en marchant, buste qui
+	# se ramasse à la réception.
+	_pose("Spine", Vector3(souffle * 0.035 * calme + rec * 0.35, -swing * 0.22, sin(_phase) * 0.06 * gait - appui * 0.04), k)
+	# Tête : au repos, elle regarde autour d'elle (créature curieuse), penche ;
+	# en marche, elle compense la torsion et regarde devant.
+	_regard_dans -= delta
+	if _regard_dans <= 0.0:
+		_regard_dans = randf_range(1.2, 3.5)
+		_regard_cible = Vector2(randf_range(-0.6, 0.6), randf_range(-0.15, 0.25)) if randf() < 0.75 else Vector2.ZERO
+	_regard = _regard.lerp(_regard_cible * (1.0 - moving), 1.0 - exp(-3.0 * delta))
+	var penche := sin(_time * 0.45) * 0.16 * calme * (1.0 - moving)
+	_pose("Head", Vector3(-_lean * 0.5 + falling * 0.2 + _regard.y - rec * 0.2,
+			_regard.x + swing * 0.15, penche - _roulis * 0.6), k)
 
 	# Capuche : ressort. Traîne derrière en course, se soulève en chute,
 	# balance quand l'ombre tourne.

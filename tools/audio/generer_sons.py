@@ -395,6 +395,77 @@ def disparition():
     return fondu(x, 0.01, 0.3)
 
 
+# --- Prologue : l'orage -------------------------------------------------------
+
+def grondement(duree, graine, grave=60, aigu=400):
+    """Roulement de tonnerre : bruit grave modulé par des vagues lentes."""
+    r = np.random.default_rng(graine)
+    t = t_(duree)
+    n = len(t)
+    vagues = passe_bas(r.standard_normal(n), 2.5)
+    vagues = np.clip(0.5 + vagues / np.max(np.abs(vagues)), 0.05, None)
+    return passe_bande(r.standard_normal(n), grave, aigu) * vagues
+
+
+def tonnerre_loin():
+    """Orage au loin, derrière la vitre : grave, étouffé, qui roule."""
+    t = t_(4.0)
+    env = np.clip(t / 0.5, 0, 1) * np.exp(-np.clip(t - 0.6, 0, None) / 1.1)
+    x = grondement(4.0, 41, 35, 220) * env
+    return fondu(passe_bas(x, 300), 0.05, 0.6)
+
+
+def tonnerre():
+    """Coup de tonnerre tout proche : craquement sec, puis le roulement."""
+    t = t_(5.0)
+    n = len(t)
+    craque = np.zeros(n)
+    for k in range(6):                                   # l'arc qui claque en plusieurs fois
+        d = 0.004 + k * rng.uniform(0.01, 0.03)
+        ti = t_(0.25)
+        ajouter(craque, passe_haut(bruit(len(ti)), 1200) * np.exp(-ti / 0.03) * rng.uniform(0.5, 1.0), d)
+    coup = passe_bande(bruit(n), 40, 900) * np.exp(-t / 0.25)
+    env = np.clip(t / 0.15, 0, 1) * np.exp(-np.clip(t - 0.4, 0, None) / 1.4)
+    roule = grondement(5.0, 43, 30, 500) * env
+    return fondu(craque * 0.7 + coup * 1.2 + roule * 0.9, 0.001, 0.8)
+
+
+def separation():
+    """L'ombre s'arrache du corps : souffle aspiré qui monte, déchirure douce,
+    puis une note de boîte à musique suspendue (merveilleux, pas horreur)."""
+    t = t_(3.5)
+    n = len(t)
+    monte = np.clip(t / 1.4, 0, 1)
+    souffle = passe_bande(bruit(n), 300, 2500) * monte ** 2 * np.exp(-np.clip(t - 1.4, 0, None) / 0.25)
+    f = 120 + 500 * monte ** 2
+    aspire = np.sin(2 * np.pi * np.cumsum(f) / SR) * monte ** 2 * np.exp(-np.clip(t - 1.4, 0, None) / 0.2) * 0.3
+    x = souffle * 0.6 + aspire
+    for k, note in enumerate([587.3, 880.0, 1174.7]):            # ré, la, ré
+        ajouter(x, cloche(t_(2.0), note, 0.9, 0.25), 1.35 + k * 0.09)
+    ir_t = t_(1.5)
+    ir = bruit(len(ir_t)) * np.exp(-ir_t / 0.5)
+    ir[0] = 10.0
+    x = signal.fftconvolve(x, ir)[:n] / 10.0
+    return fondu(x, 0.02, 0.5)
+
+
+def orage(duree):
+    """Pluie sur la vitre et le toit, gouttes, vent : la nuit d'orage."""
+    t = t_(duree)
+    n = len(t)
+    pluie = passe_bande(bruit(n), 800, 7000) * 0.25
+    pluie += passe_bande(bruit(n), 200, 800) * 0.12
+    gouttes_ = np.zeros(n)
+    for _ in range(int(duree * 40)):
+        i = int(rng.uniform(0, duree - 0.05) * SR)
+        g = t_(0.012)
+        gouttes_[i:i + len(g)] += np.sin(2 * np.pi * rng.uniform(2500, 6000) * g) * np.exp(-g / 0.002) \
+            * rng.uniform(0.1, 0.5)
+    rafales = 0.6 + 0.4 * np.sin(2 * np.pi * t / 9.0) * np.sin(2 * np.pi * t / 3.7)
+    vent = passe_bande(bruit(n), 250, 700) * rafales * 0.15
+    return (pluie + gouttes_) * (0.85 + 0.15 * rafales) + vent
+
+
 if __name__ == "__main__":
     for i in range(1, 5):
         ecrire(f"effets/livre_choc_{i}", choc_livre(10 + i))
@@ -417,3 +488,7 @@ if __name__ == "__main__":
     ecrire("effets/refus", refus())
     ecrire("effets/brulure", boucle(brulure, 4.0, 0.5))
     ecrire("effets/disparition", disparition())
+    ecrire("effets/tonnerre_loin", tonnerre_loin())
+    ecrire("effets/tonnerre", tonnerre())
+    ecrire("effets/separation", separation())
+    ecrire("ambiance/orage", boucle(orage, 20.0, 1.5), crete=0.5)
