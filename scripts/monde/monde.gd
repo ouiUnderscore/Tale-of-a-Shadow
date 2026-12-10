@@ -1,0 +1,133 @@
+class_name Monde
+extends RefCounted
+## État du monde continu : ce que l'ombre a retrouvé d'elle-même et où elle en
+## est du voyage (chambre → couloir → cuisine → jardin → forêt).
+##
+## Même principe que GraphicsConfig : des variables statiques, enregistrées
+## dans user://monde.cfg à chaque passage de pièce, rechargées au besoin.
+##
+## Les morceaux de soi : au prologue, chaque filament qui casse arrache une
+## goutte de l'ombre. La récupérer rend un pouvoir naturel d'ombre (monter
+## sur les murs, s'étirer...) et un peu de la taille perdue.
+
+const CHEMIN_DEFAUT := "user://monde.cfg"
+const SECTION := "monde"
+
+## Les pièces du voyage, dans l'ordre (sert à la progression de la tempête).
+const PIECES := [
+	"res://scenes/levels/chambre.tscn",
+	"res://scenes/levels/couloir.tscn",
+	"res://scenes/levels/cuisine.tscn",
+	"res://scenes/levels/jardin.tscn",
+]
+## Gain de taille par morceau récupéré (facteur appliqué à l'échelle de la
+## pièce) : 6 morceaux → ×1,75 (0,2 → 0,35 dans la maison).
+const GAIN_PAR_MORCEAU := 0.125
+
+## Fichier de sauvegarde (les tests en prennent un autre).
+static var chemin := CHEMIN_DEFAUT
+## Identifiants des morceaux récupérés, et capacités qu'ils ont rendues.
+static var morceaux: Array[StringName] = []
+static var capacites: Array[StringName] = []
+## Pièces terminées (chemins de scène).
+static var pieces_faites: Array[String] = []
+## Pièce où reprendre, et nom du nœud d'arrivée dans cette pièce ("" : le
+## départ prévu par la scène).
+static var piece := ""
+static var entree: StringName = &""
+static var _charge := false
+
+
+## Charge la sauvegarde une fois (rien à faire si elle n'existe pas).
+static func charger() -> void:
+	if _charge:
+		return
+	_charge = true
+	var cfg := ConfigFile.new()
+	if cfg.load(chemin) != OK:
+		return
+	morceaux = _noms(cfg.get_value(SECTION, "morceaux", []))
+	capacites = _noms(cfg.get_value(SECTION, "capacites", []))
+	pieces_faites.assign(cfg.get_value(SECTION, "pieces_faites", []))
+	piece = cfg.get_value(SECTION, "piece", "")
+	entree = StringName(cfg.get_value(SECTION, "entree", ""))
+
+
+static func sauvegarder() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value(SECTION, "morceaux", Array(morceaux))
+	cfg.set_value(SECTION, "capacites", Array(capacites))
+	cfg.set_value(SECTION, "pieces_faites", Array(pieces_faites))
+	cfg.set_value(SECTION, "piece", piece)
+	cfg.set_value(SECTION, "entree", String(entree))
+	cfg.save(chemin)
+
+
+## Nouvelle partie : tout oublier (et effacer la sauvegarde si `effacer`).
+static func reinitialiser(effacer := true) -> void:
+	morceaux.clear()
+	capacites.clear()
+	pieces_faites.clear()
+	piece = ""
+	entree = &""
+	_charge = true
+	if effacer and FileAccess.file_exists(chemin):
+		DirAccess.remove_absolute(chemin)
+
+
+## Vrai si l'ombre a retrouvé ce pouvoir.
+static func a(capacite: StringName) -> bool:
+	charger()
+	return capacite in capacites
+
+
+## Un morceau de soi est récupéré : son pouvoir revient. Faux s'il l'était déjà.
+static func recuperer(id: StringName, capacite: StringName = &"") -> bool:
+	charger()
+	if id in morceaux:
+		return false
+	morceaux.append(id)
+	if capacite != &"" and not capacite in capacites:
+		capacites.append(capacite)
+	sauvegarder()
+	return true
+
+
+## Facteur de taille dû aux morceaux récupérés (1 au départ).
+static func facteur_taille() -> float:
+	charger()
+	return 1.0 + GAIN_PAR_MORCEAU * morceaux.size()
+
+
+## Avancée du voyage, 0 (chambre) à 1 (dernière pièce) : l'œil de la tempête
+## s'éloigne d'autant.
+static func avancee() -> float:
+	var i := PIECES.find(piece)
+	return 0.0 if i <= 0 else float(i) / float(PIECES.size() - 1)
+
+
+## Note la pièce courante (appelé à l'arrivée dans une pièce du monde continu).
+static func arriver(scene: String) -> void:
+	charger()
+	piece = scene
+
+
+## La pièce `depuis` est terminée : on part vers `scene`, où l'ombre apparaîtra
+## sur le nœud `vers` (Marker3D ou autre Node3D). Enregistre, puis change de
+## scène si `arbre` est donné.
+static func passer(depuis: String, scene: String, vers: StringName, arbre: SceneTree = null) -> void:
+	charger()
+	if depuis != "" and not depuis in pieces_faites:
+		pieces_faites.append(depuis)
+	piece = scene
+	entree = vers
+	sauvegarder()
+	if arbre:
+		arbre.change_scene_to_file(scene)
+
+
+static func _noms(liste: Array) -> Array[StringName]:
+	var r: Array[StringName] = []
+	for x in liste:
+		r.append(StringName(x))
+	return r

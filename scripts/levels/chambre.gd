@@ -1,7 +1,8 @@
 extends "res://scripts/levels/test_level.gd"
 ## Niveau « La chambre » : l'ombre de Kévin (ShadowController) à l'échelle de la
 ## pièce (tache de ~20 cm), les zones, la pile de livres et la chute de la lampe.
-## Mort, R, F1, H, pause et touches 1-5 : voir test_level.gd.
+## Mort, R, F1, H, pause et touches 1-7 : voir test_level.gd.
+## Sortie sous la porte : vers le couloir (monde continu, voir Monde).
 ##
 ## Solution : sauter d'îlot d'ombre en îlot d'ombre jusqu'au bureau,
 ## prendre forme humaine dessous (noir total : même la lumière renvoyée par
@@ -10,7 +11,10 @@ extends "res://scripts/levels/test_level.gd"
 ## mur, le chemin vers la porte est dans l'ombre.
 
 const MESSAGE_TROP_GRANDE := "Trop grande pour passer sous la porte…"
-const MESSAGE_FIN := "Tu glisses sous la porte. Fin de la chambre."
+const MESSAGE_FIN := "Tu glisses sous la porte…"
+## Pièce suivante du voyage, et nœud où l'ombre y apparaît.
+const SUITE := "res://scenes/levels/couloir.tscn"
+const ENTREE_SUITE := &"Entree_Chambre"
 
 ## Chute de la lampe : le déclenchement est physique (un livre la percute),
 ## la trajectoire est jouée (comme dans le blockout Blender) pour que la lampe
@@ -89,6 +93,10 @@ var _pile_renversee := false
 var _interaction_pile: Interactable
 var _debut_chute_ms := 0
 var _dernier_choc_ms := 0
+
+
+func _init() -> void:
+	monde_continu = true
 
 
 func _ready() -> void:
@@ -527,10 +535,11 @@ func _sur_zone_entree(corps: Node3D, nom_zone: String) -> void:
 func _terminer() -> void:
 	_fini = true
 	_shadow.set_physics_process(false)
-	_afficher(MESSAGE_FIN, 6.0)
+	_afficher(MESSAGE_FIN, 2.5)
 	var t := create_tween()
 	t.tween_interval(1.0)
 	t.tween_property(_fondu, "color:a", 1.0, 2.5)
+	t.tween_callback(func(): Monde.passer(scene_file_path, SUITE, ENTREE_SUITE, get_tree()))
 
 
 func _afficher(texte: String, duree := 3.0) -> void:

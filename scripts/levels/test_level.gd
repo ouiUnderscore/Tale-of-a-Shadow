@@ -5,7 +5,8 @@ extends Node3D
 ##         panneau DebugLumiere (puis F2 invincible, F3 carte, F4 rayons).
 ## R     : renvoie l'ombre au début de la pièce (et efface le game over).
 ## H     : affiche / masque les commandes.
-## 1-6   : charge une pièce (1-3 : tests, 4 : chambre, 5 : test de la lumière, 6 : possession).
+## 1-7   : charge une pièce (1-3 : tests, 4 : chambre, 5 : test de la lumière,
+##         6 : possession, 7 : couloir).
 ## Échap : menu pause (Options, Quitter...).
 
 const ROOMS := {
@@ -15,7 +16,15 @@ const ROOMS := {
 	KEY_4: "res://scenes/levels/chambre.tscn",
 	KEY_5: "res://scenes/levels/test_lumiere.tscn",
 	KEY_6: "res://scenes/levels/test_room_4.tscn",
+	KEY_7: "res://scenes/levels/couloir.tscn",
 }
+
+## Pièce du monde continu (Monde) : l'ombre y garde sa taille retrouvée,
+## apparaît à l'entrée par laquelle elle arrive, et les sorties avec une
+## scène suivante mènent à la pièce d'après. Faux pour les salles de test.
+@export var monde_continu := false
+## Durée du fondu au noir d'un passage de pièce.
+@export var duree_passage := 1.2
 
 @export var debug_ambient_energy: float = 3.5
 ## Explosion jouée à la mort de l'ombre.
@@ -36,10 +45,24 @@ var debug_lumiere_ouvert := false
 @onready var _shadow: ShadowController = $Shadow
 @onready var _hud: Hud = get_node_or_null("Hud")
 var _pause_menu: PauseMenu
+var _taille_appliquee := false
+var _en_passage := false
+
+
+## Avant le _ready de l'ombre (qui applique son échelle une seule fois) : la
+## taille retrouvée grâce aux morceaux de soi.
+func _enter_tree() -> void:
+	if monde_continu and not _taille_appliquee:
+		_taille_appliquee = true
+		var ombre := get_node_or_null(^"Shadow") as ShadowController
+		if ombre:
+			ombre.echelle *= Monde.facteur_taille()
 
 
 func _ready() -> void:
 	GraphicsConfig.appliquer(get_tree(), self)
+	if monde_continu:
+		_arriver()
 	_base_ambient_energy = _env.ambient_light_energy
 	_pause_menu = get_node_or_null("PauseMenu")
 	if _pause_menu == null:
@@ -48,12 +71,12 @@ func _ready() -> void:
 	_shadow.died.connect(_on_shadow_died)
 	# Après le _ready de la pièce : ses lumières et son décor existent alors.
 	_installer_debug_lumiere.call_deferred()
+	for zone in find_children("*", "Area3D", true, false):
+		if zone is ExitZone:
+			zone.reached.connect(_sur_sortie.bind(zone))
 	if _hud:
 		_hud.shadow = _shadow
 		_shadow.transform_refused.connect(_hud.show_transform_refused)
-		for zone in find_children("*", "Area3D", true, false):
-			if zone is ExitZone:
-				zone.reached.connect(func(): _hud.show_banner("Sortie atteinte !", 4.0))
 		# Le HUD s'efface derrière le menu et se met à jour (touches réaffectées).
 		_pause_menu.opened.connect(func(): _hud.visible = false)
 		_pause_menu.closed.connect(func():
@@ -81,7 +104,52 @@ func _unhandled_input(event: InputEvent) -> void:
 			_hud.toggle_controls()
 	elif event is InputEventKey and event.pressed and not event.echo \
 			and ROOMS.has(event.physical_keycode):
+		Monde.entree = &""   # raccourci de debug : départ prévu par la scène
 		get_tree().change_scene_to_file(ROOMS[event.physical_keycode])
+
+
+## Arrivée dans une pièce du monde continu : on la note, et l'ombre se pose sur
+## le nœud d'entrée prévu (sinon, le départ de la scène).
+func _arriver() -> void:
+	Monde.charger()
+	var attendue := Monde.piece == scene_file_path
+	Monde.arriver(scene_file_path)
+	if not attendue or Monde.entree == &"":
+		return
+	var repere := find_child(String(Monde.entree), true, false) as Node3D
+	if repere == null:
+		push_warning("Entrée « %s » introuvable dans %s" % [Monde.entree, scene_file_path])
+		return
+	_shadow.poser_depart(Transform3D(repere.global_basis.orthonormalized(), repere.global_position))
+
+
+func _sur_sortie(zone: ExitZone) -> void:
+	if zone.scene_suivante == "" or not monde_continu:
+		if _hud:
+			_hud.show_banner("Sortie atteinte !", 4.0)
+		return
+	passer(zone.scene_suivante, zone.entree_suivante)
+
+
+## Quitte la pièce vers `scene` (arrivée sur le nœud `entree`) : l'ombre
+## s'arrête, fondu au noir, sauvegarde, puis changement de scène.
+func passer(scene: String, entree: StringName) -> void:
+	if _en_passage:
+		return
+	_en_passage = true
+	_shadow.set_physics_process(false)
+	var calque := CanvasLayer.new()
+	calque.name = "Passage"
+	calque.layer = 50
+	var noir := ColorRect.new()
+	noir.color = Color(0, 0, 0, 0)
+	noir.set_anchors_preset(Control.PRESET_FULL_RECT)
+	noir.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	calque.add_child(noir)
+	add_child(calque)
+	var t := create_tween()
+	t.tween_property(noir, "color:a", 1.0, duree_passage)
+	t.tween_callback(func(): Monde.passer(scene_file_path, scene, entree, get_tree()))
 
 
 func _installer_debug_lumiere() -> void:

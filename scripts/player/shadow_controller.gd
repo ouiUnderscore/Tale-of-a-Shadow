@@ -392,6 +392,14 @@ func respawn() -> void:
 	_visual.visible = true
 
 
+## Pose l'ombre en `t` (arrivée dans une pièce), qui devient aussi son point
+## de retour (mort, touche R).
+func poser_depart(t: Transform3D) -> void:
+	_spawn_transform = t
+	global_transform = t
+	velocity = Vector3.ZERO
+
+
 ## Taille de la tache selon l'encre restante.
 func get_blob_scale() -> float:
 	return lerpf(min_scale, 1.0, ink)

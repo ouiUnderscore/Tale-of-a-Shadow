@@ -93,7 +93,7 @@ func refresh_controls_text() -> void:
 		"%s : sprinter (humanoïde)" % k.call(&"sprint"),
 		"%s : posséder / quitter un hôte (sur sa trace)" % k.call(&"possess"),
 		"%s : recommencer la pièce" % k.call(&"reset_room"),
-		"1 à 6 : changer de pièce",
+		"1 à 7 : changer de pièce",
 		"F1 : debug de la lumière (F2-F4 : outils)",
 		"%s : masquer les commandes" % k.call(&"toggle_controls"),
 		"Échap : menu (options, quitter)",
