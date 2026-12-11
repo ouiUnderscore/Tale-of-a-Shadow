@@ -43,6 +43,11 @@ signal morph_started(new_form: Form)
 signal possession_changed(host: PossessableHost)
 ## Émis quand la flaque se plaque à un mur ou s'en décroche.
 signal mur_change(sur_mur: bool)
+## Émis quand la flaque se fond dans une ombre portée (« s'étirer ») et quand
+## elle reprend sa forme de flaque.
+signal etirement(actif: bool)
+## Émis quand on demande à s'étirer sans toucher d'ombre portée.
+signal etirement_refuse
 
 enum Form { FLAT, HUMAN }
 
@@ -129,6 +134,14 @@ enum Form { FLAT, HUMAN }
 ## Après s'être décrochée, temps avant de pouvoir remonter.
 @export var repos_mur: float = 0.35
 
+@export_group("S'étirer")
+## Vitesse du glissement le long d'une ombre portée, en m/s.
+@export var vitesse_etirement: float = 6.0
+## Vitesse maximale quand l'ombre se laisse porter par une ombre qui bouge.
+@export var vitesse_portage: float = 4.0
+## Glissement plus court que ça : refusé (rien à suivre).
+@export var etirement_min: float = 0.3
+
 @export_group("Interactions")
 ## Vitesse quand l'ombre pousse ou tire un objet, en m/s.
 @export var grab_speed: float = 1.6
@@ -184,6 +197,28 @@ var sur_mur: bool = false
 var mur_normale: Vector3 = Vector3.ZERO
 var _pousse_mur: float = 0.0
 var _repos_mur: float = 0.0
+
+## Pouvoir retrouvé (morceau de soi « s'étirer ») : au bord d'une ombre
+## portée, la flaque s'y fond et glisse jusqu'à son bout (voir CheminOmbre).
+## Posé par la pièce (Monde).
+var peut_etirer: bool = false
+## Vrai quand la flaque est fondue dans une ombre portée : elle n'est plus
+## qu'un trait (mesure de la lumière en ligne), jusqu'à ce qu'on bouge.
+var etiree: bool = false
+var _chemin_ombre: CheminOmbre
+var _chemin := PackedVector3Array()
+var _chemin_i: int = 0
+var _lumiere_etirement: Light3D
+var _hauteur_sol: float = 0.0
+var _sens_etire := Vector3.FORWARD
+## Touche maintenue depuis le début du glissement : l'ombre se laisse porter.
+var _portage: bool = false
+## L'ombre portée est en cours d'exploration (avant le glissement).
+var _recherche: bool = false
+var _ici_depart := Vector3.ZERO
+## Temps d'exploration de l'ombre portée par image, en microsecondes.
+const BUDGET_RECHERCHE_US := 6000
+var _tween_etirement: Tween
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _input_basis: Basis = Basis.IDENTITY
@@ -264,11 +299,14 @@ func _ready() -> void:
 func _scale_by(e: float) -> void:
 	var v := sqrt(e)
 	for prop in [&"flat_speed", &"human_speed", &"sprint_speed", &"grab_speed",
-			&"acceleration", &"deceleration", &"jump_velocity", &"human_jump_velocity"]:
+			&"acceleration", &"deceleration", &"jump_velocity", &"human_jump_velocity",
+			&"vitesse_etirement", &"vitesse_portage"]:
 		set(prop, get(prop) * v)
 	human_height *= e
 	floor_snap_length *= e
 	max_step_height *= e
+	etirement_min *= e
+	_chemin_ombre = null
 	_flat_radius *= e
 	_human_radius *= e
 	var body := _collision.shape as CylinderShape3D
@@ -308,6 +346,11 @@ func _physics_process(delta: float) -> void:
 	if possessed:
 		_physics_possessed(delta)
 		return
+	# Fondue dans une ombre portée : on glisse (ou on se laisse porter) avant
+	# de mesurer la lumière, là où la flaque arrive.
+	if etiree and _physics_etirement(delta):
+		_update_light(delta)
+		return
 	_update_light(delta)
 	if is_dead:
 		return
@@ -319,6 +362,8 @@ func _physics_process(delta: float) -> void:
 	_action_restante = maxf(_action_restante - delta, 0.0)
 	var en_action := is_in_action()
 	if not en_action:
+		if Input.is_action_just_pressed(&"etirer") and essayer_etirer():
+			return
 		if Input.is_action_just_pressed(&"transform"):
 			toggle_form()
 		if focus_activate and Input.is_action_just_pressed(&"interact"):
@@ -470,6 +515,7 @@ func is_in_action() -> bool:
 
 ## Retour au début de la pièce (GDD : la mort coûte peu).
 func respawn() -> void:
+	reformer()
 	quitter_mur()
 	_drop_possession()
 	release()
@@ -485,6 +531,7 @@ func respawn() -> void:
 ## Pose l'ombre en `t` (arrivée dans une pièce), qui devient aussi son point
 ## de retour (mort, touche R).
 func poser_depart(t: Transform3D) -> void:
+	reformer()
 	quitter_mur()
 	_spawn_transform = t
 	global_transform = t
@@ -525,6 +572,7 @@ func _set_ink(value: float) -> void:
 
 
 func _die() -> void:
+	reformer()
 	_drop_possession()
 	release()
 	set_form(Form.FLAT, true)
@@ -1113,6 +1161,151 @@ func _passer_dessus(avant: Vector3) -> bool:
 
 
 ## Valeurs d'animation (lecture seule, pour les tests et le debug).
+## « S'étirer » : si la flaque touche l'ombre portée de la lumière qui domine,
+## elle s'y fond et glisse jusqu'à son bout. Vrai si le glissement commence.
+func essayer_etirer() -> bool:
+	if not peut_etirer:
+		return false
+	if form != Form.FLAT or sur_mur or possessed or held or is_dead \
+			or not (etiree or is_on_floor()):
+		etirement_refuse.emit()
+		return false
+	if _chemin_ombre == null:
+		_chemin_ombre = CheminOmbre.new(_sensor, seuil_brulure, collision_mask,
+				max_step_height, [get_rid()] as Array[RID], echelle)
+	var ici := _sensor.get_ground_point()
+	var lumiere := _chemin_ombre.lumiere_dominante(ici)
+	var debut: Variant = null if lumiere == null else _chemin_ombre.depart(lumiere, ici)
+	if debut == null:
+		etirement_refuse.emit()
+		return false
+	if not etiree:
+		_hauteur_sol = global_position.y - ici.y
+	_lumiere_etirement = lumiere
+	_chemin = PackedVector3Array()
+	_chemin_i = 0
+	_portage = true
+	_ici_depart = ici
+	_chemin_ombre.commencer(lumiere, debut)
+	_recherche = true
+	velocity = Vector3.ZERO
+	_sens_etire = _chemin_ombre.sens(lumiere, debut)
+	_sensor.ligne = _sens_etire
+	if not etiree:
+		etiree = true
+		etirement.emit(true)
+	_former_etirement(Vector2(0.45, 2.6))
+	_poursuivre_recherche()
+	return true
+
+
+## Explore l'ombre portée un peu à chaque image (une grande ombre coûte
+## plusieurs images) ; à la fin, lance le glissement, ou refuse s'il n'y a
+## rien à suivre.
+func _poursuivre_recherche() -> void:
+	if not _chemin_ombre.avancer(BUDGET_RECHERCHE_US):
+		return
+	_recherche = false
+	var chemin := _chemin_ombre.chemin()
+	var longueur := _ici_depart.distance_to(chemin[0]) if chemin.size() > 0 else 0.0
+	for i in range(1, chemin.size()):
+		longueur += chemin[i - 1].distance_to(chemin[i])
+	if longueur < etirement_min:
+		reformer()
+		etirement_refuse.emit()
+		return
+	_chemin = chemin
+	_chemin_i = 0
+
+
+## Reprend la forme de flaque (mesure de la lumière sur la boîte entière).
+func reformer() -> void:
+	if not etiree:
+		return
+	etiree = false
+	_portage = false
+	_recherche = false
+	_chemin = PackedVector3Array()
+	_sensor.ligne = Vector3.ZERO
+	light_level = _sensor.get_light_level()
+	_former_etirement(Vector2.ONE)
+	etirement.emit(false)
+
+
+## Vrai pendant le glissement le long d'une ombre portée.
+func glisse() -> bool:
+	return etiree and (_recherche or _chemin_i < _chemin.size())
+
+
+## Une image de la flaque fondue dans l'ombre. Vrai si l'image est prise
+## (sinon elle vient de se reformer et l'image continue normalement).
+func _physics_etirement(delta: float) -> bool:
+	velocity = Vector3.ZERO
+	var ici := global_position - Vector3.UP * _hauteur_sol
+	if not Input.is_action_pressed(&"etirer"):
+		_portage = false
+	if _recherche:
+		_poursuivre_recherche()
+		return true
+	if glisse():
+		var reste := vitesse_etirement * delta
+		while reste > 0.0 and _chemin_i < _chemin.size():
+			var cible := _chemin[_chemin_i]
+			var d := ici.distance_to(cible)
+			# L'ombre a pu bouger (une pale, un objet poussé) : le pas suivant
+			# doit encore tenir, sinon on s'arrête au dernier point sûr.
+			var sens := _chemin_ombre.sens(_lumiere_etirement, cible)
+			if sens == Vector3.ZERO or not _chemin_ombre.tient(_lumiere_etirement, cible, sens):
+				_chemin_i = _chemin.size()
+				break
+			_sens_etire = sens
+			if d <= reste:
+				ici = cible
+				reste -= d
+				_chemin_i += 1
+			else:
+				ici = ici.move_toward(cible, reste)
+				reste = 0.0
+		_aller_etiree(ici)
+		if not glisse():
+			_former_etirement(Vector2(0.55, 2.0))
+		return true
+	if _portage:
+		var porte: Variant = _chemin_ombre.porter(_lumiere_etirement, ici, vitesse_portage * delta)
+		if porte == null:
+			_portage = false
+		else:
+			_sens_etire = _chemin_ombre.sens(_lumiere_etirement, porte)
+			_aller_etiree(porte)
+		return true
+	if Input.is_action_just_pressed(&"etirer"):
+		essayer_etirer()
+		return true
+	var bouge := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back") != Vector2.ZERO
+	for action in [&"jump", &"transform", &"interact", &"grab", &"possess"]:
+		bouge = bouge or Input.is_action_just_pressed(action)
+	if bouge:
+		reformer()
+		return false
+	return true
+
+
+func _aller_etiree(sol: Vector3) -> void:
+	global_position = sol + Vector3.UP * _hauteur_sol
+	_sensor.ligne = _sens_etire
+	_visual.rotation.y = atan2(-_sens_etire.x, -_sens_etire.z)
+	_spirit.rotation.y = _visual.rotation.y
+
+
+func _former_etirement(cible: Vector2) -> void:
+	if _tween_etirement:
+		_tween_etirement.kill()
+	_tween_etirement = create_tween()
+	_tween_etirement.tween_method(func(v: Vector2) -> void:
+		_etirement = v
+		_refresh_visual_scale(), _etirement, cible, 0.18).set_trans(Tween.TRANS_SINE)
+
+
 func get_jump_gather() -> float:
 	return _gather
 
@@ -1180,6 +1373,7 @@ func get_air_drop_state() -> Dictionary:
 func possess(host: PossessableHost) -> void:
 	if possessed or host == null or form != Form.FLAT or is_dead:
 		return
+	reformer()
 	release()
 	possessed = host
 	host.set_controlled(true)

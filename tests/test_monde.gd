@@ -22,6 +22,9 @@ func _run() -> void:
 	_check(Monde.recuperer(&"goutte_couloir", &"mur"), "récupérer un morceau")
 	_check(not Monde.recuperer(&"goutte_couloir", &"mur"), "un morceau ne se récupère qu'une fois")
 	_check(Monde.a(&"mur"), "le morceau rend le mur")
+	_check(Monde.lire("cave/fusible", "cuisine") == "cuisine", "état de la maison : valeur par défaut")
+	Monde.noter("cave/fusible", "salon")
+	Monde.noter("hall/lampe_tournee", true)
 	Monde.passer(CHAMBRE, COULOIR, &"Entree_Chambre")
 	# Relecture du fichier, comme au lancement suivant du jeu.
 	Monde.morceaux.clear()
@@ -29,11 +32,14 @@ func _run() -> void:
 	Monde.pieces_faites.clear()
 	Monde.piece = ""
 	Monde.entree = &""
+	Monde.etat = {}
 	Monde._charge = false
 	Monde.charger()
 	_check(Monde.a(&"mur") and Monde.morceaux.size() == 1, "morceaux et capacités relus du fichier")
 	_check(CHAMBRE in Monde.pieces_faites, "la chambre est notée faite")
 	_check(Monde.piece == COULOIR and Monde.entree == &"Entree_Chambre", "on reprend au couloir, entrée chambre")
+	_check(Monde.lire("cave/fusible") == "salon" and Monde.lire("hall/lampe_tournee") == true,
+			"état de la maison relu du fichier")
 	_check(Monde.avancee() > 0.0, "la tempête s'éloigne (avancée %.2f)" % Monde.avancee())
 
 	# --- La chambre mène au couloir ---
@@ -53,6 +59,10 @@ func _run() -> void:
 	_check(ombre.global_position.distance_to(entree) < 0.08,
 			"l'ombre apparaît sur l'entrée (%s)" % ombre.global_position)
 	_check(piece.find_child("Goutte_Couloir", true, false) == null, "un morceau déjà récupéré ne revient pas")
+	var arrivee := piece.get_node_or_null(^"Arrivee") as CanvasLayer
+	_check(arrivee != null, "arrivée par un passage : la pièce apparaît depuis le noir")
+	await create_timer(piece.duree_arrivee + 0.3).timeout
+	_check(not is_instance_valid(arrivee), "le fondu d'arrivée s'efface")
 	await _frames(20)
 	_check(not ombre.is_lit, "l'entrée est dans le noir (lumière %.3f)" % ombre.light_level)
 	ombre.respawn()
@@ -92,6 +102,8 @@ func _run() -> void:
 			"la scène suivante est chargée")
 
 	Monde.reinitialiser()
+	_check(Monde.etat.is_empty(), "nouvelle partie : l'état de la maison est vide")
+	_check(ProjectSettings.get_setting("application/run/main_scene") == CHAMBRE, "le jeu commence dans la chambre")
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
 	quit(1 if _failures > 0 else 0)
 

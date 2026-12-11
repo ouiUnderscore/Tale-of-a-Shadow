@@ -27,6 +27,8 @@ const ROOMS := {
 @export var monde_continu := false
 ## Durée du fondu au noir d'un passage de pièce.
 @export var duree_passage := 1.2
+## Durée du fondu qui révèle la pièce à l'arrivée par un passage.
+@export var duree_arrivee := 0.8
 
 @export var debug_ambient_energy: float = 3.5
 ## Explosion jouée à la mort de l'ombre.
@@ -63,8 +65,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	GraphicsConfig.appliquer(get_tree(), self)
-	if monde_continu:
-		_arriver()
+	if monde_continu and _arriver():
+		_fondu_arrivee()
 	_base_ambient_energy = _env.ambient_light_energy
 	_pause_menu = get_node_or_null("PauseMenu")
 	if _pause_menu == null:
@@ -113,23 +115,43 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Arrivée dans une pièce du monde continu : on la note, et l'ombre se pose sur
-## le nœud d'entrée prévu (sinon, le départ de la scène).
-func _arriver() -> void:
+## le nœud d'entrée prévu (sinon, le départ de la scène). Vrai si l'on arrive
+## par un passage (une entrée prévue).
+func _arriver() -> bool:
 	Monde.charger()
 	_shadow.peut_monter_murs = Monde.a(&"mur")
+	_shadow.peut_etirer = Monde.a(&"etirer")
 	var attendue := Monde.piece == scene_file_path
 	Monde.arriver(scene_file_path)
 	if not attendue or Monde.entree == &"":
-		return
+		return false
 	var repere := find_child(String(Monde.entree), true, false) as Node3D
 	if repere == null:
 		push_warning("Entrée « %s » introuvable dans %s" % [Monde.entree, scene_file_path])
-		return
+		return false
 	_shadow.poser_depart(Transform3D(repere.global_basis.orthonormalized(), repere.global_position))
+	return true
+
+
+## La pièce apparaît depuis le noir laissé par le passage précédent.
+func _fondu_arrivee() -> void:
+	var calque := CanvasLayer.new()
+	calque.name = "Arrivee"
+	calque.layer = 50
+	var noir := ColorRect.new()
+	noir.color = Color.BLACK
+	noir.set_anchors_preset(Control.PRESET_FULL_RECT)
+	noir.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	calque.add_child(noir)
+	add_child(calque)
+	var t := create_tween()
+	t.tween_property(noir, "color:a", 0.0, duree_arrivee).set_trans(Tween.TRANS_SINE)
+	t.tween_callback(calque.queue_free)
 
 
 func _sur_morceau(morceau: Morceau) -> void:
 	_shadow.peut_monter_murs = _shadow.peut_monter_murs or Monde.a(&"mur")
+	_shadow.peut_etirer = _shadow.peut_etirer or Monde.a(&"etirer")
 	if _hud:
 		_hud.show_banner(morceau.message, 5.0)
 

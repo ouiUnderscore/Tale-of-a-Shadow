@@ -106,6 +106,10 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
 - Si le bout de l'ombre portée tombe dans la lumière (un objet qui bouge, une pale qui tourne pendant le glissement), l'ombre s'arrête au dernier point sûr.
 - Une lumière dangereuse crée donc aussi des chemins : le « chemin d'ombre » devient un vrai déplacement.
 
+*Réalisé (socle technique).* La mécanique est en place et testée (`tests/test_etirer.gd`) : touche C. Deux précisions prises en la codant :
+- le glissement va jusqu'au point de l'ombre **le plus loin de la lumière** qu'on peut atteindre en s'en éloignant toujours (droit ou en diagonale, jamais de côté ni en arrière) ; c'est ce qui enchaîne deux ombres qui se touchent, même de côté ;
+- une fois au bout, la flaque **reste étirée** (un trait, protégé par une ombre fine) jusqu'à ce qu'on bouge ; c'est alors seulement qu'elle reprend sa taille de flaque, et peut déborder dans la lumière.
+
 *Où on l'obtient et où on l'apprend.* À la cuisine, sous la hotte. Une fois la hotte éteinte, il reste le plafonnier, et la seule façon de rejoindre la porte de la cave est de glisser le long de l'ombre de la table.
 
 *Où on s'en sert ensuite (à valider).*

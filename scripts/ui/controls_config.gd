@@ -23,6 +23,7 @@ const ACTIONS: Array[Array] = [
 	[&"grab", "Déplacer un objet (humanoïde)"],
 	[&"transform", "Se transformer"],
 	[&"possess", "Posséder / quitter un hôte"],
+	[&"etirer", "S'étirer le long d'une ombre"],
 	[&"reset_room", "Recommencer la pièce"],
 	[&"toggle_controls", "Afficher les commandes"],
 ]

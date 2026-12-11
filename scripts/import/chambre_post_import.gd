@@ -24,7 +24,7 @@ const PHYS_DECOR := 8       # décor fixe (la lampe en chute ne collisionne qu'a
 const PHYS_LAMPE := 16      # la lampe : ni les livres ni l'ombre-goutte ne la poussent
 
 ## Murs et plafond qui ne doivent servir qu'à bloquer la lumière.
-const FANTOMES := ["SET_Plafond", "SET_Mur_Avant_Fantome", "SET_Mur_Droit_Fantome"]
+const FANTOMES := ["SET_Plafond", "SET_Mur_Avant_Fantome"]
 
 ## visible_shadow = False dans Blender.
 const SANS_OMBRE := [

@@ -37,6 +37,10 @@ static var pieces_faites: Array[String] = []
 ## départ prévu par la scène).
 static var piece := ""
 static var entree: StringName = &""
+## État de la maison, qui survit aux changements de pièce : chaque pièce y
+## note ce que l'ombre y a changé (fusible déplacé, lampe tournée...) et le
+## relit à son arrivée. Clés : « piece/chose ».
+static var etat := {}
 static var _charge := true   # partie neuve à chaque lancement
 
 
@@ -59,6 +63,7 @@ static func charger() -> void:
 	pieces_faites.assign(cfg.get_value(SECTION, "pieces_faites", []))
 	piece = cfg.get_value(SECTION, "piece", "")
 	entree = StringName(cfg.get_value(SECTION, "entree", ""))
+	etat = cfg.get_value(SECTION, "etat", {})
 
 
 static func sauvegarder() -> void:
@@ -68,6 +73,7 @@ static func sauvegarder() -> void:
 	cfg.set_value(SECTION, "pieces_faites", Array(pieces_faites))
 	cfg.set_value(SECTION, "piece", piece)
 	cfg.set_value(SECTION, "entree", String(entree))
+	cfg.set_value(SECTION, "etat", etat)
 	cfg.save(chemin)
 
 
@@ -78,6 +84,7 @@ static func reinitialiser(effacer := true) -> void:
 	pieces_faites.clear()
 	piece = ""
 	entree = &""
+	etat = {}
 	_charge = true
 	if effacer and FileAccess.file_exists(chemin):
 		DirAccess.remove_absolute(chemin)
@@ -99,6 +106,19 @@ static func recuperer(id: StringName, capacite: StringName = &"") -> bool:
 		capacites.append(capacite)
 	sauvegarder()
 	return true
+
+
+## Valeur notée dans l'état de la maison (`defaut` si rien n'est noté).
+static func lire(cle: String, defaut: Variant = null) -> Variant:
+	charger()
+	return etat.get(cle, defaut)
+
+
+## Note une valeur dans l'état de la maison, et enregistre.
+static func noter(cle: String, valeur: Variant) -> void:
+	charger()
+	etat[cle] = valeur
+	sauvegarder()
 
 
 ## Facteur de taille dû aux morceaux récupérés (1 au départ).

@@ -4,12 +4,13 @@ Mis à jour le 11 décembre 2026, branche `feat-monde`.
 
 ## Où on en est
 
-**La maison est un seul bloc, en L** (`scenes/levels/maison.tscn`, la scène principale).
-Elle hérite de la chambre. Les autres pièces sont des `Piece` (`scenes/pieces/`) posées à leur vraie place. On passe de l'une à l'autre en glissant sous les portes, sans chargement.
+**On repart vers des pièces séparées** (voir `docs/maison_tutoriel.md`) : la scène principale est de nouveau la chambre (`scenes/levels/chambre.tscn`). Passer sous une porte charge la pièce suivante (`ExitZone` → `Monde.passer`), avec un fondu au noir à la sortie et à l'arrivée ; on n'y voit donc jamais une pièce à travers une autre.
+
+L'ancienne maison d'un seul bloc, en L (`scenes/levels/maison.tscn`), reste accessible par la touche 4. Elle hérite de la chambre ; les autres pièces y sont des `Piece` (`scenes/pieces/`) posées à leur vraie place. Ce qui suit la décrit.
 
 | Pièce | Où | Ce qu'on y fait |
 |---|---|---|
-| Chambre | étage, x 0–5 | inchangée ; sa fenêtre donne sur le jardin latéral |
+| Chambre | étage, x 0–5 | inchangée, sauf le mur droit, de nouveau visible (seuls le mur avant et le plafond, côté caméra, restent des murs « fantômes » qui ne font que de l'ombre) ; sa fenêtre donne sur le jardin latéral |
 | Couloir + escalier | aile arrière, x 2,22–3,5 | éteindre la veilleuse à la multiprise, ce qui libère la goutte du mur ; passer la barrière par le mur droit ; descendre l'escalier jusqu'au hall |
 | Cuisine | rez-de-chaussée de l'aile | entrer dans le coin abrité par la porte du frigo ; refermer le frigo (forme humaine, pousser) ; monter sur le plan de travail par la façade des meubles ; éteindre la hotte et récupérer le morceau « s'étirer » ; glisser sous la porte du jardin |
 | Jardin | derrière la maison (pièce tournée de 90°) | suivre la traînée lumineuse d'abri en abri sous les éclairs ; la pluie et les éclairs faiblissent vers la lisière ; sortir sous le portillon vers la forêt |
@@ -22,8 +23,21 @@ Elle hérite de la chambre. Les autres pièces sont des `Piece` (`scenes/pieces/
 
 Les caméras de l'escalier et de la cuisine voient à travers le mur extérieur grâce à l'extra Blender `coupe` : le mur passe sur une couche visuelle que la caméra exclut, mais il garde son ombre et sa collision.
 
+**Socle technique (fait) :**
+- **L'état de la maison** se garde d'une pièce à l'autre : `Monde.noter("piece/chose", valeur)` et `Monde.lire("piece/chose", défaut)`, sauvegardés avec le reste dans `user://monde.cfg` (fusible, lampes, portes…).
+- **Fondu d'arrivée** dans chaque pièce (`test_level.duree_arrivee`, 0,8 s).
+- **« S'étirer »** (touche C, bouton RB ; pouvoir `etirer` du Monde, `ShadowController.peut_etirer`) :
+  - au bord de l'ombre portée de la lumière qui domine (la plus forte là où est la flaque, obstacles ignorés), la flaque s'y fond et glisse jusqu'au point de l'ombre le plus loin de la lumière ;
+  - l'exploration (`scripts/player/chemin_ombre.gd`) avance toujours en s'éloignant de la lumière, droit ou en diagonale : les ombres qui se touchent s'enchaînent ;
+  - étirée, la flaque n'est plus qu'un trait : la lumière est mesurée en ligne, dans le sens de l'ombre (`LightSensor.ligne`), donc une ombre fine la protège ;
+  - si l'ombre bouge pendant le glissement et que le pas suivant est éclairé, elle s'arrête là (le dernier point sûr) ;
+  - touche maintenue : elle se laisse porter par une ombre qui bouge ; relâchée, elle reste étirée là où elle est ;
+  - bouger, sauter, se transformer ou agir lui rend sa forme de flaque ;
+  - l'exploration d'une grande ombre est étalée sur plusieurs images (6 ms par image au plus).
+
 **Mécaniques en place :**
-- mur façon Splatoon : en flaque, dans le noir, pousser contre un mur suffit pour y monter ;
+- mur façon Splatoon : en flaque, dans le noir, pousser contre un mur suffit pour y monter (mis de côté pour la maison) ;
+- s'étirer (voir ci-dessus) ;
 - chaque lancement repart à neuf ;
 - pas de possession pour l'instant.
 
@@ -31,9 +45,14 @@ Les caméras de l'escalier et de la cuisine voient à travers le mur extérieur 
 - « pousser » (porte du frigo) ;
 - « appuyer » sur un interrupteur : debout, l'esprit tend le bras ; en flaque, elle tend un pseudopode. La lumière bascule au contact.
 
-**Tests :** les 13 suites de `tests/` passent.
+**Tests :** les 14 suites de `tests/` passent (`test_etirer` est la nouvelle).
 
 ## Ce qui reste à faire
+
+### Suite du socle
+- [ ] L'ombre qui se penche vers la suite (l'aide au joueur, voir `docs/maison_tutoriel.md`), et vers une ombre portée qu'on peut suivre.
+- [ ] Un son et une petite onde quand la flaque se fond dans l'ombre et quand elle se reforme (signal `etirement`).
+- [ ] Essayer « s'étirer » à la main dans une vraie pièce : vitesse du glissement (`vitesse_etirement`), portée du contact.
 
 ### Pièce par pièce : énigmes, animations, embellissement
 Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des **animations pour chaque action clé**, et **plus joli**, avec des captures à chaque étape.

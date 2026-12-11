@@ -188,7 +188,7 @@ func _lancer_intro() -> void:
 ## Éclat de la vitre éclairée par la lune (émission, en part de la lune).
 @export var eclat_vitre := 0.6
 const COUCHE_FANTOMES := 4  # bit 3 de VisualInstance3D.layers
-const FANTOMES := ["SET_Plafond", "SET_Mur_Avant_Fantome", "SET_Mur_Droit_Fantome"]
+const FANTOMES := ["SET_Plafond", "SET_Mur_Avant_Fantome"]
 
 var _lune: DirectionalLight3D
 var _renvoi: DirectionalLight3D
