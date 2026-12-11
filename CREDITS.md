@@ -11,35 +11,34 @@ Générés par `tools/audio/generer_sons.py`, sans échantillon externe : aucune
 | Fichier |
 |---|
 | `assets/audio/ambiance/orage.wav` |
+| `assets/audio/effets/action_cle.wav` |
+| `assets/audio/effets/atterrissage_flaque_1.wav` à `_3.wav` |
+| `assets/audio/effets/atterrissage_humain.wav` |
+| `assets/audio/effets/disparition.wav` |
+| `assets/audio/effets/elan.wav` |
+| `assets/audio/effets/lampe_choc.wav` |
+| `assets/audio/effets/lampe_gresille.wav` |
+| `assets/audio/effets/livre_choc_1.wav` à `_4.wav` |
 | `assets/audio/effets/livres_glissent.wav` |
+| `assets/audio/effets/pas_1.wav` à `_4.wav` |
 | `assets/audio/effets/refus.wav` |
+| `assets/audio/effets/saut_flaque.wav` |
+| `assets/audio/effets/saut_humain.wav` |
 | `assets/audio/effets/separation.wav` |
 | `assets/audio/effets/tonnerre.wav` |
 | `assets/audio/effets/tonnerre_loin.wav` |
+| `assets/audio/effets/transformation_monte.wav` |
+| `assets/audio/effets/transformation_retombe.wav` |
 
 ### À remplacer : origine inconnue
-Ces fichiers ont été ajoutés sans trace de leur source, et sans métadonnées. Leur licence est donc inconnue : ils ne doivent pas rester dans une version publiée. À remplacer par des sons CC0 ou CC-BY (Freesound) ou par des sons synthétisés, sous le même nom.
+Ces fichiers ont été ajoutés sans trace de leur source, et sans métadonnées. Leur licence est donc inconnue : ils ne doivent pas rester dans une version publiée. À remplacer par des sons CC0 ou CC-BY (Freesound) ou par des sons synthétisés, sous le même nom. Le générateur sait déjà produire une version de chacun : il suffit de retirer le `.mp3`.
 
 | Fichier | Usage |
 |---|---|
 | `assets/audio/ambiance/chambre_nuit.mp3` | ambiance de la chambre |
-| `assets/audio/musique/chambre.mp3` | musique de la chambre |
-| `assets/audio/effets/action_cle.mp3` | jingle d'action clé |
-| `assets/audio/effets/atterrissage_flaque_1.mp3` | atterrissage de la flaque |
-| `assets/audio/effets/atterrissage_flaque_2.mp3` | atterrissage de la flaque |
-| `assets/audio/effets/atterrissage_humain.mp3` | atterrissage de l'esprit |
-| `assets/audio/effets/brulure.mp3` | brûlure dans la lumière |
-| `assets/audio/effets/disparition.mp3` | disparition de l'ombre |
-| `assets/audio/effets/elan.mp3` | élan |
-| `assets/audio/effets/glisse_flaque.mp3` | glissade de la flaque |
-| `assets/audio/effets/lampe_choc.mp3` | chute de la lampe |
-| `assets/audio/effets/lampe_gresille.mp3` | grésillement de la lampe |
-| `assets/audio/effets/livre_choc.mp3` | chute des livres |
-| `assets/audio/effets/pas.mp3` | pas de l'esprit |
-| `assets/audio/effets/saut_flaque.mp3` | saut de la flaque |
-| `assets/audio/effets/saut_humain.mp3` | saut de l'esprit |
-| `assets/audio/effets/transformation_monte.mp3` | transformation (se redresser) |
-| `assets/audio/effets/transformation_retombe.mp3` | transformation (retomber en flaque) |
+| `assets/audio/musique/chambre.mp3` | musique de la chambre (le générateur n'en fait pas) |
+| `assets/audio/effets/brulure.mp3` | brûlure dans la lumière (boucle) |
+| `assets/audio/effets/glisse_flaque.mp3` | glissade de la flaque (boucle) |
 
 ### Sous licence libre
 Aucun pour l'instant.
