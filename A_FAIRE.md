@@ -75,6 +75,7 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 
 ## Mémo technique
 - **Plan complet :** `C:\Users\cleme\.claude\plans\wise-stirring-kite.md`, section 6 pour la maison en L.
+- **Fichiers Blender** : dans `blender/` du dépôt (`Shadow_Chambre.blend`, la source des matériaux, et les `.blend` des pièces), textures dans `blender/textures/` en chemins relatifs. L'ancien dossier `ubojeu/blender/` (avec les sauvegardes `Shadow_Chambre_avant_*`) n'est plus utilisé par les scripts.
 - **Builders Blender** (`tools/blender/<piece>.py`) : lancer le builder, puis `export_piece.py` dans un appel séparé. Ensuite :
 
   ```

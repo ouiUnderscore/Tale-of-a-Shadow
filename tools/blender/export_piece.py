@@ -4,7 +4,7 @@
 La pièce est donnée par la variable d'environnement PIECE, sinon déduite du
 nom du fichier (Shadow_Couloir.blend -> couloir). Le .glb est écrit dans
 <repo>/assets/levels/<piece>/<piece>.glb (repo : SHADOW_REPO, sinon le
-dossier Tale-of-a-Shadow à côté du dossier blender/).
+dépôt qui contient le .blend, dans son dossier blender/).
 
 Exporté : collections SET, OBJ, ZONE, LUM, MARK (repères : entrées, places
 des morceaux de soi), CAM. Les propriétés personnalisées des objets passent
@@ -33,7 +33,7 @@ def repo_dir():
     env = os.environ.get("SHADOW_REPO")
     if env:
         return env
-    return os.path.join(os.path.dirname(os.path.dirname(bpy.data.filepath)), "Tale-of-a-Shadow")
+    return os.path.dirname(os.path.dirname(bpy.data.filepath))
 
 
 def exporter():

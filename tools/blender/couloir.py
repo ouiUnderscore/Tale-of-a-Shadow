@@ -46,7 +46,7 @@ V = Vector
 def _dossiers():
     ici = globals().get("__file__") or os.environ.get("SHADOW_COULOIR_PY", "")
     repo = os.environ.get("SHADOW_REPO") or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(ici))))
-    return repo, os.path.join(os.path.dirname(repo), "blender")
+    return repo, os.path.join(repo, "blender")   # les .blend et leurs textures, dans le dépôt
 
 
 REPO, BLEND = _dossiers()
@@ -434,6 +434,8 @@ def construire():
     lune()
     reperes()
     bpy.ops.wm.save_as_mainfile(filepath=SORTIE)
+    bpy.ops.file.make_paths_relative()   # textures dans le dépôt, chemins relatifs
+    bpy.ops.wm.save_mainfile()
     print("[couloir] enregistré :", SORTIE, len(bpy.data.objects), "objets")
 
 

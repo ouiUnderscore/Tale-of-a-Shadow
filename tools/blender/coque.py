@@ -247,6 +247,8 @@ def construire():
     salle_a_manger(M)
     jardin_lateral(M)
     bpy.ops.wm.save_as_mainfile(filepath=SORTIE)
+    bpy.ops.file.make_paths_relative()   # textures dans le dépôt, chemins relatifs
+    bpy.ops.wm.save_mainfile()
     print("[coque] enregistré :", SORTIE, len(bpy.data.objects), "objets")
 
 
