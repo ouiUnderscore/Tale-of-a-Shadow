@@ -257,11 +257,21 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
 4. **Le vrai usage.** La porte de la cave est au fond, au bout d'une zone balayée par la lumière du frigo. Sous la table, en forme humaine, on pousse le tabouret jusqu'à ce que sa longue ombre touche celle du buffet, qui va jusqu'à la porte de la cave. On enchaîne les glissements : sous la table, tabouret, buffet, porte. Ça combine pousser, s'étirer et enchaîner.
 5. **Descendre à la cave.** On ouvre la porte en forme humaine, dans l'ombre du buffet.
 
-*Ce qui change par rapport à la cuisine actuelle.*
-- Le frigo devient la source des longues ombres ; l'énigme « refermer le frigo » disparaît.
-- Le plafonnier devient une suspension au-dessus de la table.
-- On garde la hotte, la goutte, et le chemin par la façade des meubles si on en a besoin pour descendre.
-- La porte du jardin devient l'arche vers le salon ; on ajoute la porte de la cave.
+*Réalisé (décembre 2026)*, avec ce que la physique de la lumière a imposé :
+- **Plan** (`tools/blender/cuisine.py`, pièce à part, repère propre) : plan de travail et placards hauts le long du mur avant, évier sous la fenêtre ; frigo contre le mur gauche, à côté du bout du plan, ouvert vers la pièce ; table et suspension au milieu, la chaise côté frigo ; buffet contre le mur droit, juste devant la porte de la cave ; arche vers le salon dans le mur gauche. Caméra dans le coin arrière gauche, côté salon.
+- **Le chemin sur le plan** n'est pas la bande sous les placards hauts : avec une suspension au-dessus de la table, sa lumière passe sous les placards. Ce sont **les objets posés côté pièce** (boîte à pain, bocaux, planche debout) dont la suspension projette les ombres vers la crédence : une suite d'abris, avec de petits passages éclairés.
+- **La goutte** est sur le feu arrière, derrière un faitout : hotte éteinte, c'est lui qui la cache de la suspension (la hotte ne la cache pas : la suspension passe dessous).
+- **Arrivée** : la flaque jaillit du bec du robinet et tombe au milieu du bac (pénombre, sûre ; le renvoi de la pièce y entre).
+- **Le frigo** éclaire depuis le bac à légumes, au ras du sol, en éventail : sa porte entrouverte cache tout ce qui est entre le plan et la ligne qui passe par le coin du buffet (table, tabouret, buffet). Il est fort (énergie 12) : le sol découvert devant la table et le buffet brûle vite.
+- **La suspension** pend bas (65 cm au-dessus de la table) et forte (énergie 14, portée 3 m) : sous la table, le noir total ; tout autour, une lumière qui tue en quelques pas ; sa portée va jusqu'à la porte de la cave, que le buffet cache.
+- **Le tabouret est un tabouret haut** (assise à 62 cm) : son assise cache la suspension sur une tache qui tombe loin de lui, contre le coin du buffet. Poussé entre la table et le buffet (une bonne marge de places marche), il relie l'ombre de la table à celle du buffet. Le buffet est sur un socle plein (sinon la flaque passait dessous).
+- **Sous la table, c'est la suspension qui domine** : « s'étirer » y suit l'ombre de la lampe. L'enchaînement part du bord de la table côté buffet : ombre de la table, du tabouret, du buffet, jusque sous la porte de la cave. Sans le tabouret, on s'arrête contre le buffet.
+- **Le passage est fermé** : contourner le buffet à pied (le long de la table) ou passer par devant (dans l'éventail du frigo), c'est mourir. Le prix : la lumière forte blanchit la table et le plan à l'écran.
+- **La porte de la cave** : on glisse dessous, comme sous toutes les portes (devant, le renvoi de la pièce donne de la pénombre, jamais le noir total : pas de forme humaine possible).
+- **Aucun texte** : ni titre de pièce, ni message du morceau.
+- **Éclairs** : ils comptent comme toute lumière, mais un éclat est trop bref pour brûler vraiment.
+
+*À voir.* Revenir par l'arche (depuis le salon) : tant que la cuisine est allumée, tout le sol devant l'arche est mortel.
 
 **Cave : le disjoncteur (« la coupure qui allume »)**
 

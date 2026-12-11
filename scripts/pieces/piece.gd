@@ -3,10 +3,8 @@ extends Node3D
 ## Une pièce de la maison (couloir, cuisine, jardin) : son décor, ses caméras,
 ## ses zones de plan et ce qui s'y joue.
 ##
-## Elle vit seule dans un niveau (scenes/levels/<piece>.tscn, niveau_piece.gd)
-## pour la tester, ou avec les autres dans la maison (maison.tscn), où l'on
-## passe de l'une à l'autre sans chargement : la maison suit dans quelle pièce
-## est l'ombre (`etendue`) et appelle entrer() / sortir().
+## Elle vit dans son niveau (scenes/levels/<piece>.tscn, niveau_piece.gd) ;
+## on passe d'une pièce à l'autre en changeant de scène.
 ##
 ## Le niveau appelle preparer() avant son propre _ready : les morceaux de soi
 ## et interrupteurs que la pièce pose existent alors quand il les branche.
@@ -14,6 +12,8 @@ extends Node3D
 const PHYS_MONDE := 1
 const PHYS_OCCULTEUR := 2
 const PHYS_HOTES := 1 << 6
+## Couche de rendu des murs fantômes (bit 3 de VisualInstance3D.layers).
+const COUCHE_FANTOMES := 4
 
 @export var titre := ""
 ## Ambiance de la pièce (appliquée par le niveau à l'arrivée).
@@ -171,6 +171,26 @@ static func degager_dessous(porte: MeshInstance3D, jeu: float) -> void:
 		var corps := cs.get_parent() as Node3D
 		cs.shape = boite
 		cs.transform = Transform3D(Basis.IDENTITY, corps.transform.affine_inverse() * milieu)
+
+
+## Les murs et plafond « fantômes » (extra Blender `fantome` : ombres
+## seulement, côté caméra) ferment la pièce pour les lumières. Mais une
+## lumière qui vient d'en haut sans source nette (le renvoi de la pièce)
+## serait toute cachée par le plafond : pour `lumieres`, les fantômes ne font
+## pas d'ombre, ni à l'écran (couche de rendu à part, exclue de leurs
+## projeteurs d'ombre) ni pour le capteur (`capteur_ignore`).
+func separer_fantomes(lumieres: Array) -> void:
+	var ignores: Array = []
+	for g in find_children("*", "GeometryInstance3D", true, false):
+		var geo := g as GeometryInstance3D
+		if geo.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			geo.layers = COUCHE_FANTOMES
+			ignores.append_array(geo.find_children("*", "CollisionObject3D", false, false))
+	for l in lumieres:
+		var lumiere := l as Light3D
+		if lumiere:
+			lumiere.shadow_caster_mask = 0xFFFFF & ~COUCHE_FANTOMES
+			lumiere.set_meta(&"capteur_ignore", ignores)
 
 
 ## Centre global d'un MeshInstance3D.

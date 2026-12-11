@@ -5,7 +5,7 @@ extends Node3D
 ##         panneau DebugLumiere (puis F2 invincible, F3 carte, F4 rayons).
 ## R     : renvoie l'ombre au début de la pièce (et efface le game over).
 ## H     : affiche / masque les commandes.
-## 1-9   : charge une pièce (1-3 : tests, 4 : la maison, 5 : test de la lumière,
+## 1-9   : charge une pièce (1-3 : tests, 4 : la chambre, 5 : test de la lumière,
 ##         6 : possession ; 7, 8, 9 : couloir, cuisine, jardin seuls).
 ## Échap : menu pause (Options, Quitter...).
 
@@ -13,7 +13,7 @@ const ROOMS := {
 	KEY_1: "res://scenes/levels/test_room.tscn",
 	KEY_2: "res://scenes/levels/test_room_2.tscn",
 	KEY_3: "res://scenes/levels/test_room_3.tscn",
-	KEY_4: "res://scenes/levels/maison.tscn",
+	KEY_4: "res://scenes/levels/chambre.tscn",
 	KEY_5: "res://scenes/levels/test_lumiere.tscn",
 	KEY_6: "res://scenes/levels/test_room_4.tscn",
 	KEY_7: "res://scenes/levels/couloir.tscn",
@@ -152,7 +152,7 @@ func _fondu_arrivee() -> void:
 func _sur_morceau(morceau: Morceau) -> void:
 	_shadow.peut_monter_murs = _shadow.peut_monter_murs or Monde.a(&"mur")
 	_shadow.peut_etirer = _shadow.peut_etirer or Monde.a(&"etirer")
-	if _hud:
+	if _hud and morceau.message != "":
 		_hud.show_banner(morceau.message, 5.0)
 
 

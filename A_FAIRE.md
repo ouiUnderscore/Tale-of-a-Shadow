@@ -6,22 +6,15 @@ Mis à jour le 11 décembre 2026, branche `feat-monde`.
 
 **On repart vers des pièces séparées** (voir `docs/maison_tutoriel.md`) : la scène principale est de nouveau la chambre (`scenes/levels/chambre.tscn`). Passer sous une porte charge la pièce suivante (`ExitZone` → `Monde.passer`), avec un fondu au noir à la sortie et à l'arrivée ; on n'y voit donc jamais une pièce à travers une autre.
 
-L'ancienne maison d'un seul bloc, en L (`scenes/levels/maison.tscn`), reste accessible par la touche 4. Elle hérite de la chambre ; les autres pièces y sont des `Piece` (`scenes/pieces/`) posées à leur vraie place. Ce qui suit la décrit.
+On construit la maison **pièce par pièce**, chacune finie avant la suivante. L'ancienne maison d'un seul bloc, en L (`maison.tscn`), est supprimée ; la coque (`tools/blender/coque.py`, `assets/levels/coque/`) ne sert plus.
 
-| Pièce | Où | Ce qu'on y fait |
+| Pièce | Scène | Où on en est |
 |---|---|---|
-| Chambre | étage, x 0–5 | inchangée, sauf le mur droit, de nouveau visible (seuls le mur avant et le plafond, côté caméra, restent des murs « fantômes » qui ne font que de l'ombre) ; sa fenêtre donne sur le jardin latéral |
-| Couloir + escalier | aile arrière, x 2,22–3,5 | éteindre la veilleuse à la multiprise, ce qui libère la goutte du mur ; passer la barrière par le mur droit ; descendre l'escalier jusqu'au hall |
-| Cuisine | rez-de-chaussée de l'aile | entrer dans le coin abrité par la porte du frigo ; refermer le frigo (forme humaine, pousser) ; monter sur le plan de travail par la façade des meubles ; éteindre la hotte et récupérer le morceau « s'étirer » ; glisser sous la porte du jardin |
-| Jardin | derrière la maison (pièce tournée de 90°) | suivre la traînée lumineuse d'abri en abri sous les éclairs ; la pluie et les éclairs faiblissent vers la lisière ; sortir sous le portillon vers la forêt |
+| Chambre | `scenes/levels/chambre.tscn` | faite ; le mur droit est de nouveau visible |
+| Cuisine | `scenes/levels/cuisine.tscn` | plan, lumières et jeu faits (voir `docs/maison_tutoriel.md`) ; reste à embellir |
+| Couloir, jardin | `scenes/levels/couloir.tscn`, `jardin.tscn` | anciennes versions, à refaire à leur tour |
 
-**La coque** (`tools/blender/coque.py`) apporte :
-- les façades et les toits ;
-- la salle à manger, d'où filme la caméra de la cuisine ;
-- le mur de la chambre des parents ;
-- le jardin latéral (pelouse, haie, lilas).
-
-Les caméras de l'escalier et de la cuisine voient à travers le mur extérieur grâce à l'extra Blender `coupe` : le mur passe sur une couche visuelle que la caméra exclut, mais il garde son ombre et sa collision.
+**Cuisine (faite, sauf l'embellissement) :** on arrive par le robinet dans le bac de l'évier ; sur le plan, d'abri en abri, jusqu'à l'interrupteur de la hotte ; la hotte éteinte, on prend la goutte « s'étirer » derrière le faitout ; sous la table, en forme humaine, on pousse le tabouret haut entre la table et le buffet ; du bord de la table, on s'étire alors jusque sous la porte de la cave. Contourner le buffet à pied, ou passer par devant, tue : la suspension, basse et forte, et le frigo, plus fort, brûlent tout le sol découvert.
 
 **Socle technique (fait) :**
 - **L'état de la maison** se garde d'une pièce à l'autre : `Monde.noter("piece/chose", valeur)` et `Monde.lire("piece/chose", défaut)`, sauvegardés avec le reste dans `user://monde.cfg` (fusible, lampes, portes…).
@@ -70,8 +63,9 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 - [ ] Embellir le hall : portemanteau, bottes, paillasson.
 
 **Cuisine :**
-- [ ] Rythme des éclairs par la porte vitrée devant la sortie.
-- [ ] Embellir : vaisselle, horloge du four, reflets.
+- [ ] Embellir : vaisselle, horloge du four, reflets, lueur du perron à la fenêtre.
+- [ ] La lumière de la suspension, forte, blanchit la table et le plan à l'écran : voir si l'image reste lisible.
+- [ ] Revenir par l'arche (depuis le salon) : tout le sol devant est mortel tant que la cuisine est allumée.
 
 **Jardin :**
 - [ ] Combiner tout ce qui a été appris (abris, rythme des éclairs, mur, s'étirer).

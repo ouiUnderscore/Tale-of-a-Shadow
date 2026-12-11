@@ -1,9 +1,7 @@
 extends "res://scripts/levels/test_level.gd"
-## Une pièce de la maison, seule (pour la tester ou y sauter au debug) : le
-## niveau (ombre, HUD, environnement) autour d'un nœud Piece.
-##
-## La vraie partie se joue dans la maison (maison.tscn), où les pièces sont
-## assemblées. Ici, les sorties vers la pièce suivante changent de scène.
+## Une pièce de la maison : le niveau (ombre, HUD, environnement) autour d'un
+## nœud Piece. Chaque pièce est une scène à part ; les sorties vers la pièce
+## suivante changent de scène (voir docs/maison_tutoriel.md).
 ##
 ## Sert aussi aux maquettes en boîtes (test_couloir.tscn), sans Piece : le
 ## niveau n'y fait que le monde continu.

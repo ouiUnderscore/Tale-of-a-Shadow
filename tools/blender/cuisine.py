@@ -1,30 +1,35 @@
-"""Construit « La cuisine » (pièce 3) dans un nouveau fichier Blender.
+"""Construit « La cuisine » dans un nouveau fichier Blender.
 
 À lancer dans Blender : repart d'un fichier vide, reprend les matériaux de
 Shadow_Chambre.blend (comme couloir.py, dont on réutilise les outils),
 construit la cuisine et enregistre Shadow_Cuisine.blend. Ensuite :
 export_piece.py (PIECE=cuisine).
 
-Repère de la maison (maison en L) : la cuisine est au rez-de-chaussée de
-l'aile arrière (sol à z = -2,6), x = 3,6 à 7,6, y = 7,4 à 12. On y entre par
-la porte du hall, au pied de l'escalier (mur gauche, x = 3,5–3,6). La porte
-du jardin est dans le mur du fond (y = 12). La caméra est côté salle à
-manger (y petit) : le mur avant est coupé pour elle.
+Conception : docs/maison_tutoriel.md (« Cuisine : le frigo et s'étirer »).
+La cuisine est une pièce à part, dans son propre repère : x = 0 à LARGEUR
+(mur gauche → mur droit), y = 0 (côté salon, mur coupé pour la caméra) à
+PROFONDEUR (mur avant de la maison, la fenêtre), sol à z = 0.
+
+    mur avant : fenêtre au-dessus de l'évier (éclairs, lueur du perron)
+    ┌──────────────────────────────────────────────┐
+    │ FRIGO │ plan ─ ÉVIER ─ placards ─ PLAQUE/HOTTE│
+    │  ╲                                     BUFFET │
+    │ CHAISE ╲    TABLE (suspension)   TABOURET     │
+    │ ARCHE        ╲                    PORTE CAVE  │
+    └──────────────────────────────────────────────┘
+      mur côté salon (fantôme : ombres seulement)
 
 Ce qu'on y joue (scripts/pieces/cuisine.gd) :
-- le frigo entrouvert, sur le mur du fond, jette une nappe de lumière qui
-  barre la cuisine ; il est pris dans une colonne qui monte au plafond (on ne
-  passe pas par-dessus) ; sa porte ouverte abrite le coin de l'entrée ;
-- en forme humaine, à l'abri de la porte, on la pousse (déplacer, touche A) :
-  elle se referme (charnière : Charniere_Frigo) et la lumière s'éteint ;
-- par le mur (façade des meubles, mur droit), la flaque monte sur le plan de
-  travail ; la hotte allumée y retient le deuxième morceau de soi
-  (Morceau_Hotte), on l'éteint à l'interrupteur de la crédence ;
-- la porte du jardin laisse un jour en bas : la flaque glisse dessous
-  (ZONE_Sortie_Jardin) ; les éclairs, par sa vitre, balaient le sol devant
-  elle (LUM_Eclair, piloté par le script).
+- on arrive par le robinet, dans le bac de l'évier, profond et noir ;
+- sur le plan, la suspension projette les ombres des objets posés côté
+  pièce (boîte à pain, bocaux, planche) vers la crédence : une suite
+  d'ombres mène à l'interrupteur de la hotte, puis à la plaque, où la goutte
+  brille sous la hotte, derrière le faitout (qui la cache de la suspension) ;
+- le frigo entrouvert éclaire au ras du sol, en diagonale vers l'arrière
+  droit : les ombres de la chaise, du tabouret et du buffet sont immenses et
+  vont toutes vers la porte de la cave (« s'étirer »).
 
-Propriétés personnalisées : voir couloir.py.
+Propriétés personnalisées : voir couloir.py et piece_post_import.gd.
 """
 import math
 import os
@@ -52,24 +57,25 @@ MATERIAUX_CHAMBRE = _c["MATERIAUX_CHAMBRE"]
 SORTIE = os.path.join(_c["BLEND"], "Shadow_Cuisine.blend")
 
 # --- Plan (mètres, Blender : Z en haut) --------------------------------------
-X0, X1 = 3.6, 7.6                       # mur du hall (couloir.py), mur extérieur droit
-Y_AVANT, Y_FOND = 7.4, 12.0             # côté caméra (coupé), mur du fond (jardin)
-SOL = -2.6
-PLAF = -0.05                            # dessous du plancher de l'étage
-PORTE_COULOIR = _c["PORTE_CUISINE"]     # y, dans le mur gauche (celui du hall)
-PORTE_JARDIN = (5.7, 6.5)               # x, dans le mur du fond
-CHATIERE = (6.0, 6.2, 0.08, 0.3)        # x0, x1, z0, z1 (au-dessus du sol)
-JOUR_PORTE = 0.03                       # jour sous la porte du jardin
-VITRE = (5.8, 6.4, 1.0, 1.9)            # x0, x1, z0, z1
-FENETRE = (10.4, 11.5, 1.1, 2.0)        # y0, y1, z0, z1 (mur droit, au-dessus de l'évier)
-FRIGO = (4.15, 4.85, 11.37, 11.97, 1.8)  # x0, x1, y avant, y fond, hauteur
-OUVERTURE_FRIGO = 75.0                  # degrés, charnière à gauche
-PLAN = (7.0, X1, 7.9, Y_FOND, 0.9)      # x avant, x fond, y0, y1, hauteur (le long du mur droit)
-HOTTE = (8.55, 9.25)                    # y
-PANIER = V((3.98, 8.3, SOL))
-COUPE_CUISINE = 2                       # coupe vue par la caméra de la cuisine
-
-
+LARGEUR, PROFONDEUR, HAUTEUR = 4.6, 4.0, 2.5
+EP = 0.1                                   # épaisseur des murs
+FENETRE = (1.95, 2.95, 1.05, 2.0)          # x0, x1, z0, z1 (mur avant)
+ARCHE = (0.35, 1.35, 2.15)                 # y0, y1, hauteur (mur gauche, vers le salon)
+PORTE_CAVE = (0.25, 0.95)                  # y (mur droit)
+FRIGO = (0.0, 0.66, 2.6, 3.3, 1.75)        # x0, x1 (façade), y0, y1, hauteur
+OUVERTURE_FRIGO = 35.0                     # degrés, charnière côté mur avant
+PLAN = (0.0, LARGEUR, 3.4, PROFONDEUR, 0.9)  # x0, x1, y façade, y fond, hauteur
+EVIER = (2.1, 2.8, 3.5, 3.85, 0.2)         # x0, x1, y0, y1, profondeur du bac
+PLAQUE = (3.75, 4.35)                      # x
+PLACARDS = [(0.0, 1.9), (3.0, 3.7)]        # x des placards hauts
+PLACARDS_Z = (1.45, 2.2)
+PLACARDS_Y = 3.65                          # façade des placards hauts
+INTERRUPTEUR = 3.25                        # x, sur la crédence
+TABLE = (2.05, 3.15, 1.9, 2.7, 0.75)       # x0, x1, y0, y1, hauteur
+CHAISE = V((1.55, 2.66, 0.0))
+TABOURET = V((3.5, 1.95, 0.0))
+BUFFET = (3.85, LARGEUR, 1.05, 1.95, 0.95)  # x0, x1, y0, y1, hauteur
+SUSPENSION = V((2.6, 2.3, 1.4))            # ampoule, basse : 65 cm au-dessus de la table
 
 
 def materiaux():
@@ -83,15 +89,16 @@ def materiaux():
     M["carrelage"] = mat("M_Carrelage", (0.36, 0.34, 0.31), 0.35)
     M["facade"] = mat("M_Facade_Cuisine", (0.25, 0.32, 0.28), 0.5)
     M["blanc"] = mat("M_Plastique_Blanc", (0.78, 0.76, 0.72), 0.45)
-    M["metal"] = mat("M_Metal_Peint", (0.72, 0.72, 0.7), 0.35, 0.2)
     M["inox"] = mat("M_Inox", (0.6, 0.6, 0.62), 0.3, 0.8)
     M["noir"] = mat("M_Verre_Noir", (0.02, 0.02, 0.025), 0.1)
     M["faience"] = mat("M_Faience", (0.7, 0.72, 0.68), 0.2)
     M["osier"] = mat("M_Osier", (0.45, 0.3, 0.15), 0.85)
     M["coussin"] = mat("M_Coussin_Chat", (0.55, 0.2, 0.18), 0.9)
+    M["abat_jour"] = mat("M_Abat_Jour_Cuisine", (0.75, 0.55, 0.3), 0.6)
     M["interieur"] = _emissif("M_Frigo_Interieur", (0.85, 0.92, 1.0), 2.0)
     M["horloge"] = _emissif("M_Horloge_Four", (0.2, 1.0, 0.45), 4.0)
     M["ampoule"] = _emissif("M_Ampoule_Hotte", (1.0, 0.85, 0.6), 3.0)
+    M["ampoule_susp"] = _emissif("M_Ampoule_Suspension", (1.0, 0.8, 0.55), 6.0)
     TUILES.update({"M_Mur_Cuisine": 2.0, "M_Carrelage": 0.3, "M_Faience": 0.15})
     return M
 
@@ -104,257 +111,362 @@ def _emissif(nom, c, force):
     return m
 
 
+def _lumiere(nom, genre, p, direction, couleur, taille, flou, **props):
+    """Lumière du jeu (`lumiere` = 1 : groupe shadow_light) ; `props` :
+    energie, portee, attenuation, brouillard (piece_post_import.gd)."""
+    lum = bpy.data.lights.new(nom, genre)
+    lum.color = couleur
+    lum.energy = 20
+    if genre == "SPOT":
+        lum.spot_size = math.radians(taille)
+        lum.spot_blend = flou
+    o = bpy.data.objects.new(nom, lum)
+    o.location = p
+    if direction is not None:
+        o.rotation_euler = V(direction).to_track_quat("-Z", "Z").to_euler()
+    o["lumiere"] = 1
+    for k, v in props.items():
+        o[k] = v
+    bpy.data.collections["LUM"].objects.link(o)
+    return o
+
+
 # --- Gros œuvre ---------------------------------------------------------------
 
 def gros_oeuvre(M):
-    # Le sol passe sous les portes (hall, jardin).
-    cube("SET_Sol", X0 - 0.1, X1, Y_AVANT, Y_FOND + 0.1, SOL - 0.05, SOL, M["carrelage"])
-    # Mur gauche : celui du hall (couloir.py) dans la maison.
-    a, b = PORTE_COULOIR
-    mur_perce("SET_Mur_Gauche", ("x", X0 - 0.1, X0), Y_AVANT, Y_FOND, SOL - 0.05, PLAF,
-              [(a, b, SOL - 0.05, SOL + 2.02)], M["mur"], hors_maison=1)
-    # Mur droit (extérieur), percé de la fenêtre au-dessus du plan de travail.
-    y0, y1, z0, z1 = FENETRE
-    mur_perce("SET_Mur_Droit", ("x", X1, X1 + 0.1), Y_AVANT, Y_FOND + 0.1, SOL - 0.05, PLAF,
-              [(y0, y1, SOL + z0, SOL + z1)], M["mur"])
-    # Mur du fond (extérieur), percé de la porte du jardin.
-    a, b = PORTE_JARDIN
-    mur_perce("SET_Mur_Fond", ("y", Y_FOND, Y_FOND + 0.1), X0 - 0.1, X1, SOL - 0.05, PLAF,
-              [(a, b, SOL - 0.05, SOL + 2.05)], M["mur"])
-    # Côté caméra : le mur de la salle à manger, coupé pour la caméra.
-    cube("SET_Mur_Avant", X0 - 0.1, X1 + 0.1, Y_AVANT - 0.1, Y_AVANT, SOL - 0.05, PLAF, M["mur"],
-         coupe=COUPE_CUISINE)
-    cube("SET_Plafond", X0 - 0.1, X1 + 0.1, Y_AVANT - 0.1, Y_FOND + 0.1, PLAF, PLAF + 0.05, M["mur"], fantome=1)
-    cube("SET_Plinthe_Fond", X0, FRIGO[0], Y_FOND - 0.015, Y_FOND, SOL, SOL + 0.08, M["M_Plinthe"],
+    L, P, H = LARGEUR, PROFONDEUR, HAUTEUR
+    # Le sol passe sous l'arche et sous la porte de la cave.
+    cube("SET_Sol", -0.6, L + 0.1, -EP, P, -0.05, 0.0, M["carrelage"])
+    # Mur avant (façade de la maison), percé de la fenêtre au-dessus de l'évier.
+    x0, x1, z0, z1 = FENETRE
+    mur_perce("SET_Mur_Avant", ("y", P, P + EP), -EP, L + EP, -0.05, H, [(x0, x1, z0, z1)], M["mur"])
+    # Mur gauche, percé de l'arche vers le salon.
+    a, b, h = ARCHE
+    mur_perce("SET_Mur_Gauche", ("x", -EP, 0.0), -EP, P, -0.05, H, [(a, b, -0.05, h)], M["mur"])
+    # Mur droit, percé de la porte de la cave.
+    a, b = PORTE_CAVE
+    mur_perce("SET_Mur_Droit", ("x", L, L + EP), -EP, P, -0.05, H, [(a, b, -0.05, 2.02)], M["mur"])
+    # Côté salon (caméra) et plafond : ils ne font que de l'ombre.
+    cube("SET_Mur_Salon_Fantome", -EP, L + EP, -EP, 0.0, -0.05, H, M["mur"], fantome=1)
+    cube("SET_Plafond", -EP, L + EP, -EP, P + EP, H, H + 0.05, M["mur"], fantome=1)
+    # Plinthes (décor).
+    cube("SET_Plinthe_Gauche", 0.0, 0.015, 0.0, ARCHE[0], 0.0, 0.08, M["M_Plinthe"], sans_collision=1)
+    cube("SET_Plinthe_Gauche_2", 0.0, 0.015, ARCHE[1], FRIGO[2], 0.0, 0.08, M["M_Plinthe"], sans_collision=1)
+    cube("SET_Plinthe_Gauche_3", 0.0, 0.015, FRIGO[3], PLAN[2], 0.0, 0.08, M["M_Plinthe"], sans_collision=1)
+    cube("SET_Plinthe_Droite", L - 0.015, L, 0.0, PORTE_CAVE[0], 0.0, 0.08, M["M_Plinthe"], sans_collision=1)
+    cube("SET_Plinthe_Droite_2", L - 0.015, L, PORTE_CAVE[1], BUFFET[2], 0.0, 0.08, M["M_Plinthe"],
          sans_collision=1)
+
+
+def arche(M):
+    """L'arche vers le salon : un chambranle, et un peu du salon, dans le noir."""
+    a, b, h = ARCHE
+    bm = bmesh.new()
+    for (ya, yb, za, zb) in [(a - 0.07, a, 0.0, h + 0.07), (b, b + 0.07, 0.0, h + 0.07), (a - 0.07, b + 0.07, h, h + 0.07)]:
+        boite(bm, V((0.01, (ya + yb) / 2, (za + zb) / 2)), (0.04, yb - ya, zb - za))
+    objet("SET_Arche_Chambranle", bm, [M["M_Plinthe"]], sans_collision=1)
+    # Le salon derrière : un sol de parquet et un mur, pour que l'arche ne
+    # donne pas sur le vide.
+    cube("SET_Salon_Sol", -0.6, -EP, a - 0.3, b + 0.3, -0.05, 0.0, M["M_Sol_Parquet"])
+    cube("SET_Salon_Mur", -0.7, -0.6, a - 0.3, b + 0.3, -0.05, HAUTEUR, M["mur"])
+    for y in (a - 0.3, b + 0.3):
+        cube(f"SET_Salon_Joue_{int(y * 100)}", -0.7, -EP, y - EP / 2, y + EP / 2, -0.05, HAUTEUR, M["mur"])
+
+
+def porte_cave(M):
+    """La porte de la cave, fermée : on glisse dessous, dans l'ombre du buffet."""
+    a, b = PORTE_CAVE
+    L = LARGEUR
+    # Le battant, avec un jour dessous : la flaque s'y glisse vers la cave.
+    cube("OBJ_Porte_Cave", L + 0.03, L + 0.07, a, b, 0.012, 2.02, M["M_Porte"], collection="OBJ")
+    bm = bmesh.new()
+    for (ya, yb, za, zb) in [(a - 0.06, a, 0, 2.08), (b, b + 0.06, 0, 2.08), (a - 0.06, b + 0.06, 2.02, 2.08)]:
+        boite(bm, V((L - 0.01, (ya + yb) / 2, (za + zb) / 2)), (0.04, yb - ya, zb - za))
+    objet("SET_Porte_Cave_Chambranle", bm, [M["M_Plinthe"]], sans_collision=1)
+    bm = bmesh.new()
+    cylindre(bm, V((L, b - 0.08, 1.0)), 0.018, 0.018, 0.08, rot=orienter(V((1, 0, 0))), seg=12)
+    boite(bm, V((L - 0.04, b - 0.13, 1.0)), (0.02, 0.11, 0.02))
+    objet("OBJ_Porte_Cave_Poignee", bm, [M["M_Laiton_Vieux"]], collection="OBJ", sans_collision=1)
+    # La cave derrière : un palier sombre et la première marche.
+    cube("SET_Cave_Palier", L + EP, L + 0.9, a - 0.1, b + 0.1, -0.05, 0.0, M["M_Plinthe"])
+    cube("SET_Cave_Mur", L + 0.9, L + 1.0, a - 0.1, b + 0.1, -0.6, HAUTEUR, M["mur"])
+    for y in (a - 0.1, b + 0.1):
+        cube(f"SET_Cave_Joue_{int(y * 100)}", L + EP, L + 1.0, y - EP / 2, y + EP / 2, -0.6, HAUTEUR, M["mur"])
 
 
 def fenetre(M):
-    y0, y1, z0, z1 = FENETRE
-    x = X1 + 0.05
+    x0, x1, z0, z1 = FENETRE
+    y = PROFONDEUR + EP / 2
     bm = bmesh.new()
     e = 0.05
-    for (cy, cz, sy, sz) in [((y0 + y1) / 2, z0 + e / 2, y1 - y0, e), ((y0 + y1) / 2, z1 - e / 2, y1 - y0, e),
-                             (y0 + e / 2, (z0 + z1) / 2, e, z1 - z0), (y1 - e / 2, (z0 + z1) / 2, e, z1 - z0),
-                             ((y0 + y1) / 2, (z0 + z1) / 2, 0.03, z1 - z0)]:
-        boite(bm, V((x, cy, SOL + cz)), (0.08, sy, sz))
-    objet("SET_Fenetre_Cuisine_Cadre", bm, [M["blanc"]], sans_collision=1)
-    cube("SET_Fenetre_Cuisine_Vitre", x - 0.005, x + 0.005, y0, y1, SOL + z0, SOL + z1, M["M_Vitre_Nuit"],
+    for (cx, cz, sx, sz) in [((x0 + x1) / 2, z0 + e / 2, x1 - x0, e), ((x0 + x1) / 2, z1 - e / 2, x1 - x0, e),
+                             (x0 + e / 2, (z0 + z1) / 2, e, z1 - z0), (x1 - e / 2, (z0 + z1) / 2, e, z1 - z0),
+                             ((x0 + x1) / 2, (z0 + z1) / 2, 0.03, z1 - z0)]:
+        boite(bm, V((cx, y, cz)), (sx, 0.08, sz))
+    objet("SET_Fenetre_Cadre", bm, [M["blanc"]], sans_collision=1)
+    cube("SET_Fenetre_Vitre", x0, x1, y - 0.005, y + 0.005, z0, z1, M["M_Vitre_Nuit"],
          sans_ombre=1, sans_collision=1, non_adherent=1)
-
-
-def porte_jardin(M):
-    """Porte vitrée du jardin, dans le mur du fond, avec sa chatière et un
-    jour en bas (la flaque glisse dessous)."""
-    x0, x1 = PORTE_JARDIN
-    cx0, cx1, cz0, cz1 = CHATIERE
-    vx0, vx1, vz0, vz1 = VITRE
-    y = Y_FOND + 0.04
-    bm = bmesh.new()
-    def panneau(xa, xb, za, zb):
-        boite(bm, V(((xa + xb) / 2, y, SOL + (za + zb) / 2)), (xb - xa, 0.04, zb - za))
-    panneau(x0, x1, JOUR_PORTE, cz0)
-    panneau(x0, cx0, cz0, cz1)
-    panneau(cx1, x1, cz0, cz1)
-    panneau(x0, x1, cz1, vz0)
-    panneau(x0, vx0, vz0, vz1)
-    panneau(vx1, x1, vz0, vz1)
-    panneau(x0, x1, vz1, 2.05)
-    objet("SET_Porte_Jardin", bm, [M["M_Porte"]])
-    cube("SET_Porte_Jardin_Vitre", vx0, vx1, y - 0.005, y + 0.005, SOL + vz0, SOL + vz1, M["M_Vitre_Nuit"],
-         sans_ombre=1, non_adherent=1)
-    bm = bmesh.new()
-    cylindre(bm, V((x1 - 0.08, Y_FOND - 0.04, SOL + 1.0)), 0.018, 0.018, 0.07, rot=orienter(V((0, 1, 0))), seg=12)
-    boite(bm, V((x1 - 0.13, Y_FOND - 0.08, SOL + 1.0)), (0.11, 0.02, 0.02))
-    objet("SET_Porte_Jardin_Poignee", bm, [M["M_Laiton_Vieux"]], sans_collision=1)
-    # Chatière : cadre et volet (décor).
-    bm = bmesh.new()
-    e = 0.02
-    for (cx, cz, sx, sz) in [((cx0 + cx1) / 2, cz0 - e / 2, cx1 - cx0 + 2 * e, e),
-                             ((cx0 + cx1) / 2, cz1 + e / 2, cx1 - cx0 + 2 * e, e),
-                             (cx0 - e / 2, (cz0 + cz1) / 2, e, cz1 - cz0),
-                             (cx1 + e / 2, (cz0 + cz1) / 2, e, cz1 - cz0)]:
-        boite(bm, V((cx, Y_FOND - 0.005, SOL + cz)), (sx, 0.03, sz))
-    objet("SET_Chatiere_Cadre", bm, [M["blanc"]], sans_collision=1)
-    cube("SET_Chatiere_Volet", cx0 + 0.004, cx1 - 0.004, y - 0.006, y + 0.006, SOL + cz0 + 0.004, SOL + cz1 - 0.004,
-         M["blanc"], sans_collision=1)
+    # Appui de fenêtre.
+    cube("SET_Fenetre_Appui", x0 - 0.05, x1 + 0.05, PROFONDEUR - 0.06, PROFONDEUR, z0 - 0.03, z0, M["blanc"],
+         sans_collision=1)
 
 
 def frigo(M):
-    x0, x1, ya, yf, h = FRIGO
+    """Le frigo, contre le mur gauche, à côté du bout du plan de travail,
+    ouvert vers la pièce (+x). Sa porte entrouverte (charnière côté mur
+    avant) laisse filer la lumière du bac à légumes, au ras du sol, en
+    diagonale vers l'arrière droit."""
+    x0, x1, y0, y1, h = FRIGO
     e = 0.04
     bm = bmesh.new()
-    boite(bm, V(((x0 + x1) / 2, yf - e / 2, SOL + h / 2)), (x1 - x0, e, h))           # dos
-    for xs in (x0 + e / 2, x1 - e / 2):                                                  # flancs
-        boite(bm, V((xs, (ya + yf) / 2, SOL + h / 2)), (e, yf - ya, h))
-    boite(bm, V(((x0 + x1) / 2, (ya + yf) / 2, SOL + h - e / 2)), (x1 - x0, yf - ya, e))  # dessus
-    boite(bm, V(((x0 + x1) / 2, (ya + yf) / 2, SOL + 0.05)), (x1 - x0, yf - ya, 0.1))  # socle
-    boite(bm, V(((x0 + x1) / 2, (ya + yf) / 2, SOL + 1.22)), (x1 - x0, yf - ya, 0.03))  # congélateur
+    boite(bm, V((x0 + e / 2, (y0 + y1) / 2, h / 2)), (e, y1 - y0, h))                 # dos
+    for ys in (y0 + e / 2, y1 - e / 2):                                               # flancs
+        boite(bm, V(((x0 + x1) / 2, ys, h / 2)), (x1 - x0, e, h))
+    boite(bm, V(((x0 + x1) / 2, (y0 + y1) / 2, h - e / 2)), (x1 - x0, y1 - y0, e))      # dessus
+    boite(bm, V(((x0 + x1) / 2, (y0 + y1) / 2, 0.05)), (x1 - x0, y1 - y0, 0.1))        # socle
+    boite(bm, V(((x0 + x1) / 2, (y0 + y1) / 2, 1.22)), (x1 - x0, y1 - y0, 0.03))       # congélateur
     objet("SET_Frigo_Caisse", bm, [M["blanc"]])
-    # Colonne de rangement au-dessus, jusqu'au plafond : pas de passage.
-    cube("SET_Frigo_Colonne", x0 - 0.03, x1 + 0.03, ya - 0.03, Y_FOND, SOL + h, PLAF, M["facade"])
-    cube("SET_Frigo_Interieur", x0 + e, x1 - e, yf - e - 0.01, yf - e, SOL + 0.1, SOL + 1.2, M["interieur"],
+    # Colonne au-dessus, jusqu'au plafond.
+    cube("SET_Frigo_Colonne", x0, x1 + 0.02, y0 - 0.02, y1 + 0.02, h, HAUTEUR, M["facade"])
+    cube("SET_Frigo_Interieur", x0 + e, x0 + e + 0.01, y0 + e, y1 - e, 0.1, 1.2, M["interieur"],
          sans_collision=1, sans_ombre=1)
     bm = bmesh.new()
-    for z in (0.45, 0.8):
-        boite(bm, V(((x0 + x1) / 2, (ya + yf) / 2, SOL + z)), (x1 - x0 - 2 * e, yf - ya - 0.06, 0.008))
-    boite(bm, V(((x0 + x1) / 2 - 0.12, (ya + yf) / 2, SOL + 0.52)), (0.14, 0.14, 0.13))
-    cylindre(bm, V(((x0 + x1) / 2 + 0.15, (ya + yf) / 2 + 0.05, SOL + 0.94)), 0.04, 0.04, 0.24, seg=12)
+    for z in (0.5, 0.85):
+        boite(bm, V(((x0 + x1) / 2, (y0 + y1) / 2, z)), (x1 - x0 - 0.06, y1 - y0 - 2 * e, 0.008))
+    boite(bm, V(((x0 + x1) / 2, (y0 + y1) / 2, 0.22)), (x1 - x0 - 0.08, y1 - y0 - 2 * e - 0.02, 0.2))  # bac
+    cylindre(bm, V((x0 + 0.2, (y0 + y1) / 2 + 0.12, 0.97)), 0.04, 0.04, 0.24, seg=12)
+    boite(bm, V((x0 + 0.25, (y0 + y1) / 2 - 0.1, 0.58)), (0.14, 0.14, 0.13))
     objet("SET_Frigo_Clayettes", bm, [M["blanc"]], sans_collision=1)
-    # Porte entrouverte : charnière à gauche, ouverte vers la pièce.
-    a = math.radians(-OUVERTURE_FRIGO)
+    # Porte entrouverte : charnière à l'avant (y1), ouverte vers +x.
+    a = math.radians(OUVERTURE_FRIGO)
     rot = Matrix.Rotation(a, 4, "Z")
-    charniere = V((x0, ya, SOL))
+    charniere = V((x1, y1, 0.0))
     bm = bmesh.new()
-    for (cz, hz) in [(0.02 + 1.18 / 2, 1.18), (1.24 + 0.55 / 2, 0.55)]:
-        loc = V(((x1 - x0) / 2, -0.03, cz))
-        boite(bm, charniere + rot @ loc, (x1 - x0, 0.06, hz), rot=rot)
-    # Émail lisse : l'ombre n'y tient pas (pas de raccourci par la porte).
+    for (cz, hz) in [(0.02 + 1.18 / 2, 1.18), (1.24 + 0.5 / 2, 0.5)]:
+        boite(bm, charniere + rot @ V((0.03, -(y1 - y0) / 2, cz)), (0.06, y1 - y0, hz), rot=rot)
     objet("OBJ_Frigo_Porte", bm, [M["blanc"]], collection="OBJ", non_adherent=1)
     bm = bmesh.new()
     for cz in (1.0, 1.4):
-        boite(bm, charniere + rot @ V(((x1 - x0) - 0.06, -0.075, cz)), (0.025, 0.03, 0.3), rot=rot)
+        boite(bm, charniere + rot @ V((0.075, -(y1 - y0) + 0.06, cz)), (0.03, 0.025, 0.3), rot=rot)
     objet("OBJ_Frigo_Poignee", bm, [M["inox"]], collection="OBJ", sans_collision=1)
-    # Magnets et dessin d'enfant sur la porte (décor).
     bm = bmesh.new()
-    boite(bm, charniere + rot @ V((0.35, -0.065, 1.45)), (0.2, 0.004, 0.26), rot=rot)
+    boite(bm, charniere + rot @ V((0.065, -0.3, 1.45)), (0.004, 0.2, 0.26), rot=rot)
     objet("OBJ_Frigo_Dessin", bm, [M["M_Papier"]], collection="OBJ", sans_collision=1)
-    lum = bpy.data.lights.new("LUM_Frigo", "SPOT")
-    lum.color = (0.85, 0.93, 1.0)
-    lum.energy = 30
-    lum.spot_size = math.radians(84)
-    lum.spot_blend = 0.15
-    o = bpy.data.objects.new("LUM_Frigo", lum)
-    o.location = ((x0 + x1) / 2, ya + 0.08, SOL + 0.95)
-    # Assez plongeante pour éclairer le pied du frigo, assez large et longue
-    # pour barrer toute la cuisine jusqu'au mur avant.
-    d = V((0.0, -1.0, -0.95))
-    o.rotation_euler = d.to_track_quat("-Z", "Z").to_euler()
-    o["lumiere"] = 1
-    o["energie"] = 6.0
-    o["portee"] = 4.6
-    o["attenuation"] = 0.6
-    o["brouillard"] = 1.5
-    bpy.data.collections["LUM"].objects.link(o)
+    # La lumière du bac à légumes, au ras du sol.
+    _lumiere("LUM_Frigo", "SPOT", (x1 + 0.03, (y0 + y1) / 2, 0.35), (1.0, -0.75, -0.06),
+             (0.85, 0.93, 1.0), 110, 0.3, energie=12.0, portee=6.0, attenuation=0.3, brouillard=0.02)
 
 
 def plan_de_travail(M):
-    """Meubles bas et plan de travail le long du mur droit (façade vers -x)."""
-    xa, xf, y0, y1, h = PLAN
-    # Façades d'aplomb avec le plan : l'ombre y monte d'un trait jusqu'au dessus.
-    cube("SET_Meubles_Bas", xa, xf, y0, y1, SOL + 0.1, SOL + h - 0.04, M["facade"])
-    cube("SET_Meubles_Socle", xa, xf, y0, y1, SOL, SOL + 0.1, M["noir"])
-    cube("SET_Plan_Travail", xa, xf, y0, y1, SOL + h - 0.04, SOL + h, M["M_Bois_Meuble"])
+    """Meubles bas le long du mur avant, avec l'évier (un vrai bac, creux) et
+    la plaque sous la hotte ; placards hauts au-dessus."""
+    x0, x1, ya, yf, h = PLAN
+    ex0, ex1, ey0, ey1, prof = EVIER
+    # Meubles bas : façades d'aplomb avec le plan, sous l'évier aussi.
+    cube("SET_Meubles_Bas", x0, x1, ya, yf, 0.1, h - 0.04 - prof, M["facade"])
+    cube("SET_Meubles_Bas_Gauche", x0, ex0, ya, yf, h - 0.04 - prof, h - 0.04, M["facade"])
+    cube("SET_Meubles_Bas_Droite", ex1, x1, ya, yf, h - 0.04 - prof, h - 0.04, M["facade"])
+    cube("SET_Meubles_Bas_Facade_Evier", ex0, ex1, ya, ey0, h - 0.04 - prof, h - 0.04, M["facade"])
+    cube("SET_Meubles_Bas_Fond_Evier", ex0, ex1, ey1, yf, h - 0.04 - prof, h - 0.04, M["facade"])
+    cube("SET_Meubles_Socle", x0 + 0.06, x1, ya + 0.06, yf, 0.0, 0.1, M["noir"])
+    # Le plan, percé du bac de l'évier.
+    cube("SET_Plan_Gauche", x0, ex0, ya - 0.02, yf, h - 0.04, h, M["M_Bois_Meuble"])
+    cube("SET_Plan_Droite", ex1, x1, ya - 0.02, yf, h - 0.04, h, M["M_Bois_Meuble"])
+    cube("SET_Plan_Devant_Evier", ex0, ex1, ya - 0.02, ey0, h - 0.04, h, M["M_Bois_Meuble"])
+    cube("SET_Plan_Derriere_Evier", ex0, ex1, ey1, yf, h - 0.04, h, M["M_Bois_Meuble"])
+    # Le bac : un fond et quatre parois d'inox (creux : on y tient, à l'abri).
     bm = bmesh.new()
-    n = 6
+    e = 0.01
+    zf = h - prof
+    boite(bm, V(((ex0 + ex1) / 2, (ey0 + ey1) / 2, zf - e / 2)), (ex1 - ex0, ey1 - ey0, e))
+    for xs in (ex0 + e / 2, ex1 - e / 2):
+        boite(bm, V((xs, (ey0 + ey1) / 2, zf + prof / 2)), (e, ey1 - ey0, prof))
+    for ys in (ey0 + e / 2, ey1 - e / 2):
+        boite(bm, V(((ex0 + ex1) / 2, ys, zf + prof / 2)), (ex1 - ex0, e, prof))
+    objet("SET_Evier_Bac", bm, [M["inox"]])
+    bm = bmesh.new()
+    cylindre(bm, V(((ex0 + ex1) / 2, (ey0 + ey1) / 2, zf + 0.002)), 0.035, 0.035, 0.004, seg=16)
+    objet("SET_Evier_Bonde", bm, [M["noir"]], sans_collision=1)
+    # Robinet col de cygne, derrière le bac.
+    bm = bmesh.new()
+    xr = (ex0 + ex1) / 2
+    cylindre(bm, V((xr, yf - 0.08, h + 0.17)), 0.014, 0.014, 0.34, seg=10)
+    # Le bec arrive au-dessus du milieu du bac (l'arrivée de la flaque).
+    yb = (ey0 + ey1) / 2
+    boite(bm, V((xr, (yf - 0.08 + yb) / 2, h + 0.33)), (0.025, yf - 0.08 - yb, 0.025))
+    cylindre(bm, V((xr, yb, h + 0.3)), 0.012, 0.012, 0.06, seg=10)
+    objet("SET_Robinet", bm, [M["inox"]], lisse=True)
+    # Crédence (faïence) entre le plan et les placards hauts.
+    cube("SET_Credence", x0, x1, yf - 0.008, yf, h, PLACARDS_Z[0], M["faience"], sans_collision=1)
+    # Plaque, four et son horloge.
+    p0, p1 = PLAQUE
+    cube("SET_Plaque", p0, p1, ya + 0.06, yf - 0.06, h, h + 0.006, M["noir"], sans_collision=1)
+    cube("SET_Four", p0, p1, ya - 0.012, ya + 0.003, 0.14, 0.7, M["noir"], sans_collision=1)
+    cube("OBJ_Four_Horloge", (p0 + p1) / 2 - 0.05, (p0 + p1) / 2 + 0.05, ya - 0.018, ya - 0.012, 0.76, 0.8,
+         M["horloge"], collection="OBJ", sans_collision=1, sans_ombre=1)
+    bm = bmesh.new()
+    n = 7
     for i in range(n):
-        ya = y0 + (y1 - y0) * i / n
-        yc = ya + (y1 - y0) / n / 2
-        if HOTTE[0] - 0.05 < yc < HOTTE[1] + 0.05:
+        xc = x0 + (x1 - x0) * (i + 0.5) / n
+        if p0 - 0.05 < xc < p1 + 0.05:
             continue
-        boite(bm, V((xa - 0.006, yc, SOL + 0.72)), (0.012, 0.12, 0.012))
+        boite(bm, V((xc, ya - 0.006, 0.72 - prof * 0.0)), (0.12, 0.012, 0.012))
     objet("SET_Meubles_Poignees", bm, [M["inox"]], sans_collision=1)
-    # Four sous la plaque, avec son horloge verte.
-    h0, h1 = HOTTE
-    cube("SET_Four", xa - 0.012, xa + 0.003, h0 + 0.02, h1 - 0.02, SOL + 0.14, SOL + 0.7, M["noir"],
-         sans_collision=1)
-    cube("OBJ_Four_Horloge", xa - 0.018, xa - 0.012, (h0 + h1) / 2 - 0.05, (h0 + h1) / 2 + 0.05,
-         SOL + 0.76, SOL + 0.8, M["horloge"], collection="OBJ", sans_collision=1, sans_ombre=1)
-    cube("SET_Plaque", xa + 0.05, xf - 0.05, h0 + 0.03, h1 - 0.03, SOL + h, SOL + h + 0.006, M["noir"],
-         sans_collision=1)
-    # Évier sous la fenêtre.
-    fy0, fy1 = FENETRE[:2]
-    cube("SET_Evier", xa + 0.08, xf - 0.08, fy0 + 0.15, fy1 - 0.15, SOL + h - 0.002, SOL + h + 0.004, M["inox"],
-         sans_collision=1)
-    bm = bmesh.new()
-    cylindre(bm, V((xf - 0.08, (fy0 + fy1) / 2, SOL + h + 0.15)), 0.012, 0.012, 0.3, seg=8)
-    boite(bm, V((xf - 0.15, (fy0 + fy1) / 2, SOL + h + 0.29)), (0.16, 0.02, 0.02))
-    objet("SET_Robinet", bm, [M["inox"]], sans_collision=1, lisse=True)
-    # Crédence (décor : l'ombre passe dessus au mur).
-    cube("SET_Credence", xf - 0.008, xf, y0, y1, SOL + h, SOL + h + 0.6, M["faience"], sans_collision=1)
-    # Hotte, sa cheminée, son ampoule.
-    cube("SET_Hotte", 7.1, xf, h0, h1, SOL + 1.55, SOL + 1.72, M["inox"])
-    cube("SET_Hotte_Cheminee", 7.35, xf, h0 + 0.2, h1 - 0.2, SOL + 1.72, PLAF, M["inox"])
-    cube("SET_Hotte_Ampoule", 7.31, 7.39, (h0 + h1) / 2 - 0.04, (h0 + h1) / 2 + 0.04, SOL + 1.545, SOL + 1.55,
+    # Placards hauts : ils cachent de la suspension une bande du plan, le long
+    # de la crédence (le chemin sur le plan).
+    z0, z1 = PLACARDS_Z
+    for i, (a, b) in enumerate(PLACARDS):
+        cube(f"SET_Placard_Haut_{i}", a, b, PLACARDS_Y, PROFONDEUR, z0, z1, M["facade"])
+    # Hotte au-dessus de la plaque, sa cheminée, son ampoule.
+    cube("SET_Hotte", p0 - 0.05, p1 + 0.05, PLACARDS_Y - 0.1, PROFONDEUR, 1.55, 1.7, M["inox"])
+    cube("SET_Hotte_Cheminee", p0 + 0.15, p1 - 0.15, PROFONDEUR - 0.25, PROFONDEUR, 1.7, HAUTEUR, M["inox"])
+    xa = (p0 + p1) / 2
+    cube("SET_Hotte_Ampoule", xa - 0.04, xa + 0.04, PLACARDS_Y + 0.05, PLACARDS_Y + 0.13, 1.545, 1.55,
          M["ampoule"], sans_collision=1, sans_ombre=1)
-    lum = bpy.data.lights.new("LUM_Hotte", "SPOT")
-    lum.color = (1.0, 0.82, 0.55)
-    lum.energy = 20
-    lum.spot_size = math.radians(70)
-    lum.spot_blend = 0.4
-    o = bpy.data.objects.new("LUM_Hotte", lum)
-    o.location = (7.35, (h0 + h1) / 2, SOL + 1.53)
-    o["lumiere"] = 1
-    o["energie"] = 2.0
-    o["portee"] = 1.2
-    o["attenuation"] = 1.0
-    o["brouillard"] = 1.0
-    bpy.data.collections["LUM"].objects.link(o)
-    # Interrupteur de la hotte, sur la crédence, plus près de l'entrée.
-    cube("OBJ_Interrupteur_Hotte", xf - 0.02, xf - 0.008, 8.15, 8.23, SOL + h + 0.12, SOL + h + 0.2, M["blanc"],
-         collection="OBJ", sans_collision=1)
-    # Sur le plan : une corbeille de fruits, une bouilloire (décor).
+    _lumiere("LUM_Hotte", "SPOT", (xa, PLACARDS_Y + 0.09, 1.53), (0.0, 0.0, -1.0),
+             (1.0, 0.82, 0.55), 75, 0.4, energie=2.0, portee=1.3, attenuation=1.0, brouillard=1.0)
+    # Interrupteur de la hotte, sur la crédence, sous les placards.
+    cube("OBJ_Interrupteur_Hotte", INTERRUPTEUR - 0.04, INTERRUPTEUR + 0.04, yf - 0.02, yf - 0.008,
+         h + 0.12, h + 0.2, M["blanc"], collection="OBJ", sans_collision=1)
+    # Sur le plan : une corbeille, une bouilloire (décor).
     bm = bmesh.new()
-    ellipsoide(bm, V((7.35, 10.0, SOL + h + 0.05)), (0.12, 0.12, 0.05), seg=14, anneaux=6)
-    objet("SET_Corbeille", bm, [M["osier"]], lisse=True, sans_collision=1)
+    ellipsoide(bm, V((0.6, 3.62, h + 0.05)), (0.12, 0.12, 0.05), seg=14, anneaux=6)
+    objet("SET_Corbeille", bm, [M["osier"]], lisse=True)
     bm = bmesh.new()
-    cylindre(bm, V((7.3, 11.7, SOL + h + 0.1)), 0.08, 0.07, 0.2, seg=14)
-    objet("SET_Bouilloire", bm, [M["inox"]], lisse=True, sans_collision=1)
-
-
-def coin_du_chat(M):
-    """Le panier du chat, vide : il dort ailleurs cette nuit."""
-    bm = bmesh.new()
-    tore(bm, PANIER + V((0, 0, 0.05)), 0.2, 0.05, V((0, 0, 1)), seg=24, seg2=8)
-    cylindre(bm, PANIER + V((0, 0, 0.012)), 0.21, 0.21, 0.024, seg=24)
-    objet("SET_Panier_Chat", bm, [M["osier"]], sans_collision=1, lisse=True)
-    bm = bmesh.new()
-    ellipsoide(bm, PANIER + V((0, 0, 0.035)), (0.17, 0.17, 0.025), seg=20, anneaux=8)
-    objet("SET_Panier_Coussin", bm, [M["coussin"]], sans_collision=1, lisse=True)
-    bm = bmesh.new()
-    cylindre(bm, PANIER + V((0.05, 0.7, 0.025)), 0.07, 0.09, 0.05, seg=16)
-    objet("SET_Gamelle", bm, [M["inox"]], sans_collision=1, lisse=True)
+    cylindre(bm, V((1.3, 3.85, h + 0.1)), 0.08, 0.07, 0.2, seg=14)
+    objet("SET_Bouilloire", bm, [M["inox"]], lisse=True)
 
 
 def table(M):
-    x0, x1, y0, y1, h = 4.7, 5.75, 8.25, 9.0, 0.75
+    x0, x1, y0, y1, h = TABLE
     bm = bmesh.new()
-    boite(bm, V(((x0 + x1) / 2, (y0 + y1) / 2, SOL + h - 0.02)), (x1 - x0, y1 - y0, 0.04))
+    boite(bm, V(((x0 + x1) / 2, (y0 + y1) / 2, h - 0.02)), (x1 - x0, y1 - y0, 0.04))
     for x in (x0 + 0.05, x1 - 0.05):
         for y in (y0 + 0.05, y1 - 0.05):
-            boite(bm, V((x, y, SOL + (h - 0.04) / 2)), (0.05, 0.05, h - 0.04))
+            boite(bm, V((x, y, (h - 0.04) / 2)), (0.05, 0.05, h - 0.04))
     objet("SET_Table", bm, [M["M_Bois_Meuble"]])
-    for k, (cx, cy, rot) in enumerate([((x0 + x1) / 2, y1 + 0.3, 0), ((x0 + x1) / 2 - 0.3, y0 - 0.3, 180)]):
-        bm = bmesh.new()
-        boite(bm, V((cx, cy, SOL + 0.44)), (0.4, 0.4, 0.04))
-        for dx in (-0.17, 0.17):
-            for dy in (-0.17, 0.17):
-                boite(bm, V((cx + dx, cy + dy, SOL + 0.21)), (0.035, 0.035, 0.42))
-        dy = 0.18 if rot == 0 else -0.18
-        boite(bm, V((cx, cy + dy, SOL + 0.7)), (0.4, 0.035, 0.5))
-        objet(f"SET_Chaise_{k}", bm, [M["M_Bois_Meuble"]])
+    # La chaise, entre le frigo et la table : ses pieds font les ombres
+    # longues et fines qui vont sous la table.
+    bm = bmesh.new()
+    c = CHAISE
+    boite(bm, c + V((0, 0, 0.44)), (0.4, 0.4, 0.04))
+    for dx in (-0.17, 0.17):
+        for dy in (-0.17, 0.17):
+            boite(bm, c + V((dx, dy, 0.21)), (0.035, 0.035, 0.42))
+    boite(bm, c + V((0, 0.18, 0.7)), (0.4, 0.035, 0.5))
+    objet("SET_Chaise", bm, [M["M_Bois_Meuble"]])
     # Sur la table : la tasse et le journal de la veille (décor).
     bm = bmesh.new()
-    cylindre(bm, V((5.0, 8.55, SOL + h + 0.045)), 0.04, 0.035, 0.09, seg=14)
-    objet("SET_Tasse", bm, [M["blanc"]], lisse=True, sans_collision=1)
-    cube("SET_Journal", 5.2, 5.55, 8.4, 8.75, SOL + h, SOL + h + 0.01, M["M_Papier"], sans_collision=1)
+    cylindre(bm, V((2.35, 2.4, h + 0.045)), 0.04, 0.035, 0.09, seg=14)
+    objet("SET_Tasse", bm, [M["blanc"]], lisse=True)
+    cube("SET_Journal", 2.65, 3.0, 2.05, 2.4, h, h + 0.01, M["M_Papier"], sans_collision=1)
+
+
+def tabouret(M):
+    """Le tabouret haut (de bar), à droite de la table : on le pousse (forme
+    humaine). Son assise, haute, cache la suspension sur une tache qui tombe
+    loin de lui ; ses pieds font au frigo des ombres longues et fines."""
+    c = TABOURET
+    bm = bmesh.new()
+    cylindre(bm, c + V((0, 0, 0.62)), 0.17, 0.17, 0.04, seg=20)
+    for k in range(3):
+        a = 2 * math.pi * k / 3
+        cylindre(bm, c + V((0.12 * math.cos(a), 0.12 * math.sin(a), 0.3)), 0.016, 0.016, 0.6, seg=8)
+    tore(bm, c + V((0, 0, 0.25)), 0.115, 0.008, V((0, 0, 1)), seg=18, seg2=5)
+    objet("OBJ_Tabouret", bm, [M["M_Bois_Meuble"]], collection="OBJ")
+
+
+def buffet(M):
+    """Le buffet, contre le mur droit, juste avant la porte de la cave."""
+    x0, x1, y0, y1, h = BUFFET
+    # Posé sur un socle plein : la flaque ne passe pas dessous.
+    cube("SET_Buffet", x0, x1, y0, y1, 0.08, h, M["M_Bois_Meuble"])
+    cube("SET_Buffet_Socle", x0 + 0.03, x1, y0 + 0.03, y1 - 0.03, 0.0, 0.08, M["noir"])
+    bm = bmesh.new()
+    for y in ((y0 + y1) / 2 - 0.08, (y0 + y1) / 2 + 0.08):
+        boite(bm, V((x0 - 0.01, y, h - 0.25)), (0.02, 0.02, 0.1))
+    objet("SET_Buffet_Poignees", bm, [M["M_Laiton_Vieux"]], sans_collision=1)
+    # Dessus : une pile d'assiettes et un pot (décor).
+    bm = bmesh.new()
+    cylindre(bm, V((x0 + 0.22, y0 + 0.3, h + 0.05)), 0.12, 0.12, 0.1, seg=18)
+    objet("SET_Assiettes", bm, [M["blanc"]], lisse=True)
+
+
+def suspension(M):
+    """La suspension au-dessus de la table : un abat-jour évasé, au bout de
+    son fil. Elle éclaire le centre, les bords restent en pénombre."""
+    s = SUSPENSION
+    bm = bmesh.new()
+    cylindre(bm, V((s.x, s.y, (s.z + 0.12 + HAUTEUR) / 2)), 0.006, 0.006, HAUTEUR - s.z - 0.12, seg=6)
+    objet("SET_Suspension_Fil", bm, [M["M_Cable"]], sans_collision=1, sans_ombre=1)
+    bm = bmesh.new()
+    cylindre(bm, s + V((0, 0, 0.04)), 0.24, 0.06, 0.16, seg=28, caps=False)
+    objet("SET_Suspension_Abat_Jour", bm, [M["abat_jour"]], sans_collision=1)
+    bm = bmesh.new()
+    ellipsoide(bm, s, (0.045, 0.045, 0.05), seg=12, anneaux=6)
+    objet("SET_Suspension_Ampoule", bm, [M["ampoule_susp"]], sans_collision=1, sans_ombre=1)
+    # Une ampoule nue sous l'abat-jour : tout ce qui est plus bas que le bord
+    # de l'abat-jour la voit (le sol, le plan de travail).
+    _lumiere("LUM_Suspension", "POINT", s, None, (1.0, 0.78, 0.5), 0, 0,
+             energie=14.0, portee=3.0, attenuation=1.0, brouillard=0.02)
+
+
+def renvoi():
+    """La lumière que la pièce se renvoie (comme dans la chambre) : la
+    suspension éclaire le sol et les murs, qui renvoient vers le plafond, qui
+    renvoie vers le bas. Faible, d'en haut, sans source nette : la pénombre
+    partout à découvert, le noir total seulement sous les meubles."""
+    lum = bpy.data.lights.new("LUM_Renvoi_Piece", "SUN")
+    lum.color = (1.0, 0.85, 0.65)
+    lum.energy = 0.05
+    o = bpy.data.objects.new("LUM_Renvoi_Piece", lum)
+    o.rotation_euler = V((0.05, -0.08, -1.0)).to_track_quat("-Z", "Z").to_euler()
+    o["lumiere"] = 1
+    o["energie"] = 0.05
+    o["brouillard"] = 0.0
+    bpy.data.collections["LUM"].objects.link(o)
+
+
+def objets_du_plan(M):
+    """Ce qui est posé sur le plan, entre l'évier et la plaque, côté pièce :
+    la suspension projette leurs ombres vers la crédence, une suite d'abris
+    séparés de petits passages éclairés. Sur la plaque, le faitout cache le
+    feu arrière de la suspension (la goutte y attend, sous la hotte)."""
+    h = PLAN[4]
+    cube("SET_Boite_Pain", 2.85, 3.13, 3.44, 3.68, h, h + 0.2, M["M_Bois_Meuble"])
+    bm = bmesh.new()
+    for x, hb in ((3.36, 0.18), (3.5, 0.14)):
+        cylindre(bm, V((x, 3.5, h + hb / 2)), 0.05, 0.05, hb, seg=14)
+    objet("SET_Bocaux", bm, [M["M_Vitre_Nuit"]], lisse=True)
+    bm = bmesh.new()
+    for x in (3.36, 3.5):
+        cylindre(bm, V((x, 3.5, h + (0.18 if x < 3.4 else 0.14) + 0.01)), 0.052, 0.052, 0.02, seg=14)
+    objet("SET_Bocaux_Couvercles", bm, [M["M_Bois_Meuble"]], lisse=True, sans_collision=1)
+    # Planche à découper debout, appuyée sur un support.
+    cube("SET_Planche", 3.58, 3.74, 3.44, 3.46, h, h + 0.3, M["M_Bois_Meuble"])
+    # Le faitout, sur le feu avant ; la goutte attend sur le feu arrière.
+    bm = bmesh.new()
+    cylindre(bm, V((4.02, 3.55, h + 0.11)), 0.13, 0.13, 0.2, seg=20)
+    objet("SET_Faitout", bm, [M["inox"]], lisse=True)
+
+
+def coin_du_chat(M):
+    """Le panier du chat, vide, près de l'arche : il dort ailleurs cette nuit."""
+    p = V((0.35, 2.2, 0.0))
+    bm = bmesh.new()
+    tore(bm, p + V((0, 0, 0.05)), 0.2, 0.05, V((0, 0, 1)), seg=24, seg2=8)
+    cylindre(bm, p + V((0, 0, 0.012)), 0.21, 0.21, 0.024, seg=24)
+    objet("SET_Panier_Chat", bm, [M["osier"]], sans_collision=1, lisse=True)
+    bm = bmesh.new()
+    ellipsoide(bm, p + V((0, 0, 0.035)), (0.17, 0.17, 0.025), seg=20, anneaux=8)
+    objet("SET_Panier_Coussin", bm, [M["coussin"]], sans_collision=1, lisse=True)
 
 
 def eclair():
-    lum = bpy.data.lights.new("LUM_Eclair", "SPOT")
-    lum.color = (0.75, 0.82, 1.0)
-    lum.energy = 80
-    lum.spot_size = math.radians(80)
-    lum.spot_blend = 0.5
-    o = bpy.data.objects.new("LUM_Eclair", lum)
-    o.location = (sum(VITRE[:2]) / 2, Y_FOND + 0.08, SOL + 1.6)
-    o.rotation_euler = V((0.0, -1.0, -0.85)).to_track_quat("-Z", "Z").to_euler()
-    o["lumiere"] = 1
-    o["energie"] = 4.0
-    o["portee"] = 3.2
-    o["attenuation"] = 1.0
-    o["brouillard"] = 2.0
-    bpy.data.collections["LUM"].objects.link(o)
+    """Les éclairs, par la fenêtre (pilotés par le script)."""
+    x0, x1, z0, z1 = FENETRE
+    _lumiere("LUM_Eclair", "SPOT", ((x0 + x1) / 2, PROFONDEUR + 0.3, 2.2), (0.0, -1.0, -0.55),
+             (0.75, 0.82, 1.0), 95, 0.5, energie=14.0, portee=7.0, attenuation=0.5, brouillard=0.6)
 
 
 def reperes():
@@ -364,28 +476,38 @@ def reperes():
         o.empty_display_size = 0.2
         o.location = p
         bpy.data.collections["MARK"].objects.link(o)
-    empty("Entree_Couloir", (X0 + 0.25, sum(PORTE_COULOIR) / 2, SOL))
-    empty("Panier_Chat", PANIER)
-    empty("Charniere_Frigo", (FRIGO[0], FRIGO[2], SOL))
-    empty("Morceau_Hotte", (7.3, sum(HOTTE) / 2, SOL + PLAN[4]))
+    # Sous le bec du robinet : la flaque en jaillit et tombe dans le bac.
+    empty("Entree_Evier", ((EVIER[0] + EVIER[1]) / 2, (EVIER[2] + EVIER[3]) / 2, PLAN[4] + 0.2))
+    empty("Entree_Arche", (0.25, sum(ARCHE[:2]) / 2, 0.0))
+    empty("Charniere_Frigo", (FRIGO[1], FRIGO[3], 0.0))
+    empty("Morceau_Hotte", (4.12, 3.86, PLAN[4]))
+    empty("Tabouret", TABOURET)
+    # Sous la porte de la cave : vers la cave (flaque seulement).
+    a, b = PORTE_CAVE
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5,
-                          matrix=Matrix.Translation((sum(PORTE_JARDIN) / 2, Y_FOND + 0.02, SOL))
-                          @ Matrix.Diagonal((0.8, 0.2, 1, 1)))
-    objet("ZONE_Sortie_Jardin", bm, [mat("M_Zone_Sortie", (0.2, 0.9, 0.3))], collection="ZONE",
-          scene_suivante="res://scenes/levels/jardin.tscn", entree="Entree_Cuisine", flaque_seulement=1)
+                          matrix=Matrix.Translation((LARGEUR + 0.3, (a + b) / 2, 0.0))
+                          @ Matrix.Diagonal((0.4, (b - a) * 0.9, 1, 1)))
+    objet("ZONE_Sortie_Cave", bm, [mat("M_Zone_Sortie", (0.2, 0.9, 0.3))], collection="ZONE",
+          scene_suivante="res://scenes/levels/cave.tscn", entree="Entree_Cuisine", flaque_seulement=1)
 
 
 def construire():
     nouveau_fichier()
     M = materiaux()
     gros_oeuvre(M)
+    arche(M)
+    porte_cave(M)
     fenetre(M)
-    porte_jardin(M)
     frigo(M)
     plan_de_travail(M)
-    coin_du_chat(M)
     table(M)
+    tabouret(M)
+    buffet(M)
+    suspension(M)
+    renvoi()
+    objets_du_plan(M)
+    coin_du_chat(M)
     eclair()
     reperes()
     bpy.ops.wm.save_as_mainfile(filepath=SORTIE)

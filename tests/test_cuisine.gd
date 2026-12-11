@@ -1,18 +1,23 @@
 extends SceneTree
-## Test de la cuisine (décor Blender `cuisine.glb`), sans fenêtre :
-##   godot --headless --path . -s res://tests/test_cuisine.gd
-## Repère maison : rez-de-chaussée (sol y = -2,6), x = 3,6 à 7,6, mur du
-## fond z = -12, côté caméra z = -7,4. Caméra face au fond : droite = +x.
-## Frigo au fond à gauche (x 4,15–4,85), plan de travail le long du mur droit
-## (façade x = 7), porte du jardin au fond (x 5,7–6,5).
+## Test de la cuisine (décor Blender `cuisine.glb`, tools/blender/cuisine.py),
+## sans fenêtre :   godot --headless --path . -s res://tests/test_cuisine.gd
+## Repère de la pièce (Godot) : x = 0 (mur gauche, arche) à 4,6 (mur droit,
+## porte de la cave), z = 0 (côté salon, caméra) à -4 (mur avant, fenêtre),
+## sol à y = 0. Conception : docs/maison_tutoriel.md.
 
 const CUISINE := "res://scenes/levels/cuisine.tscn"
-const SOL := -2.6
+## Sous la table, en noir total.
+const SOUS_TABLE := Vector3(2.6, 0.0, -2.3)
+## Sous le bord de la table côté buffet : d'ici, on s'étire vers le buffet.
+const BORD_TABLE := Vector3(2.9, 0.0, -2.0)
+## Où pousser le tabouret pour que son ombre rejoigne celle du buffet.
+const TABOURET_BIEN_PLACE := Vector3(3.25, 0.0, -1.65)
 
 var _failures := 0
 var _niveau: Node3D
 var _piece: Piece
 var _ombre: ShadowController
+var _capteur: LightSensor
 var _morte := false
 
 
@@ -23,7 +28,6 @@ func _initialize() -> void:
 func _run() -> void:
 	Monde.chemin = "user://test_cuisine.cfg"
 	Monde.reinitialiser()
-	Monde.recuperer(&"goutte_couloir", &"mur")   # on arrive du couloir
 	_niveau = (load(CUISINE) as PackedScene).instantiate()
 	_piece = _niveau.get_node("Piece")
 	_piece.set(&"eclairs_actifs", false)
@@ -31,145 +35,183 @@ func _run() -> void:
 	current_scene = _niveau
 	await _frames(10)
 	_ombre = _niveau.get_node("Shadow")
+	_capteur = _ombre.get_node("LightSensor")
 	_ombre.died.connect(func(): _morte = true)
-	_check(_ombre.peut_monter_murs, "le mur est acquis")
-	_check(_niveau.find_child("Chat", true, false) == null, "pas de chat : pas de possession pour l'instant")
-	await _frames(20)
-	_check(not _ombre.is_lit, "l'entrée est dans le noir")
 
-	# --- Éclairs ---
-	_check(_piece.call(&"eclair_allume", 0.05) and not _piece.call(&"eclair_allume", 0.15)
-			and _piece.call(&"eclair_allume", 0.3) and not _piece.call(&"eclair_allume", 3.0),
-			"les éclairs : deux éclats, puis le noir")
+	# --- L'arrivée : du robinet, dans le bac de l'évier ---
+	await _frames(80)
+	var p := _ombre.global_position
+	_check(p.y > 0.6 and p.y < 0.75 and p.x > 2.1 and p.x < 2.8 and p.z < -3.5,
+			"la flaque tombe du robinet dans le bac de l'évier (%s)" % p.snapped(Vector3.ONE * 0.01))
+	_check(not _ombre.is_lit and not _morte, "dans le bac, à l'abri (%.3f)" % _ombre.light_level)
+	_check(_niveau.find_children("*", "Label", true, false).all(func(l): return not (l as Label).is_visible_in_tree() or (l as Label).text == "" or l.get_parent().name in ["Controls", "ControlsHint"] or l.name in ["List"]),
+			"aucun bandeau de texte à l'arrivée")
 
-	# --- La nappe du frigo barre la pièce ---
-	await _poser(Vector3(3.8, SOL, -10.3))
-	await _tenir(&"move_right", 100)
-	_check(_morte or _ombre.ink < 0.5, "à plat, la nappe du frigo brûle (encre %.2f)" % _ombre.ink)
+	# --- Les lumières ---
+	_check(_niveau.get_tree().get_nodes_in_group(&"shadow_light").size() >= 5, "suspension, hotte, frigo, renvoi, éclair comptent")
+	_check(_mesure(SOUS_TABLE) < _ombre.seuil_ombre_totale, "sous la table : noir total (%.3f)" % _mesure(SOUS_TABLE))
+	_check(_mesure(Vector3(3.45, 0.9, -3.85)) > _ombre.seuil_brulure, "le plan entre les bocaux brûle (%.3f)" % _mesure(Vector3(3.45, 0.9, -3.85)))
+	_check(_mesure(Vector3(3.1, 0.9, -3.9)) < _ombre.seuil_brulure, "l'ombre de la boîte à pain protège (%.3f)" % _mesure(Vector3(3.1, 0.9, -3.9)))
+	_check(_mesure(Vector3(1.2, 0.0, -2.6)) > _ombre.seuil_brulure, "le frigo brûle au sol (%.3f)" % _mesure(Vector3(1.2, 0.0, -2.6)))
+	for nom in ["SET_Plafond", "SET_Mur_Salon_Fantome"]:
+		var m := _niveau.find_child(nom, true, false) as GeometryInstance3D
+		_check(m and m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY, "%s ne fait que de l'ombre" % nom)
+	for nom in ["SET_Mur_Avant", "SET_Mur_Gauche", "SET_Mur_Droit"]:
+		var m := _niveau.find_child(nom, true, false) as GeometryInstance3D
+		_check(m and m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and m.visible, "%s est visible" % nom)
+
+	# --- La hotte et le morceau « s'étirer » ---
+	var goutte := _niveau.find_child("Goutte_Hotte", true, false) as Node3D
+	var hotte := _niveau.find_child("LUM_Hotte", true, false) as Light3D
+	_check(goutte != null and hotte != null and hotte.visible, "la goutte attend sous la hotte allumée")
+	var sur_plaque := goutte.global_position
+	_check(_mesure(sur_plaque) > _ombre.seuil_brulure, "hotte allumée, la goutte est dans la lumière (%.3f)" % _mesure(sur_plaque))
+	await _poser(Vector3(3.18, 0.9, -3.88))   # dans l'ombre de la boîte à pain, sous l'interrupteur
+	_check(not _ombre.is_lit, "sous l'interrupteur, à l'ombre de la boîte à pain")
+	_check(_ombre.focus_activate != null and _ombre.focus_activate.name == "Interrupteur_Hotte",
+			"l'interrupteur de la hotte est à portée")
+	await _appui(&"interact")
+	await _frames(60)
+	_check(not hotte.visible, "l'interrupteur éteint la hotte")
+	_check(_mesure(sur_plaque) < _ombre.seuil_ombre_totale, "hotte éteinte, le faitout cache la goutte (%.3f)" % _mesure(sur_plaque))
+	_check(not _ombre.peut_etirer and not Monde.a(&"etirer"), "avant la goutte, pas de « s'étirer »")
+	await _poser(sur_plaque + Vector3(0, 0.02, 0))
+	await _frames(90)
+	_check(Monde.a(&"etirer") and _ombre.peut_etirer, "la goutte rend « s'étirer »")
+
+	# --- Sans le tabouret : l'ombre de la table s'arrête contre le buffet ---
+	await _poser(BORD_TABLE)
+	await _etirer()
+	p = _ombre.global_position
+	_check(p.x > 3.5 and not _ombre.is_lit and not _morte,
+			"du bord de la table, on glisse jusqu'au buffet (%s)" % p.snapped(Vector3.ONE * 0.01))
+	_check(not _sortie().done and (p.x < 3.85 or p.z < -1.05), "sans le tabouret, on n'atteint pas la porte de la cave")
+
+	# --- Le passage est fermé : contourner le buffet à pied, c'est mourir ---
+	await _poser(Vector3(3.0, 0.0, -2.2))
+	for c in [Vector3(3.7, 0.0, -1.35), Vector3(3.85, 0.0, -0.95), Vector3(4.35, 0.0, -0.6)]:
+		await _aller(c, 150)
+	_check(_morte, "contourner le buffet à pied, dans la lumière de la suspension, tue (encre %.2f)" % _ombre.ink)
 	_ombre.respawn()
 	_morte = false
-	await _frames(30)
-
-	# --- Le frigo monte au plafond : pas de passage par-dessus ---
-	await _poser(Vector3(3.95, SOL, -11.67))
-	await _tenir(&"move_right", 40)
-	_check(_ombre.sur_mur and _ombre.mur_normale.distance_to(Vector3.LEFT) < 0.1,
-			"pousser contre le flanc du frigo : on y monte (%s)" % _ombre.mur_normale)
-	await _tenir(&"move_right", 360)
-	await _frames(40)
-	_check(_ombre.global_position.x < 4.95, "la colonne du frigo arrête l'ombre (%s)" % _ombre.global_position)
-	_check(not _morte, "sans brûler")
+	await _poser(Vector3(3.0, 0.0, -2.2))
+	for c in [Vector3(3.0, 0.0, -0.4), Vector3(4.35, 0.0, -0.4)]:
+		await _aller(c, 150)
+	_check(_morte, "passer par devant, dans la lumière du frigo, tue aussi")
 	_ombre.respawn()
-	await _frames(20)
+	_morte = false
 
-	# --- Debout, à l'abri de la porte, on la pousse : la lumière s'éteint ---
-	var frigo: Light3D = _piece.find_child("LUM_Frigo", true, false)
-	var place: Vector3 = _piece.call(&"point_poussee")
-	await _poser(place + Vector3(-0.1, 0.0, 0.0))
-	_ombre.set_form(ShadowController.Form.HUMAN, true)
-	await _frames(20)
-	_check(not _ombre.is_lit, "derrière la porte du frigo, à l'abri (debout)")
-	_check(_ombre.focus_move != null and _ombre.focus_move.name == "Pousser_Frigo",
-			"on peut pousser la porte (focus %s)" % _ombre.focus_move)
-	await _appui(&"grab")
-	_check(_ombre.is_in_action(), "l'esprit pousse (animation)")
-	await _frames(90)
-	_check(_piece.get(&"frigo_ferme") and not frigo.is_visible_in_tree(), "la porte se referme, la lumière s'éteint")
-	var porte := _piece.find_child("OBJ_Frigo_Porte", true, false) as MeshInstance3D
-	var c := Piece.centre(porte)
-	_check(c.x > 4.35 and c.z > -11.42 and c.z < -11.28, "la porte est fermée, contre le frigo (centre %s)" % c)
-	_check(not _morte, "sans brûler")
+	# --- Sous la table : forme humaine, on saisit le tabouret ---
+	await _poser(SOUS_TABLE)
+	_check(_ombre.can_transform(), "sous la table, on peut prendre forme humaine")
+	await _appui(&"transform")
+	await _frames(40)
+	_check(_ombre.form == ShadowController.Form.HUMAN, "forme humaine sous la table")
+	var corps := _niveau.find_child("Tabouret_Corps", true, false) as CharacterBody3D
+	var prise := corps.get_node("Prise") as Grabbable
+	_check(corps != null and prise != null, "le tabouret se pousse (Grabbable)")
+	_ombre.grab(prise)
+	_check(_ombre.held == prise, "debout, on saisit le tabouret")
+	_ombre.release()
 	_ombre.set_form(ShadowController.Form.FLAT, true)
-	await _frames(10)
-	await _poser(Vector3(3.8, SOL, -10.3))
-	await _tenir(&"move_right", 200)
-	_check(not _morte and _ombre.ink > 0.9 and _ombre.global_position.x > 5.5,
-			"frigo fermé, on traverse la pièce (%s, encre %.2f)" % [_ombre.global_position, _ombre.ink])
 
-	# --- Par la façade des meubles, sur le plan de travail ---
-	var goutte: Morceau = _piece.find_child("Goutte_Hotte", true, false)
-	_check(goutte != null and goutte.est_piegee(), "le morceau est piégé sous la hotte")
-	await _poser(Vector3(6.85, SOL, -9.9))
-	await _tenir(&"move_right", 40)
-	_check(_ombre.sur_mur, "plaquée à la façade des meubles")
-	for i in 200:
-		Input.action_press(&"move_right")
-		await physics_frame
-		if not _ombre.sur_mur:
-			break
-	Input.action_release(&"move_right")
-	await _frames(30)
-	var p := _ombre.global_position
-	_check(absf(p.y - (SOL + 0.9)) < 0.05, "elle passe sur le plan de travail (%s)" % p)
-	_check(not _morte, "sans brûler")
-
-	# --- La hotte : l'éteindre, puis récupérer le morceau ---
-	var inter: LightSwitch = _piece.find_child("Interrupteur_Hotte", true, false)
-	_check(inter != null and inter.is_on, "l'interrupteur de la hotte est sur la crédence")
-	await _poser(Vector3(7.35, SOL + 0.9, -8.35))
-	_check(_ombre.focus_activate == inter, "sur le plan de travail, on l'atteint (E)")
-	await _appui(&"interact")
-	await create_timer(0.65).timeout   # le geste précède le contact
-	_check(not inter.is_on, "la hotte est éteinte")
-	await _frames(30)
-	_check(not goutte.est_piegee(), "le morceau n'est plus piégé")
-	for i in 600:
-		if Monde.a(&"etirer"):
-			break
-		if is_instance_valid(goutte):
-			var vers := goutte.global_position - _ombre.global_position
-			_presser(&"move_right", vers.x > 0.03)
-			_presser(&"move_left", vers.x < -0.03)
-			_presser(&"move_forward", vers.z < -0.03)
-			_presser(&"move_back", vers.z > 0.03)
-		await physics_frame
-	for a in [&"move_right", &"move_left", &"move_forward", &"move_back"]:
-		Input.action_release(a)
-	await _frames(120)
-	_check(Monde.a(&"etirer"), "le morceau récupéré rend « s'étirer »")
-	_check(is_equal_approx(_ombre.echelle, 0.2 * (1.0 + 2.0 * Monde.GAIN_PAR_MORCEAU)),
-			"deux morceaux : l'ombre a grandi (%.3f)" % _ombre.echelle)
-
-	# --- On glisse sous la porte du jardin ---
-	var sortie: ExitZone = _piece.find_child("ZONE_Sortie_Jardin", true, false)
-	_check(sortie != null and sortie.flaque_seulement and not sortie.par_hote, "la sortie est sous la porte, pour la flaque")
-	await _poser(Vector3(6.1, SOL, -11.7))
-	for i in 200:
-		if sortie.done:
-			break
-		Input.action_press(&"move_forward")
-		await physics_frame
-	Input.action_release(&"move_forward")
-	_check(sortie.done, "la flaque glisse sous la porte du jardin (%s)" % _ombre.global_position)
-	await _frames(60)
+	# --- Le vrai usage : tabouret bien placé, on enchaîne jusqu'à la cave ---
+	corps.global_position = TABOURET_BIEN_PLACE
+	await _frames(5)
+	await _poser(BORD_TABLE)
+	await _etirer()
+	p = _ombre.global_position
+	_check(p.x > 4.2 and p.z > -0.95 and p.z < -0.25 and not _ombre.is_lit,
+			"tabouret bien placé : table, tabouret, buffet, jusqu'au seuil de la porte de la cave (%s)" % p.snapped(Vector3.ONE * 0.01))
+	# Puis on se glisse sous la porte, comme sous toutes les portes.
+	await _vers(Vector3.RIGHT, 60)
+	_check(_sortie().done, "on se glisse sous la porte de la cave (%s)" % _ombre.global_position.snapped(Vector3.ONE * 0.01))
+	_check(not _morte, "sans mourir")
 
 	Monde.reinitialiser()
-	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
+	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures > 0 else 0)
 
 
-func _presser(action: StringName, oui: bool) -> void:
-	if oui:
-		Input.action_press(action)
-	else:
-		Input.action_release(action)
+func _sortie() -> ExitZone:
+	for z in _niveau.find_children("*", "Area3D", true, false):
+		if z is ExitZone:
+			return z
+	return null
+
+
+func _mesure(p: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.3, p + Vector3.DOWN * 0.3, 1)
+	var h := _capteur.get_world_3d().direct_space_state.intersect_ray(q)
+	return _capteur.measure_at(h.position if not h.is_empty() else p)
+
+
+func _etirer() -> void:
+	Input.action_press(&"etirer")
+	await _frames(1)
+	Input.action_release(&"etirer")
+	for i in 600:
+		await physics_frame
+		if not _ombre.glisse():
+			break
+	await _frames(2)
+
+
+## Pousse le stick dans la direction du monde `dir` (selon la caméra).
+func _vers(dir: Vector3, n: int) -> void:
+	var cam := _niveau.get_viewport().get_camera_3d()
+	var droite := cam.global_basis.x
+	var avant := -cam.global_basis.z
+	droite.y = 0.0
+	avant.y = 0.0
+	var v := Vector2(dir.dot(droite.normalized()), -dir.dot(avant.normalized())).normalized()
+	var actions := {&"move_right": maxf(v.x, 0.0), &"move_left": maxf(-v.x, 0.0),
+			&"move_back": maxf(v.y, 0.0), &"move_forward": maxf(-v.y, 0.0)}
+	for a in actions:
+		if actions[a] > 0.0:
+			Input.action_press(a, actions[a])
+	await _frames(n)
+	for a in actions:
+		Input.action_release(a)
+	await _frames(2)
+
+
+## Marche vers `cible` (au plus `n` images), en corrigeant la direction à
+## chaque image ; s'arrête à l'arrivée ou à la mort.
+func _aller(cible: Vector3, n: int) -> void:
+	var cam := _niveau.get_viewport().get_camera_3d()
+	var droite := cam.global_basis.x
+	var avant := -cam.global_basis.z
+	droite.y = 0.0
+	avant.y = 0.0
+	var actions := [&"move_right", &"move_left", &"move_back", &"move_forward"]
+	for i in n:
+		var d := cible - _ombre.global_position
+		d.y = 0.0
+		if d.length() < 0.05 or _morte:
+			break
+		d = d.normalized()
+		var v := Vector2(d.dot(droite.normalized()), -d.dot(avant.normalized())).normalized()
+		var forces := [maxf(v.x, 0.0), maxf(-v.x, 0.0), maxf(v.y, 0.0), maxf(-v.y, 0.0)]
+		for k in 4:
+			Input.action_release(actions[k])
+			if forces[k] > 0.0:
+				Input.action_press(actions[k], forces[k])
+		await physics_frame
+	for a in actions:
+		Input.action_release(a)
+	await _frames(2)
 
 
 func _poser(p: Vector3) -> void:
+	_ombre.reformer()
 	_ombre.poser_depart(Transform3D(Basis.IDENTITY, p))
 	await _frames(8)
 
 
 func _appui(action: StringName) -> void:
 	Input.action_press(action)
-	await physics_frame
-	Input.action_release(action)
-	await _frames(2)
-
-
-func _tenir(action: StringName, n: int) -> void:
-	Input.action_press(action)
-	await _frames(n)
+	await _frames(1)
 	Input.action_release(action)
 	await _frames(2)
 
