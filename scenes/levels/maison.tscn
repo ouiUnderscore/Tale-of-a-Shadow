@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/chambre.tscn" id="1_chambre"]
+[ext_resource type="Script" path="res://scripts/levels/maison.gd" id="2_maison"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/couloir.tscn" id="3_couloir"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/cuisine.tscn" id="4_cuisine"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/jardin.tscn" id="5_jardin"]
+[ext_resource type="PackedScene" path="res://assets/levels/coque/coque.glb" id="6_coque"]
+
+[node name="Maison" instance=ExtResource("1_chambre")]
+script = ExtResource("2_maison")
+
+[node name="Pieces" type="Node3D" parent="."]
+
+[node name="Couloir" parent="Pieces" instance=ExtResource("3_couloir")]
+
+[node name="Cuisine" parent="Pieces" instance=ExtResource("4_cuisine")]
+
+[node name="Jardin" parent="Pieces" instance=ExtResource("5_jardin")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 10.3, 0, 3.7)
+
+[node name="Coque" parent="." instance=ExtResource("6_coque")]

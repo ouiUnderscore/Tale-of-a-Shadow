@@ -12,7 +12,8 @@ extends Area3D
 ##   la bascule ne dépend pas de la taille de la tache.
 ## La forme de la zone doit être une BoxShape3D (enfant CollisionShape3D).
 
-@export var camera: FixedCamera
+## Une FixedCamera (recalée à la coupe) ou une caméra simple (celle de la chambre).
+@export var camera: Camera3D
 
 var _box: BoxShape3D
 var _shape_node: CollisionShape3D
@@ -36,7 +37,8 @@ func _physics_process(_delta: float) -> void:
 	for body in get_tree().get_nodes_in_group(&"shadow_player"):
 		if body is ShadowController and contains_point(body.global_position):
 			camera.make_current()
-			camera.snap()
+			if camera.has_method(&"snap"):
+				camera.call(&"snap")
 			return
 
 

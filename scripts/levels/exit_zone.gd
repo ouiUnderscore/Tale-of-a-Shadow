@@ -33,8 +33,9 @@ func _physics_process(_delta: float) -> void:
 			continue
 		if flaque_seulement and sh.form != ShadowController.Form.FLAT:
 			continue
-		# Hôte : un peu au-dessus de ses pattes (la zone part du sol).
-		var pos := sh.possessed.global_position + Vector3.UP * 0.05 if par_hote else sh.global_position
+		# Un peu au-dessus des pieds (de l'ombre ou de l'hôte) : la zone part
+		# du sol, à quelques millimètres près.
+		var pos := (sh.possessed.global_position if par_hote else sh.global_position) + Vector3.UP * 0.05
 		var local := shape.global_transform.affine_inverse() * pos
 		if absf(local.x) <= box.size.x / 2 and absf(local.y) <= box.size.y / 2 and absf(local.z) <= box.size.z / 2:
 			done = true

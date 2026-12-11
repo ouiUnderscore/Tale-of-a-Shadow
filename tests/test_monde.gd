@@ -59,21 +59,21 @@ func _run() -> void:
 	await _frames(2)
 	_check(ombre.global_position.distance_to(entree) < 0.08, "R ramène à l'entrée")
 
-	# Un chemin de pénombre longe le couloir, côté caméra (le halo de la
-	# veilleuse couvre le reste de la largeur).
+	# Un chemin de pénombre longe le mur droit du couloir (la veilleuse est au
+	# pied du mur gauche, son halo couvre le reste de la largeur).
 	var capteur: LightSensor = ombre.get_node("LightSensor")
 	var pire := 0.0
-	for i in 23:
-		pire = maxf(pire, capteur.measure_at(Vector3(1.3 + i * 0.2, 0.015, -4.28)))
+	for i in 14:
+		pire = maxf(pire, capteur.measure_at(Vector3(3.36, 0.015, -4.3 - i * 0.2)))
 	_check(pire < ombre.seuil_brulure, "on traverse le couloir dans la pénombre (max %.3f)" % pire)
-	var halo := capteur.measure_at(Vector3(2.9, 0.015, -4.9))
+	var halo := capteur.measure_at(Vector3(2.5, 0.015, -5.75))
 	_check(halo > ombre.seuil_brulure, "le halo de la veilleuse brûle (%.3f)" % halo)
 	var inter: LightSwitch = piece.find_child("Interrupteur", true, false)
 	_check(inter != null, "la multiprise a son interrupteur")
 	if inter:
 		inter._interact(ombre)
 		await _frames(2)
-		halo = capteur.measure_at(Vector3(2.9, 0.015, -4.9))
+		halo = capteur.measure_at(Vector3(2.5, 0.015, -5.75))
 		_check(halo < ombre.seuil_brulure, "la multiprise éteint la veilleuse (%.3f)" % halo)
 
 	# --- Passage par une sortie (en bas de l'escalier) ---

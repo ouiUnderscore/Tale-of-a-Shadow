@@ -124,6 +124,10 @@ enum Form { FLAT, HUMAN }
 @export var vitesse_mur: float = 0.8
 ## Distance max d'un mur pour s'y plaquer, en rayons de flaque.
 @export var portee_mur: float = 1.6
+## Temps à pousser contre un mur (flaque, dans le noir) avant d'y monter.
+@export var delai_mur: float = 0.12
+## Après s'être décrochée, temps avant de pouvoir remonter.
+@export var repos_mur: float = 0.35
 
 @export_group("Interactions")
 ## Vitesse quand l'ombre pousse ou tire un objet, en m/s.
@@ -172,11 +176,14 @@ var focus_host: PossessableHost
 var possess_target: PossessableHost
 var _charge: float = 0.0
 ## Pouvoir retrouvé (morceau de soi « mur ») : la flaque peut se plaquer aux
-## murs (A) et s'y déplacer comme une ombre portée. Posé par la pièce (Monde).
+## murs (en poussant contre eux, dans le noir) et s'y déplacer comme une ombre
+## portée. Posé par la pièce (Monde).
 var peut_monter_murs: bool = false
 ## Vrai quand la flaque est plaquée à un mur ; `mur_normale` : sa normale.
 var sur_mur: bool = false
 var mur_normale: Vector3 = Vector3.ZERO
+var _pousse_mur: float = 0.0
+var _repos_mur: float = 0.0
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _input_basis: Basis = Basis.IDENTITY
@@ -327,11 +334,6 @@ func _physics_process(delta: float) -> void:
 		_refresh_input_basis(entree_mur)
 		_physics_mur(delta, entree_mur, en_action)
 		return
-	if not en_action and peut_monter_murs and form == Form.FLAT and held == null \
-			and focus_move == null and not under_cover and Input.is_action_just_pressed(&"grab"):
-		if essayer_mur():
-			return
-
 	var input := Vector2.ZERO if en_action else \
 			Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 	_refresh_input_basis(input)
@@ -376,9 +378,13 @@ func _physics_process(delta: float) -> void:
 	var was_on_floor := is_on_floor()
 	var wanted := Vector3(velocity.x, 0.0, velocity.z) * delta
 	move_and_slide()
+	var marche := global_position
 	if was_on_floor and is_on_wall() and wanted.length_squared() > 1e-6:
 		_try_step_up(wanted)
 	_track_landing(delta, fall_speed)
+	_repos_mur = maxf(_repos_mur - delta, 0.0)
+	if global_position.is_equal_approx(marche) and _pousser_mur(direction, delta):
+		return
 
 	# Orienter la tache dans le sens de la marche (lisible même vue de dessus).
 	if en_action:
@@ -447,6 +453,11 @@ func poser_depart(t: Transform3D) -> void:
 	_spawn_transform = t
 	global_transform = t
 	velocity = Vector3.ZERO
+
+
+## Change le point de retour (mort, touche R) sans bouger l'ombre.
+func noter_depart(t: Transform3D) -> void:
+	_spawn_transform = t
 
 
 ## Taille de la tache selon l'encre restante.
@@ -853,12 +864,13 @@ func _track_landing(delta: float, fall_speed: float) -> void:
 
 
 # --- Mur (morceau de soi « mur ») --------------------------------------------
-# Une ombre, ça monte aux murs : la flaque se plaque au mur (A) et y glisse
+# Une ombre, ça monte aux murs : en flaque, dans le noir, il suffit de pousser
+# contre un mur pour s'y plaquer (sans touche), et elle y glisse
 # comme une ombre portée. Le corps entier pivote (son haut = la normale du
 # mur) : collision, flaque, halo et yeux sont alors à plat sur le mur. Les
 # commandes restent celles du sol, relatives à la caméra : pousser vers le
 # mur fait monter, s'en écarter fait descendre, gauche / droite le longent.
-# Elle se décroche avec A ou saut, dans la lumière (comme au sol, elle y
+# Elle se décroche d'un saut, dans la lumière (comme au sol, elle y
 # brûle), en rejoignant le sol, ou en passant sur le dessus d'un meuble.
 # Surfaces interdites (vitre, rideau...) : groupe ou méta `non_adherent`.
 
@@ -873,11 +885,38 @@ func essayer_mur() -> bool:
 	return true
 
 
+## En flaque, poussée contre un mur adhérent dans le noir : au bout de
+## `delai_mur`, elle y monte. Vrai si elle s'est plaquée.
+func _pousser_mur(direction: Vector3, delta: float) -> bool:
+	if not peut_monter_murs or form != Form.FLAT or is_lit or held != null \
+			or under_cover or is_dead or possessed or _repos_mur > 0.0 \
+			or direction.length_squared() < 0.25 or not is_on_floor():
+		_pousse_mur = 0.0
+		return false
+	var contre: KinematicCollision3D = null
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var n := c.get_normal()
+		if absf(n.y) < 0.3 and direction.normalized().dot(-n) > 0.5 and _adherent(c.get_collider()):
+			contre = c
+			break
+	if contre == null:
+		_pousse_mur = 0.0
+		return false
+	_pousse_mur += delta
+	if _pousse_mur < delai_mur:
+		return false
+	_pousse_mur = 0.0
+	_coller_mur(contre.get_normal(), contre.get_position())
+	return true
+
+
 ## Se décroche du mur (`saut` : en s'en écartant d'un bond).
 func quitter_mur(saut: bool = false) -> void:
 	if not sur_mur:
 		return
 	sur_mur = false
+	_repos_mur = repos_mur
 	var n := mur_normale
 	motion_mode = MOTION_MODE_GROUNDED
 	# Redressée, la flaque doit tenir à un rayon du mur.
@@ -950,9 +989,6 @@ func _coller_mur(n: Vector3, point: Vector3) -> void:
 func _physics_mur(delta: float, input: Vector2, en_action: bool) -> void:
 	if is_lit:
 		quitter_mur()   # la lumière la décroche
-		return
-	if not en_action and Input.is_action_just_pressed(&"grab"):
-		quitter_mur()
 		return
 	if not en_action and Input.is_action_just_pressed(&"jump"):
 		quitter_mur(true)
@@ -1031,7 +1067,8 @@ func _passer_dessus(avant: Vector3) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * _flat_radius,
 			p - Vector3.UP * (_flat_radius * 2.5), collision_mask & ~human_only_layers, [get_rid()])
 	var h := get_world_3d().direct_space_state.intersect_ray(q)
-	if h.is_empty() or (h.normal as Vector3).y < 0.7:
+	# Un dessus, c'est plus haut que là où l'on était (pas le sol d'en bas).
+	if h.is_empty() or (h.normal as Vector3).y < 0.7 or (h.position as Vector3).y < avant.y:
 		return false
 	quitter_mur()
 	global_position = (h.position as Vector3) + Vector3.UP * 0.002 * echelle

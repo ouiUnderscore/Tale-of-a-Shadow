@@ -32,13 +32,14 @@ func _run() -> void:
 	# --- Sans le pouvoir ---
 	await _poser(Vector3(1.0, 0.0, -0.5))
 	_check(not _ombre.peut_monter_murs, "au départ, la flaque ne sait pas tenir au mur")
-	await _appui(&"grab")
-	_check(not _ombre.sur_mur, "sans le pouvoir, A ne plaque pas au mur")
+	await _pousser(&"move_forward")
+	_check(not _ombre.sur_mur, "sans le pouvoir, pousser contre le mur ne fait pas monter")
 
 	# --- Se plaquer, monter, redescendre ---
 	_ombre.peut_monter_murs = true
-	await _appui(&"grab")
-	_check(_ombre.sur_mur, "A : la flaque se plaque au mur")
+	await _poser(Vector3(1.0, 0.0, -0.5))
+	await _pousser(&"move_forward")
+	_check(_ombre.sur_mur, "pousser contre le mur : la flaque s'y plaque, sans touche")
 	_check(_ombre.mur_normale.distance_to(Vector3.BACK) < 0.05, "normale du mur du fond (%s)" % _ombre.mur_normale)
 	_check(_ombre.global_basis.y.distance_to(Vector3.BACK) < 0.05, "la flaque est à plat sur le mur")
 	var y0 := _ombre.global_position.y
@@ -57,7 +58,7 @@ func _run() -> void:
 
 	# --- Coin rentrant : mur du fond → mur de la chambre ---
 	await _poser(Vector3(0.6, 0.0, -0.5))
-	await _appui(&"grab")
+	await _pousser(&"move_forward")
 	await _tenir(&"move_forward", 25)
 	await _tenir(&"move_left", 90)
 	_check(_ombre.sur_mur and _ombre.mur_normale.distance_to(Vector3.RIGHT) < 0.05,
@@ -72,7 +73,7 @@ func _run() -> void:
 
 	# --- La lumière la décroche ---
 	await _poser(Vector3(2.7, 0.0, -0.5))
-	await _appui(&"grab")
+	await _pousser(&"move_forward")
 	await _tenir(&"move_forward", 15)
 	_check(_ombre.sur_mur, "plaquée près de la veilleuse")
 	var tombee := false
@@ -89,7 +90,7 @@ func _run() -> void:
 	# --- Sur le dessus d'un meuble ---
 	veilleuse.visible = false
 	await _poser(Vector3(1.7, 0.0, 0.2))
-	await _appui(&"grab")
+	await _pousser(&"move_right")
 	_check(_ombre.sur_mur and _ombre.mur_normale.distance_to(Vector3.LEFT) < 0.05, "plaquée au flanc de la caisse")
 	for i in 90:
 		Input.action_press(&"move_right")
@@ -103,7 +104,7 @@ func _run() -> void:
 
 	# --- Surface interdite ---
 	await _poser(Vector3(4.85, 0.0, -0.2))
-	await _appui(&"grab")
+	await _pousser(&"move_right")
 	_check(not _ombre.sur_mur, "une vitre ne retient pas l'ombre")
 
 	Monde.reinitialiser()
@@ -126,6 +127,17 @@ func _boite(nom: String, centre: Vector3, taille: Vector3) -> StaticBody3D:
 func _poser(p: Vector3) -> void:
 	_ombre.poser_depart(Transform3D(Basis.IDENTITY, p))
 	await _frames(8)
+
+
+## Pousse dans une direction jusqu'à monter au mur (ou au plus `n` images).
+func _pousser(action: StringName, n: int = 60) -> void:
+	Input.action_press(action)
+	for i in n:
+		await physics_frame
+		if _ombre.sur_mur:
+			break
+	Input.action_release(action)
+	await _frames(2)
 
 
 func _appui(action: StringName) -> void:

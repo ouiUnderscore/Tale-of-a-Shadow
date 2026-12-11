@@ -1,0 +1,78 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://hw7a76vgnl8y" path="res://assets/levels/couloir/couloir.glb" id="1_glb"]
+[ext_resource type="Script" path="res://scripts/pieces/couloir.gd" id="2_piece"]
+[ext_resource type="Script" uid="uid://uirwlm6inwlk" path="res://scripts/camera/fixed_camera.gd" id="5_cam"]
+[ext_resource type="Script" uid="uid://feuc4f3tobrs" path="res://scripts/camera/camera_zone.gd" id="6_zone"]
+
+[sub_resource type="Environment" id="Env_couloir"]
+background_mode = 1
+background_color = Color(0.004, 0.005, 0.008, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.35, 0.42, 0.6, 1)
+ambient_light_energy = 0.1
+reflected_light_source = 1
+tonemap_mode = 4
+tonemap_exposure = 3.0
+glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.05
+glow_hdr_threshold = 1.2
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.035
+volumetric_fog_albedo = Color(0.85, 0.85, 0.9, 1)
+volumetric_fog_anisotropy = 0.4
+volumetric_fog_length = 12.0
+
+[sub_resource type="BoxShape3D" id="Box_couloir"]
+size = Vector3(1.6, 2.9, 3.1)
+
+[sub_resource type="BoxShape3D" id="Box_escalier"]
+size = Vector3(1.6, 3.4, 5.0)
+
+[node name="Couloir" type="Node3D"]
+script = ExtResource("2_piece")
+titre = "Le couloir"
+environnement = SubResource("Env_couloir")
+etendue = AABB(2.12, -2.75, -12.0, 1.43, 5.35, 8.03)
+entree = &"Entree_Chambre"
+scene_seule = "res://scenes/levels/couloir.tscn"
+reperes_debug = PackedStringArray("Entree_Chambre", "Morceau_Veilleuse")
+
+[node name="Decor" parent="." instance=ExtResource("1_glb")]
+
+[node name="Cameras" type="Node3D" parent="."]
+
+[node name="CamCouloir" type="Camera3D" parent="Cameras"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.86, 1.2, -2.5)
+fov = 40.0
+script = ExtResource("5_cam")
+aim_point = Vector3(2.86, -0.1, -6.3)
+max_drift = 0.3
+
+[node name="CamEscalier" type="Camera3D" parent="Cameras"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, -0.8, -9.3)
+cull_mask = 1046527
+fov = 55.0
+script = ExtResource("5_cam")
+aim_point = Vector3(2.9, -1.7, -9.3)
+follow_on_rail = true
+rail_half_length = 1.6
+
+[node name="CameraZones" type="Node3D" parent="."]
+
+[node name="ZoneCouloir" type="Area3D" parent="CameraZones" node_paths=PackedStringArray("camera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.86, 1.15, -5.55)
+script = ExtResource("6_zone")
+camera = NodePath("../../Cameras/CamCouloir")
+
+[node name="Shape" type="CollisionShape3D" parent="CameraZones/ZoneCouloir"]
+shape = SubResource("Box_couloir")
+
+[node name="ZoneEscalier" type="Area3D" parent="CameraZones" node_paths=PackedStringArray("camera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.86, -1.1, -9.6)
+script = ExtResource("6_zone")
+camera = NodePath("../../Cameras/CamEscalier")
+
+[node name="Shape" type="CollisionShape3D" parent="CameraZones/ZoneEscalier"]
+shape = SubResource("Box_escalier")

@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://cd4wuhdhmxfl8" path="res://assets/levels/cuisine/cuisine.glb" id="1_glb"]
+[ext_resource type="Script" path="res://scripts/pieces/cuisine.gd" id="2_piece"]
+[ext_resource type="Script" uid="uid://uirwlm6inwlk" path="res://scripts/camera/fixed_camera.gd" id="5_cam"]
+[ext_resource type="Script" uid="uid://feuc4f3tobrs" path="res://scripts/camera/camera_zone.gd" id="6_zone"]
+
+[sub_resource type="Environment" id="Env_cuisine"]
+background_mode = 1
+background_color = Color(0.004, 0.005, 0.008, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.35, 0.42, 0.6, 1)
+ambient_light_energy = 0.1
+reflected_light_source = 1
+tonemap_mode = 4
+tonemap_exposure = 3.0
+glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.05
+glow_hdr_threshold = 1.2
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.035
+volumetric_fog_albedo = Color(0.85, 0.85, 0.9, 1)
+volumetric_fog_anisotropy = 0.4
+volumetric_fog_length = 12.0
+
+[sub_resource type="BoxShape3D" id="Box_cuisine"]
+size = Vector3(4.0, 2.6, 4.6)
+
+[node name="Cuisine" type="Node3D"]
+script = ExtResource("2_piece")
+titre = "La cuisine"
+environnement = SubResource("Env_cuisine")
+etendue = AABB(3.55, -2.75, -12.1, 4.15, 2.7, 4.7)
+entree = &"Entree_Couloir"
+scene_seule = "res://scenes/levels/cuisine.tscn"
+reperes_debug = PackedStringArray("Entree_Couloir", "Morceau_Hotte", "Charniere_Frigo")
+
+[node name="Decor" parent="." instance=ExtResource("1_glb")]
+
+[node name="Cameras" type="Node3D" parent="."]
+
+[node name="CamCuisine" type="Camera3D" parent="Cameras"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, -1.2, -4.6)
+cull_mask = 1044479
+fov = 55.0
+script = ExtResource("5_cam")
+aim_point = Vector3(5.6, -2.1, -10.0)
+follow_on_rail = true
+rail_half_length = 1.0
+
+[node name="CameraZones" type="Node3D" parent="."]
+
+[node name="ZoneCuisine" type="Area3D" parent="CameraZones" node_paths=PackedStringArray("camera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, -1.35, -9.7)
+script = ExtResource("6_zone")
+camera = NodePath("../../Cameras/CamCuisine")
+
+[node name="Shape" type="CollisionShape3D" parent="CameraZones/ZoneCuisine"]
+shape = SubResource("Box_cuisine")

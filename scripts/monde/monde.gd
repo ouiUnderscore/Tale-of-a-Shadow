@@ -4,7 +4,9 @@ extends RefCounted
 ## est du voyage (chambre → couloir → cuisine → jardin → forêt).
 ##
 ## Même principe que GraphicsConfig : des variables statiques, enregistrées
-## dans user://monde.cfg à chaque passage de pièce, rechargées au besoin.
+## dans user://monde.cfg à chaque passage de pièce. Chaque lancement repart
+## d'une partie neuve : la sauvegarde n'est relue que par reprendre() (pour un
+## futur « Continuer » du menu).
 ##
 ## Les morceaux de soi : au prologue, chaque filament qui casse arrache une
 ## goutte de l'ombre. La récupérer rend un pouvoir naturel d'ombre (monter
@@ -35,10 +37,16 @@ static var pieces_faites: Array[String] = []
 ## départ prévu par la scène).
 static var piece := ""
 static var entree: StringName = &""
-static var _charge := false
+static var _charge := true   # partie neuve à chaque lancement
 
 
-## Charge la sauvegarde une fois (rien à faire si elle n'existe pas).
+## Reprend la partie enregistrée (rien à faire si elle n'existe pas).
+static func reprendre() -> void:
+	_charge = false
+	charger()
+
+
+## Charge la sauvegarde une fois, si reprendre() l'a demandé.
 static func charger() -> void:
 	if _charge:
 		return

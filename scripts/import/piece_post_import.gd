@@ -10,6 +10,11 @@ extends EditorScenePostImport
 ##   sans_ombre     ne projette pas d'ombre (vitre, abat-jour...) ;
 ##   sans_collision décor seulement (cadres, plinthes, rampe, câbles...) ;
 ##   non_adherent   l'ombre ne peut pas s'y plaquer (vitre, barrière...) ;
+##   coupe          n : rendu sur la couche de coupe n (bit COUCHE_COUPE + n) ;
+##                  les caméras qui l'excluent de leur cull_mask voient à
+##                  travers (le mur garde son ombre et sa collision) ;
+##   hors_maison    doublon d'une pièce voisine (mur, porte) : retiré quand
+##                  les pièces sont assemblées dans la maison (méta) ;
 ##   lumiere        lumière du jeu (groupe shadow_light, mesurée par
 ##                  LightSensor) ; energie, portee, attenuation, brouillard ;
 ##   scene_suivante, entree (ZONE_Sortie_*) : sortie vers la pièce suivante ;
@@ -26,6 +31,8 @@ const PHYS_DECOR := 8       # décor fixe
 const EPAISSEUR_FRANCHISSABLE := 0.03
 const RAMPE_BORD := 0.08
 const HAUTEUR_ZONE := 0.4
+## Couches de rendu des coupes : coupe n -> bit (COUCHE_COUPE + n).
+const COUCHE_COUPE := 10
 const SORTIE := preload("res://scripts/levels/exit_zone.gd")
 
 
@@ -55,8 +62,12 @@ func _traiter(node: Node, racine: Node, zones: Array[Node3D]) -> void:
 		zones.append(node)
 		return
 
+	if _vrai(ex, "hors_maison"):
+		node.set_meta(&"hors_maison", true)
 	if node is MeshInstance3D:
 		var geo := node as MeshInstance3D
+		if ex.has("coupe"):
+			geo.layers = 1 << (COUCHE_COUPE + int(ex["coupe"]))
 		if _vrai(ex, "fantome"):
 			geo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		if _vrai(ex, "sans_ombre"):
