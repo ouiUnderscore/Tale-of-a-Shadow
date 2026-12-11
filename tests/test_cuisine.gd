@@ -109,6 +109,7 @@ func _run() -> void:
 	await _poser(Vector3(7.35, SOL + 0.9, -8.35))
 	_check(_ombre.focus_activate == inter, "sur le plan de travail, on l'atteint (E)")
 	await _appui(&"interact")
+	await create_timer(0.65).timeout   # le geste précède le contact
 	_check(not inter.is_on, "la hotte est éteinte")
 	await _frames(30)
 	_check(not goutte.est_piegee(), "le morceau n'est plus piégé")

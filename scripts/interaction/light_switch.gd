@@ -11,6 +11,8 @@ extends Interactable
 ## Nom affiché après le verbe (ex. « le projecteur »), facultatif.
 @export var target_name: String = ""
 
+var _en_geste := false
+
 
 func _ready() -> void:
 	super()
@@ -28,6 +30,20 @@ func can_interact(shadow: ShadowController) -> bool:
 
 func get_requirement_text() -> String:
 	return "cet hôte ne peut pas toucher la lumière"
+
+
+## Le joueur appuie : l'ombre fait le geste (bras ou pseudopode), la
+## lumière bascule au contact.
+func interact(shadow: ShadowController) -> void:
+	if _en_geste or not can_interact(shadow):
+		return
+	var contact := shadow.geste_vers(global_position) if shadow else 0.0
+	if contact > 0.0:
+		_en_geste = true
+		await get_tree().create_timer(contact).timeout
+		_en_geste = false
+	Son.jouer(&"lampe_choc", global_position, -10.0, 0.1)
+	super(shadow)
 
 
 func _interact(_shadow: ShadowController) -> void:

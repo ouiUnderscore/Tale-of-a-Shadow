@@ -159,6 +159,9 @@ func _action(action: StringName) -> void:
 	await _frames(2)
 	Input.action_release(action)
 	await _frames(1)
+	if action == &"interact":
+		# Le geste (bras ou pseudopode) précède le contact.
+		await create_timer(0.65).timeout
 
 
 func _place(pos: Vector3, frames: int) -> void:

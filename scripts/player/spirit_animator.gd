@@ -78,6 +78,27 @@ const ACTIONS := {
 		# Instant de la poussée : la capuche part en arrière.
 		"secousse": 0.4,
 	},
+	# Appuyer sur un interrupteur : un pas, le bras droit tendu, l'index qui
+	# presse (contact vers 0,3 s), puis le bras qui revient.
+	&"appuyer": {
+		"duree": 0.75,
+		"cles": [
+			{"t": 0.0, "lean": 0.0},
+			{"t": 0.18, "lean": -0.1, "Spine": Vector3(0.08, 0.15, 0), "Head": Vector3(-0.05, 0.1, 0),
+				"UpperArm_R": Vector3(1.0, 0, 0.15), "Forearm_R": Vector3(1.1, 0, 0), "Hand_R": Vector3(-0.3, 0, 0),
+				"Thigh_L": Vector3(0.25, 0, 0), "Shin_L": Vector3(-0.3, 0, 0)},
+			{"t": 0.3, "lean": -0.22, "Spine": Vector3(0.14, 0.2, 0), "Head": Vector3(-0.15, 0.12, 0),
+				"UpperArm_R": Vector3(1.45, 0, 0.05), "Forearm_R": Vector3(0.1, 0, 0), "Hand_R": Vector3(-0.7, 0, 0),
+				"UpperArm_L": Vector3(-0.2, 0, -0.15),
+				"Thigh_L": Vector3(0.4, 0, 0), "Shin_L": Vector3(-0.35, 0, 0),
+				"Thigh_R": Vector3(-0.2, 0, 0), "Foot_R": Vector3(0.2, 0, 0)},
+			{"t": 0.45, "lean": -0.18, "Spine": Vector3(0.12, 0.18, 0),
+				"UpperArm_R": Vector3(1.35, 0, 0.08), "Forearm_R": Vector3(0.3, 0, 0), "Hand_R": Vector3(-0.5, 0, 0),
+				"Thigh_L": Vector3(0.35, 0, 0), "Shin_L": Vector3(-0.3, 0, 0)},
+			{"t": 0.75, "lean": 0.0},
+		],
+		"secousse": 0.3,
+	},
 	# Prologue : arraché du corps de l'enfant, tiré en arrière par la tempête ;
 	# penché en arrière, il tend les bras vers son corps, l'un puis l'autre,
 	# jambes qui traînent.

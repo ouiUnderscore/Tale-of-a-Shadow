@@ -196,6 +196,8 @@ var _action_lacet: float = 0.0
 var _spawn_transform: Transform3D
 
 @onready var _visual: Node3D = $Visual
+## Étirement de la flaque pendant un geste (largeur, longueur ; 1 au repos).
+var _etirement := Vector2.ONE
 @onready var _sensor: LightSensor = $LightSensor
 @onready var _interact_area: Area3D = $InteractArea
 @onready var _haze: MeshInstance3D = $HeatHaze
@@ -409,6 +411,40 @@ func play_action(nom: StringName, vers: Vector3) -> float:
 	velocity.z = 0.0
 	_action_restante = _spirit.call(&"jouer_action", nom)
 	return _action_restante
+
+
+## Geste vers `cible` (appuyer sur un interrupteur...) : debout, l'esprit tend
+## le bras ; en flaque, elle tend un pseudopode. Renvoie le délai avant le
+## contact (0 si aucun geste : hôte possédé, sur un mur...).
+func geste_vers(cible: Vector3) -> float:
+	if possessed or sur_mur or is_dead:
+		return 0.0
+	if form == Form.HUMAN:
+		var duree := play_action(&"appuyer", cible)
+		return duree * 0.4 if duree > 0.0 else 0.0
+	if form == Form.FLAT:
+		return tendre_vers(cible)
+	return 0.0
+
+
+## La flaque s'allonge vers `cible` puis se rétracte ; commandes bloquées le
+## temps du geste. Renvoie l'instant du contact.
+func tendre_vers(cible: Vector3, duree := 0.55) -> float:
+	var d := cible - global_position
+	if Vector2(d.x, d.z).length_squared() > 1e-6:
+		_action_lacet = atan2(-d.x, -d.z)
+	velocity.x = 0.0
+	velocity.z = 0.0
+	_action_restante = maxf(_action_restante, duree)
+	var t := create_tween()
+	t.tween_method(_etirer, 0.0, 1.0, duree * 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_method(_etirer, 1.0, 0.0, duree * 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	return duree * 0.4
+
+
+func _etirer(x: float) -> void:
+	_etirement = Vector2(lerpf(1.0, 0.7, x), lerpf(1.0, 1.9, x))
+	_refresh_visual_scale()
 
 
 ## Replace l'ombre d'un coup (sous un plan coupé) en `position`, tournée vers `vers`.
@@ -669,7 +705,7 @@ func _refresh_visual_scale() -> void:
 	var s := get_blob_scale()
 	# La flaque se résorbe dans le corps (un peu de flaque reste aux pieds).
 	var k := lerpf(1.0, 0.45, morph)
-	_visual.scale = Vector3(s * k, 1.0, s * k) * echelle
+	_visual.scale = Vector3(s * k * _etirement.x, 1.0, s * k * _etirement.y) * echelle
 
 
 ## Choisit l'élément le plus proche pour chaque famille d'action

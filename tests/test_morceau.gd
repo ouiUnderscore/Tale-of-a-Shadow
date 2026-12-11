@@ -38,6 +38,8 @@ func _run() -> void:
 	_check(not ombre.is_lit, "la multiprise est dans le noir")
 	_check(ombre.focus_activate == interrupteur, "la flaque peut atteindre la multiprise")
 	interrupteur.interact(ombre)
+	_check(ombre.is_in_action(), "la flaque tend un pseudopode vers la multiprise")
+	await create_timer(0.65).timeout   # le contact suit le geste
 	await _frames(10)
 	_check(not goutte.est_piegee(), "veilleuse éteinte : la goutte est libre")
 
