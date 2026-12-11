@@ -59,4 +59,13 @@ Les textures de `blender/textures/` portent les noms et la nomenclature de Poly 
 | `poly_wool_herringbone` | https://polyhaven.com/a/poly_wool_herringbone | CC0 |
 | `wood_floor` | https://polyhaven.com/a/wood_floor | CC0 |
 
+Téléchargées depuis Poly Haven (origine et licence vérifiées) :
+
+| Texture | Auteur | Source | Licence |
+|---|---|---|---|
+| `long_white_tiles` (crédence de la cuisine) | Jenelle van Heerden, Sergej Majboroda | https://polyhaven.com/a/long_white_tiles | CC0 |
+| `white_planks_clean` (façades des meubles de la cuisine) | Rob Tuytel | https://polyhaven.com/a/white_planks_clean | CC0 |
+
+Créées pour le jeu, sans source externe : `carreaux_ciment_*` (sol de la cuisine), produites par `tools/textures/carreaux_ciment.py`.
+
 Les textures de `blender/textures/teintes/` sont des copies teintées de ces textures, produites par `tools/blender/couloir.py` (`image_teintee`) : même licence que leur original.

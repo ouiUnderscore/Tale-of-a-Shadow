@@ -269,6 +269,7 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
 - **Le passage est fermé** : contourner le buffet à pied (le long de la table) ou passer par devant (dans l'éventail du frigo), c'est mourir. Le prix : la lumière forte blanchit la table et le plan à l'écran.
 - **La porte de la cave** : on glisse dessous, comme sous toutes les portes (devant, le renvoi de la pièce donne de la pénombre, jamais le noir total : pas de forme humaine possible).
 - **Aucun texte** : ni titre de pièce, ni message du morceau.
+- **Habillage** : sol en carreaux de ciment (texture créée, `tools/textures/carreaux_ciment.py`), crédence en faïence et façades en bois peint (Poly Haven). La vitre montre le dehors, peint et émissif (`tools/textures/vue_perron.py`) : la nuit, la pluie, la lueur du perron ; une émission n'éclaire rien, la règle des lumières tient. Le câble du perron court en haut des murs, de la fenêtre à la porte de la cave : un indice pour le tableau électrique. Ce qui fait une ombre (torchon, égouttoir, coupe, gamelle, objets sur les placards) garde sa collision, et reste hors des chemins.
 - **Éclairs** : ils comptent comme toute lumière, mais un éclat est trop bref pour brûler vraiment.
 
 *À voir.* Revenir par l'arche (depuis le salon) : tant que la cuisine est allumée, tout le sol devant l'arche est mortel.

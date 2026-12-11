@@ -86,21 +86,72 @@ def materiaux():
         tex = next(n for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and "_diff" in n.image.filepath)
         tex.image = image_teintee(tex.image, "M_Mur_Cuisine_diff", (0.98, 1.0, 0.86))
     M["mur"] = bpy.data.materials["M_Mur_Cuisine"]
-    M["carrelage"] = mat("M_Carrelage", (0.36, 0.34, 0.31), 0.35)
-    M["facade"] = mat("M_Facade_Cuisine", (0.25, 0.32, 0.28), 0.5)
+    M["carrelage"] = _mat_texture("M_Carrelage", "carreaux_ciment")
+    M["facade"] = _mat_texture("M_Facade_Cuisine", "white_planks_clean", (0.62, 0.74, 0.64))
     M["blanc"] = mat("M_Plastique_Blanc", (0.78, 0.76, 0.72), 0.45)
     M["inox"] = mat("M_Inox", (0.6, 0.6, 0.62), 0.3, 0.8)
     M["noir"] = mat("M_Verre_Noir", (0.02, 0.02, 0.025), 0.1)
-    M["faience"] = mat("M_Faience", (0.7, 0.72, 0.68), 0.2)
+    M["faience"] = _mat_texture("M_Faience", "long_white_tiles")
     M["osier"] = mat("M_Osier", (0.45, 0.3, 0.15), 0.85)
     M["coussin"] = mat("M_Coussin_Chat", (0.55, 0.2, 0.18), 0.9)
+    M["torchon"] = mat("M_Torchon", (0.62, 0.16, 0.14), 0.9)
     M["abat_jour"] = mat("M_Abat_Jour_Cuisine", (0.75, 0.55, 0.3), 0.6)
     M["interieur"] = _emissif("M_Frigo_Interieur", (0.85, 0.92, 1.0), 2.0)
     M["horloge"] = _emissif("M_Horloge_Four", (0.2, 1.0, 0.45), 4.0)
     M["ampoule"] = _emissif("M_Ampoule_Hotte", (1.0, 0.85, 0.6), 3.0)
     M["ampoule_susp"] = _emissif("M_Ampoule_Suspension", (1.0, 0.8, 0.55), 6.0)
-    TUILES.update({"M_Mur_Cuisine": 2.0, "M_Carrelage": 0.3, "M_Faience": 0.15})
+    M["vue_perron"] = _vitre_peinte("M_Vitre_Perron", "vue_perron", 0.3)
+    TUILES.update({"M_Mur_Cuisine": 2.0, "M_Carrelage": 0.4, "M_Faience": 0.8,
+                   "M_Facade_Cuisine": 1.2})
     return M
+
+
+def _mat_texture(nom, base, teinte=None):
+    """Matériau à textures de blender/textures/ (nomenclature Poly Haven :
+    <base>_diff_1k.jpg, _nor_ (OpenGL), _rough_) ; `teinte` multiplie la
+    couleur (copie dans textures/teintes/)."""
+    m = bpy.data.materials.get(nom)
+    if m:
+        return m
+    m = bpy.data.materials.new(nom)
+    arbre = m.node_tree
+    b = next(n for n in arbre.nodes if n.type == "BSDF_PRINCIPLED")
+    dossier = os.path.join(REPO, "blender", "textures")
+
+    def image(suffixe, donnees):
+        img = bpy.data.images.load(os.path.join(dossier, f"{base}_{suffixe}_1k.jpg"), check_existing=True)
+        if donnees:
+            img.colorspace_settings.name = "Non-Color"
+        t = arbre.nodes.new("ShaderNodeTexImage")
+        t.image = img
+        return t
+
+    diff = image("diff", False)
+    if teinte:
+        diff.image = image_teintee(diff.image, f"{nom}_diff", teinte)
+    arbre.links.new(diff.outputs["Color"], b.inputs["Base Color"])
+    arbre.links.new(image("rough", True).outputs["Color"], b.inputs["Roughness"])
+    carte = arbre.nodes.new("ShaderNodeNormalMap")
+    arbre.links.new(image("nor", True).outputs["Color"], carte.inputs["Color"])
+    arbre.links.new(carte.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def _vitre_peinte(nom, base, force):
+    """Une vitre qui montre le dehors : l'image (tools/textures/) est émissive,
+    sur fond noir. Elle n'éclaire rien (pas une lumière du jeu)."""
+    m = bpy.data.materials.get(nom)
+    if m:
+        return m
+    m = mat(nom, (0.0, 0.0, 0.0), 0.08)
+    arbre = m.node_tree
+    b = next(n for n in arbre.nodes if n.type == "BSDF_PRINCIPLED")
+    t = arbre.nodes.new("ShaderNodeTexImage")
+    t.image = bpy.data.images.load(os.path.join(REPO, "blender", "textures", f"{base}_diff_1k.jpg"),
+                                   check_existing=True)
+    arbre.links.new(t.outputs["Color"], b.inputs["Emission Color"])
+    b.inputs["Emission Strength"].default_value = force
+    return m
 
 
 def _emissif(nom, c, force):
@@ -204,8 +255,14 @@ def fenetre(M):
                              ((x0 + x1) / 2, (z0 + z1) / 2, 0.03, z1 - z0)]:
         boite(bm, V((cx, y, cz)), (sx, 0.08, sz))
     objet("SET_Fenetre_Cadre", bm, [M["blanc"]], sans_collision=1)
-    cube("SET_Fenetre_Vitre", x0, x1, y - 0.005, y + 0.005, z0, z1, M["M_Vitre_Nuit"],
-         sans_ombre=1, sans_collision=1, non_adherent=1)
+    # La vitre montre la nuit, la pluie et la lueur du perron (image peinte,
+    # tools/textures/vue_perron.py) : ses UV couvrent toute la fenêtre.
+    vitre = cube("SET_Fenetre_Vitre", x0, x1, y - 0.005, y + 0.005, z0, z1, M["vue_perron"],
+                 sans_ombre=1, sans_collision=1, non_adherent=1)
+    couche = vitre.data.uv_layers.active.data
+    for lp in vitre.data.loops:
+        p = vitre.matrix_world @ vitre.data.vertices[lp.vertex_index].co
+        couche[lp.index].uv = ((p.x - x0) / (x1 - x0), (p.z - z0) / (z1 - z0))
     # Appui de fenêtre.
     cube("SET_Fenetre_Appui", x0 - 0.05, x1 + 0.05, PROFONDEUR - 0.06, PROFONDEUR, z0 - 0.03, z0, M["blanc"],
          sans_collision=1)
@@ -462,6 +519,122 @@ def coin_du_chat(M):
     objet("SET_Panier_Coussin", bm, [M["coussin"]], sans_collision=1, lisse=True)
 
 
+def vaisselle(M):
+    """La vaisselle et les petits objets, hors des chemins : l'égouttoir à
+    gauche de l'évier (le chemin du plan part à droite), une coupe de fruits
+    sur la table, la gamelle du chat contre le mur gauche, hors du cône du
+    frigo. Tous ont leur collision : leurs ombres comptent."""
+    h = PLAN[4]
+    # L'égouttoir : un plateau, des tiges, deux assiettes debout, deux tasses.
+    x0, x1, y0, y1 = 1.5, 2.0, 3.5, 3.82
+    bm = bmesh.new()
+    boite(bm, V(((x0 + x1) / 2, (y0 + y1) / 2, h + 0.01)), (x1 - x0, y1 - y0, 0.02))
+    for x in (x0 + 0.03, x1 - 0.03):
+        for y in (y0 + 0.03, y1 - 0.03):
+            boite(bm, V((x, y, h + 0.09)), (0.008, 0.008, 0.16))
+    boite(bm, V(((x0 + x1) / 2, y0 + 0.03, h + 0.17)), (x1 - x0, 0.008, 0.008))
+    boite(bm, V(((x0 + x1) / 2, y1 - 0.03, h + 0.17)), (x1 - x0, 0.008, 0.008))
+    objet("SET_Egouttoir", bm, [M["inox"]])
+    bm = bmesh.new()
+    for x in (x0 + 0.12, x0 + 0.2):
+        cylindre(bm, V((x, (y0 + y1) / 2, h + 0.13)), 0.11, 0.11, 0.012, rot=orienter(V((1, 0, 0))), seg=24)
+    objet("SET_Egouttoir_Assiettes", bm, [M["blanc"]], lisse=True)
+    bm = bmesh.new()
+    for (x, y) in ((x1 - 0.12, y0 + 0.1), (x1 - 0.1, y1 - 0.1)):
+        cylindre(bm, V((x, y, h + 0.07)), 0.04, 0.035, 0.09, seg=14)
+    objet("SET_Egouttoir_Tasses", bm, [M["faience"]], lisse=True)
+    # Une coupe de fruits sur la table, côté chaise.
+    t = TABLE
+    c = V((t[0] + 0.3, (t[2] + t[3]) / 2 + 0.1, t[4]))
+    bm = bmesh.new()
+    cylindre(bm, c + V((0, 0, 0.035)), 0.13, 0.07, 0.07, seg=20, caps=False)
+    objet("SET_Coupe", bm, [M["faience"]], lisse=True)
+    bm = bmesh.new()
+    for (dx, dy, r, mi) in ((0.0, 0.0, 0.045, 0), (0.06, 0.03, 0.04, 1), (-0.05, 0.04, 0.042, 0),
+                            (0.02, -0.06, 0.038, 1)):
+        ellipsoide(bm, c + V((dx, dy, 0.07)), (r, r, r * 0.95), seg=12, anneaux=6, mi=mi)
+    objet("SET_Fruits", bm, [M["M_Jouet_Rouge"], M["M_Jouet_Moutarde"]], lisse=True)
+    # La gamelle du chat, près de son panier.
+    bm = bmesh.new()
+    cylindre(bm, V((0.25, 1.65, 0.025)), 0.08, 0.06, 0.05, seg=18)
+    objet("SET_Gamelle", bm, [M["M_Livre_Bleu"]], lisse=True)
+
+
+def decor_mural(M):
+    """Ce qui habille les murs et le haut des meubles, loin des chemins
+    d'ombre. Ce qui fait une ombre garde sa collision (le capteur voit les
+    mêmes ombres que l'écran) ; ce qui est plaqué ou très fin n'en a pas."""
+    L, P = LARGEUR, PROFONDEUR
+    x_mur = V((1, 0, 0))
+    # L'horloge, au-dessus du buffet.
+    c = V((L - 0.025, (BUFFET[2] + BUFFET[3]) / 2, 1.78))
+    bm = bmesh.new()
+    cylindre(bm, c, 0.16, 0.16, 0.05, rot=orienter(x_mur), seg=32)
+    objet("SET_Horloge_Cadre", bm, [M["M_Cadre"]], lisse=True)
+    bm = bmesh.new()
+    cylindre(bm, c - V((0.026, 0, 0)), 0.14, 0.14, 0.004, rot=orienter(x_mur), seg=32)
+    objet("SET_Horloge_Cadran", bm, [M["M_Papier"]], sans_collision=1, sans_ombre=1)
+    bm = bmesh.new()
+    for angle, longueur in ((math.radians(-40), 0.08), (math.radians(65), 0.11)):   # 10 h 10, ou presque
+        d = V((0, math.sin(angle), math.cos(angle)))
+        boite(bm, c - V((0.03, 0, 0)) + d * longueur / 2, (0.004, 0.008, longueur),
+              rot=Matrix.Rotation(-angle, 4, "X"))
+    for i in range(12):                                                            # les repères des heures
+        a = i * math.pi / 6
+        boite(bm, c - V((0.029, 0, 0)) + V((0, math.sin(a), math.cos(a))) * 0.12, (0.003, 0.01, 0.01))
+    objet("SET_Horloge_Aiguilles", bm, [M["noir"]], sans_collision=1, sans_ombre=1)
+    # Le calendrier des postes, entre le buffet et le plan : une image, une grille.
+    y0, y1, z0, z1 = 2.3, 2.62, 1.05, 1.5
+    cube("SET_Calendrier", L - 0.006, L, y0, y1, z0, z1, M["M_Papier"], sans_collision=1, sans_ombre=1)
+    cube("SET_Calendrier_Image", L - 0.008, L - 0.006, y0 + 0.03, y1 - 0.03, z1 - 0.2, z1 - 0.03,
+         M["M_Jouet_Sauge"], sans_collision=1, sans_ombre=1)
+    bm = bmesh.new()
+    for i in range(1, 7):
+        boite(bm, V((L - 0.008, y0 + 0.03 + i * (y1 - y0 - 0.06) / 7, z0 + 0.12)), (0.002, 0.003, 0.17))
+    for j in range(6):
+        boite(bm, V((L - 0.008, (y0 + y1) / 2, z0 + 0.035 + j * 0.034)), (0.002, y1 - y0 - 0.06, 0.003))
+    objet("SET_Calendrier_Grille", bm, [M["M_Cable"]], sans_collision=1, sans_ombre=1)
+    # Un torchon sur la barre du four : il pend devant la façade.
+    p0, p1 = PLAQUE
+    cube("SET_Torchon", p0 + 0.12, p1 - 0.2, PLAN[2] - 0.035, PLAN[2] - 0.02, 0.38, 0.74, M["torchon"])
+    cube("SET_Four_Barre", p0 + 0.04, p1 - 0.04, PLAN[2] - 0.04, PLAN[2] - 0.025, 0.735, 0.755, M["inox"],
+         sans_collision=1)
+    # Des magnets sur la porte du frigo, autour du dessin.
+    x0, x1, fy0, fy1, _ = FRIGO
+    rot = Matrix.Rotation(math.radians(OUVERTURE_FRIGO), 4, "Z")
+    charniere = V((x1, fy1, 0.0))
+    bm = bmesh.new()
+    for (dy, z, mi) in ((-0.18, 1.6, 0), (-0.42, 1.62, 1), (-0.25, 1.05, 2), (-0.5, 0.9, 0)):
+        boite(bm, charniere + rot @ V((0.068, dy, z)), (0.01, 0.035, 0.035), rot=rot, mi=mi)
+    objet("OBJ_Frigo_Magnets", bm, [M["M_Jouet_Rouge"], M["M_Jouet_Moutarde"], M["M_Livre_Bleu"]],
+          collection="OBJ", sans_collision=1, sans_ombre=1)
+    # Sur les placards hauts : des bocaux, une boîte, un panier.
+    haut = PLACARDS_Z[1]
+    bm = bmesh.new()
+    for (x, r, h) in ((0.35, 0.07, 0.24), (0.55, 0.06, 0.18), (1.25, 0.08, 0.2)):
+        cylindre(bm, V((x, 3.85, haut + h / 2)), r, r, h, seg=16)
+    objet("SET_Placards_Bocaux", bm, [M["faience"]], lisse=True)
+    cube("SET_Placards_Boite", 0.8, 1.05, 3.72, 3.95, haut, haut + 0.16, M["M_Jouet_Moutarde"])
+    bm = bmesh.new()
+    ellipsoide(bm, V((3.35, 3.83, haut + 0.07)), (0.16, 0.12, 0.08), seg=14, anneaux=6)
+    objet("SET_Placards_Panier", bm, [M["osier"]], lisse=True)
+    # Le câble du perron : de la fenêtre, le long du haut des murs, jusqu'à la
+    # porte de la cave (le tableau électrique est en bas).
+    r, zc = 0.006, HAUTEUR - 0.04
+    yc = (PORTE_CAVE[0] + PORTE_CAVE[1]) / 2
+    trajet = [V((FENETRE[1] + 0.12, P - 0.015, FENETRE[3] + 0.05)), V((FENETRE[1] + 0.12, P - 0.015, zc)),
+              V((L - 0.015, P - 0.015, zc)), V((L - 0.015, yc, zc)), V((L - 0.015, yc, 2.12))]
+    bm = bmesh.new()
+    for a, b in zip(trajet, trajet[1:]):
+        d = b - a
+        cylindre(bm, (a + b) / 2, r, r, d.length, rot=orienter(d), seg=6)
+        n = int(d.length / 0.35)
+        for k in range(1, n + 1):                                   # les cavaliers
+            boite(bm, a + d * (k / (n + 1)), (0.016, 0.016, 0.016))
+    boite(bm, trajet[0] + V((0, -0.01, -0.03)), (0.06, 0.03, 0.06))   # la boîte de dérivation
+    objet("SET_Cable_Perron", bm, [M["M_Cable"]], sans_collision=1, sans_ombre=1)
+
+
 def eclair():
     """Les éclairs, par la fenêtre (pilotés par le script)."""
     x0, x1, z0, z1 = FENETRE
@@ -508,6 +681,8 @@ def construire():
     renvoi()
     objets_du_plan(M)
     coin_du_chat(M)
+    vaisselle(M)
+    decor_mural(M)
     eclair()
     reperes()
     bpy.ops.wm.save_as_mainfile(filepath=SORTIE)

@@ -11,10 +11,10 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 | Pièce | Scène | Où on en est |
 |---|---|---|
 | Chambre | `scenes/levels/chambre.tscn` | faite ; le mur droit est de nouveau visible |
-| Cuisine | `scenes/levels/cuisine.tscn` | plan, lumières et jeu faits (voir `docs/maison_tutoriel.md`) ; reste à embellir |
+| Cuisine | `scenes/levels/cuisine.tscn` | faite : plan, lumières, jeu, embellissement (voir `docs/maison_tutoriel.md`) |
 | Couloir, jardin | `scenes/levels/couloir.tscn`, `jardin.tscn` | anciennes versions, à refaire à leur tour |
 
-**Cuisine (faite, sauf l'embellissement) :** on arrive par le robinet dans le bac de l'évier ; sur le plan, d'abri en abri, jusqu'à l'interrupteur de la hotte ; la hotte éteinte, on prend la goutte « s'étirer » derrière le faitout ; sous la table, en forme humaine, on pousse le tabouret haut entre la table et le buffet ; du bord de la table, on s'étire alors jusque sous la porte de la cave. Contourner le buffet à pied, ou passer par devant, tue : la suspension, basse et forte, et le frigo, plus fort, brûlent tout le sol découvert.
+**Cuisine (faite) :** on arrive par le robinet dans le bac de l'évier ; sur le plan, d'abri en abri, jusqu'à l'interrupteur de la hotte ; la hotte éteinte, on prend la goutte « s'étirer » derrière le faitout ; sous la table, en forme humaine, on pousse le tabouret haut entre la table et le buffet ; du bord de la table, on s'étire alors jusque sous la porte de la cave. Contourner le buffet à pied, ou passer par devant, tue : la suspension, basse et forte, et le frigo, plus fort, brûlent tout le sol découvert.
 
 **Socle technique (fait) :**
 - **L'état de la maison** se garde d'une pièce à l'autre : `Monde.noter("piece/chose", valeur)` et `Monde.lire("piece/chose", défaut)`, sauvegardés avec le reste dans `user://monde.cfg` (fusible, lampes, portes…).
@@ -63,8 +63,8 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 - [ ] Embellir le hall : portemanteau, bottes, paillasson.
 
 **Cuisine :**
-- [ ] Embellir : vaisselle, horloge du four, reflets, lueur du perron à la fenêtre.
-- [ ] La lumière de la suspension, forte, blanchit la table et le plan à l'écran : voir si l'image reste lisible.
+- [x] Embellir : carreaux de ciment, crédence, façades en bois peint ; la vitre montre la nuit, la pluie et la lueur du perron ; horloge, calendrier, torchon, magnets, objets sur les placards, câble du perron jusqu'à la porte de la cave ; égouttoir, coupe de fruits, gamelle du chat. Glow de la cuisine baissé.
+- [ ] La table et le plan, près de la suspension, restent très clairs : un abat-jour plus profond, si besoin (revérifier le chemin du plan).
 - [ ] Revenir par l'arche (depuis le salon) : tout le sol devant est mortel tant que la cuisine est allumée.
 
 **Jardin :**
