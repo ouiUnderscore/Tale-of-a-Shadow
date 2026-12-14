@@ -12,9 +12,12 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 |---|---|---|
 | Chambre | `scenes/levels/chambre.tscn` | faite ; le mur droit est de nouveau visible |
 | Cuisine | `scenes/levels/cuisine.tscn` | faite : plan, lumières, jeu, embellissement (voir `docs/maison_tutoriel.md`) |
+| Cave | `scenes/levels/cave.tscn` | en cours : plan et lumières faits ; à faire : le tableau et le fusible, l'extinction de la cuisine, l'embellissement |
 | Couloir, jardin | `scenes/levels/couloir.tscn`, `jardin.tscn` | anciennes versions, à refaire à leur tour |
 
 **Cuisine (faite) :** on arrive par le robinet dans le bac de l'évier ; sur le plan, d'abri en abri, jusqu'à l'interrupteur de la hotte ; la hotte éteinte, on prend la goutte « s'étirer » derrière le faitout ; sous la table, en forme humaine, on pousse le tabouret haut entre la table et le buffet ; du bord de la table, on s'étire alors jusque sous la porte de la cave. Contourner le buffet à pied, ou passer par devant, tue : la suspension, basse et forte, et le frigo, plus fort, brûlent tout le sol découvert.
+
+**Cave (en cours) :** on arrive sous la porte de la cuisine, sur le palier ; on descend (rampe à barreaux serrés, cloison sous l'escalier : pas de saut derrière le faisceau). Le perron, par un long soupirail, fait une bande qui brûle en travers de la cave ; la traverser à pied tue. Le ballon d'eau chaude y découpe son ombre, qui mène au coin du tableau, derrière lui : le seul noir total (de l'ampoule aussi). Le renvoi du faisceau, par le plafond, fait la pénombre ailleurs ; noir total aussi au pied de l'escalier, caché du renvoi par l'escalier (utile pour remonter en forme humaine).
 
 **Socle technique (fait) :**
 - **L'état de la maison** se garde d'une pièce à l'autre : `Monde.noter("piece/chose", valeur)` et `Monde.lire("piece/chose", défaut)`, sauvegardés avec le reste dans `user://monde.cfg` (fusible, lampes, portes…).
@@ -66,6 +69,14 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 - [x] Embellir : carreaux de ciment, crédence, façades en bois peint ; la vitre montre la nuit, la pluie et la lueur du perron ; horloge, calendrier, torchon, magnets, objets sur les placards, câble du perron jusqu'à la porte de la cave ; égouttoir, coupe de fruits, gamelle du chat. Glow de la cuisine baissé.
 - [ ] La table et le plan, près de la suspension, restent très clairs : un abat-jour plus profond, si besoin (revérifier le chemin du plan).
 - [ ] Revenir par l'arche (depuis le salon) : tout le sol devant est mortel tant que la cuisine est allumée.
+
+**Cave :**
+- [x] Plan, caméra, lumières (faisceau du perron, ombre du ballon, renvoi, ampoule éteinte).
+- [ ] Le tableau : trois emplacements (pictogrammes dessinés, voyants), le fusible déplacé en forme humaine, `Monde.noter("fusible", …)`.
+- [ ] Ce que le fusible allume et éteint : perron, renvoi et lumière sous la porte ; ampoule de la cave ; dans la cuisine, suspension, frigo, hotte et lueur du perron.
+- [ ] Remonter l'escalier (contremarches de 0,2 m) : en forme humaine depuis le noir du pied de l'escalier, ou au mur.
+- [ ] Les murs : une flaque qui sait tenir au mur pourrait longer le mur droit ou la cloison au-dessus du faisceau (pas encore vérifié) ; à décider (chemin de plus, ou à fermer).
+- [ ] Embellir.
 
 **Jardin :**
 - [ ] Combiner tout ce qui a été appris (abris, rythme des éclairs, mur, s'étirer).

@@ -655,8 +655,10 @@ def reperes():
     empty("Charniere_Frigo", (FRIGO[1], FRIGO[3], 0.0))
     empty("Morceau_Hotte", (4.12, 3.86, PLAN[4]))
     empty("Tabouret", TABOURET)
-    # Sous la porte de la cave : vers la cave (flaque seulement).
+    # Sous la porte de la cave : vers la cave (flaque seulement) ; au retour de
+    # la cave, on arrive juste devant la porte, à l'ombre du buffet.
     a, b = PORTE_CAVE
+    empty("Entree_Cave", (LARGEUR - 0.2, (a + b) / 2, 0.0))
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5,
                           matrix=Matrix.Translation((LARGEUR + 0.3, (a + b) / 2, 0.0))

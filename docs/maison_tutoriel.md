@@ -295,6 +295,8 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
 
 Le câble du perron passe par la cuisine, et il se voit.
 
+*La cave elle-même (plan et lumières faits).* On arrive sur le palier, sous la porte de la cuisine ; l'escalier descend le long du mur gauche, fermé côté pièce (rampe à barreaux serrés, cloison dessous). La lampe du perron, dehors, en hauteur, éclaire par un long soupirail à l'appui en pente : une bande qui brûle, en travers de la cave, du bas de l'escalier au mur droit. La traverser à pied tue. Le ballon d'eau chaude, dans la bande, y découpe son ombre : elle mène au coin du tableau, derrière lui, le seul noir total. Ailleurs, la pénombre vient du renvoi du faisceau (une faible lumière sous le plafond, au-dessus de la bande) ; le pied de l'escalier, caché du renvoi, est aussi dans le noir. Ampoule allumée, toute la cave brûle sauf ce coin. *À valider :* une flaque qui tient au mur pourrait longer le mur droit ou la cloison de l'escalier au-dessus du faisceau (pas encore vérifié).
+
 *Le retour d'action depuis la cave.* Un soupirail donne sur le perron : on y voit sa lueur, et on la voit s'éteindre. Les voyants du tableau montrent quel circuit est vivant.
 
 *Le déroulé.*
