@@ -112,3 +112,20 @@ fait, et la correction.
   plus large que le capteur de la flaque (3 cm). Au premier essai du
   nouveau plan, la glissade arrivait presque sans encre : lustre baissé de
   2 à 1,5, et la sortie déborde dans le renfoncement.
+
+## 2026-12-16 : salon, embellissement
+
+- **Demande** : l'embellissement du salon.
+- **Ce que l'IA a fait** : des gros plans pour trouver ce qui faisait
+  « cheap » : des bords d'ombre grenus, un canapé en pavés, des pointillés
+  au bord du tapis. Velours et plaid de laine (Poly Haven, CC0), coussins
+  arrondis ; trois images dessinées par script (le tapis, la nuit d'orage
+  par la baie, un phare sous l'orage au-dessus de la télé) ; rideaux sur
+  tringle. Rien de neuf au sol sur le chemin du jeu, et le test du salon
+  le vérifie toujours.
+- **Erreurs de l'IA** : les pointillés venaient de la tranche de 8 mm du
+  tapis (un pavé) ; c'est maintenant un simple plan. Les bords grenus
+  venaient de la taille de l'ampoule (2 cm, agrandie onze fois par les
+  pales) : ombres nettes pour le lustre. Une texture téléchargée en trop
+  (un jacquard rouge uni, inutile pour le tapis) a été supprimée. Les
+  premiers rideaux, plissés trop serré, ressemblaient à un store à lamelles.

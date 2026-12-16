@@ -70,7 +70,18 @@ func _preparer() -> void:
 	_materiau_ecran = StandardMaterial3D.new()
 	_materiau_ecran.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_preparer_telecommande()
+	_regler_ombre_lustre()
 	appliquer_fusible()
+
+
+## Le lustre est une petite ampoule tout près des pales : une ampoule de la
+## taille réglée par l'import (2 cm) fait, onze fois agrandie, des bords
+## d'ombre larges et grenus. Ses ombres sont nettes, comme le capteur de
+## l'ombre les voit.
+func _regler_ombre_lustre() -> void:
+	var lustre := find_child("LUM_Lustre", true, false) as OmniLight3D
+	if lustre:
+		lustre.light_size = 0.0
 
 
 ## La télécommande devient interactive : la zone tient tout le bout de

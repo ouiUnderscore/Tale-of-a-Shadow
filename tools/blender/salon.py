@@ -57,6 +57,10 @@ orienter, mat, TUILES = _c["orienter"], _c["mat"], _c["TUILES"]
 objet, cube, image_teintee, nouveau_fichier = _c["objet"], _c["cube"], _c["image_teintee"], _c["nouveau_fichier"]
 mur_perce = _c["mur_perce"]
 MATERIAUX_CHAMBRE = _c["MATERIAUX_CHAMBRE"]
+# Matériaux à textures (Poly Haven) et vitres peintes : outils de cave.py.
+_k = {"__name__": "lib", "__file__": os.path.join(REPO, "tools", "blender", "cave.py")}
+exec(open(_k["__file__"], encoding="utf-8").read(), _k)
+mat_texture, mat_image, vitre_peinte = _k["mat_texture"], _k["mat_image"], _k["vitre_peinte"]
 SORTIE = os.path.join(_c["BLEND"], "Shadow_Salon.blend")
 
 # --- Plan (mètres, Blender : Z en haut) --------------------------------------
@@ -94,7 +98,14 @@ def materiaux():
         tex = next(n for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and "_diff" in n.image.filepath)
         tex.image = image_teintee(tex.image, "M_Mur_Salon_diff", (1.02, 0.95, 0.8))
     M["mur"] = bpy.data.materials["M_Mur_Salon"]
-    M["velours"] = mat("M_Velours_Canape", (0.3, 0.1, 0.09), 0.9)
+    M["velours"] = mat_texture("M_Velours_Canape", "velour_velvet")
+    tex = next(n for n in M["velours"].node_tree.nodes if n.type == "TEX_IMAGE" and "_diff" in n.image.filepath)
+    tex.image = image_teintee(tex.image, "M_Velours_Canape_diff", (0.62, 0.42, 0.4))
+    M["plaid"] = mat_texture("M_Plaid", "wool_boucle")
+    M["tapis"] = mat_image("M_Tapis_Salon", "tapis_salon", 0.95)
+    M["vue_baie"] = vitre_peinte("M_Vue_Baie", "vue_baie", 0.6)
+    M["rideau"] = mat("M_Rideau_Salon", (0.16, 0.2, 0.15), 0.95)
+    M["tableau"] = mat_image("M_Tableau_Phare", "tableau_phare", 0.6)
     M["tissu_fauteuil"] = mat("M_Tissu_Fauteuil", (0.42, 0.36, 0.22), 0.9)
     M["noir"] = mat("M_Verre_Noir", (0.02, 0.02, 0.025), 0.1)
     M["plastique_noir"] = mat("M_Plastique_Noir", (0.03, 0.03, 0.035), 0.5)
@@ -105,7 +116,7 @@ def materiaux():
     M["ecran"] = _emissif("M_Ecran_Tele", (0.35, 0.45, 0.85), 1.2)
     M["livres"] = [mat(f"M_Livres_{i}", c, 0.8) for i, c in
                    enumerate([(0.35, 0.12, 0.1), (0.12, 0.2, 0.32), (0.5, 0.42, 0.25), (0.15, 0.25, 0.15)])]
-    TUILES.update({"M_Mur_Salon": 2.0})
+    TUILES.update({"M_Mur_Salon": 2.0, "M_Velours_Canape": 0.3, "M_Plaid": 0.35})
     return M
 
 
@@ -135,6 +146,15 @@ def _lumiere(nom, genre, p, direction, couleur, taille, flou, **props):
         o[k] = v
     bpy.data.collections["LUM"].objects.link(o)
     return o
+
+
+def coussin(bm, centre, taille, arrondi, rot=None):
+    """Un pavé aux arêtes arrondies (coussin, plaid)."""
+    m = Matrix.Translation(centre) @ (rot or Matrix.Identity(4)) @ Matrix.Diagonal((*taille, 1))
+    r = bmesh.ops.create_cube(bm, size=1.0, matrix=m)
+    aretes = list({e for v in r["verts"] for e in v.link_edges})
+    bmesh.ops.bevel(bm, geom=aretes, offset=min(arrondi, min(taille) * 0.45), segments=3,
+                    affect="EDGES", profile=0.5)
 
 
 def autour(o, pivot):
@@ -230,12 +250,37 @@ def arche(M):
 
 
 def baie(M):
-    """La baie du mur du fond, sur le jardin : des montants, la vitre noire
-    (la tempête dans les arbres viendra avec l'embellissement)."""
+    """La baie du mur du fond, sur le jardin : des montants, et derrière la
+    vitre la nuit d'orage, les arbres couchés par le vent
+    (tools/textures/vue_baie.py ; une image qui brille n'éclaire rien). De
+    chaque côté, un rideau tiré sur sa tringle."""
     x0, x1, z0, z1 = BAIE
     P = PROFONDEUR
-    cube("SET_Baie_Vitre", x0, x1, P + 0.04, P + 0.05, z0, z1, M["M_Vitre_Nuit"],
-         sans_ombre=1, sans_collision=1, non_adherent=1)
+    vitre = cube("SET_Baie_Vitre", x0, x1, P + 0.04, P + 0.05, z0, z1, M["vue_baie"],
+                 sans_ombre=1, sans_collision=1, non_adherent=1)
+    couche = vitre.data.uv_layers.active.data
+    for lp in vitre.data.loops:
+        q = vitre.data.vertices[lp.vertex_index].co
+        couche[lp.index].uv = ((q.x - x0) / (x1 - x0), (q.z - z0) / (z1 - z0))
+    # Les rideaux : un voile plissé de chaque côté, du haut de la baie au sol.
+    for (a, b) in [(x0 - 0.5, x0 + 0.06), (x1 - 0.06, x1 + 0.5)]:
+        bm = bmesh.new()
+        n, haut = 48, z1 + 0.15
+        rangs = []
+        for z in (0.03, haut):
+            rangs.append([bm.verts.new((a + (b - a) * i / n, P - 0.09 + 0.03 * math.sin(i * math.pi / 6), z))
+                          for i in range(n + 1)])
+        for i in range(n):
+            bm.faces.new([rangs[0][i], rangs[0][i + 1], rangs[1][i + 1], rangs[1][i]])
+        bmesh.ops.solidify(bm, geom=list(bm.faces), thickness=0.01)
+        objet(f"SET_Rideau_{int(a * 100)}", bm, [M["rideau"]], lisse=True, sans_collision=1)
+    bm = bmesh.new()
+    cylindre(bm, V(((x0 + x1) / 2, P - 0.09, z1 + 0.2)), 0.012, 0.012, x1 - x0 + 1.15,
+             rot=orienter(V((1, 0, 0))), seg=10)
+    for x in (x0 - 0.55, x1 + 0.55):
+        ellipsoide(bm, V((x, P - 0.09, z1 + 0.2)), (0.025, 0.025, 0.025), seg=10, anneaux=6)
+        boite(bm, V((x, P - 0.045, z1 + 0.2)), (0.02, 0.09, 0.02))
+    objet("SET_Tringle", bm, [M["laiton"]], lisse=True, sans_collision=1)
     bm = bmesh.new()
     for x in (x0 + 0.03, (x0 + x1) / 2, x1 - 0.03):
         boite(bm, V((x, P + 0.05, (z0 + z1) / 2)), (0.06, 0.08, z1 - z0))
@@ -256,16 +301,30 @@ def canape(M):
     bm = bmesh.new()
     # Le socle de l'assise, au-dessus du jour.
     boite(bm, V(((x0 + x1) / 2, (y0 + y1) / 2, (j + ASSISE - 0.1) / 2)), (x1 - x0, y1 - y0, ASSISE - 0.1 - j))
-    # Les coussins d'assise.
-    for k in range(3):
-        ya = y0 + 0.18 + (y1 - y0 - 0.36) * k / 3
-        yb = y0 + 0.18 + (y1 - y0 - 0.36) * (k + 1) / 3
-        boite(bm, V(((x0 + 0.22 + x1) / 2, (ya + yb) / 2, ASSISE - 0.05)), (x1 - x0 - 0.22, yb - ya - 0.01, 0.1))
     # Le dossier et les accoudoirs.
     boite(bm, V((x0 + 0.11, (y0 + y1) / 2, (j + DOSSIER) / 2)), (0.22, y1 - y0, DOSSIER - j))
     for ya in (y0, y1 - 0.18):
         boite(bm, V(((x0 + x1) / 2, ya + 0.09, (j + ACCOUDOIR) / 2)), (x1 - x0, 0.18, ACCOUDOIR - j))
     objet("SET_Canape", bm, [M["velours"]])
+    # Les coussins, arrondis : trois d'assise, trois de dossier, deux petits
+    # dans les coins (au-dessus de l'assise : ils ne changent rien dessous).
+    bm = bmesh.new()
+    for k in range(3):
+        ya = y0 + 0.18 + (y1 - y0 - 0.36) * k / 3
+        yb = y0 + 0.18 + (y1 - y0 - 0.36) * (k + 1) / 3
+        coussin(bm, V(((x0 + 0.22 + x1) / 2, (ya + yb) / 2, ASSISE - 0.05)), (x1 - x0 - 0.22, yb - ya - 0.004, 0.11), 0.035)
+        coussin(bm, V((x0 + 0.3, (ya + yb) / 2, ASSISE + 0.2)), (0.16, yb - ya - 0.004, 0.42), 0.05,
+                rot=Matrix.Rotation(math.radians(-12), 4, "Y"))
+    for (y, a) in [(y0 + 0.32, 20), (y1 - 0.32, -20)]:
+        coussin(bm, V((x0 + 0.45, y, ASSISE + 0.18)), (0.12, 0.38, 0.36), 0.06,
+                rot=Matrix.Rotation(math.radians(a), 4, "X") @ Matrix.Rotation(math.radians(-18), 4, "Y"))
+    objet("SET_Canape_Coussins", bm, [M["velours"]], lisse=True, sans_collision=1)
+    # Un plaid jeté sur l'accoudoir côté couloir, qui retombe sur l'assise.
+    bm = bmesh.new()
+    coussin(bm, V(((x0 + x1) / 2 + 0.05, y0 + 0.09, ACCOUDOIR + 0.015)), (0.62, 0.22, 0.03), 0.012)
+    coussin(bm, V(((x0 + x1) / 2 + 0.05, y0 + 0.26, ASSISE + 0.02)), (0.6, 0.2, 0.025), 0.01,
+            rot=Matrix.Rotation(math.radians(-25), 4, "X"))
+    objet("SET_Plaid", bm, [M["plaid"]], lisse=True, sans_collision=1)
     # La jupe, devant : du bas de l'assise jusqu'au sol.
     cube("SET_Canape_Jupe", x1 - 0.01, x1 + 0.005, y0 + 0.02, y1 - 0.02, 0.006, j + 0.02, M["velours"])
     # Les pieds (derrière et sur les côtés : la flaque passe entre eux).
@@ -323,6 +382,25 @@ def fauteuil(M):
     objet("SET_Fauteuil_Pieds", bm, [M["M_Bois_Meuble"]])
 
 
+def tableau(M):
+    """Un tableau au-dessus de la télé : un phare sous l'orage
+    (tools/textures/tableau_phare.py)."""
+    a, b, z0, z1 = YC - 0.38, YC + 0.38, 1.5, 2.06
+    L = LARGEUR
+    bm = bmesh.new()
+    e = 0.045
+    for (cy, cz, sy, sz) in [((a + b) / 2, z1 - e / 2, b - a, e), ((a + b) / 2, z0 + e / 2, b - a, e),
+                             (a + e / 2, (z0 + z1) / 2, e, z1 - z0), (b - e / 2, (z0 + z1) / 2, e, z1 - z0)]:
+        boite(bm, V((L - 0.02, cy, cz)), (0.035, sy, sz))
+    objet("SET_Tableau_Cadre", bm, [M["M_Cadre"]], sans_collision=1)
+    toile = cube("SET_Tableau_Toile", L - 0.012, L - 0.006, a + e, b - e, z0 + e, z1 - e, M["tableau"],
+                 sans_collision=1)
+    couche = toile.data.uv_layers.active.data
+    for lp in toile.data.loops:
+        q = toile.data.vertices[lp.vertex_index].co
+        couche[lp.index].uv = ((b - e - q.y) / (b - a - 2 * e), (q.z - z0 - e) / (z1 - z0 - 2 * e))
+
+
 def bibliotheque(M):
     """La bibliothèque, contre le mur du fond, à gauche."""
     x0, x1, y0, h = BIBLIO
@@ -356,7 +434,17 @@ def bibliotheque(M):
 
 def tapis(M):
     """Le tapis, entre le canapé et la télé (plat : on marche dessus)."""
-    cube("SET_Tapis", 3.5, 6.2, YC - 1.3, YC + 1.3, 0.0, 0.008, M["M_Tapis"], sans_ombre=1)
+    # Un simple plan, sans tranche : la tranche de 8 mm d'un pavé scintillait
+    # en pointillés au bord des ombres du lustre.
+    x0, x1, y0, y1 = 3.5, 6.2, YC - 1.3, YC + 1.3
+    bm = bmesh.new()
+    sommets = [bm.verts.new((x, y, 0.004)) for (x, y) in [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]]
+    bm.faces.new(sommets)
+    o = objet("SET_Tapis", bm, [M["tapis"]], sans_ombre=1, sans_collision=1)
+    couche = o.data.uv_layers.active.data
+    for lp in o.data.loops:
+        q = o.data.vertices[lp.vertex_index].co
+        couche[lp.index].uv = ((q.x - x0) / (x1 - x0), (q.y - y0) / (y1 - y0))
 
 
 def ventilateur(M):
@@ -454,6 +542,7 @@ def construire():
     tele(M)
     fauteuil(M)
     bibliotheque(M)
+    tableau(M)
     tapis(M)
     ventilateur(M)
     lumieres()

@@ -13,7 +13,7 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 | Chambre | `scenes/levels/chambre.tscn` | faite ; le mur droit est de nouveau visible |
 | Cuisine | `scenes/levels/cuisine.tscn` | faite : plan, lumières, jeu, embellissement (voir `docs/maison_tutoriel.md`) |
 | Cave | `scenes/levels/cave.tscn` | en cours : plan, lumières, tableau et fusible, remontée de l'escalier, embellissement faits ; à faire : les murs |
-| Salon | `scenes/levels/salon.tscn` | en cours : plan, lumières, télécommande, chaînes et jeu faits ; à faire : l'embellissement |
+| Salon | `scenes/levels/salon.tscn` | fait (plan, lumières, télécommande et chaînes, jeu, embellissement) |
 | Couloir, jardin | `scenes/levels/couloir.tscn`, `jardin.tscn` | anciennes versions, à refaire à leur tour |
 
 **Cuisine (faite) :** on arrive par le robinet dans le bac de l'évier ; sur le plan, d'abri en abri, jusqu'à l'interrupteur de la hotte ; la hotte éteinte, on prend la goutte « s'étirer » derrière le faitout ; sous la table, en forme humaine, on pousse le tabouret haut entre la table et le buffet ; du bord de la table, on s'étire alors jusque sous la porte de la cave. Contourner le buffet à pied, ou passer par devant, tue : la suspension, basse et forte, et le frigo, plus fort, brûlent tout le sol découvert.
@@ -87,7 +87,7 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 - [x] La cuisine mène au salon par l'arche (`ZONE_Sortie_Salon`).
 - [x] La télécommande sur l'accoudoir : de dessous le canapé, au bout, la flaque y tend un pseudopode (E), dans le noir total. Quatre chaînes, dans l'ordre : film de nuit (au départ, 0,6), dessin animé (3, couleurs qui changent), neige (18, la lumière tremble, les parasites grouillent), météo (3, l'œil de la tempête au-dessus de la forêt). Images dessinées par `tools/textures/chaines_tele.py`. Avec la neige, la télé domine le lustre sous le canapé ; avec les autres, le lustre domine. Chaîne notée dans le monde (`salon/chaine`).
 - [x] Le jeu (plan refait le 16/12) : le ventilateur est entre le canapé et la porte du hall, qui est au fond d'un renfoncement entre deux placards. Autour du lustre (2,6 m, sous les pieds des pales), aucune pale ne fait d'ombre : du canapé à la porte, le sol reçoit 0,7 à 0,9 sans relâche, et à pied on meurt. Sous le canapé, le lustre domine (son ombre part vers la télé) avec le film, le dessin animé et la météo ; avec la neige, la télé domine, et « s'étirer » suit l'ombre du canapé jusque sous la porte (on arrive avec 0,56 d'encre). Lustre baissé à 1,5. L'étape « se laisser porter par une pale » a disparu : de l'arche au canapé, l'est de la pièce est sombre.
-- [ ] Embellir (bords du tapis et des coussins qui scintillent sous l'ombre du lustre ; la baie : la tempête dans les arbres).
+- [x] Embellir : canapé en velours (Poly Haven), coussins arrondis, plaid de laine à carreaux ; tapis à médaillon (un simple plan : sa tranche scintillait) ; par la baie, la nuit d'orage, les arbres couchés par le vent et la pluie ; rideaux sur tringle ; au-dessus de la télé, un phare sous l'orage. Les ombres du lustre sont nettes (une ampoule de 2 cm, onze fois agrandie, donnait des bords larges et grenus). Images dessinées par `tools/textures/tapis_salon.py`, `vue_baie.py`, `tableau_phare.py`.
 
 **Jardin :**
 - [ ] Combiner tout ce qui a été appris (abris, rythme des éclairs, mur, s'étirer).

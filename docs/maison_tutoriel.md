@@ -368,6 +368,8 @@ La chaîne météo rappelle l'objectif principal, sans un mot.
 - **Le canapé** est à 2,35 m du mur, dos à la porte, tout près du lustre : sous le canapé, le lustre domine les chaînes faibles (0,6 à 0,7 contre 0,2 à 0,3), et la neige le domine (1,3 à 1,7).
 - **L'étape « se laisser porter par une pale »** n'y est plus : l'est de la pièce est sombre, on va au canapé sans danger.
 
+*L'embellissement (fait, 16/12).* Canapé de velours rouge sombre, coussins arrondis, plaid de laine à carreaux sur l'accoudoir côté couloir ; tapis à médaillon entre le canapé et la télé ; par la baie, la nuit d'orage, les arbres couchés par le vent et la pluie (une image qui brille, elle n'éclaire rien), entre deux rideaux sur leur tringle ; au-dessus de la télé, un tableau : un phare sous l'orage, dont le faisceau balaie la mer, comme le lustre à travers ses pales. Les ombres du lustre sont nettes, comme l'ombre les ressent. Rien n'a été posé sur le sol entre le canapé et la porte : le jeu n'a pas changé.
+
 *Ce que ça apprend.* Choisir l'intensité d'une lumière, avec son prix : la lumière qui domine décide où va l'ombre.
 
 **Palier, escalier et hall : la pièce où l'on revient trois fois**
