@@ -5,21 +5,28 @@ Shadow_Chambre.blend (outils de couloir.py), construit le jardin et enregistre
 Shadow_Jardin.blend. Ensuite : export_piece.py (PIECE=jardin).
 
 Conception : docs/maison_tutoriel.md (« Jardin : l'examen »). Le jardin
-avant, dans son propre repère : la façade de la maison à y = 0 (côté
-caméra : elle ne fait que de l'ombre), la porte d'entrée au milieu ; le
+avant, dans son propre repère : la façade de la maison à y = 0 (la
+caméra, de côté, la voit au bord droit du plan), la porte d'entrée au milieu ; le
 jardin s'étend vers +y jusqu'à la clôture et son portillon (Y_CLOTURE), la
 forêt derrière. Sol à z = 0, x = 0 à LARGEUR.
 
-    forêt (l'œil de la tempête)
-    ┌───────── clôture ─────┤portillon├──── haie ─────┐  y = Y_CLOTURE
-    │                                                  │
-    │      brouette                       nain         │
-    │                                                  │
-    │                balançoire                        │
-    │                                        arbre     │
-    │           banc ░perron░                (branche) │
-    └──────────────── PORTE ─── projecteur ────────────┘  y = 0, façade
-      côté caméra (la maison)
+    forêt (l'œil de la tempête), plus bas : le fossé
+    ┄┄┄┄┄┄┄┄┄┄┄┄┄┄ bande d'herbe : la sortie ┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+    ┌───────┤portillon├──────── clôture ──────── haie ────┐  y = Y_CLOTURE
+    │        niche                                         │
+    │                                  nain                │
+    │                                                      │
+    │                     balançoire (portique en bois)    │
+    │                         brouette                     │
+    │                                             arbre    │
+    │                 ░perron░ banc       (branche)        │
+    └──────────────── PORTE ─── projecteur ────────────────┘  y = 0, façade
+    caméra : de côté, à gauche (x < 0), en travelling le long de y
+
+Le parcours (scripts/pieces/jardin.gd, tests/test_jardin.gd) : dans le
+noir, de la porte à la brouette ; au projecteur, on s'étire de la brouette
+le long du portique jusque devant la niche ; dans le noir, à la niche ; au
+projecteur, on s'étire de la niche sous le portillon.
 
 Les lumières (scripts/pieces/jardin.gd les pilote) :
 - le projecteur à détecteur, sur la façade, en hauteur et en biais : solaire,
@@ -64,8 +71,8 @@ HAUTEUR_FACADE = 5.6
 PORTE = (5.6, 6.5, 2.1)                    # x0, x1, hauteur : la porte d'entrée (celle du hall)
 JOUR_PORTE = 0.062                         # sous la porte d'entrée (celle du hall)
 JOUR_PORTILLON = 0.1                       # sous le portillon : la flaque, plus grande dehors (0,0675 à l'échelle 0,225), y passe
-PERRON = (4.2, 7.3, 1.4)                   # x0, x1, profondeur
-BANC = (4.35, 5.45, 0.14, 0.52, 0.45)      # x0, x1, y0, y1, hauteur de l'assise
+PERRON = (5.0, 8.1, 1.4)                   # x0, x1, profondeur
+BANC = (6.7, 7.8, 0.14, 0.52, 0.45)        # x0, x1, y0, y1, hauteur de l'assise (à droite de la porte)
 PORTILLON = (2.6, 3.4)                     # x0, x1 dans la clôture
 HAUTEUR_CLOTURE = 1.1
 # Le projecteur, sur la façade, à droite de la porte, en hauteur ; il vise
@@ -74,10 +81,11 @@ PROJECTEUR = V((8.4, 0.3, 4.2))
 VISE_PROJECTEUR = V((4.2, 7.5, 0.0))
 ENERGIE_PROJECTEUR = 40.0
 # Ce qui fait de l'ombre, du perron au portillon.
-BALANCOIRE = V((6.0, 4.4, 0.0))           # centre du portique (barre le long de x)
-BROUETTE = V((4.3, 7.6, 0.0))
-NAIN = V((8.0, 6.6, 0.0))
-HAIE = (3.6, 7.2, Y_CLOTURE - 0.9, Y_CLOTURE - 0.1, 1.3)   # x0, x1, y0, y1, hauteur : contre la clôture, à droite du portillon
+BALANCOIRE = V((8.25, 4.45, 0.0))          # centre du portique (barre le long de x)
+BROUETTE = V((7.2, 2.9, 0.0))              # le premier abri, à 2,5 m du banc ; un pied du portique dans son ombre
+NAIN = V((8.8, 8.0, 0.0))
+NICHE = V((3.67, 10.54, 0.0))              # la niche du chien, près du portillon : son ombre passe dessous ; ouverte vers la maison
+HAIE = (7.6, 10.8, Y_CLOTURE - 0.9, Y_CLOTURE - 0.1, 1.3)  # x0, x1, y0, y1, hauteur : contre la clôture, à droite, loin du portillon (son ombre ne rejoint pas le passage)
 ARBRE = V((10.6, 4.0, 0.0))                 # sa branche passe devant le détecteur
 # Les éclairs : depuis la forêt, haut, un peu de la droite ; les choses
 # jettent une ombre courte vers la maison.
@@ -134,8 +142,12 @@ def _lumiere(nom, genre, p, direction, couleur, taille, flou, **props):
 
 def sols(M):
     L = LARGEUR
-    cube("SET_Pelouse", -1.0, L + 1.0, 0.0, Y_CLOTURE + 0.3, -0.1, 0.0, M["herbe"])
-    cube("SET_Sol_Foret", -6.0, L + 6.0, Y_CLOTURE + 0.3, Y_CLOTURE + 14.0, -0.1, 0.0, M["humus"])
+    cube("SET_Pelouse", -1.0, L + 1.0, 0.0, Y_CLOTURE + 0.9, -0.2, 0.0, M["herbe"])
+    # Passé la clôture, une bande d'herbe puis le fossé (15 cm) au bord de la
+    # forêt : « s'étirer » n'explore pas au-delà (plus bas qu'une marche),
+    # sinon l'ombre des piquets, qui couvre toute la lisière, se calcule trop
+    # longtemps.
+    cube("SET_Sol_Foret", -6.0, L + 6.0, Y_CLOTURE + 0.9, Y_CLOTURE + 14.0, -0.3, -0.15, M["humus"])
     # L'allée : des pas japonais du perron au portillon (décor, à ras).
     a = V(((PERRON[0] + PERRON[1]) / 2 - 0.6, PERRON[2] + 0.4, 0.0))
     b = V(((PORTILLON[0] + PORTILLON[1]) / 2, Y_CLOTURE - 0.5, 0.0))
@@ -152,9 +164,10 @@ def facade(M):
     d'entrée et son jour, le perron et sa lampe éteinte, le banc."""
     L, H = LARGEUR, HAUTEUR_FACADE
     x0, x1, h = PORTE
-    # La façade fantôme, percée de la porte : on voit le jardin par-dessus.
-    mur_perce("SET_Facade_Fantome", ("y", -EP, 0.0), -1.0, L + 1.0, -0.1, H, [(x0, x1, -0.1, h)], M["facade"], fantome=1)
-    cube("SET_Toit_Fantome", -1.0, L + 1.0, -6.0, 0.6, H, H + 0.2, M["tuile"], fantome=1)
+    # La façade, percée de la porte (la caméra, de côté, la voit), et
+    # l'avancée du toit.
+    mur_perce("SET_Facade", ("y", -EP, 0.0), -1.0, L + 1.0, -0.1, H, [(x0, x1, -0.1, h)], M["facade"])
+    cube("SET_Toit", -1.0, L + 1.0, -3.0, 0.6, H, H + 0.2, M["tuile"])
     # La porte, vue du dehors (fermée, le jour dessous), et le sol du hall.
     cube("OBJ_Porte_Entree", x0, x1, -0.07, -0.03, JOUR_PORTE, h, M["M_Porte"], collection="OBJ")
     cube("SET_Hall_Sol", x0 - 0.1, x1 + 0.1, -1.0, -EP, -0.05, 0.0, M["M_Sol_Parquet"])
@@ -189,19 +202,19 @@ def facade(M):
 # --- Ce qui fait de l'ombre ---------------------------------------------------
 
 def balancoire(M):
-    """Le portique de la balançoire : deux A en tubes, la barre en haut, deux
-    sièges. Le projecteur en tire une ombre très longue vers la clôture."""
+    """Le portique de la balançoire, en bois : deux A en poteaux épais (leur
+    ombre est assez large pour s'y étirer), la poutre en haut, deux sièges.
+    Le projecteur en tire une ombre très longue vers la clôture."""
     c = BALANCOIRE
-    demi, h, ecart = 1.1, 2.1, 0.75
+    demi, h, ecart, e = 1.1, 2.1, 0.75, 0.14
     bm = bmesh.new()
     for sx in (-demi, demi):
         haut = c + V((sx, 0.0, h))
         for sy in (-ecart, ecart):
             pied = c + V((sx, sy, 0.0))
-            cylindre(bm, (pied + haut) / 2, 0.04, 0.04, (haut - pied).length, rot=orienter(haut - pied), seg=10)
-    a, b = c + V((-demi - 0.1, 0.0, h)), c + V((demi + 0.1, 0.0, h))
-    cylindre(bm, (a + b) / 2, 0.05, 0.05, (b - a).length, rot=orienter(b - a), seg=12)
-    objet("SET_Balancoire_Portique", bm, [M["metal_vert"]], lisse=True)
+            boite(bm, (pied + haut) / 2, (e, e, (haut - pied).length), rot=orienter(haut - pied, V((1, 0, 0))))
+    boite(bm, c + V((0.0, 0.0, h)), (2 * demi + 0.3, e, e))
+    objet("SET_Balancoire_Portique", bm, [M["bois_gris"]])
     bm = bmesh.new()
     for sx in (-0.5, 0.5):
         for dx in (-0.2, 0.2):
@@ -222,9 +235,10 @@ def brouette(M):
         boite(bm, c + V((0.0, sy, 0.38)), (0.62, 0.03, 0.4))
     objet("OBJ_Brouette_Caisse", bm, [M["metal_vert"]], collection="OBJ")
     bm = bmesh.new()
-    cylindre(bm, c + V((0.0, 0.62, 0.2)), 0.2, 0.2, 0.08, rot=orienter(V((1, 0, 0))), seg=16)
+    # La roue et les brancards côté maison : le bord côté balançoire reste net.
+    cylindre(bm, c + V((0.0, -0.62, 0.2)), 0.2, 0.2, 0.08, rot=orienter(V((1, 0, 0))), seg=16)
     for sx in (-0.22, 0.22):
-        a, b = c + V((sx, 0.55, 0.2)), c + V((sx * 1.3, -1.05, 0.62))
+        a, b = c + V((sx, -0.55, 0.2)), c + V((sx * 1.3, -1.15, 0.75))
         cylindre(bm, (a + b) / 2, 0.022, 0.022, (b - a).length, rot=orienter(b - a), seg=8)
     objet("OBJ_Brouette_Roue", bm, [M["metal"]], collection="OBJ", lisse=True)
 
@@ -238,6 +252,31 @@ def nain(M):
     bm = bmesh.new()
     cylindre(bm, c + V((0.0, 0.0, 0.48)), 0.09, 0.0, 0.22, seg=12)
     objet("SET_Nain_Bonnet", bm, [M["rouge"]], lisse=True)
+
+
+def niche(M):
+    """La niche du chien, vide, sur ses pieds : ouverte vers la maison
+    (l'éclair vient de la forêt), dedans le noir total ; la flaque passe
+    sous les parois (sous le fond, l'ombre de la niche file au portillon)."""
+    c = NICHE
+    l, p, h, j = 0.7, 0.8, 0.6, 0.1          # j : la niche est sur des pieds, un jour sous les parois
+    m = (h + j) / 2
+    bm = bmesh.new()
+    boite(bm, c + V((0.0, p / 2 - 0.02, m)), (l, 0.04, h - j))                 # le fond, côté forêt
+    for sx in (-1, 1):
+        boite(bm, c + V((sx * (l / 2 - 0.02), 0.0, m)), (0.04, p, h - j))     # les côtés
+    for sx in (-1, 1):                                                         # la façade, autour de l'entrée
+        boite(bm, c + V((sx * (l / 2 - 0.09), -p / 2 + 0.02, m)), (0.18, 0.04, h - j))
+    boite(bm, c + V((0.0, -p / 2 + 0.02, h - 0.06)), (l, 0.04, 0.12))
+    for sx in (-1, 1):                                                         # les pieds
+        for sy in (-1, 1):
+            boite(bm, c + V((sx * (l / 2 - 0.03), sy * (p / 2 - 0.03), j / 2)), (0.05, 0.05, j))
+    objet("SET_Niche", bm, [M["bois_gris"]])
+    bm = bmesh.new()
+    for sx in (-1, 1):
+        boite(bm, c + V((sx * 0.2, 0.0, h + 0.13)), (0.46, p + 0.12, 0.03),
+              rot=Matrix.Rotation(sx * math.radians(-35), 4, "Y"))
+    objet("SET_Niche_Toit", bm, [M["tuile"]])
 
 
 def haie(M):
@@ -366,13 +405,16 @@ def reperes():
     bx0, bx1, by0, by1, _bh = BANC
     empty("Sous_Banc", ((bx0 + bx1) / 2, (by0 + by1) / 2 + 0.04, 0.0))
     empty("Sous_Brouette", tuple(BROUETTE))
+    empty("Niche", tuple(NICHE))
     empty("Portillon", ((PORTILLON[0] + PORTILLON[1]) / 2, Y_CLOTURE - 0.3, 0.0))
     empty("Oeil_Tempete", (LARGEUR * 0.7, Y_CLOTURE + 14.0, 9.0))
     a, b = PORTILLON
     bm = bmesh.new()
+    # Toute la bande d'herbe entre la clôture et le fossé : passé le portillon
+    # (à pied ou en s'étirant, parfois en biais), on est sorti.
     bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5,
-                          matrix=Matrix.Translation(((a + b) / 2, Y_CLOTURE + 0.45, 0.0))
-                          @ Matrix.Diagonal(((b - a) + 0.6, 0.6, 1, 1)))
+                          matrix=Matrix.Translation((LARGEUR / 2, Y_CLOTURE + 0.5, 0.0))
+                          @ Matrix.Diagonal((LARGEUR + 2.0, 0.7, 1, 1)))
     objet("ZONE_Sortie_Foret", bm, [mat("M_Zone_Sortie", (0.2, 0.9, 0.3))], collection="ZONE",
           scene_suivante="res://scenes/levels/foret.tscn", entree="Entree_Jardin", flaque_seulement=1)
 
@@ -385,6 +427,7 @@ def construire():
     balancoire(M)
     brouette(M)
     nain(M)
+    niche(M)
     haie(M)
     cloture(M)
     arbre(M)

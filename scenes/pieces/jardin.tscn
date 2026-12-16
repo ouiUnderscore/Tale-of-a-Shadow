@@ -40,12 +40,15 @@ reperes_debug = PackedStringArray("Entree_Hall", "Sous_Banc", "Sous_Brouette", "
 [node name="Cameras" type="Node3D" parent="."]
 
 [node name="CamJardin" type="Camera3D" parent="Cameras"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 9.0, 4.0)
-cull_mask = 1044479
-fov = 62.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 4.2, -6.7)
+fov = 52.0
 script = ExtResource("5_cam")
-aim_point = Vector3(5.4, 0.0, -6.2)
-max_drift = 0.4
+aim_point = Vector3(5.0, 0.0, -6.7)
+look_follow = 0.25
+position_follow = 0.0
+follow_on_rail = true
+rail_half_length = 4.0
+rail_moves_aim = true
 
 [node name="CameraZones" type="Node3D" parent="."]
 

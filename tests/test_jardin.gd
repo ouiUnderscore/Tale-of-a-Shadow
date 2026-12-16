@@ -1,32 +1,35 @@
 extends SceneTree
 ## Test du jardin (décor Blender `jardin.glb`, tools/blender/jardin.py), sans
 ## fenêtre :   godot --headless --path . -s res://tests/test_jardin.gd
-## Repère de la pièce (Godot) : façade à z = 0 (côté caméra, la porte
-## d'entrée), clôture et portillon à z = -12, sol à y = 0. Conception :
-## docs/maison_tutoriel.md (« Jardin : l'examen »).
+## Repère de la pièce (Godot) : façade à z = 0 (la porte d'entrée), clôture et
+## portillon à z = -12, sol à y = 0. Conception : docs/maison_tutoriel.md
+## (« Jardin : l'examen »).
 
 const JARDIN := "res://scenes/levels/jardin.tscn"
 const HALL := "res://scenes/levels/hall.tscn"
-## Sous le banc du perron, sous la brouette renversée.
-const SOUS_BANC := Vector3(4.9, 0.0, -0.37)
-const SOUS_BROUETTE := Vector3(4.3, 0.0, -7.6)
+## L'arrivée, sous la porte d'entrée.
+const PORTE := Vector3(6.05, 0.0, -0.3)
+## Les abris en noir total : sous le banc, sous la brouette, dans la niche.
+const SOUS_BANC := Vector3(7.25, 0.0, -0.35)
+const SOUS_BROUETTE := Vector3(7.2, 0.0, -2.9)
+const NICHE := Vector3(3.67, 0.0, -10.6)
 ## À découvert : le perron devant la porte, le milieu de la pelouse.
 const PERRON := Vector3(6.05, 0.0, -0.8)
 const PELOUSE := Vector3(5.0, 0.0, -6.0)
-## L'ombre de la barre de la balançoire (projecteur allumé), celle de la
-## haie derrière le portillon (là où l'on sort).
-const OMBRE_BARRE := Vector3(3.0, 0.0, -8.5)
-const OMBRE_HAIE := Vector3(3.45, 0.0, -12.5)
-## Instants du cycle (jardin.gd) : projecteur allumé, noir, éclat de l'éclair.
+## Le bout de l'ombre de la balançoire (projecteur allumé), devant la niche.
+const BOUT_BALANCOIRE := Vector3(5.56, 0.0, -8.98)
+## Instants du cycle (jardin.gd, 14 s) : projecteur allumé, noir, éclat de l'éclair.
 const T_PROJECTEUR := 1.0
-const T_NOIR := 4.0
-const T_ECLAT := 5.9
+const T_NOIR := 7.0
+const T_ECLAT := 10.7
 
 var _failures := 0
 var _niveau: Node3D
 var _ombre: ShadowController
 var _piece: Node
 var _morte := false
+var _sortie: ExitZone
+var _dehors := false
 
 
 func _initialize() -> void:
@@ -47,24 +50,29 @@ func _run() -> void:
 	_niveau.set(&"monde_continu", false)
 	_ombre.died.connect(func(): _morte = true)
 	_piece = _niveau.get_node("Piece")
+	for z in _niveau.find_children("*", "Area3D", true, false):
+		if z is ExitZone:
+			_sortie = z
+	_sortie.reached.connect(func(): _dehors = true)
 
 	# --- L'arrivée : sous la porte d'entrée, sur le perron ---
 	await _frames(20)
 	var p := _ombre.global_position
-	_check(absf(p.x - 6.05) < 0.4 and p.z > -0.8 and p.z < 0.1, "on arrive sous la porte d'entrée, sur le perron (%s)" % p.snapped(Vector3.ONE * 0.01))
+	_check(absf(p.x - PORTE.x) < 0.4 and p.z > -0.8 and p.z < 0.1, "on arrive sous la porte d'entrée, sur le perron (%s)" % p.snapped(Vector3.ONE * 0.01))
 	_check(not _morte and _ombre.ink > 0.95, "on y arrive vivant (encre %.2f)" % _ombre.ink)
 	_check(is_equal_approx(_ombre.echelle, 0.2 * (1.0 + Monde.GAIN_PAR_MORCEAU)), "dehors, l'ombre a retrouvé la taille du morceau (échelle %.3f)" % _ombre.echelle)
 	_check(not _piece.projecteur_allume(_piece._t) and _piece.niveau_eclair(_piece._t) == 0,
-			"à l'arrivée, ni projecteur ni éclair : le temps de gagner le banc")
+			"à l'arrivée, ni projecteur ni éclair : le temps de gagner un abri")
 
-	# --- Le décor ---
-	for nom in ["SET_Facade_Fantome", "SET_Toit_Fantome"]:
-		var m := _niveau.find_child(nom, true, false) as GeometryInstance3D
-		_check(m and m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY, "%s ne fait que de l'ombre" % nom)
-	for nom in ["SET_Pelouse", "SET_Perron", "SET_Banc", "OBJ_Porte_Entree", "SET_Balancoire_Portique",
-			"SET_Balancoire_Sieges", "OBJ_Brouette_Caisse", "OBJ_Brouette_Roue", "SET_Nain", "SET_Haie",
-			"SET_Cloture", "OBJ_Portillon", "OBJ_Branche", "OBJ_Projecteur", "SET_Lampe_Perron"]:
+	# --- Le décor, la caméra ---
+	for nom in ["SET_Facade", "SET_Toit", "SET_Pelouse", "SET_Perron", "SET_Banc", "OBJ_Porte_Entree",
+			"SET_Balancoire_Portique", "SET_Balancoire_Sieges", "OBJ_Brouette_Caisse", "OBJ_Brouette_Roue",
+			"SET_Niche", "SET_Nain", "SET_Haie", "SET_Cloture", "OBJ_Portillon", "OBJ_Branche", "OBJ_Projecteur",
+			"SET_Lampe_Perron"]:
 		_check(_niveau.find_child(nom, true, false) != null, "%s est là" % nom)
+	var cam := _niveau.get_viewport().get_camera_3d() as FixedCamera
+	_check(cam != null and cam.follow_on_rail and cam.rail_moves_aim, "un travelling : la caméra, de côté, suit l'ombre sur un rail")
+	var cam_depart := cam.global_position
 
 	# --- Les lumières : le projecteur et l'éclair, rien d'autre ---
 	var capteur := _ombre.get_node("LightSensor") as LightSensor
@@ -90,12 +98,9 @@ func _run() -> void:
 	for q in [PERRON, PELOUSE]:
 		var l := capteur.measure_at(q)
 		_check(l > _ombre.lumiere_reference, "le projecteur brûle très fort à découvert en %s (%.2f)" % [q, l])
-	_check(capteur.measure_at(SOUS_BANC) < _ombre.seuil_ombre_totale, "sous le banc, le noir total")
-	_check(capteur.measure_at(SOUS_BROUETTE) < _ombre.seuil_ombre_totale, "sous la brouette, le noir total")
-	var barre := capteur.measure_at(OMBRE_BARRE)
-	_check(barre < _ombre.seuil_brulure, "l'ombre de la balançoire s'étire loin vers le portillon (%.3f)" % barre)
-	var haie := capteur.measure_at(OMBRE_HAIE)
-	_check(haie < _ombre.seuil_brulure, "l'ombre de la haie couvre le dessous du portillon, côté forêt (%.3f)" % haie)
+	for q in [SOUS_BANC, SOUS_BROUETTE, NICHE]:
+		_check(capteur.measure_at(q) < _ombre.seuil_ombre_totale, "projecteur allumé, le noir total en %s" % q)
+	_check(capteur.measure_at(BOUT_BALANCOIRE) < _ombre.seuil_brulure, "l'ombre de la balançoire s'étire jusque devant la niche")
 
 	_piece.appliquer(T_ECLAT)
 	await _frames(3)
@@ -103,41 +108,45 @@ func _run() -> void:
 	for q in [PERRON, PELOUSE]:
 		var l := capteur.measure_at(q)
 		_check(l > _ombre.lumiere_reference, "l'éclair brûle à découvert en %s (%.2f)" % [q, l])
-	_check(capteur.measure_at(SOUS_BANC) < _ombre.seuil_ombre_totale and capteur.measure_at(SOUS_BROUETTE) < _ombre.seuil_ombre_totale,
-			"sous le banc et sous la brouette, l'éclair ne passe pas")
+	for q in [SOUS_BANC, SOUS_BROUETTE, NICHE]:
+		_check(capteur.measure_at(q) < _ombre.seuil_ombre_totale, "l'éclair ne passe pas en %s" % q)
 
-	# --- Le rythme, en jeu : de la porte, on gagne le banc avant l'éclair ---
+	# --- L'échec : tout droit vers le portillon, on brûle ---
 	_piece.active = true
-	await _poser(Vector3(6.05, 0.0, -0.3))
-	_ombre.ink = 1.0
-	_morte = false
+	await _poser(PORTE)
 	_piece.appliquer(_piece.depart_cycle)
-	await _aller(SOUS_BANC, 300)
-	await _frames(int(_piece.periode * 60.0) + 30)    # un cycle entier sous le banc
-	_check(not _morte and _ombre.ink > 0.9, "de la porte au banc avant l'éclair, puis un cycle entier dessous (encre %.2f)" % _ombre.ink)
-	await _poser(PELOUSE)
-	_morte = false
-	_ombre.ink = 1.0
-	_piece.appliquer(T_ECLAT - 0.2)
-	await _frames(60)
-	_check(_ombre.ink < 0.9, "à découvert, l'éclair brûle (encre %.2f)" % _ombre.ink)
+	await _aller(Vector3(3.0, 0.0, -12.6), int(_piece.periode * 60.0) * 2)
+	_check(_morte and not _dehors, "tout droit de la porte au portillon, on brûle")
 
-	# --- La sortie : sous le portillon, flaque seulement ---
-	var sortie: ExitZone = null
-	for z in _niveau.find_children("*", "Area3D", true, false):
-		if z is ExitZone:
-			sortie = z
-	_check(sortie != null and sortie.scene_suivante.ends_with("foret.tscn") and sortie.flaque_seulement,
-			"sous le portillon, on sort vers la forêt (flaque seulement)")
-	var dehors := [false]
-	sortie.reached.connect(func(): dehors[0] = true)
-	_piece.rythme_actif = false
-	_piece.appliquer(T_NOIR)
-	await _poser(Vector3(3.0, 0.0, -11.5))
-	_morte = false
-	_ombre.ink = 1.0
-	await _aller(Vector3(3.0, 0.0, -12.6), 300)
-	_check(dehors[0] and not _morte, "la flaque passe sous le portillon")
+	# --- La solution, au rythme du jardin ---
+	await _poser(PORTE)
+	_piece.appliquer(_piece.depart_cycle)
+	# 1. Dans le noir, de la porte jusque sous la brouette (le banc, sur le
+	#    chemin, est un abri si l'on hésite).
+	await _aller(Vector3(6.75, 0.0, -2.9), 600)
+	await _aller(SOUS_BROUETTE, 200)
+	_check(not _morte and _piece._t < _piece.debut_eclair, "dans le noir, de la porte à la brouette avant l'éclair (t = %.1f s)" % _piece._t)
+	# 2. L'éclair passe ; au retour du projecteur, on s'étire.
+	await _attendre_cycle(0.2)
+	_check(not _morte and _ombre.ink > 0.95, "sous la brouette, l'éclair passe (encre %.2f)" % _ombre.ink)
+	await _etirer()
+	var bout := _ombre.global_position
+	_check(not _morte and bout.distance_to(BOUT_BALANCOIRE) < 0.6,
+			"au projecteur, on s'étire de la brouette le long de la balançoire (%s, encre %.2f)" % [bout.snapped(Vector3.ONE * 0.01), _ombre.ink])
+	_check(cam.global_position.z < cam_depart.z - 2.0, "la caméra a suivi l'ombre (z %.1f → %.1f)" % [cam_depart.z, cam.global_position.z])
+	# 3. Le projecteur éteint, à pied jusqu'à la niche avant l'éclair.
+	await _attendre_cycle(_piece.duree_projecteur + 0.1)
+	await _aller(NICHE, 600)
+	_check(not _morte and _piece._t < _piece.debut_eclair, "dans le noir, du bout de l'ombre à la niche avant l'éclair (t = %.1f s)" % _piece._t)
+	# 4. L'éclair passe ; au projecteur, on s'étire sous le portillon.
+	await _attendre_cycle(0.2)
+	_check(not _morte and _ombre.ink > 0.9, "dans la niche, l'éclair passe (encre %.2f)" % _ombre.ink)
+	await _etirer()
+	_check(_dehors and not _morte, "au projecteur, on s'étire de la niche sous le portillon : sorti (encre %.2f)" % _ombre.ink)
+
+	# --- La sortie mène à la forêt ; le hall mène ici ---
+	_check(_sortie.scene_suivante.ends_with("foret.tscn") and _sortie.flaque_seulement,
+			"derrière le portillon, on sort vers la forêt (flaque seulement)")
 	var hall_ok := false
 	var hall := (load(HALL) as PackedScene).instantiate()
 	for z in hall.find_children("*", "Area3D", true, false):
@@ -150,6 +159,40 @@ func _run() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
+## Attend que le cycle du jardin arrive à l'instant `t` (au cycle suivant s'il
+## est passé).
+func _attendre_cycle(t: float) -> void:
+	var avant: float = _piece._t
+	for i in int(_piece.periode * 60.0) + 60:
+		await physics_frame
+		var maintenant: float = _piece._t
+		var passe := (avant < t and maintenant >= t) or (maintenant < avant and t <= maintenant)
+		avant = maintenant
+		if passe or _morte:
+			return
+
+
+## Appuie sur « s'étirer » et attend que la flaque soit arrivée (ou sortie).
+func _etirer() -> void:
+	Input.action_press(&"etirer")
+	await _frames(2)
+	Input.action_release(&"etirer")
+	var depart := _ombre.global_position
+	var parti := false
+	var stable := 0
+	var avant := depart
+	for i in 600:   # le chemin se calcule par morceaux (budget de temps par image)
+		await physics_frame
+		if _dehors or _morte:
+			return
+		var ici := _ombre.global_position
+		parti = parti or ici.distance_to(depart) > 0.05
+		stable = stable + 1 if ici.distance_to(avant) < 0.001 else 0
+		avant = ici
+		if parti and stable > 20:
+			return
+
+
 func _poser(p: Vector3) -> void:
 	if _ombre.is_dead:
 		_ombre.respawn()
@@ -157,20 +200,24 @@ func _poser(p: Vector3) -> void:
 		_ombre.set_form(ShadowController.Form.FLAT, true)
 	_ombre.reformer()
 	_ombre.poser_depart(Transform3D(Basis.IDENTITY, p))
+	_ombre.ink = 1.0
+	_morte = false
+	_dehors = false
+	_sortie.done = false
 	await _frames(8)
 
 
 func _aller(cible: Vector3, n: int) -> void:
 	var cam := _niveau.get_viewport().get_camera_3d()
-	var droite := cam.global_basis.x
-	var avant := -cam.global_basis.z
-	droite.y = 0.0
-	avant.y = 0.0
 	var actions := [&"move_right", &"move_left", &"move_back", &"move_forward"]
 	for i in n:
+		var droite := cam.global_basis.x
+		var avant := -cam.global_basis.z
+		droite.y = 0.0
+		avant.y = 0.0
 		var d := cible - _ombre.global_position
 		d.y = 0.0
-		if d.length() < 0.05 or _morte:
+		if d.length() < 0.05 or _morte or _dehors:
 			break
 		d = d.normalized()
 		var v := Vector2(d.dot(droite.normalized()), -d.dot(avant.normalized())).normalized()

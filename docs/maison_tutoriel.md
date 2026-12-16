@@ -441,16 +441,22 @@ La chaîne météo rappelle l'objectif principal, sans un mot.
 
 *Ce que ça combine.* Pénombre et noir total, s'étirer et enchaîner, lire un rythme (la branche, les éclairs), et une lumière dangereuse qui ouvre aussi le chemin.
 
-*Réalisé : plan et lumières (16/12).* Nouveau jardin, dans son propre repère (`tools/blender/jardin.py`, `scripts/pieces/jardin.gd`, `tests/test_jardin.gd`) ; l'ancien (la traînée, la maison en L) est remplacé.
-- **Le plan** : la façade côté caméra (elle ne fait que de l'ombre), la porte d'entrée au milieu, le perron et son banc à gauche de la porte ; la pelouse de 11 × 12 m ; la balançoire au milieu, la brouette renversée plus loin à gauche, le nain à droite ; au fond, la clôture en piquets, le portillon à gauche et la haie à sa droite ; l'arbre à droite, dont la branche passe devant le projecteur ; la lisière derrière la clôture.
-- **Le rythme**, un cycle de 9 s : la rafale rabat la branche, le projecteur s'allume 3 s ; le noir ; à 5,2 s, deux lueurs d'annonce puis deux éclats ; le noir. On arrive juste après une rafale, avec le temps de gagner le banc.
-- **Le projecteur** (4,2 m de haut, à droite de la porte) brûle toute la pelouse découverte (2,3 à 2,5 au milieu, 0,5 au fond). L'ombre de la barre de la balançoire tombe à 8,5 m de la façade et rejoint celle de la brouette ; celle de la haie passe derrière le portillon, sur la sortie.
-- **L'éclair** (depuis la forêt, haut) brûle partout à découvert (5,5).
-- **Les abris en noir total** : sous le banc, un banc-coffre (une planche devant, un jour dessous ; quatre pieds, la flaque passe entre eux) ; sous la brouette.
-- **Entre deux**, la pelouse est noire.
-- **La lampe du perron** est éteinte : le fusible est sur le salon.
-- **Dehors, l'ombre retrouve sa taille** : 0,225 avec la goutte de la cuisine. Le jour sous le portillon fait 10 cm.
-- *À régler au jeu* : l'enchaînement exact (de la balançoire à la brouette, puis de la brouette à la haie et au portillon), les distances entre les abris et le temps de chaque phase.
+*Réalisé : plan, lumières et jeu (16/12).* Nouveau jardin, dans son propre repère (`tools/blender/jardin.py`, `scripts/pieces/jardin.gd`, `tests/test_jardin.gd`) ; l'ancien (la traînée, la maison en L) est remplacé.
+- **La caméra, en travelling** (façon Little Nightmares) : de côté, à gauche du jardin, elle glisse sur un rail le long de l'allée en suivant l'ombre (`FixedCamera.rail_moves_aim` : le point visé glisse avec elle). La maison est au bord droit du plan, le portillon à gauche ; la façade est donc un vrai mur, visible.
+- **Le plan** : la porte d'entrée au milieu de la façade, le perron, le banc à droite de la porte ; la brouette renversée à 2,5 m ; le portique de la balançoire, en bois, juste derrière (un de ses pieds dans l'ombre de la brouette) ; la niche du chien, sur pieds, près du portillon ; le nain et la haie à droite, loin du passage ; l'arbre et sa branche près du projecteur. Derrière la clôture, une bande d'herbe (la sortie, sur toute la largeur), puis un fossé de 15 cm au bord de la forêt.
+- **Le rythme**, un cycle de 14 s : la rafale rabat la branche, le projecteur s'allume 4,5 s ; le noir ; à 10 s, deux lueurs d'annonce puis deux éclats ; le noir. On arrive juste après une rafale.
+- **Les lumières** : le projecteur (4,2 m de haut, à droite de la porte) brûle toute la pelouse découverte (2,3 à 2,5) ; l'éclair (depuis la forêt, haut) aussi (5,5) ; entre deux, le noir. La lampe du perron est éteinte (fusible sur le salon).
+- **Les abris en noir total**, projecteur et éclair : sous le banc (un banc-coffre, une planche devant, un jour dessous), sous la brouette, dans la niche (jour de 10 cm sous les parois).
+- **La solution** (jouée par le test, avec les vraies touches) :
+  1. dans le noir, de la porte jusque sous la brouette (le banc, en chemin, si l'on hésite) ;
+  2. l'éclair passe ; au projecteur, on s'étire : de l'ombre de la brouette, le long de celle d'un montant du portique, jusqu'au bout de celle de la poutre, devant la niche ;
+  3. le projecteur éteint, à pied jusqu'à la niche avant l'éclair ;
+  4. l'éclair passe ; au projecteur, on s'étire de l'ombre de la niche sous le portillon : sorti.
+- **L'échec** : tout droit de la porte au portillon, on brûle (projecteur ou éclair).
+- **Dehors, l'ombre retrouve sa taille** : 0,225 avec la goutte de la cuisine ; elle marche à 0,58 m/s, d'où des noirs de 6 s et des abris à 2,5 m au plus. Le jour sous le portillon fait 10 cm.
+- *Choix pris en le réglant* :
+  - les montants de la balançoire sont des poteaux de 14 cm : l'ombre d'un tube de 8 cm était trop fine pour s'y étirer ;
+  - la haie et l'ombre des piquets : derrière la clôture, elles faisaient une grande zone d'ombre que « s'étirer » explorait en entier (3,7 s avant de partir) ; la haie est passée à droite, et le fossé arrête l'exploration (0,9 s).
 
 ### Ce que le joueur apprend, dans l'ordre
 

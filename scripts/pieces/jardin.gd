@@ -13,7 +13,8 @@ extends Piece
 ##   et en biais, il brûle la pelouse et étire les ombres vers le portillon.
 ## - Les éclairs viennent de la forêt : pendant l'éclat, tout ce qui est à
 ##   découvert brûle ; seules les ombres des choses protègent.
-## Un cycle régulier (lisible) : rafale et projecteur, noir, éclair, noir.
+## Un cycle régulier (lisible) : rafale et projecteur, noir, éclair, noir. Les
+## noirs durent assez pour aller d'un abri à l'autre (2 à 2,5 m à 0,58 m/s).
 ##
 ## Repère de la pièce (Godot) : façade à z = 0 (côté caméra), clôture à
 ## z = -12, sol à y = 0.
@@ -23,15 +24,15 @@ const TEMPETE := preload("res://shaders/tempete_vitre.gdshader")
 @export_group("Rythme")
 @export var rythme_actif := true
 ## Durée d'un cycle : rafale, projecteur, noir, éclair, noir.
-@export var periode := 9.0
+@export var periode := 14.0
 ## Le projecteur s'allume au début du cycle, quand la rafale rabat la branche.
-@export var duree_projecteur := 3.0
+@export var duree_projecteur := 4.5
 ## Où en est le cycle à l'arrivée : juste après une rafale, le temps de
 ## gagner le dessous du banc avant l'éclair.
-@export var depart_cycle := 3.0
+@export var depart_cycle := 4.5
 ## Début des éclairs dans le cycle, et leur suite (durée, niveau) : 0 noir,
 ## 1 lueur d'annonce (sans danger), 2 éclat (brûle à découvert).
-@export var debut_eclair := 5.2
+@export var debut_eclair := 10.0
 @export var motif_eclair: Array[Vector2] = [
 	Vector2(0.08, 1), Vector2(0.12, 0), Vector2(0.08, 1), Vector2(0.35, 0),
 	Vector2(0.15, 2), Vector2(0.08, 0), Vector2(0.25, 2)]

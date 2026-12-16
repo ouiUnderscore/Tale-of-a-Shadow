@@ -15,7 +15,7 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 | Cave | `scenes/levels/cave.tscn` | en cours : plan, lumières, tableau et fusible, remontée de l'escalier, embellissement faits ; à faire : les murs |
 | Salon | `scenes/levels/salon.tscn` | fait (plan, lumières, télécommande et chaînes, jeu, embellissement) |
 | Hall (palier, escalier, hall) | `scenes/levels/hall.tscn` | en cours : plan, lumières, jeu du troisième passage, embellissement faits ; à faire : premier et deuxième passages (avec le palier) |
-| Jardin (avant) | `scenes/levels/jardin.tscn` | en cours : plan et lumières faits ; à faire : le jeu (régler l'enchaînement des ombres), l'embellissement |
+| Jardin (avant) | `scenes/levels/jardin.tscn` | en cours : plan, lumières et jeu faits (caméra en travelling) ; à faire : l'embellissement |
 | Couloir | `scenes/levels/couloir.tscn` | ancienne version, à refaire à son tour |
 
 **Cuisine (faite) :** on arrive par le robinet dans le bac de l'évier ; sur le plan, d'abri en abri, jusqu'à l'interrupteur de la hotte ; la hotte éteinte, on prend la goutte « s'étirer » derrière le faitout ; sous la table, en forme humaine, on pousse le tabouret haut entre la table et le buffet ; du bord de la table, on s'étire alors jusque sous la porte de la cave. Contourner le buffet à pied, ou passer par devant, tue : la suspension, basse et forte, et le frigo, plus fort, brûlent tout le sol découvert.

@@ -250,3 +250,28 @@ fait, et la correction.
     l'ombre aurait eu la taille du départ, et non celle qu'on a en jouant
     (0,225) ; à cette taille, elle ne passait plus sous le portillon
     (jour de 6,2 cm, porté à 10 cm).
+
+## 2026-12-16 : jardin, le jeu
+
+- **Demande** : le jeu du jardin ; une caméra en travelling, façon Little
+  Nightmares ; et lancer les essais sans son et sans fenêtre qui surgit.
+- **Ce que l'IA a fait** : une caméra de côté sur un rail, qui suit l'ombre
+  le long de l'allée ; un parcours brouette, balançoire, niche, portillon,
+  au rythme du projecteur et des éclairs, joué en entier par le test ; les
+  essais et captures avec le son coupé et la fenêtre hors de l'écran.
+- **Erreurs de l'IA** :
+  - le premier parcours supposait une flaque à 1,2 m/s : dehors elle va à
+    0,58 m/s ; les noirs ne laissaient que 1,6 m ; cycle porté à 14 s et
+    abris rapprochés ;
+  - l'ombre des tubes de la balançoire (8 cm) était trop fine pour s'y
+    étirer, et la flaque butait contre un pied : portique en bois, un pied
+    dans l'ombre de la brouette ;
+  - la niche fermée au fond bloquait la flaque devant l'ombre qui continuait
+    derrière : niche sur pieds ;
+  - derrière la clôture, l'ombre des piquets et de la haie couvrait toute
+    la lisière : « s'étirer » mettait 3,7 s à calculer son chemin, plus que
+    l'allumage du projecteur ; haie déplacée, fossé au bord de la forêt ;
+  - la glissade dure environ 3,5 s : le projecteur s'éteignait en route et
+    l'arrêtait ; allumage porté à 4,5 s ;
+  - la sonde abandonnait avant la fin du calcul du chemin et faisait croire
+    que la glissade ne partait pas.
