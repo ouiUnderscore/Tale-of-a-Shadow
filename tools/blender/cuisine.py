@@ -652,6 +652,14 @@ def reperes():
     # Sous le bec du robinet : la flaque en jaillit et tombe dans le bac.
     empty("Entree_Evier", ((EVIER[0] + EVIER[1]) / 2, (EVIER[2] + EVIER[3]) / 2, PLAN[4] + 0.2))
     empty("Entree_Arche", (0.25, sum(ARCHE[:2]) / 2, 0.0))
+    # Par l'arche : vers le salon.
+    a, b, _h = ARCHE
+    bm = bmesh.new()
+    bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5,
+                          matrix=Matrix.Translation((-0.4, (a + b) / 2, 0.0))
+                          @ Matrix.Diagonal((0.3, (b - a) * 0.9, 1, 1)))
+    objet("ZONE_Sortie_Salon", bm, [mat("M_Zone_Sortie", (0.2, 0.9, 0.3))], collection="ZONE",
+          scene_suivante="res://scenes/levels/salon.tscn", entree="Entree_Cuisine")
     empty("Charniere_Frigo", (FRIGO[1], FRIGO[3], 0.0))
     empty("Morceau_Hotte", (4.12, 3.86, PLAN[4]))
     empty("Tabouret", TABOURET)

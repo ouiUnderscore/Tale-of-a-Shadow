@@ -57,3 +57,19 @@ fait, et la correction.
   presque beige sous la bande du perron, d'où la texture de bois brut.
   Enfin, l'ancien matériau de mur et ses trois textures exportées étaient
   restés dans le dépôt sans servir : retirés.
+
+## 2026-12-16 : salon, plan et lumières
+
+- **Demande** : passer au salon.
+- **Ce que l'IA a fait** : un builder Blender (`tools/blender/salon.py`) sur
+  le modèle de la cave. La disposition suit la conception : ventilateur au
+  milieu, lustre juste au-dessus des pales, télé au ras du sol, canapé entre
+  la télé et la porte du hall. Pour qu'une ombre de pale balaie toute la
+  pièce, l'IA a calculé l'agrandissement (lampe à 20 cm des pales et à
+  2,2 m du sol : onze fois). Le canapé a une jupe devant, parce que la
+  lumière rasante de la télé serait entrée dessous. La cuisine mène
+  maintenant au salon par l'arche.
+- **Erreurs de l'IA** : au premier jet, le lustre était trop fort (2,1 sous
+  le ventilateur, au-dessus de la lumière de référence) ; baissé à 1,2. Sa
+  première sonde de mesure ne mesurait rien : elle attendait (`await`) dans
+  une fonction qui ne peut pas attendre ; refaite.

@@ -13,6 +13,7 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 | Chambre | `scenes/levels/chambre.tscn` | faite ; le mur droit est de nouveau visible |
 | Cuisine | `scenes/levels/cuisine.tscn` | faite : plan, lumières, jeu, embellissement (voir `docs/maison_tutoriel.md`) |
 | Cave | `scenes/levels/cave.tscn` | en cours : plan, lumières, tableau et fusible, remontée de l'escalier, embellissement faits ; à faire : les murs |
+| Salon | `scenes/levels/salon.tscn` | en cours : plan et lumières faits ; à faire : la télécommande et les chaînes, le jeu, l'embellissement |
 | Couloir, jardin | `scenes/levels/couloir.tscn`, `jardin.tscn` | anciennes versions, à refaire à leur tour |
 
 **Cuisine (faite) :** on arrive par le robinet dans le bac de l'évier ; sur le plan, d'abri en abri, jusqu'à l'interrupteur de la hotte ; la hotte éteinte, on prend la goutte « s'étirer » derrière le faitout ; sous la table, en forme humaine, on pousse le tabouret haut entre la table et le buffet ; du bord de la table, on s'étire alors jusque sous la porte de la cave. Contourner le buffet à pied, ou passer par devant, tue : la suspension, basse et forte, et le frigo, plus fort, brûlent tout le sol découvert.
@@ -78,6 +79,13 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 - [x] Remonter l'escalier (contremarches de 0,2 m) : d'un saut par marche, en flaque (son saut fait 0,204 m) comme en forme humaine ; l'escalier est dans le noir tant que l'ampoule est éteinte ; ampoule allumée, le milieu brûle (on revient au tableau). Du palier, la flaque repasse sous la porte. Sous l'escalier, ouvert côté mur, la flaque peut se glisser : un recoin sans issue, sans danger.
 - [ ] Les murs : une flaque qui sait tenir au mur pourrait longer le mur droit ou la cloison au-dessus du faisceau (pas encore vérifié) ; à décider (chemin de plus, ou à fermer).
 - [x] Embellir : enduit écaillé sur briques, sol en béton, bois brut (Poly Haven) ; le soupirail montre les dalles mouillées du perron, sa lueur s'éteint avec le perron ; tuyaux de cuivre au plafond, câble du tableau à l'ampoule, grille d'évacuation, seau, balai, pots de peinture, valise sur les caisses.
+
+**Salon :**
+- [x] Plan, caméra, lumières : 7 × 5 m ; on arrive par l'arche (mur droit), à l'ombre du fauteuil ; la porte du hall est dans le mur gauche, derrière le canapé. Le lustre pend 20 cm au-dessus des cinq pales du ventilateur (0,25 tour/s) : leurs ombres, onze fois plus grandes, balaient toute la pièce (lumière 0,3 à 1,2 entre deux pales, 0 dans leur ombre). La télé éclaire au ras du sol depuis le mur droit. Sous le canapé (jupe devant, jour de 8 cm derrière), le noir total. Fusible ailleurs : tout s'éteint et le ventilateur s'arrête ; sur la cuisine, sa lumière entre par l'arche (l'entrée brûle).
+- [x] La cuisine mène au salon par l'arche (`ZONE_Sortie_Salon`).
+- [ ] La télécommande sur l'accoudoir (pseudopode) et les quatre chaînes : neige, film de nuit, dessin animé, météo (lumière et image de l'écran).
+- [ ] Le jeu : se laisser porter par l'ombre d'une pale jusqu'au canapé ; avec la neige, s'étirer le long de l'ombre du canapé jusqu'à la porte du hall, au passage d'une pale.
+- [ ] Embellir (bords du tapis et des coussins qui scintillent sous l'ombre du lustre ; la baie : la tempête dans les arbres).
 
 **Jardin :**
 - [ ] Combiner tout ce qui a été appris (abris, rythme des éclairs, mur, s'étirer).

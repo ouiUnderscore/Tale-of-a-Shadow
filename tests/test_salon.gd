@@ -1,0 +1,222 @@
+extends SceneTree
+## Test du salon (décor Blender `salon.glb`, tools/blender/salon.py), sans
+## fenêtre :   godot --headless --path . -s res://tests/test_salon.gd
+## Repère de la pièce (Godot) : x = 0 (mur gauche, porte du hall) à 7 (mur
+## droit, arche de la cuisine), z = 0 (côté caméra) à -5 (mur du fond, baie),
+## sol à y = 0. Conception : docs/maison_tutoriel.md.
+
+const SALON := "res://scenes/levels/salon.tscn"
+const CUISINE := "res://scenes/pieces/cuisine.tscn"
+## Sous le canapé, et juste derrière son dossier (côté porte du hall).
+const SOUS_CANAPE := Vector3(2.45, 0.0, -2.1)
+const DERRIERE_CANAPE := Vector3(1.7, 0.0, -2.1)
+## Entre le canapé et la porte du hall, au-delà de l'ombre du canapé : les
+## pales y passent.
+const CHEMIN_PORTE := Vector3(0.5, 0.0, -2.1)
+
+var _failures := 0
+var _niveau: Node3D
+var _ombre: ShadowController
+var _piece: Node
+var _morte := false
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	Monde.chemin = "user://test_salon.cfg"
+	Monde.reinitialiser()
+	# On arrive de la cuisine éteinte, par l'arche : le fusible est sur le salon.
+	Monde.poser_fusible(&"salon")
+	Monde.passer("res://scenes/levels/cuisine.tscn", SALON, &"Entree_Cuisine")
+	_niveau = (load(SALON) as PackedScene).instantiate()
+	root.add_child(_niveau)
+	current_scene = _niveau
+	await _frames(10)
+	_ombre = _niveau.get_node("Shadow")
+	_ombre.died.connect(func(): _morte = true)
+	_piece = _niveau.get_node("Piece")
+
+	# --- L'arrivée : dans l'arche, à l'ombre du fauteuil ---
+	await _frames(60)
+	var p := _ombre.global_position
+	_check(p.x > 6.4 and p.z < -3.5 and p.z > -4.7, "on arrive par l'arche de la cuisine (%s)" % p.snapped(Vector3.ONE * 0.01))
+	_check(not _morte and _ombre.ink > 0.95, "on y arrive vivant, à l'abri (encre %.2f)" % _ombre.ink)
+
+	# --- Les murs et les lumières ---
+	for nom in ["SET_Plafond", "SET_Mur_Camera_Fantome"]:
+		var m := _niveau.find_child(nom, true, false) as GeometryInstance3D
+		_check(m and m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY,
+				"%s ne fait que de l'ombre" % nom)
+	for nom in ["SET_Mur_Gauche", "SET_Mur_Droit", "SET_Mur_Fond"]:
+		var m := _niveau.find_child(nom, true, false) as GeometryInstance3D
+		_check(m and m.visible and m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON,
+				"%s est visible" % nom)
+	for nom in ["SET_Canape", "SET_Canape_Jupe", "SET_Tele", "OBJ_Ecran_Tele", "OBJ_Telecommande",
+			"OBJ_Ventilateur", "OBJ_Globe_Lustre", "OBJ_Porte_Hall", "SET_Fauteuil"]:
+		_check(_niveau.find_child(nom, true, false) != null, "%s est là" % nom)
+	var lustre := _niveau.find_child("LUM_Lustre", true, false) as Light3D
+	var tele := _niveau.find_child("LUM_Tele", true, false) as Light3D
+	var arche := _niveau.find_child("LUM_Cuisine_Arche", true, false) as Light3D
+	_check(lustre != null and lustre.visible and lustre.is_in_group(&"shadow_light"), "le lustre est allumé")
+	_check(tele != null and tele.visible and tele.is_in_group(&"shadow_light"), "la télé marche")
+	_check(arche != null and not arche.visible and arche.is_in_group(&"shadow_light"),
+			"la cuisine, sans courant, n'éclaire pas par l'arche")
+	_check(_emissif("OBJ_Globe_Lustre") and _emissif("OBJ_Ecran_Tele"), "le globe du lustre et l'écran brillent")
+	var ventilo := _niveau.find_child("OBJ_Ventilateur", true, false) as Node3D
+	var b0 := ventilo.basis
+	await _frames(10)
+	_check(not ventilo.basis.is_equal_approx(b0), "le ventilateur tourne")
+	var axe := ventilo.global_position
+	_check(absf(axe.x - 4.1) < 0.01 and absf(axe.z + 2.4) < 0.01 and absf(axe.y - 2.0) < 0.01,
+			"il tourne autour de son axe (%s)" % axe.snapped(Vector3.ONE * 0.01))
+	var dessous := lustre.global_position.y - axe.y
+	_check(dessous > 0.1 and dessous < 0.3, "le lustre est juste au-dessus des pales (%.2f m)" % dessous)
+
+	# --- La lumière : les pales balaient la pièce, le noir sous le canapé ---
+	_piece.set(&"_tourne", false)
+	var capteur := _ombre.get_node("LightSensor") as LightSensor
+	var l_min := 99.0
+	var l_max := 0.0
+	var l_canape := 0.0
+	for i in 12:
+		_piece.poser_pales(TAU / 5.0 * i / 12.0)
+		await _frames(2)
+		var l := capteur.measure_at(CHEMIN_PORTE)
+		l_min = minf(l_min, l)
+		l_max = maxf(l_max, l)
+		l_canape = maxf(l_canape, capteur.measure_at(SOUS_CANAPE))
+	_check(l_max > _ombre.seuil_brulure and l_min < _ombre.seuil_brulure,
+			"entre le canapé et la porte, les pales font passer de la lumière à l'ombre (%.2f → %.3f)" % [l_max, l_min])
+	_check(l_canape < _ombre.seuil_ombre_totale, "sous le canapé, le noir total, quelles que soient les pales (%.3f)" % l_canape)
+	var l_fort := capteur.measure_at(Vector3(4.5, 0.0, -2.1))
+	_check(l_fort > 0.6 and l_fort < 1.5, "sous le ventilateur, le lustre brûle, sans dépasser la référence (%.2f)" % l_fort)
+
+	# --- Sous le canapé : la flaque s'y glisse par derrière ---
+	await _poser(DERRIERE_CANAPE)
+	_check(_ombre.form == ShadowController.Form.FLAT, "en flaque derrière le canapé")
+	await _aller(SOUS_CANAPE, 120)
+	p = _ombre.global_position
+	_check(not _morte and p.distance_to(SOUS_CANAPE) < 0.15, "la flaque se glisse sous le canapé (%s)" % p.snapped(Vector3.ONE * 0.01))
+	await _frames(10)
+	_check(_ombre.light_level < _ombre.seuil_ombre_totale, "dessous, le noir total (%.3f)" % _ombre.light_level)
+
+	# --- Le fusible ailleurs ---
+	Monde.poser_fusible(&"cuisine")
+	_piece.appliquer_fusible()
+	await _frames(3)
+	_check(not lustre.visible and not tele.visible and arche.visible,
+			"fusible sur la cuisine : le salon s'éteint, la cuisine éclaire par l'arche")
+	_check(not _emissif("OBJ_Globe_Lustre") and not _emissif("OBJ_Ecran_Tele"), "le globe et l'écran s'éteignent")
+	b0 = ventilo.basis
+	await _frames(10)
+	_check(ventilo.basis.is_equal_approx(b0), "le ventilateur s'arrête")
+	var l_arche := capteur.measure_at(Vector3(6.6, 0.0, -4.1))
+	_check(l_arche > _ombre.seuil_brulure, "l'entrée de l'arche brûle tant que la cuisine est allumée (%.2f)" % l_arche)
+	Monde.poser_fusible(&"cave")
+	_piece.appliquer_fusible()
+	await _frames(3)
+	var l_noir := 0.0
+	for q in [Vector3(4.5, 0.0, -2.1), Vector3(6.6, 0.0, -4.1), CHEMIN_PORTE]:
+		l_noir = maxf(l_noir, capteur.measure_at(q))
+	_check(l_noir < _ombre.seuil_ombre_totale, "fusible sur la cave : le salon est tout noir (%.3f)" % l_noir)
+	Monde.poser_fusible(&"salon")
+	_piece.appliquer_fusible()
+	_piece.set(&"_tourne", false)
+
+	# --- Les sorties ---
+	var vers_hall: ExitZone = null
+	var vers_cuisine: ExitZone = null
+	for z in _niveau.find_children("*", "Area3D", true, false):
+		if z is ExitZone:
+			if (z as ExitZone).scene_suivante.ends_with("hall.tscn"):
+				vers_hall = z
+			elif (z as ExitZone).scene_suivante.ends_with("cuisine.tscn"):
+				vers_cuisine = z
+	_check(vers_hall != null and vers_hall.entree_suivante == &"Entree_Salon" and vers_hall.flaque_seulement,
+			"sous la porte du hall, on sort vers le hall (flaque seulement)")
+	_check(vers_cuisine != null and vers_cuisine.entree_suivante == &"Entree_Arche" and not vers_cuisine.flaque_seulement,
+			"par l'arche, on revient à la cuisine")
+	var cuisine := (load(CUISINE) as PackedScene).instantiate()
+	var depuis_cuisine := false
+	for z in cuisine.find_children("*", "Area3D", true, false):
+		if z is ExitZone and (z as ExitZone).scene_suivante == SALON and (z as ExitZone).entree_suivante == &"Entree_Cuisine":
+			depuis_cuisine = true
+	_check(depuis_cuisine, "la cuisine mène au salon par l'arche")
+	cuisine.free()
+	# La flaque se glisse sous la porte du hall, pales figées dans l'ombre.
+	_piece.poser_pales(await _angle_sombre(capteur))
+	await _frames(3)
+	var passee := [false]
+	vers_hall.reached.connect(func(): passee[0] = true)
+	await _poser(Vector3(0.6, 0.0, -2.1))
+	await _aller(Vector3(-0.45, 0.0, -2.1), 120)
+	_check(passee[0], "la flaque se glisse sous la porte du hall")
+
+	Monde.reinitialiser()
+	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "FAIL", _failures])
+	quit(1 if _failures > 0 else 0)
+
+
+## Un angle des pales où le chemin vers la porte est dans leur ombre.
+func _angle_sombre(capteur: LightSensor) -> float:
+	for i in 24:
+		var a := TAU / 5.0 * i / 24.0
+		_piece.poser_pales(a)
+		await _frames(2)
+		if capteur.measure_at(CHEMIN_PORTE) < _ombre.seuil_brulure \
+				and capteur.measure_at(Vector3(0.15, 0.0, -2.1)) < _ombre.seuil_brulure:
+			return a
+	return 0.0
+
+
+func _emissif(nom: String) -> bool:
+	var m := _niveau.find_child(nom, true, false) as MeshInstance3D
+	var mat := m.get_active_material(0) as StandardMaterial3D if m else null
+	return mat != null and mat.emission_enabled
+
+
+func _poser(p: Vector3) -> void:
+	_ombre.reformer()
+	_ombre.poser_depart(Transform3D(Basis.IDENTITY, p))
+	await _frames(8)
+
+
+func _aller(cible: Vector3, n: int) -> void:
+	var cam := _niveau.get_viewport().get_camera_3d()
+	var droite := cam.global_basis.x
+	var avant := -cam.global_basis.z
+	droite.y = 0.0
+	avant.y = 0.0
+	var actions := [&"move_right", &"move_left", &"move_back", &"move_forward"]
+	for i in n:
+		var d := cible - _ombre.global_position
+		d.y = 0.0
+		if d.length() < 0.05 or _morte:
+			break
+		d = d.normalized()
+		var v := Vector2(d.dot(droite.normalized()), -d.dot(avant.normalized())).normalized()
+		var forces := [maxf(v.x, 0.0), maxf(-v.x, 0.0), maxf(v.y, 0.0), maxf(-v.y, 0.0)]
+		for k in 4:
+			Input.action_release(actions[k])
+			if forces[k] > 0.0:
+				Input.action_press(actions[k], forces[k])
+		await physics_frame
+	for a in actions:
+		Input.action_release(a)
+	await _frames(2)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _check(ok: bool, message: String) -> void:
+	if ok:
+		print("  OK   ", message)
+	else:
+		_failures += 1
+		print("  FAIL ", message)
