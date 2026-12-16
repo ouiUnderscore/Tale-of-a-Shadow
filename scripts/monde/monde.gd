@@ -22,6 +22,7 @@ const PIECES := [
 	"res://scenes/levels/cuisine.tscn",
 	"res://scenes/levels/cave.tscn",
 	"res://scenes/levels/salon.tscn",
+	"res://scenes/levels/hall.tscn",
 	"res://scenes/levels/jardin.tscn",
 ]
 ## Gain de taille par morceau récupéré (facteur appliqué à l'échelle de la

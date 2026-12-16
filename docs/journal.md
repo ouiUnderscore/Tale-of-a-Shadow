@@ -129,3 +129,35 @@ fait, et la correction.
   pales) : ombres nettes pour le lustre. Une texture téléchargée en trop
   (un jacquard rouge uni, inutile pour le tapis) a été supprimée. Les
   premiers rideaux, plissés trop serré, ressemblaient à un store à lamelles.
+
+## 2026-12-16 : hall, plan et lumières
+
+- **Demande** : passer au hall (palier, escalier et hall, une seule pièce
+  sur deux niveaux), en commençant par le plan et les lumières.
+- **Ce que l'IA a fait** : le hall dans Blender, avec le palier en
+  mezzanine, l'escalier et son placard, la porte d'entrée vitrée, la lune
+  par la fenêtre du palier, le perron, la lampe de secours et les fils de
+  lumière sous les portes ; chaque lumière suit le fusible. Un test du hall
+  mesure l'éclairage aux endroits du jeu et fait passer la flaque sous les
+  deux portes.
+- **Erreurs de l'IA** :
+  - un voile gris sur toute l'image : la lune éclairait le brouillard
+    au-delà du mur fantôme ; elle n'éclaire plus le brouillard ;
+  - les barreaux de la rampe ne faisaient pas d'ombre : le flou des
+    lumières directionnelles (réglé à l'import) les effaçait ; ombres nettes
+    pour la lune, et barreaux plats, plus larges que la flaque ;
+  - la lune tombait sur le mur au lieu des marches : son trajet était
+    presque parallèle à la pente de l'escalier ; fenêtre et direction
+    déplacées ;
+  - le perron n'entrait pas par la vitre de la porte : la collision de la
+    porte avait été remplacée par une boîte pleine ; la porte est maintenant
+    percée dès Blender ;
+  - la lampe de secours, trop rasante, n'éclairait presque pas le sol :
+    visée plus bas et plus forte ; les bottes, qui étaient dans le faisceau,
+    ont été déplacées ;
+  - la flaque ne passait pas sous la porte d'entrée : le jour (5 cm) était
+    plus bas que celui des autres portes (6,2 cm), et le paillasson (6 mm)
+    la surélevait encore ; jour aligné et paillasson arrêté avant la porte ;
+  - les tests du salon restaient bloqués : maintenant que le hall existe, la
+    sortie du salon y passait pour de vrai. Les tests coupent le passage de
+    pièce et vérifient seulement que la sortie se déclenche.

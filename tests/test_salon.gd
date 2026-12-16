@@ -43,6 +43,8 @@ func _run() -> void:
 	current_scene = _niveau
 	await _frames(10)
 	_ombre = _niveau.get_node("Shadow")
+	# Les sorties sont vérifiées par leur signal : pas de vrai passage de pièce.
+	_niveau.set(&"monde_continu", false)
 	_ombre.died.connect(func(): _morte = true)
 	_piece = _niveau.get_node("Piece")
 

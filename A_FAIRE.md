@@ -14,6 +14,7 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 | Cuisine | `scenes/levels/cuisine.tscn` | faite : plan, lumières, jeu, embellissement (voir `docs/maison_tutoriel.md`) |
 | Cave | `scenes/levels/cave.tscn` | en cours : plan, lumières, tableau et fusible, remontée de l'escalier, embellissement faits ; à faire : les murs |
 | Salon | `scenes/levels/salon.tscn` | fait (plan, lumières, télécommande et chaînes, jeu, embellissement) |
+| Hall (palier, escalier, hall) | `scenes/levels/hall.tscn` | en cours : plan et lumières faits ; à faire : le jeu (trois passages), l'embellissement, les portes du palier |
 | Couloir, jardin | `scenes/levels/couloir.tscn`, `jardin.tscn` | anciennes versions, à refaire à leur tour |
 
 **Cuisine (faite) :** on arrive par le robinet dans le bac de l'évier ; sur le plan, d'abri en abri, jusqu'à l'interrupteur de la hotte ; la hotte éteinte, on prend la goutte « s'étirer » derrière le faitout ; sous la table, en forme humaine, on pousse le tabouret haut entre la table et le buffet ; du bord de la table, on s'étire alors jusque sous la porte de la cave. Contourner le buffet à pied, ou passer par devant, tue : la suspension, basse et forte, et le frigo, plus fort, brûlent tout le sol découvert.
@@ -65,8 +66,11 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 - [ ] Embellir : papier peint, cadres, lumière sous la porte des parents, poussière dans la lune, tapis.
 
 **Escalier / hall :**
-- [ ] Descendre au mur dans l'ombre de la rampe (bandes de lune).
-- [ ] Embellir le hall : portemanteau, bottes, paillasson.
+- [x] Plan, caméra, lumières : une pièce sur deux niveaux, 6,4 × 6 m, palier en mezzanine à 2,8 m. On arrive du salon par sa porte (mur gauche), dans l'ombre. Au fond, la porte d'entrée, vitre givrée en haut et jour de 6 cm dessous ; l'escalier (quatorze marches de 0,2 m) contre le mur droit, le placard dessous (porte entrouverte, noir total). La lune, par la fenêtre du palier, passe entre les barreaux plats de la balustrade : des bandes sur le sol au pied de l'escalier et sur les premières marches. Fusible sur la cuisine : le perron brûle très fort par la vitre devant la porte (14), et des fils de lumière passent sous les portes du salon et d'entrée. Ailleurs : la lampe de secours, posée au sol près de la porte, éclaire le seuil (0,8) ; derrière elle et aux deux prises, l'ombre. Décor déjà posé : interrupteur et câble, tuyau, bottes, portemanteau, paillasson ; portes du palier en décor seulement.
+- [ ] Le jeu : les trois passages (descendre par les bandes de lune ; remonter ; la lampe de secours : la tourner, la rebrancher, ou s'étirer dans l'ombre d'une botte).
+- [ ] Les portes du palier (chambre, salle de bain) : les relier quand ces pièces seront refaites.
+- [ ] La lune donne 0,1 à 0,25 dans ses bandes : à régler au jeu (largeur et force des bandes).
+- [ ] Embellir le hall.
 
 **Cuisine :**
 - [x] Embellir : carreaux de ciment, crédence, façades en bois peint ; la vitre montre la nuit, la pluie et la lueur du perron ; horloge, calendrier, torchon, magnets, objets sur les placards, câble du perron jusqu'à la porte de la cave ; égouttoir, coupe de fruits, gamelle du chat. Glow de la cuisine baissé.

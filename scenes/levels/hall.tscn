@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/niveau_piece.gd" id="1_niveau"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/hall.tscn" id="2_piece"]
+[ext_resource type="PackedScene" path="res://scenes/player/shadow.tscn" id="3_ombre"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="4_hud"]
+
+[sub_resource type="Environment" id="Env_defaut"]
+background_mode = 1
+
+[node name="Hall" type="Node3D"]
+script = ExtResource("1_niveau")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_defaut")
+
+[node name="Piece" parent="." instance=ExtResource("2_piece")]
+
+[node name="Shadow" parent="." instance=ExtResource("3_ombre")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.1, -1.4)
+collision_layer = 4
+echelle = 0.2
+show_halo = true
+flat_speed = 1.23
+human_speed = 1.6
+sprint_speed = 2.0
+
+[node name="Hud" parent="." instance=ExtResource("4_hud")]

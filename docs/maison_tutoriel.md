@@ -401,6 +401,13 @@ La chaîne météo rappelle l'objectif principal, sans un mot.
 
 *Les points de noir total du hall* (pour prendre forme humaine) : le placard sous l'escalier, porte entrouverte ; et, une fois la lampe de secours allumée, l'arrière de la lampe, dans son ombre propre.
 
+*Le hall lui-même (plan et lumières faits, 16/12).* Une pièce de 6,4 × 6 m sur deux niveaux : le hall au sol, le palier en mezzanine à 2,8 m (plafond à 5,3 m), le long du mur du fond. La porte du salon est dans le mur gauche (on arrive dans l'ombre) ; au fond, sous le palier, la porte d'entrée, une vitre givrée en haut et un jour de 6 cm dessous, comme les autres portes. L'escalier monte le long du mur droit, quatorze marches de 0,2 m (un saut de flaque chacune) ; dessous, le placard, porte entrouverte : le noir total. Sur le palier, la fenêtre (au-dessus de la porte d'entrée) et trois portes, pour l'instant en décor : chambre, parents, salle de bain.
+- **La lune** entre par la fenêtre du palier et passe entre les barreaux de la balustrade, des planches plates de 7 cm (plus larges que la flaque) : des bandes au pied de l'escalier et sur les premières marches, 0,1 à 0,25 dans la lumière, 0 dans l'ombre.
+- **Fusible sur la cuisine** : le perron, derrière la porte, éclaire par la vitre une tache devant la porte qui tue sur le coup (14) ; un fil de lumière passe sous la porte d'entrée et sous celle du salon (la cuisine derrière). Le point d'arrivée reçoit un peu de ce fil (0,1).
+- **Fusible sur le salon ou la cave** : le perron et la cuisine sont éteints ; la lampe de secours s'allume (sa diode de charge s'éteint). Posée au sol à droite de la porte, sur son socle, elle vise le seuil : 0,8 devant la porte, beaucoup plus contre elle. Derrière elle et aux deux prises (près de la porte, au pied de l'escalier), l'ombre.
+- Les bottes sont posées hors du faisceau, pour la solution « s'étirer » du troisième passage (on en pousse une dedans).
+- *À valider au jeu* : la force de la lampe de secours à la porte, la largeur des bandes de lune, le peu de lumière au point d'arrivée quand la cuisine est allumée.
+
 **Jardin : l'examen**
 
 **Décidé.**
