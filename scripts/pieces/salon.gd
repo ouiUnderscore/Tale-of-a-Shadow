@@ -4,13 +4,19 @@ extends Piece
 ##
 ## Décor : `assets/levels/salon/salon.glb` (Blender, `tools/blender/salon.py`).
 ## On arrive par l'arche, depuis la cuisine (Entree_Cuisine), à l'ombre du
-## fauteuil ; on sort sous la porte du hall, derrière le canapé.
+## fauteuil ; on sort sous la porte du hall, derrière le canapé, au fond
+## d'un renfoncement entre deux placards.
 ##
-## - Le lustre pend juste au-dessus des pales du ventilateur : leurs ombres,
-##   une dizaine de fois plus grandes, balaient toute la pièce. Entre deux
-##   pales, le sol est éclairé.
+## - Le ventilateur est entre le canapé et la porte. Le lustre pend juste
+##   au-dessus des pales : leurs ombres, une dizaine de fois plus grandes,
+##   balaient la pièce, mais pas le sol autour du lustre, sous les pieds des
+##   pales : du canapé à la porte, le lustre brûle sans relâche.
 ## - La télé éclaire au ras du sol, depuis le mur droit : l'ombre du canapé,
 ##   dos à la porte du hall, part vers elle. Sous le canapé, le noir total.
+## - Le jeu : « s'étirer » suit l'ombre de la lumière qui domine. Le lustre
+##   domine sous le canapé, et son ombre part vers la télé ; avec la neige
+##   seulement, la télé domine, et l'ombre du canapé mène sous la porte. La
+##   flaque y passe en brûlant (le lustre), mais vite ; à pied, elle meurt.
 ## - La télécommande est sur l'accoudoir : de dessous le canapé, la flaque
 ##   tend un pseudopode et appuie (E). Chaque appui passe à la chaîne
 ##   suivante (film de nuit → dessin animé → neige → météo) ; chacune a son

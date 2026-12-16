@@ -8,13 +8,18 @@ extends SceneTree
 const SALON := "res://scenes/levels/salon.tscn"
 const CUISINE := "res://scenes/pieces/cuisine.tscn"
 ## Sous le canapé, et juste derrière son dossier (côté porte du hall).
-const SOUS_CANAPE := Vector3(2.45, 0.0, -2.1)
-const DERRIERE_CANAPE := Vector3(1.7, 0.0, -2.1)
+const SOUS_CANAPE := Vector3(2.85, 0.0, -2.1)
+const DERRIERE_CANAPE := Vector3(2.2, 0.0, -2.1)
 ## Sous le canapé, au bout, contre l'accoudoir où est la télécommande.
-const BOUT_CANAPE := Vector3(2.45, 0.0, -2.8)
-## Entre le canapé et la porte du hall, au-delà de l'ombre du canapé : les
-## pales y passent.
-const CHEMIN_PORTE := Vector3(0.5, 0.0, -2.1)
+const BOUT_CANAPE := Vector3(2.8, 0.0, -2.8)
+## À côté du canapé, dans son ombre par le lustre (côté télé).
+const PRES_CANAPE := Vector3(3.5, 0.0, -3.35)
+## Entre le canapé et la porte du hall, sous le lustre ; et le renfoncement
+## de la porte, entre les placards.
+const CHEMIN_PORTE := Vector3(1.0, 0.0, -2.1)
+const RENFONCEMENT := Vector3(0.25, 0.0, -2.1)
+## Assez loin du ventilateur pour que les pales y fassent de l'ombre.
+const SOUS_PALES := Vector3(3.0, 0.0, -4.3)
 
 var _failures := 0
 var _niveau: Node3D
@@ -72,33 +77,39 @@ func _run() -> void:
 	await _frames(10)
 	_check(not ventilo.basis.is_equal_approx(b0), "le ventilateur tourne")
 	var axe := ventilo.global_position
-	_check(absf(axe.x - 4.1) < 0.01 and absf(axe.z + 2.4) < 0.01 and absf(axe.y - 2.0) < 0.01,
+	_check(absf(axe.x - 1.25) < 0.01 and absf(axe.z + 2.1) < 0.01 and absf(axe.y - 2.0) < 0.01,
 			"il tourne autour de son axe (%s)" % axe.snapped(Vector3.ONE * 0.01))
 	var dessous := lustre.global_position.y - axe.y
 	_check(dessous > 0.1 and dessous < 0.3, "le lustre est juste au-dessus des pales (%.2f m)" % dessous)
 
-	# --- La lumière : les pales balaient la pièce, le noir sous le canapé ---
+	# --- La lumière : les pales balaient la pièce, sauf autour du lustre ---
 	_piece.set(&"_tourne", false)
 	var capteur := _ombre.get_node("LightSensor") as LightSensor
 	var l_min := 99.0
 	var l_max := 0.0
+	var l_porte := 99.0
 	var l_canape := 0.0
 	for i in 12:
 		_piece.poser_pales(TAU / 5.0 * i / 12.0)
 		await _frames(2)
-		var l := capteur.measure_at(CHEMIN_PORTE)
+		var l := capteur.measure_at(SOUS_PALES)
 		l_min = minf(l_min, l)
 		l_max = maxf(l_max, l)
+		for q in [CHEMIN_PORTE, RENFONCEMENT, DERRIERE_CANAPE]:
+			l_porte = minf(l_porte, capteur.measure_at(q))
 		l_canape = maxf(l_canape, capteur.measure_at(SOUS_CANAPE))
 	_check(l_max > _ombre.seuil_brulure and l_min < _ombre.seuil_brulure,
-			"entre le canapé et la porte, les pales font passer de la lumière à l'ombre (%.2f → %.3f)" % [l_max, l_min])
+			"loin du lustre, les pales font passer de la lumière à l'ombre (%.2f → %.3f)" % [l_max, l_min])
+	_check(l_porte > 0.5, "du canapé à la porte, sous le lustre, aucune pale ne fait d'ombre (%.2f au moins)" % l_porte)
 	_check(l_canape < _ombre.seuil_ombre_totale, "sous le canapé, le noir total, quelles que soient les pales (%.3f)" % l_canape)
-	var l_fort := capteur.measure_at(Vector3(4.5, 0.0, -2.1))
+	var l_fort := capteur.measure_at(Vector3(1.25, 0.0, -2.1))
 	_check(l_fort > 0.6 and l_fort < 1.5, "sous le ventilateur, le lustre brûle, sans dépasser la référence (%.2f)" % l_fort)
 
-	# --- Sous le canapé : la flaque s'y glisse par derrière ---
-	await _poser(DERRIERE_CANAPE)
-	_check(_ombre.form == ShadowController.Form.FLAT, "en flaque derrière le canapé")
+	# --- Sous le canapé : la flaque s'y glisse par le côté ---
+	await _poser(PRES_CANAPE)
+	_check(_ombre.form == ShadowController.Form.FLAT and _ombre.light_level < _ombre.seuil_brulure,
+			"en flaque à côté du canapé, dans son ombre (%.3f)" % _ombre.light_level)
+	await _aller(Vector3(2.85, 0.0, -3.35), 120)
 	await _aller(SOUS_CANAPE, 120)
 	p = _ombre.global_position
 	_check(not _morte and p.distance_to(SOUS_CANAPE) < 0.15, "la flaque se glisse sous le canapé (%s)" % p.snapped(Vector3.ONE * 0.01))
@@ -115,8 +126,8 @@ func _run() -> void:
 	_check(_ombre.focus_activate == telecommande and _ombre.form == ShadowController.Form.FLAT,
 			"au bout du canapé, sous l'accoudoir, la flaque atteint la télécommande")
 	_check(_ombre.light_level < _ombre.seuil_ombre_totale, "et elle y reste dans le noir total (%.3f)" % _ombre.light_level)
-	var lustre_domine := capteur.apport_libre(lustre, DERRIERE_CANAPE) > capteur.apport_libre(tele, DERRIERE_CANAPE)
-	_check(lustre_domine, "avec le film de nuit, le lustre domine derrière le canapé")
+	var lustre_domine := capteur.apport_libre(lustre, SOUS_CANAPE) > capteur.apport_libre(tele, SOUS_CANAPE)
+	_check(lustre_domine, "avec le film de nuit, le lustre domine sous le canapé")
 	var vues := []
 	for attendue in [&"dessin", &"neige", &"meteo", &"film"]:
 		await _appui(&"interact")
@@ -126,13 +137,15 @@ func _run() -> void:
 		if attendue == &"neige":
 			var e_neige := tele.light_energy
 			var ok := true
-			for q in [DERRIERE_CANAPE, Vector3(1.0, 0.0, -2.1), Vector3(0.15, 0.0, -2.1)]:
-				ok = ok and capteur.apport_libre(tele, q) > capteur.apport_libre(lustre, q) * 1.2
+			for q in [SOUS_CANAPE, BOUT_CANAPE, Vector3(2.5, 0.0, -1.3)]:
+				ok = ok and capteur.apport_libre(tele, q) > capteur.apport_libre(lustre, q) * 1.5
 			_check(e_neige > 15.0 and ok,
-					"la neige, très forte, domine le lustre du canapé jusqu'à la porte (énergie %.1f)" % e_neige)
+					"la neige, très forte, domine le lustre sous tout le canapé (énergie %.1f)" % e_neige)
 			_check(capteur.measure_at(Vector3(5.8, 0.0, -2.1)) > 2.0, "devant la télé, la neige brûle très fort")
 		if attendue == &"dessin" or attendue == &"meteo":
 			_check(tele.light_energy > 2.0 and tele.light_energy < 4.0, "« %s » éclaire moyennement (%.2f)" % [attendue, tele.light_energy])
+			_check(capteur.apport_libre(lustre, Vector3(2.5, 0.0, -2.1)) > capteur.apport_libre(tele, Vector3(3.2, 0.0, -2.1)),
+					"avec « %s », le lustre domine encore sous le canapé" % attendue)
 	_check(not _morte and _ombre.light_level < _ombre.seuil_ombre_totale, "zapper ne fait pas sortir l'ombre du noir")
 	Monde.noter("salon/chaine", "neige")
 	_piece.appliquer_chaine()
@@ -156,7 +169,7 @@ func _run() -> void:
 	_piece.appliquer_fusible()
 	await _frames(3)
 	var l_noir := 0.0
-	for q in [Vector3(4.5, 0.0, -2.1), Vector3(6.6, 0.0, -4.1), CHEMIN_PORTE]:
+	for q in [Vector3(4.5, 0.0, -2.1), Vector3(6.6, 0.0, -4.1), CHEMIN_PORTE, RENFONCEMENT]:
 		l_noir = maxf(l_noir, capteur.measure_at(q))
 	_check(l_noir < _ombre.seuil_ombre_totale, "fusible sur la cave : le salon est tout noir (%.3f)" % l_noir)
 	Monde.poser_fusible(&"salon")
@@ -183,30 +196,72 @@ func _run() -> void:
 			depuis_cuisine = true
 	_check(depuis_cuisine, "la cuisine mène au salon par l'arche")
 	cuisine.free()
-	# La flaque se glisse sous la porte du hall, pales figées dans l'ombre.
-	_piece.poser_pales(await _angle_sombre(capteur))
-	await _frames(3)
 	var passee := [false]
 	vers_hall.reached.connect(func(): passee[0] = true)
-	await _poser(Vector3(0.6, 0.0, -2.1))
+	await _poser(Vector3(0.3, 0.0, -2.1))
 	await _aller(Vector3(-0.45, 0.0, -2.1), 120)
 	_check(passee[0], "la flaque se glisse sous la porte du hall")
+
+	# --- Le jeu : seule la neige ouvre la porte du hall ---
+	_ombre.peut_etirer = true
+	_piece.set(&"_tourne", true)
+	for c in [&"film", &"dessin", &"meteo"]:
+		passee[0] = false
+		vers_hall.done = false
+		await _etirer_depuis(SOUS_CANAPE, c)
+		p = _ombre.global_position
+		_check(not passee[0] and p.x > 2.5,
+				"avec « %s », le lustre domine : l'ombre s'étire à l'opposé de la porte (%s)" % [c, p.snapped(Vector3.ONE * 0.01)])
+	for depart in [SOUS_CANAPE, BOUT_CANAPE, Vector3(3.15, 0.0, -1.5)]:
+		passee[0] = false
+		vers_hall.done = false
+		var encre := await _etirer_depuis(depart, &"neige", passee)
+		_check(passee[0] and not _morte and encre > 0.3,
+				"avec la neige, l'ombre du canapé mène sous la porte du hall, en y laissant de l'encre (départ %s, encre %.2f)" % [depart, encre])
+	# À pied, on brûle avant d'arriver.
+	Monde.noter("salon/chaine", "neige")
+	_piece.appliquer_chaine()
+	await _poser(DERRIERE_CANAPE)
+	_morte = false
+	passee[0] = false
+	vers_hall.done = false
+	await _aller(RENFONCEMENT, 600)
+	_check(_morte and not passee[0], "à pied, du canapé à la porte, le lustre tue")
+	_ombre.respawn()
+	await _frames(5)
+	_morte = false
 
 	Monde.reinitialiser()
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures > 0 else 0)
 
 
-## Un angle des pales où le chemin vers la porte est dans leur ombre.
-func _angle_sombre(capteur: LightSensor) -> float:
-	for i in 24:
-		var a := TAU / 5.0 * i / 24.0
-		_piece.poser_pales(a)
-		await _frames(2)
-		if capteur.measure_at(CHEMIN_PORTE) < _ombre.seuil_brulure \
-				and capteur.measure_at(Vector3(0.15, 0.0, -2.1)) < _ombre.seuil_brulure:
-			return a
-	return 0.0
+## « S'étirer » depuis `depart` (sous le canapé, encre pleine) avec la chaîne
+## `c`. Rend l'encre au moment où la flaque atteint la sortie du hall (si
+## `passee` est donné), sinon à la fin du glissement.
+func _etirer_depuis(depart: Vector3, c: StringName, passee: Variant = null) -> float:
+	Monde.noter("salon/chaine", c)
+	_piece.appliquer_chaine()
+	await _poser(depart)
+	_morte = false
+	_ombre.ink = 1.0
+	Input.action_press(&"etirer")
+	await _frames(2)
+	Input.action_release(&"etirer")
+	var encre := -1.0
+	for i in 150:
+		await physics_frame
+		if passee is Array and (passee as Array)[0]:
+			encre = _ombre.ink
+			break
+		if _morte:
+			break
+		if i > 10 and not _ombre.etiree:
+			break
+	if encre < 0.0:
+		encre = _ombre.ink
+	_ombre.reformer()
+	return encre
 
 
 func _chaine() -> StringName:

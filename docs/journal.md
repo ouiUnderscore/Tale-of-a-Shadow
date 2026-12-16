@@ -88,3 +88,27 @@ fait, et la correction.
   gris (l'écran reflétait la pièce) : l'écran montre maintenant l'image
   sans ombrage. Enfin, un contrôle exigeait une énergie exacte alors que
   l'outil de débogage des lumières l'arrondit à sa construction.
+
+## 2026-12-16 : salon, le jeu (plan refait, nouvelle règle de « s'étirer »)
+
+- **Demande** : le jeu du salon (la neige ouvre la porte du hall), puis,
+  après les simulations, refaire le plan et changer la règle de « s'étirer ».
+- **Ce que l'IA a fait** : des simulations avant de construire. Elles ont
+  montré qu'on atteignait la porte sans la neige, par l'ombre des pales.
+  L'IA a cherché pourquoi : une lumière ne fait qu'ajouter de la clarté, et
+  la glissade n'allait que sur un sol sombre ; tout chemin qu'elle prenait,
+  on pouvait donc le faire à pied. Nouvelle règle : seule la lumière qui
+  domine arrête le glissement ; on traverse les autres en brûlant, mais vite.
+  Plan refait : ventilateur entre le canapé et la porte, porte au fond d'un
+  renfoncement entre deux placards, dans le cercle que les pales n'atteignent
+  pas. Avec la neige seulement, la flaque s'étire jusque sous la porte (0,56
+  d'encre à l'arrivée) ; à pied, elle meurt. L'IA a aussi trouvé que
+  l'exploration de l'ombre s'arrêtait à 6 m² pour une petite flaque :
+  elle couvre maintenant 25,6 m² quelle que soit la taille.
+- **Erreurs de l'IA** : deux recommandations fausses avant de trouver la
+  cause (« bloquer le tour » des pales, puis « la télé remplit les
+  pales ») ; aucune ne rendait la neige obligatoire. Puis une idée de
+  couloir d'ombre très fin, abandonnée : la grille de la glissade (4 cm) est
+  plus large que le capteur de la flaque (3 cm). Au premier essai du
+  nouveau plan, la glissade arrivait presque sans encre : lustre baissé de
+  2 à 1,5, et la sortie déborde dans le renfoncement.

@@ -7,8 +7,9 @@ extends RefCounted
 ## l'opposé de sa lumière. On explore donc le sol par petits pas (une grille
 ## de `PAS`), toujours en s'éloignant de la lumière (droit devant ou en
 ## diagonale, jamais de côté ni en arrière), tant que le sol est caché d'elle
-## par un obstacle ET que la flaque étirée (mesurée en ligne, voir
-## LightSensor.ligne) n'y brûle pas. On glisse jusqu'au point exploré le plus
+## par un obstacle (la flaque étirée, mesurée en ligne, voir LightSensor.ligne,
+## n'en reçoit rien). Les autres lumières ne l'arrêtent pas : elle brûle en
+## les traversant, mais vite (voir `tient`). On glisse jusqu'au point exploré le plus
 ## loin de la lumière : le bout de l'ombre, ou celui d'une autre ombre qui la
 ## touche (les ombres s'enchaînent).
 ##
@@ -23,8 +24,12 @@ const PAS_MIN := 0.04
 ## Un pas n'est permis que s'il s'éloigne assez de la lumière : cosinus de
 ## l'angle maximal avec la direction de l'ombre (≈ 70°, diagonales comprises).
 const COS_ECART := 0.34
-## Nombre maximal de points explorés (une ombre de ~25 m²).
-const POINTS_MAX := 4000
+## Surface maximale explorée, en m² (4000 points de `PAS`). Les ombres des
+## meubles ne rapetissent pas avec la flaque : la surface reste la même.
+const SURFACE_MAX := 25.6
+## Nombre maximal de points explorés : `SURFACE_MAX` sur la grille de `pas`
+## (une petite flaque explore à pas plus fins, donc plus de points).
+var points_max: int = 4000
 ## Distances où l'on cherche une ombre portée à toucher, autour de la flaque
 ## (à l'échelle 1 ; × `echelle`).
 const CONTACT: Array[float] = [0.12, 0.24, 0.36, 0.48]
@@ -58,6 +63,7 @@ func _init(p_capteur: LightSensor, p_seuil: float, p_masque: int, p_marche: floa
 	exclure = p_exclure
 	echelle = p_echelle
 	pas = clampf(PAS * echelle, PAS_MIN, PAS)
+	points_max = int(SURFACE_MAX / (pas * pas))
 
 
 ## La lumière qui domine au sol en `position` (la plus forte sans obstacle),
@@ -93,15 +99,26 @@ func sens(lumiere: Light3D, position: Vector3) -> Vector3:
 
 
 ## Vrai si la flaque étirée dans le sens `dir` (celui de l'ombre, voir `sens`)
-## peut se tenir en `position` : dans l'ombre portée de `lumiere`, sans brûler.
+## peut se tenir en `position` : dans l'ombre portée de `lumiere`, que
+## `lumiere` n'y éclaire pas (mesurée en ligne).
+##
+## Les AUTRES lumières ne comptent pas : on suit l'ombre de la lumière qui
+## domine, même là où une plus faible éclaire. La flaque y brûle comme
+## partout (ShadowController mesure la lumière pendant le glissement), mais
+## elle y passe vite. Plus de lumière, c'est un chemin plus long, mais plus
+## de danger (salon : la neige de la télé).
 func tient(lumiere: Light3D, position: Vector3, dir: Vector3) -> bool:
 	if not capteur.dans_ombre_de(lumiere, position):
 		return false
 	var avant := capteur.ligne
 	capteur.ligne = dir
-	var niveau := capteur.measure_at(position)
+	var details := []
+	capteur.measure_at(position, details)
 	capteur.ligne = avant
-	return niveau < seuil
+	for d in details:
+		if d.light == lumiere:
+			return d.level < seuil
+	return true
 
 
 ## Le point du sol où l'on arrive en allant de `depuis` vers `vers` (au ras du
@@ -194,7 +211,7 @@ func commencer(lumiere: Light3D, debut: Vector3) -> void:
 ## limite si négatif). Vrai quand elle est finie.
 func avancer(budget_us: int) -> bool:
 	var fin := Time.get_ticks_usec() + budget_us
-	while _lu < _file.size() and _points.size() < POINTS_MAX:
+	while _lu < _file.size() and _points.size() < points_max:
 		if budget_us >= 0 and Time.get_ticks_usec() > fin:
 			return false
 		var c := _file[_lu]

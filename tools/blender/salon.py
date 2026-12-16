@@ -10,23 +10,27 @@ gauche, la porte du hall → mur droit, l'arche de la cuisine), y = 0 (côté
 caméra, mur fantôme) à PROFONDEUR (mur du fond, la baie sur le jardin), sol
 à z = 0. Le plafond ne fait que de l'ombre : la caméra voit d'au-dessus.
 
-    mur du fond : bibliothèque         BAIE (la tempête dans les arbres)
+    mur du fond :   bibliothèque        BAIE (la tempête dans les arbres)
     ┌──────────────────────────────────────────────────────────┐
-    │ ▓▓▓▓▓▓▓▓▓                                                │
-    │                                              FAUTEUIL  ARCHE
-    PORTE    ┌──┐                                              (cuisine)
-    HALL     │CA│           VENTILATEUR                  MEUBLE │
-    │ ◄ombre │NA│  tapis    + lustre                     TÉLÉ   │
-    │        │PÉ│                                         ◄──   │
-    │        └──┘                                                │
+    │▒▒▒ ▓▓▓▓▓▓▓▓▓▓                                             │
+    │▒▒▒                                           FAUTEUIL  ARCHE
+    │▒▒▒        ┌──┐                                         (cuisine)
+    PORTE  VENTI│CA│                                MEUBLE    │
+    HALL  +LUSTRE│NA│ tapis                          TÉLÉ      │
+    │▒▒▒        │PÉ│                                 ◄──      │
+    │▒▒▒        └──┘                                          │
     └──────────────────────────────────────────────────────────┘
-      côté caméra (mur fantôme)
+      ▒ placards                côté caméra (mur fantôme)
 
 Ce qu'on y joue (scripts/pieces/salon.gd) : on arrive par l'arche, depuis la
 cuisine éteinte (le fusible est sur le salon). Le lustre est juste au-dessus
 des pales du ventilateur : leurs ombres, une dizaine de fois plus grandes,
-balaient toute la pièce. La télé éclaire au ras du sol : l'ombre du canapé,
-dossier vers la porte du hall, part vers elle. Sous le canapé, le noir total.
+balaient la pièce, sauf autour du lustre (sous les pieds des pales), où le
+sol est toujours éclairé : la porte du hall, au fond d'un renfoncement entre
+deux placards, y est. La télé éclaire au ras du sol : l'ombre du canapé, dossier
+vers la porte du hall, part vers elle. Sous le canapé, le noir total. Avec
+la neige seulement, la télé domine le lustre sous le canapé, et « s'étirer »
+suit cette ombre jusqu'au renfoncement.
 
 Propriétés personnalisées : voir couloir.py et piece_post_import.gd.
 """
@@ -63,20 +67,23 @@ PORTE_HALL = (YC - 0.4, YC + 0.4, 2.05)    # y0, y1, hauteur (mur gauche)
 ARCHE = (3.6, 4.6, 2.15)                   # y0, y1, hauteur (mur droit, vers la cuisine)
 BAIE = (3.6, 5.8, 0.45, 2.25)              # x0, x1, z0, z1 (mur du fond)
 # Le canapé : x0 (dos, côté porte), x1 (devant, côté télé), y0, y1.
-CANAPE = (2.0, 2.95, YC - 1.05, YC + 1.05)
+CANAPE = (2.35, 3.3, YC - 1.05, YC + 1.05)
 ASSISE, DOSSIER, ACCOUDOIR = 0.45, 0.9, 0.62
 JOUR_CANAPE = 0.08                         # sous le canapé (la flaque s'y glisse)
 MEUBLE_TV = (6.5, 6.98, YC - 0.85, YC + 0.85, 0.5)   # x0, x1, y0, y1, hauteur
 ECRAN = (YC - 0.6, YC + 0.6, 0.58, 1.26)   # y0, y1, z0, z1 (face vers -x)
 FAUTEUIL = (5.7, 6.4, 3.2, 3.85)           # x0, x1, y0, y1 (près de l'arche)
-BIBLIO = (0.3, 2.5, PROFONDEUR - 0.38, 2.0)   # x0, x1, y0, hauteur
+BIBLIO = (0.75, 2.95, PROFONDEUR - 0.38, 2.0)   # x0, x1, y0, hauteur
+# Les placards encastrés du mur gauche, de part et d'autre de la porte du hall :
+# la porte est au fond d'un renfoncement de leur profondeur.
+PLACARD = 0.45
 # Le ventilateur de plafond : son axe ; le lustre est entre le moteur et les
 # pales, juste au-dessus d'elles (ombres ~11 fois plus grandes au sol).
-VENTILO = V((4.1, 2.4, 0.0))
+VENTILO = V((1.25, YC, 0.0))
 Z_MOTEUR = (HAUTEUR - 0.3, HAUTEUR - 0.14)
 Z_LUSTRE = 2.2
 Z_PALES = 2.0
-PALES, PALE_R0, PALE_R1, PALE_LARGEUR = 5, 0.14, 0.69, 0.15
+PALES, PALE_R0, PALE_R1, PALE_LARGEUR = 5, 0.24, 0.72, 0.15
 
 
 def materiaux():
@@ -153,8 +160,7 @@ def gros_oeuvre(M):
     cube("SET_Plafond", -EP, L + EP, -EP, P + EP, H, H + 0.1, M["mur"], fantome=1)
     # Les plinthes (décor).
     bm = bmesh.new()
-    for (xa, xb, ya, yb) in [(0.0, L, P - 0.015, P), (0.0, 0.015, 0.0, PORTE_HALL[0]),
-                             (0.0, 0.015, PORTE_HALL[1], P), (L - 0.015, L, 0.0, ARCHE[0]),
+    for (xa, xb, ya, yb) in [(PLACARD, L, P - 0.015, P), (L - 0.015, L, 0.0, ARCHE[0]),
                              (L - 0.015, L, ARCHE[1], P)]:
         boite(bm, V(((xa + xb) / 2, (ya + yb) / 2, 0.04)), (xb - xa, yb - ya, 0.08))
     objet("SET_Plinthes", bm, [M["M_Plinthe"]], sans_collision=1)
@@ -174,6 +180,36 @@ def porte_hall(M):
     cylindre(bm, V((0.0, b - 0.08, 1.0)), 0.018, 0.018, 0.08, rot=orienter(V((1, 0, 0))), seg=12)
     objet("OBJ_Porte_Hall_Poignee", bm, [M["laiton"]], collection="OBJ", sans_collision=1)
     cube("SET_Hall_Sol", -0.9, -EP, a - 0.1, b + 0.1, -0.05, 0.0, M["M_Plinthe"])
+
+
+def placards(M):
+    """Deux placards encastrés, du sol au plafond, contre le mur gauche, de part
+    et d'autre de la porte du hall : la porte est au fond d'un renfoncement.
+    Les portes des placards sont fermées (décor) ; leurs faces, plus hautes
+    que le lustre, ne font pas d'ombre devant elles."""
+    a, b, _h = PORTE_HALL
+    P, H = PROFONDEUR, HAUTEUR
+    cube("SET_Placards_Bas", 0.0, PLACARD, -EP, a - 0.06, -0.05, H, M["M_Bois_Meuble"])
+    cube("SET_Placards_Haut", 0.0, PLACARD, b + 0.06, P, -0.05, H, M["M_Bois_Meuble"])
+    # Les portes des placards : des rainures et des boutons, sur la face.
+    bm = bmesh.new()
+    for (ya, yb) in [(0.0, a - 0.06), (b + 0.06, P)]:
+        n = max(1, round((yb - ya) / 0.6))
+        for k in range(n + 1):
+            y = ya + (yb - ya) * k / n
+            boite(bm, V((PLACARD + 0.004, y, H / 2)), (0.01, 0.012, H - 0.1))
+        for k in range(n):
+            y = ya + (yb - ya) * (k + 0.5) / n
+            boite(bm, V((PLACARD + 0.004, (ya + yb) / 2, 0.1)), (0.01, yb - ya, 0.012))
+            boite(bm, V((PLACARD + 0.004, (ya + yb) / 2, H - 0.06)), (0.01, yb - ya, 0.012))
+            cylindre(bm, V((PLACARD + 0.02, y + 0.2, 1.05)), 0.012, 0.012, 0.03,
+                     rot=orienter(V((1, 0, 0))), seg=10)
+    objet("SET_Placards_Portes", bm, [M["M_Plinthe"]], sans_collision=1)
+    # Les plinthes des joues du renfoncement.
+    bm = bmesh.new()
+    boite(bm, V((PLACARD / 2, a - 0.06 + 0.0075, 0.04)), (PLACARD, 0.015, 0.08))
+    boite(bm, V((PLACARD / 2, b + 0.06 - 0.0075, 0.04)), (PLACARD, 0.015, 0.08))
+    objet("SET_Renfoncement_Plinthes", bm, [M["M_Plinthe"]], sans_collision=1)
 
 
 def arche(M):
@@ -320,7 +356,7 @@ def bibliotheque(M):
 
 def tapis(M):
     """Le tapis, entre le canapé et la télé (plat : on marche dessus)."""
-    cube("SET_Tapis", 2.9, 6.1, YC - 1.3, YC + 1.3, 0.0, 0.008, M["M_Tapis"], sans_ombre=1)
+    cube("SET_Tapis", 3.5, 6.2, YC - 1.3, YC + 1.3, 0.0, 0.008, M["M_Tapis"], sans_ombre=1)
 
 
 def ventilateur(M):
@@ -363,7 +399,7 @@ def lumieres():
     ras du sol (circuit du salon) ; la cuisine, par l'arche, quand elle a le
     courant. Le jeu les allume selon le fusible (salon.gd)."""
     _lumiere("LUM_Lustre", "POINT", V((VENTILO.x, VENTILO.y, Z_LUSTRE)), None, (1.0, 0.85, 0.62), 0, 0,
-             energie=2.0, portee=9.0, attenuation=0.6, brouillard=0.2)
+             energie=1.5, portee=9.0, attenuation=0.6, brouillard=0.2)
     a, b, _z0, _z1 = ECRAN
     _lumiere("LUM_Tele", "SPOT", V((6.62, (a + b) / 2, 0.9)), (-1.0, 0.0, -0.12), (0.5, 0.6, 1.0),
              140, 0.4, energie=0.6, portee=9.0, attenuation=0.5, brouillard=0.1)
@@ -386,12 +422,14 @@ def reperes():
     empty("Sous_Canape", ((x0 + x1) / 2, YC, 0.0))
     empty("Accoudoir", ((x0 + x1) / 2 + 0.15, y1 - 0.09, ACCOUDOIR))
     a, b, _h = PORTE_HALL
-    empty("Entree_Hall", (0.3, YC, 0.0))
+    empty("Entree_Hall", (0.2, YC, 0.0))
     zone = mat("M_Zone_Sortie", (0.2, 0.9, 0.3))
     # Sous la porte du hall (flaque seulement).
     bm = bmesh.new()
+    # Elle déborde un peu dans le renfoncement : la flaque qui y arrive en
+    # s'étirant (avec la neige) passe sous la porte d'elle-même.
     bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5,
-                          matrix=Matrix.Translation((-0.3, YC, 0.0)) @ Matrix.Diagonal((0.4, (b - a) * 0.9, 1, 1)))
+                          matrix=Matrix.Translation((-0.2, YC, 0.0)) @ Matrix.Diagonal((0.6, b - a + 0.1, 1, 1)))
     objet("ZONE_Sortie_Hall", bm, [zone], collection="ZONE",
           scene_suivante="res://scenes/levels/hall.tscn", entree="Entree_Salon", flaque_seulement=1)
     # Par l'arche, vers la cuisine.
@@ -409,6 +447,7 @@ def construire():
     M = materiaux()
     gros_oeuvre(M)
     porte_hall(M)
+    placards(M)
     arche(M)
     baie(M)
     canape(M)

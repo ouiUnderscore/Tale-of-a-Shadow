@@ -13,7 +13,7 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 | Chambre | `scenes/levels/chambre.tscn` | faite ; le mur droit est de nouveau visible |
 | Cuisine | `scenes/levels/cuisine.tscn` | faite : plan, lumières, jeu, embellissement (voir `docs/maison_tutoriel.md`) |
 | Cave | `scenes/levels/cave.tscn` | en cours : plan, lumières, tableau et fusible, remontée de l'escalier, embellissement faits ; à faire : les murs |
-| Salon | `scenes/levels/salon.tscn` | en cours : plan, lumières, télécommande et chaînes faits ; à faire : le jeu, l'embellissement |
+| Salon | `scenes/levels/salon.tscn` | en cours : plan, lumières, télécommande, chaînes et jeu faits ; à faire : l'embellissement |
 | Couloir, jardin | `scenes/levels/couloir.tscn`, `jardin.tscn` | anciennes versions, à refaire à leur tour |
 
 **Cuisine (faite) :** on arrive par le robinet dans le bac de l'évier ; sur le plan, d'abri en abri, jusqu'à l'interrupteur de la hotte ; la hotte éteinte, on prend la goutte « s'étirer » derrière le faitout ; sous la table, en forme humaine, on pousse le tabouret haut entre la table et le buffet ; du bord de la table, on s'étire alors jusque sous la porte de la cave. Contourner le buffet à pied, ou passer par devant, tue : la suspension, basse et forte, et le frigo, plus fort, brûlent tout le sol découvert.
@@ -27,6 +27,8 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
   - au bord de l'ombre portée de la lumière qui domine (la plus forte là où est la flaque, obstacles ignorés), la flaque s'y fond et glisse jusqu'au point de l'ombre le plus loin de la lumière ;
   - l'exploration (`scripts/player/chemin_ombre.gd`) avance toujours en s'éloignant de la lumière, droit ou en diagonale : les ombres qui se touchent s'enchaînent ;
   - étirée, la flaque n'est plus qu'un trait : la lumière est mesurée en ligne, dans le sens de l'ombre (`LightSensor.ligne`), donc une ombre fine la protège ;
+  - seule la lumière qui domine arrête le glissement ; les autres ne l'arrêtent pas : la flaque brûle en les traversant, mais elle va 5 fois plus vite qu'à pied (règle du 16/12, pour le salon) ;
+  - l'exploration couvre jusqu'à 25,6 m² d'ombre, quelle que soit la taille de la flaque (16 000 points à l'échelle 0,2) ;
   - si l'ombre bouge pendant le glissement et que le pas suivant est éclairé, elle s'arrête là (le dernier point sûr) ;
   - touche maintenue : elle se laisse porter par une ombre qui bouge ; relâchée, elle reste étirée là où elle est ;
   - bouger, sauter, se transformer ou agir lui rend sa forme de flaque ;
@@ -81,10 +83,10 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 - [x] Embellir : enduit écaillé sur briques, sol en béton, bois brut (Poly Haven) ; le soupirail montre les dalles mouillées du perron, sa lueur s'éteint avec le perron ; tuyaux de cuivre au plafond, câble du tableau à l'ampoule, grille d'évacuation, seau, balai, pots de peinture, valise sur les caisses.
 
 **Salon :**
-- [x] Plan, caméra, lumières : 7 × 5 m ; on arrive par l'arche (mur droit), à l'ombre du fauteuil ; la porte du hall est dans le mur gauche, derrière le canapé. Le lustre pend 20 cm au-dessus des cinq pales du ventilateur (0,25 tour/s) : leurs ombres, onze fois plus grandes, balaient toute la pièce (lumière 0,3 à 1,2 entre deux pales, 0 dans leur ombre). La télé éclaire au ras du sol depuis le mur droit. Sous le canapé (jupe devant, jour de 8 cm derrière), le noir total. Fusible ailleurs : tout s'éteint et le ventilateur s'arrête ; sur la cuisine, sa lumière entre par l'arche (l'entrée brûle).
+- [x] Plan, caméra, lumières : 7 × 5 m ; on arrive par l'arche (mur droit), à l'ombre du fauteuil ; la porte du hall est dans le mur gauche, derrière le canapé. Le lustre pend 20 cm au-dessus des cinq pales du ventilateur (0,25 tour/s) : leurs ombres, onze fois plus grandes, balaient la pièce (refait pour le jeu, voir plus bas). La télé éclaire au ras du sol depuis le mur droit. Sous le canapé (jupe devant, jour de 8 cm derrière), le noir total. Fusible ailleurs : tout s'éteint et le ventilateur s'arrête ; sur la cuisine, sa lumière entre par l'arche (l'entrée brûle).
 - [x] La cuisine mène au salon par l'arche (`ZONE_Sortie_Salon`).
-- [x] La télécommande sur l'accoudoir : de dessous le canapé, au bout, la flaque y tend un pseudopode (E), dans le noir total. Quatre chaînes, dans l'ordre : film de nuit (au départ, 0,6), dessin animé (3, couleurs qui changent), neige (18, la lumière tremble, les parasites grouillent), météo (3, l'œil de la tempête au-dessus de la forêt). Images dessinées par `tools/textures/chaines_tele.py`. Avec la neige, la télé domine le lustre du canapé jusqu'à la porte ; avec les autres, le lustre domine. Chaîne notée dans le monde (`salon/chaine`).
-- [ ] Le jeu : se laisser porter par l'ombre d'une pale jusqu'au canapé ; avec la neige, s'étirer le long de l'ombre du canapé jusqu'à la porte du hall, au passage d'une pale.
+- [x] La télécommande sur l'accoudoir : de dessous le canapé, au bout, la flaque y tend un pseudopode (E), dans le noir total. Quatre chaînes, dans l'ordre : film de nuit (au départ, 0,6), dessin animé (3, couleurs qui changent), neige (18, la lumière tremble, les parasites grouillent), météo (3, l'œil de la tempête au-dessus de la forêt). Images dessinées par `tools/textures/chaines_tele.py`. Avec la neige, la télé domine le lustre sous le canapé ; avec les autres, le lustre domine. Chaîne notée dans le monde (`salon/chaine`).
+- [x] Le jeu (plan refait le 16/12) : le ventilateur est entre le canapé et la porte du hall, qui est au fond d'un renfoncement entre deux placards. Autour du lustre (2,6 m, sous les pieds des pales), aucune pale ne fait d'ombre : du canapé à la porte, le sol reçoit 0,7 à 0,9 sans relâche, et à pied on meurt. Sous le canapé, le lustre domine (son ombre part vers la télé) avec le film, le dessin animé et la météo ; avec la neige, la télé domine, et « s'étirer » suit l'ombre du canapé jusque sous la porte (on arrive avec 0,56 d'encre). Lustre baissé à 1,5. L'étape « se laisser porter par une pale » a disparu : de l'arche au canapé, l'est de la pièce est sombre.
 - [ ] Embellir (bords du tapis et des coussins qui scintillent sous l'ombre du lustre ; la baie : la tempête dans les arbres).
 
 **Jardin :**
