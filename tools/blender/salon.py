@@ -261,8 +261,14 @@ def tele(M):
     boite(bm, V((xe + 0.05, (a + b) / 2, (h + z0) / 2)), (0.08, 0.3, z0 - h))
     boite(bm, V((xe + 0.05, (a + b) / 2, h + 0.01)), (0.22, 0.4, 0.02))
     objet("SET_Tele", bm, [M["plastique_noir"]])
-    cube("OBJ_Ecran_Tele", xe - 0.006, xe, a, b, z0, z1, M["ecran"], collection="OBJ",
-         sans_ombre=1, sans_collision=1)
+    # L'écran : ses UV couvrent toute l'image de la chaîne, vue de face (de
+    # la pièce, la droite de l'image est vers y = a). salon.gd y pose la chaîne.
+    ecran = cube("OBJ_Ecran_Tele", xe - 0.006, xe, a, b, z0, z1, M["ecran"], collection="OBJ",
+                 sans_ombre=1, sans_collision=1)
+    couche = ecran.data.uv_layers.active.data
+    for lp in ecran.data.loops:
+        q = ecran.matrix_world @ ecran.data.vertices[lp.vertex_index].co
+        couche[lp.index].uv = ((b - q.y) / (b - a), (q.z - z0) / (z1 - z0))
 
 
 def fauteuil(M):
@@ -360,7 +366,7 @@ def lumieres():
              energie=2.0, portee=9.0, attenuation=0.6, brouillard=0.2)
     a, b, _z0, _z1 = ECRAN
     _lumiere("LUM_Tele", "SPOT", V((6.62, (a + b) / 2, 0.9)), (-1.0, 0.0, -0.12), (0.5, 0.6, 1.0),
-             140, 0.4, energie=1.0, portee=9.0, attenuation=1.0, brouillard=0.1)
+             140, 0.4, energie=0.6, portee=9.0, attenuation=0.5, brouillard=0.1)
     a, b, _h = ARCHE
     _lumiere("LUM_Cuisine_Arche", "SPOT", V((LARGEUR + 1.2, (a + b) / 2, 2.3)), (-1.0, -0.15, -0.6),
              (1.0, 0.85, 0.65), 80, 0.4, energie=4.0, portee=7.0, attenuation=1.0, brouillard=0.1)

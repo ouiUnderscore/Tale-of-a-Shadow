@@ -10,6 +10,8 @@ const CUISINE := "res://scenes/pieces/cuisine.tscn"
 ## Sous le canapé, et juste derrière son dossier (côté porte du hall).
 const SOUS_CANAPE := Vector3(2.45, 0.0, -2.1)
 const DERRIERE_CANAPE := Vector3(1.7, 0.0, -2.1)
+## Sous le canapé, au bout, contre l'accoudoir où est la télécommande.
+const BOUT_CANAPE := Vector3(2.45, 0.0, -2.8)
 ## Entre le canapé et la porte du hall, au-delà de l'ombre du canapé : les
 ## pales y passent.
 const CHEMIN_PORTE := Vector3(0.5, 0.0, -2.1)
@@ -64,7 +66,7 @@ func _run() -> void:
 	_check(tele != null and tele.visible and tele.is_in_group(&"shadow_light"), "la télé marche")
 	_check(arche != null and not arche.visible and arche.is_in_group(&"shadow_light"),
 			"la cuisine, sans courant, n'éclaire pas par l'arche")
-	_check(_emissif("OBJ_Globe_Lustre") and _emissif("OBJ_Ecran_Tele"), "le globe du lustre et l'écran brillent")
+	_check(_emissif("OBJ_Globe_Lustre") and _ecran_allume(), "le globe du lustre brille, l'écran montre une image")
 	var ventilo := _niveau.find_child("OBJ_Ventilateur", true, false) as Node3D
 	var b0 := ventilo.basis
 	await _frames(10)
@@ -103,13 +105,48 @@ func _run() -> void:
 	await _frames(10)
 	_check(_ombre.light_level < _ombre.seuil_ombre_totale, "dessous, le noir total (%.3f)" % _ombre.light_level)
 
+	# --- La télécommande et les chaînes ---
+	var telecommande := _niveau.find_child("Telecommande", true, false) as Interactable
+	_check(telecommande != null and not telecommande.requires_human_form, "la télécommande se prend en flaque")
+	_check(_chaine() == &"film" and absf(tele.light_energy - 0.6) < 0.03, "au départ, la télé passe le film de nuit, faible (%s, %.2f)" % [_chaine(), tele.light_energy])
+	_check(_ombre.focus_activate != telecommande, "du milieu du canapé, la télécommande est hors d'atteinte")
+	await _aller(BOUT_CANAPE, 80)
+	await _frames(5)
+	_check(_ombre.focus_activate == telecommande and _ombre.form == ShadowController.Form.FLAT,
+			"au bout du canapé, sous l'accoudoir, la flaque atteint la télécommande")
+	_check(_ombre.light_level < _ombre.seuil_ombre_totale, "et elle y reste dans le noir total (%.3f)" % _ombre.light_level)
+	var lustre_domine := capteur.apport_libre(lustre, DERRIERE_CANAPE) > capteur.apport_libre(tele, DERRIERE_CANAPE)
+	_check(lustre_domine, "avec le film de nuit, le lustre domine derrière le canapé")
+	var vues := []
+	for attendue in [&"dessin", &"neige", &"meteo", &"film"]:
+		await _appui(&"interact")
+		await _frames(45)
+		vues.append(_chaine())
+		_check(_chaine() == attendue, "un appui : la télé passe à « %s » (%s)" % [attendue, _chaine()])
+		if attendue == &"neige":
+			var e_neige := tele.light_energy
+			var ok := true
+			for q in [DERRIERE_CANAPE, Vector3(1.0, 0.0, -2.1), Vector3(0.15, 0.0, -2.1)]:
+				ok = ok and capteur.apport_libre(tele, q) > capteur.apport_libre(lustre, q) * 1.2
+			_check(e_neige > 15.0 and ok,
+					"la neige, très forte, domine le lustre du canapé jusqu'à la porte (énergie %.1f)" % e_neige)
+			_check(capteur.measure_at(Vector3(5.8, 0.0, -2.1)) > 2.0, "devant la télé, la neige brûle très fort")
+		if attendue == &"dessin" or attendue == &"meteo":
+			_check(tele.light_energy > 2.0 and tele.light_energy < 4.0, "« %s » éclaire moyennement (%.2f)" % [attendue, tele.light_energy])
+	_check(not _morte and _ombre.light_level < _ombre.seuil_ombre_totale, "zapper ne fait pas sortir l'ombre du noir")
+	Monde.noter("salon/chaine", "neige")
+	_piece.appliquer_chaine()
+	_check(is_equal_approx(tele.light_energy, 18.0), "la chaîne notée dans le monde est relue par le salon")
+	Monde.noter("salon/chaine", "film")
+	_piece.appliquer_chaine()
+
 	# --- Le fusible ailleurs ---
 	Monde.poser_fusible(&"cuisine")
 	_piece.appliquer_fusible()
 	await _frames(3)
 	_check(not lustre.visible and not tele.visible and arche.visible,
 			"fusible sur la cuisine : le salon s'éteint, la cuisine éclaire par l'arche")
-	_check(not _emissif("OBJ_Globe_Lustre") and not _emissif("OBJ_Ecran_Tele"), "le globe et l'écran s'éteignent")
+	_check(not _emissif("OBJ_Globe_Lustre") and not _ecran_allume(), "le globe et l'écran s'éteignent")
 	b0 = ventilo.basis
 	await _frames(10)
 	_check(ventilo.basis.is_equal_approx(b0), "le ventilateur s'arrête")
@@ -170,6 +207,24 @@ func _angle_sombre(capteur: LightSensor) -> float:
 				and capteur.measure_at(Vector3(0.15, 0.0, -2.1)) < _ombre.seuil_brulure:
 			return a
 	return 0.0
+
+
+func _chaine() -> StringName:
+	return StringName(Monde.lire("salon/chaine", "film"))
+
+
+## L'écran montre l'image d'une chaîne (matériau sans ombrage, avec image).
+func _ecran_allume() -> bool:
+	var m := _niveau.find_child("OBJ_Ecran_Tele", true, false) as MeshInstance3D
+	var mat := m.get_surface_override_material(0) as StandardMaterial3D if m else null
+	return mat != null and mat.albedo_texture != null
+
+
+func _appui(action: StringName) -> void:
+	Input.action_press(action)
+	await _frames(1)
+	Input.action_release(action)
+	await _frames(2)
 
 
 func _emissif(nom: String) -> bool:

@@ -73,3 +73,18 @@ fait, et la correction.
   le ventilateur, au-dessus de la lumière de référence) ; baissé à 1,2. Sa
   première sonde de mesure ne mesurait rien : elle attendait (`await`) dans
   une fonction qui ne peut pas attendre ; refaite.
+
+## 2026-12-16 : salon, la télécommande et les chaînes
+
+- **Demande** : la télécommande et les chaînes de la télé.
+- **Ce que l'IA a fait** : la flaque zappe de dessous le canapé, contre
+  l'accoudoir (un pseudopode monte jusqu'à la télécommande) : elle reste
+  dans le noir total. Quatre images de chaîne dessinées par un script, sans
+  texte, et une lumière par chaîne. L'IA a mesuré, pour chaque chaîne,
+  quelle lumière domine derrière le canapé (ce que suivra « s'étirer »).
+- **Erreurs de l'IA** : la neige était d'abord réglée trop bas (12) : la
+  télé ne dominait le lustre que d'un cheveu, et plus du tout devant la
+  porte ; montée à 18. Les images d'écran étaient brûlées puis voilées de
+  gris (l'écran reflétait la pièce) : l'écran montre maintenant l'image
+  sans ombrage. Enfin, un contrôle exigeait une énergie exacte alors que
+  l'outil de débogage des lumières l'arrondit à sa construction.

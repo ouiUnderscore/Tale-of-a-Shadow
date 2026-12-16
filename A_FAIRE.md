@@ -13,7 +13,7 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 | Chambre | `scenes/levels/chambre.tscn` | faite ; le mur droit est de nouveau visible |
 | Cuisine | `scenes/levels/cuisine.tscn` | faite : plan, lumières, jeu, embellissement (voir `docs/maison_tutoriel.md`) |
 | Cave | `scenes/levels/cave.tscn` | en cours : plan, lumières, tableau et fusible, remontée de l'escalier, embellissement faits ; à faire : les murs |
-| Salon | `scenes/levels/salon.tscn` | en cours : plan et lumières faits ; à faire : la télécommande et les chaînes, le jeu, l'embellissement |
+| Salon | `scenes/levels/salon.tscn` | en cours : plan, lumières, télécommande et chaînes faits ; à faire : le jeu, l'embellissement |
 | Couloir, jardin | `scenes/levels/couloir.tscn`, `jardin.tscn` | anciennes versions, à refaire à leur tour |
 
 **Cuisine (faite) :** on arrive par le robinet dans le bac de l'évier ; sur le plan, d'abri en abri, jusqu'à l'interrupteur de la hotte ; la hotte éteinte, on prend la goutte « s'étirer » derrière le faitout ; sous la table, en forme humaine, on pousse le tabouret haut entre la table et le buffet ; du bord de la table, on s'étire alors jusque sous la porte de la cave. Contourner le buffet à pied, ou passer par devant, tue : la suspension, basse et forte, et le frigo, plus fort, brûlent tout le sol découvert.
@@ -83,7 +83,7 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 **Salon :**
 - [x] Plan, caméra, lumières : 7 × 5 m ; on arrive par l'arche (mur droit), à l'ombre du fauteuil ; la porte du hall est dans le mur gauche, derrière le canapé. Le lustre pend 20 cm au-dessus des cinq pales du ventilateur (0,25 tour/s) : leurs ombres, onze fois plus grandes, balaient toute la pièce (lumière 0,3 à 1,2 entre deux pales, 0 dans leur ombre). La télé éclaire au ras du sol depuis le mur droit. Sous le canapé (jupe devant, jour de 8 cm derrière), le noir total. Fusible ailleurs : tout s'éteint et le ventilateur s'arrête ; sur la cuisine, sa lumière entre par l'arche (l'entrée brûle).
 - [x] La cuisine mène au salon par l'arche (`ZONE_Sortie_Salon`).
-- [ ] La télécommande sur l'accoudoir (pseudopode) et les quatre chaînes : neige, film de nuit, dessin animé, météo (lumière et image de l'écran).
+- [x] La télécommande sur l'accoudoir : de dessous le canapé, au bout, la flaque y tend un pseudopode (E), dans le noir total. Quatre chaînes, dans l'ordre : film de nuit (au départ, 0,6), dessin animé (3, couleurs qui changent), neige (18, la lumière tremble, les parasites grouillent), météo (3, l'œil de la tempête au-dessus de la forêt). Images dessinées par `tools/textures/chaines_tele.py`. Avec la neige, la télé domine le lustre du canapé jusqu'à la porte ; avec les autres, le lustre domine. Chaîne notée dans le monde (`salon/chaine`).
 - [ ] Le jeu : se laisser porter par l'ombre d'une pale jusqu'au canapé ; avec la neige, s'étirer le long de l'ombre du canapé jusqu'à la porte du hall, au passage d'une pale.
 - [ ] Embellir (bords du tapis et des coussins qui scintillent sous l'ombre du lustre ; la baie : la tempête dans les arbres).
 
