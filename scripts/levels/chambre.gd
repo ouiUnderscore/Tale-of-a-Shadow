@@ -10,9 +10,9 @@ extends "res://scripts/levels/test_level.gd"
 ## la pièce n'y passe pas, voir `_preparer_ambiance`), grimper par les
 ## tiroirs, renverser la pile de livres sur la lampe. Lampe tombée face au
 ## mur, le chemin vers la porte est dans l'ombre.
+## Zéro texte (docs/maison_tutoriel.md) : à la porte, la forme humaine
+## trop grande se lit au son du refus ; la sortie, au fondu.
 
-const MESSAGE_TROP_GRANDE := "Trop grande pour passer sous la porte…"
-const MESSAGE_FIN := "Tu glisses sous la porte…"
 ## Pièce suivante du voyage, et nœud où l'ombre y apparaît.
 const SUITE := "res://scenes/levels/cuisine.tscn"
 const ENTREE_SUITE := &"Entree_Evier"
@@ -79,9 +79,7 @@ const PHYS_LIVRE_EN_CHUTE := 32
 
 @onready var _decor: Node3D = $Decor
 @onready var _fondu: ColorRect = $Recit/Fondu
-@onready var _message: Label = $Recit/Message
 
-var _tween_message: Tween
 var _lampe: RigidBody3D
 var _spot: SpotLight3D
 var _cable: Node3D
@@ -175,8 +173,6 @@ func _lancer_intro() -> void:
 	var cibles := intro_cibles.duplicate()
 	cibles[cibles.size() - 1] = _shadow.global_position + Vector3(0, 0.02, 0)
 	intro.cibles = cibles
-	intro.titre = "La chambre"
-	intro.sous_titre = "Une ombre s'éveille…"
 	add_child(intro)
 
 
@@ -528,7 +524,7 @@ func _sur_zone_entree(corps: Node3D, nom_zone: String) -> void:
 	# dépend de la lumière reçue, plus d'une zone.
 	if nom_zone == "ZONE_Sortie":
 		if _shadow.form == ShadowController.Form.HUMAN:
-			_afficher(MESSAGE_TROP_GRANDE)
+			Son.jouer(&"refus", _shadow.global_position, -6.0)
 		else:
 			_terminer()
 
@@ -536,18 +532,9 @@ func _sur_zone_entree(corps: Node3D, nom_zone: String) -> void:
 func _terminer() -> void:
 	_fini = true
 	_shadow.set_physics_process(false)
-	_afficher(MESSAGE_FIN, 2.5)
 	var t := create_tween()
 	t.tween_interval(1.0)
 	t.tween_property(_fondu, "color:a", 1.0, 2.5)
 	t.tween_callback(func(): Monde.passer(scene_file_path, SUITE, ENTREE_SUITE, get_tree()))
 
 
-func _afficher(texte: String, duree := 3.0) -> void:
-	_message.text = texte
-	if _tween_message:
-		_tween_message.kill()
-	_tween_message = create_tween()
-	_tween_message.tween_property(_message, "modulate:a", 1.0, 0.4)
-	_tween_message.tween_interval(duree)
-	_tween_message.tween_property(_message, "modulate:a", 0.0, 0.8)

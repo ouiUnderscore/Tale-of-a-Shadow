@@ -146,6 +146,19 @@ func _run() -> void:
 	_check(air > _shadow.seuil_brulure and vu <= _shadow.seuil_brulure,
 		"saut devant les tiroirs : l'air est éclairé (%.3f), pas le sol sous l'ombre (%.3f)" % [air, vu])
 
+	# --- Chambre : zéro texte à la porte (refus au son, sortie au fondu) ---
+	var message := _room.get_node_or_null(^"Recit/Message") as Label
+	_shadow.form = ShadowController.Form.HUMAN
+	_room._sur_zone_entree(_shadow, "ZONE_Sortie")
+	await _frames(30)
+	_check(not _room._fini and (message == null or message.text == "" or message.modulate.a < 0.01),
+			"en forme humaine à la porte : refusée, sans texte")
+	_shadow.form = ShadowController.Form.FLAT
+	_room._sur_zone_entree(_shadow, "ZONE_Sortie")
+	await _frames(30)
+	_check(_room._fini and (message == null or message.text == "" or message.modulate.a < 0.01),
+			"en flaque à la porte : on sort, sans texte")
+
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
 	quit(1 if _failures else 0)
 

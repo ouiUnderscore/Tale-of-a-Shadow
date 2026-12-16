@@ -362,3 +362,14 @@ fait, et la correction.
 - **Erreur de l'IA** : la première capture tombait pendant l'intro, puis
   pendant la cinématique ; il a fallu couper l'intro pour voir la vraie vue
   de jeu.
+
+## 2026-12-16 : chambre, les textes
+
+- **Demande** : retirer les textes de la chambre (règle « zéro texte »).
+- **Ce que l'IA a fait** : plus de titre « La chambre » ni de sous-titre
+  « Une ombre s'éveille… » à l'intro ; à la porte, en forme humaine, le son
+  du refus remplace « Trop grande pour passer sous la porte… » ; la sortie
+  garde son fondu, sans « Tu glisses sous la porte… ». `test_lumiere` place
+  l'ombre à la porte dans les deux formes et vérifie qu'aucun texte ne
+  s'affiche. L'interface commune (invites de touche, aide, « Espace :
+  passer ») reste à décider, et le prologue n'est pas touché.
