@@ -184,3 +184,25 @@ fait, et la correction.
   - placée trop au milieu du hall, l'ombre de la botte longeait le mur à côté
     de la porte : il faut la tirer jusque contre le mur du fond (calculé
     avant d'être testé).
+
+## 2026-12-16 : hall, embellissement
+
+- **Demande** : l'embellissement du hall.
+- **Ce que l'IA a fait** : des gros plans pour trouver ce qui faisait
+  « cheap » (bottes en pavés, manteaux en ovales plats, paillasson blanc
+  uni, fenêtre noire, murs nus). Bottes de pluie, manteaux, chapeau,
+  paillasson en coco, la nuit par la fenêtre du palier, photos le long de
+  l'escalier, console et miroir ; trois images dessinées par script.
+- **Erreurs de l'IA** :
+  - les nouvelles bottes, arrondies, protégeaient moins bien celui qui les
+    tire dans le faisceau : l'ombre debout s'allumait et lâchait la botte.
+    Pied rendu plein, et le test tire en deux fois, en se replaçant
+    derrière la botte vue de la lampe (ce qu'un joueur ferait) ;
+  - une semelle d'abord faite à part serait restée sur place quand on tire
+    la botte : elle est dans le même objet ;
+  - les premiers manteaux, évasés, ressemblaient à des abat-jour, et tous
+    deux à carreaux ; ils tombent droit, et l'un est un caban uni ;
+  - le miroir en métal ne montrait que le noir de l'environnement (aucun
+    reflet n'est calculé) : un verre gris brillant ;
+  - les nuages de la fenêtre faisaient des pavés (bruit agrandi sans
+    flou), et le premier paillasson ressemblait à du cuir.

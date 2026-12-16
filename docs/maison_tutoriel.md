@@ -412,7 +412,7 @@ La chaîne météo rappelle l'objectif principal, sans un mot.
 - **La lampe tue à pied.** Plus forte (60) et visée sur le côté gauche du bas de la porte : de la gauche (le portemanteau) comme de la droite, la flaque meurt avant d'arriver dessous.
 - **La tourner** : en forme humaine, derrière la lampe (le noir total, dans son ombre), E la fait pivoter vers le mur du fond. Son faisceau n'éclaire plus qu'un bout de mur à côté d'elle : la porte et son approche sont noires.
 - **La rebrancher** : en forme humaine, E à la prise près de la porte la débranche (elle brille toujours, sur sa batterie, la fiche dans la main) ; on traverse le hall dans l'ombre jusqu'à la prise du flanc de l'escalier (déplacée à 2,2 m du mur de la caméra : plus près, la lune touchait l'ombre debout et la remettait en flaque) ; E la branche. Fusible sur le salon : elle charge et s'éteint. Fusible sur la cave : cette prise n'a plus de courant, elle se rallume.
-- **La botte** : en forme humaine, on saisit une botte (A) par sa gauche, à l'opposé de la lampe, et on la tire vers le mur du fond, en restant dans son ombre. Contre le mur, entre la lampe et la porte, son ombre géante file sous la porte ; en flaque, on s'y étire jusque dessous (on arrive avec presque toute son encre). Trop loin du mur, l'ombre longe le mur à gauche de la porte et l'étirement y mène.
+- **La botte** : en forme humaine, on saisit une botte (A) par sa gauche, à l'opposé de la lampe, et on la tire vers le mur du fond, en restant dans son ombre ; à mi-chemin, la lampe étant de biais, on la lâche pour se replacer derrière elle (vue de la lampe) avant de finir. Contre le mur, entre la lampe et la porte, son ombre géante file sous la porte ; en flaque, on s'y étire jusque dessous (on arrive avec presque toute son encre). Trop loin du mur, l'ombre longe le mur à gauche de la porte et l'étirement y mène.
 - **La sortie** couvre toute la dalle du perron : en s'étirant, la flaque passe sous la porte en biais.
 - *Pas fait* : le piège « prendre la lampe » (elle ne se déplace pas), le premier et le deuxième passage (avec le palier).
 
@@ -472,3 +472,8 @@ Si les essais en jeu montrent que c'est trop long, les coupes possibles, dans l'
 ## Questions ouvertes
 
 1. Les durées de l'aide de l'ombre (45 s et 2 min), à régler en jouant.
+
+*L'embellissement du hall (fait, 16/12).* Rien de neuf au sol sur le chemin du jeu, et le test du hall le vérifie toujours.
+- **L'entrée** : des bottes de pluie (tige ronde, pied plein, semelle), le portemanteau avec trois patères, un manteau à carreaux et un caban, un chapeau sur la boule ; un paillasson en coco (un plan, sans collision).
+- **Le palier** : par la fenêtre, la nuit sur la forêt, la lune cachée au-dessus du cadre qui éclaire le bord des nuages (c'est d'elle que vient la lumière de la balustrade).
+- **Les murs** : trois photos de famille le long de l'escalier, sans personne dessus (la mer au phare, la maison sous la neige, la forêt) ; contre le mur gauche, une console avec un vide-poche, des clés et un miroir (un verre gris : aucun reflet n'est calculé).

@@ -14,7 +14,7 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 | Cuisine | `scenes/levels/cuisine.tscn` | faite : plan, lumières, jeu, embellissement (voir `docs/maison_tutoriel.md`) |
 | Cave | `scenes/levels/cave.tscn` | en cours : plan, lumières, tableau et fusible, remontée de l'escalier, embellissement faits ; à faire : les murs |
 | Salon | `scenes/levels/salon.tscn` | fait (plan, lumières, télécommande et chaînes, jeu, embellissement) |
-| Hall (palier, escalier, hall) | `scenes/levels/hall.tscn` | en cours : plan, lumières, jeu du troisième passage faits ; à faire : premier et deuxième passages (avec le palier), l'embellissement |
+| Hall (palier, escalier, hall) | `scenes/levels/hall.tscn` | en cours : plan, lumières, jeu du troisième passage, embellissement faits ; à faire : premier et deuxième passages (avec le palier) |
 | Couloir, jardin | `scenes/levels/couloir.tscn`, `jardin.tscn` | anciennes versions, à refaire à leur tour |
 
 **Cuisine (faite) :** on arrive par le robinet dans le bac de l'évier ; sur le plan, d'abri en abri, jusqu'à l'interrupteur de la hotte ; la hotte éteinte, on prend la goutte « s'étirer » derrière le faitout ; sous la table, en forme humaine, on pousse le tabouret haut entre la table et le buffet ; du bord de la table, on s'étire alors jusque sous la porte de la cave. Contourner le buffet à pied, ou passer par devant, tue : la suspension, basse et forte, et le frigo, plus fort, brûlent tout le sol découvert.
@@ -73,7 +73,7 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 - [ ] Le piège « prendre la lampe pour la porter » n'est pas fait (la lampe ne se déplace pas).
 - [ ] Les portes du palier (chambre, salle de bain) : les relier quand ces pièces seront refaites.
 - [ ] La lune donne 0,1 à 0,25 dans ses bandes : à régler au jeu (largeur et force des bandes).
-- [ ] Embellir le hall.
+- [x] Embellir le hall : bottes de pluie, manteaux (un à carreaux, en laine bouclée Poly Haven CC0 ; un caban), chapeau et patères, paillasson en coco, la nuit par la fenêtre du palier, trois photos le long de l'escalier, une console avec vide-poche, clés et miroir. Images dessinées par script (`vue_palier.py`, `paillasson.py`, `photos_hall.py`). La botte tirée garde le volume de l'ancienne (pied plein) : on la tire en deux fois, en se replaçant dans son ombre.
 
 **Cuisine :**
 - [x] Embellir : carreaux de ciment, crédence, façades en bois peint ; la vitre montre la nuit, la pluie et la lueur du perron ; horloge, calendrier, torchon, magnets, objets sur les placards, câble du perron jusqu'à la porte de la cave ; égouttoir, coupe de fruits, gamelle du chat. Glow de la cuisine baissé.

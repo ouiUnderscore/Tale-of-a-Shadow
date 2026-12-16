@@ -26,6 +26,8 @@ const DROITE_PORTE := Vector3(3.9, 0.0, -5.0)
 const DEVANT_PRISE_PORTE := Vector3(4.95, 0.0, -5.72)
 const DEVANT_PRISE_ESCALIER := Vector3(5.15, 0.0, -2.2)
 const BOTTE_DANS_FAISCEAU := Vector3(3.6, 0.0, -5.8)
+## On tire la botte à cette distance, dans son ombre (à l'opposé de la lampe).
+const COTE_BOTTE := 0.17
 const LAMPE_SECOURS := Vector3(4.55, 0.0, -5.35)
 
 var _failures := 0
@@ -199,14 +201,23 @@ func _run() -> void:
 	var botte := _niveau.find_child("Botte_1_Corps", true, false) as CharacterBody3D
 	var prise_botte := botte.get_node("Prise") as Grabbable
 	var origine := botte.global_position
-	await _humain(botte.global_position + Vector3(-0.17, 0.0, 0.0))
-	_check(_ombre.form == ShadowController.Form.HUMAN, "à côté des bottes, on prend forme humaine")
+	await _humain(botte.global_position + Vector3(-COTE_BOTTE, 0.0, 0.0))
+	_check(_ombre.form == ShadowController.Form.HUMAN, "à côté des bottes, dans l'ombre de l'une, on prend forme humaine")
 	_ombre.grab(prise_botte)
 	_check(_ombre.held == prise_botte, "debout, on saisit une botte")
-	await _aller(Vector3(botte.global_position.x - 0.17, 0.0, BOTTE_DANS_FAISCEAU.z), 600)
-	_check(not _morte and _ombre.form == ShadowController.Form.HUMAN,
-			"on tire la botte dans le faisceau en restant dans son ombre (%s)" % botte.global_position.snapped(Vector3.ONE * 0.01))
-	_ombre.release()
+	# En deux fois : d'abord par sa gauche (le haut est dans la lune) ; puis,
+	# la lampe étant de biais, on se replace dans l'ombre de la botte avant
+	# de la tirer jusqu'au mur.
+	for z in [-5.5, BOTTE_DANS_FAISCEAU.z]:
+		if _ombre.held == null:
+			await _aller(_derriere(botte), 200)
+			_ombre.grab(prise_botte)
+		await _aller(_ombre.global_position + Vector3(0.0, 0.0, z - botte.global_position.z), 400)
+		_check(not _morte and _ombre.form == ShadowController.Form.HUMAN and _ombre.held == prise_botte,
+				"on tire la botte jusqu'à z %.2f en restant dans son ombre (%s ; morte %s, forme %d, tenue %s, L %.2f)"
+				% [z, botte.global_position.snapped(Vector3.ONE * 0.01), _morte, _ombre.form, _ombre.held != null,
+				_ombre.light_level])
+		_ombre.release()
 	var b := botte.global_position
 	_check(absf(b.z - BOTTE_DANS_FAISCEAU.z) < 0.12, "la botte est dans le faisceau (%s)" % b.snapped(Vector3.ONE * 0.01))
 	var ombre_botte := 0.0
@@ -273,6 +284,13 @@ func _run() -> void:
 	Monde.reinitialiser()
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+## Derrière la botte vue de la lampe : dans son ombre.
+func _derriere(botte: Node3D) -> Vector3:
+	var d := botte.global_position - LAMPE_SECOURS
+	d.y = 0.0
+	return botte.global_position + d.normalized() * COTE_BOTTE
 
 
 ## Prend forme humaine en `p` (dans le noir total).

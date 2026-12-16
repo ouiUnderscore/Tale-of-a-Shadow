@@ -59,6 +59,10 @@ orienter, mat, TUILES = _c["orienter"], _c["mat"], _c["TUILES"]
 objet, cube, image_teintee, nouveau_fichier = _c["objet"], _c["cube"], _c["image_teintee"], _c["nouveau_fichier"]
 mur_perce = _c["mur_perce"]
 MATERIAUX_CHAMBRE = _c["MATERIAUX_CHAMBRE"]
+# Matériaux à textures (Poly Haven) et vitres peintes : outils de cave.py.
+_k = {"__name__": "lib", "__file__": os.path.join(REPO, "tools", "blender", "cave.py")}
+exec(open(_k["__file__"], encoding="utf-8").read(), _k)
+mat_texture, mat_image, vitre_peinte = _k["mat_texture"], _k["mat_image"], _k["vitre_peinte"]
 SORTIE = os.path.join(_c["BLEND"], "Shadow_Hall.blend")
 
 # --- Plan (mètres, Blender : Z en haut) --------------------------------------
@@ -107,12 +111,25 @@ def materiaux():
     M["plastique"] = mat("M_Plastique_Blanc", (0.85, 0.85, 0.82), 0.4)
     M["plastique_noir"] = mat("M_Plastique_Noir", (0.03, 0.03, 0.035), 0.5)
     M["caoutchouc"] = mat("M_Caoutchouc_Bottes", (0.1, 0.16, 0.1), 0.6)
-    M["manteau"] = mat("M_Manteau", (0.25, 0.2, 0.16), 0.9)
+    # Un manteau à carreaux (la laine bouclée de Poly Haven), un caban uni.
+    M["manteau"] = mat_texture("M_Manteau_Laine", "wool_boucle")
+    tex = next(n for n in M["manteau"].node_tree.nodes if n.type == "TEX_IMAGE" and "_diff" in n.image.filepath)
+    tex.image = image_teintee(tex.image, "M_Manteau_Laine_diff", (0.55, 0.4, 0.3))
+    M["manteau_marine"] = mat("M_Manteau_Marine", (0.07, 0.09, 0.15), 0.9)
+    M["feutre"] = mat("M_Feutre_Chapeau", (0.12, 0.1, 0.09), 0.95)
+    M["semelle"] = mat("M_Semelle", (0.04, 0.04, 0.04), 0.8)
+    M["paillasson"] = mat_image("M_Paillasson", "paillasson", 0.95)
+    M["vue_palier"] = vitre_peinte("M_Vue_Palier", "vue_palier", 0.5)
+    M["photos"] = [mat_image(f"M_Photo_Hall_{n}", f"photo_hall_{n}", 0.4) for n in (1, 2, 3)]
+    # Pas de reflet calculé : en métal, le miroir ne montrait que le noir de
+    # l'environnement. Un verre gris brillant, qui accroche un peu la nuit.
+    M["miroir"] = mat("M_Miroir_Sombre", (0.4, 0.43, 0.47), 0.08)
+    M["ceramique"] = mat("M_Ceramique_Bleue", (0.15, 0.25, 0.4), 0.25)
     M["vitre_givree"] = mat("M_Vitre_Givree", (0.6, 0.62, 0.6), 0.3)
     M["laiton"] = M["M_Laiton_Vieux"]
     M["diode"] = _emissif("M_Diode_Verte", (0.2, 1.0, 0.3), 4.0)
     M["verre_secours"] = _emissif("M_Verre_Secours", (1.0, 0.95, 0.8), 3.0)
-    TUILES.update({"M_Mur_Hall": 2.0, "M_Bois_Escalier_Hall": 1.0})
+    TUILES.update({"M_Mur_Hall": 2.0, "M_Bois_Escalier_Hall": 1.0, "M_Manteau_Laine": 0.35})
     return M
 
 
@@ -303,8 +320,14 @@ def fenetre_palier(M):
         boite(bm, V((cx, y, cz)), (sx, 0.08, sz))
     boite(bm, V(((fx0 + fx1) / 2, P - 0.04, fz0 - 0.02)), (fx1 - fx0 + 0.12, 0.1, 0.04))
     objet("SET_Fenetre_Palier_Cadre", bm, [M["M_Plinthe"]], non_adherent=1)
-    cube("SET_Fenetre_Palier_Vitre", fx0, fx1, y - 0.005, y + 0.005, fz0, fz1, M["M_Vitre_Nuit"],
-         sans_ombre=1, sans_collision=1, non_adherent=1)
+    # Derrière la vitre, la nuit sur la forêt, la lune au-dessus du cadre
+    # (tools/textures/vue_palier.py ; une image qui brille n'éclaire rien).
+    vitre = cube("SET_Fenetre_Palier_Vitre", fx0, fx1, y - 0.005, y + 0.005, fz0, fz1, M["vue_palier"],
+                 sans_ombre=1, sans_collision=1, non_adherent=1)
+    couche = vitre.data.uv_layers.active.data
+    for lp in vitre.data.loops:
+        q = vitre.data.vertices[lp.vertex_index].co
+        couche[lp.index].uv = ((q.x - fx0) / (fx1 - fx0), (q.z - fz0) / (fz1 - fz0))
 
 
 def portes_palier(M):
@@ -414,11 +437,19 @@ def entree(M):
     cylindre(bm, V((q.x - 0.03, q.y, 0.14)), 0.005, 0.005, 0.28, seg=6)
     objet("OBJ_Fil_Secours_Escalier", bm, [M["plastique_noir"]], collection="OBJ", sans_collision=1, sans_ombre=1)
     # Les bottes, près de la porte, hors du faisceau de la lampe de secours.
+    # Des bottes de pluie : la tige, évasée en haut, sur un pied arrondi et
+    # sa semelle (même encombrement que le jeu a réglé : 0,2 × 0,11 × 0,34).
     for i, (bx, by) in enumerate([(3.62, 4.75), (3.9, 4.8)]):   # écartées : on en tire une seule
         bm = bmesh.new()
-        boite(bm, V((bx, by, 0.17)), (0.09, 0.11, 0.34))
-        boite(bm, V((bx - 0.06, by, 0.04)), (0.2, 0.1, 0.08))
-        objet(f"OBJ_Botte_{i + 1}", bm, [M["caoutchouc"]], collection="OBJ")
+        tige = [(0.07, 0.054, 0.058), (0.2, 0.052, 0.056), (0.31, 0.056, 0.062), (0.34, 0.058, 0.064)]
+        revolution(bm, [(V((bx, by, z)), rx, ry) for (z, rx, ry) in tige], seg=16, fond=False)
+        ellipsoide(bm, V((bx - 0.075, by, 0.05)), (0.085, 0.05, 0.045), seg=16, anneaux=8)
+        # Le cou-de-pied : plein jusqu'aux bords (son ombre protège celui
+        # qui tire la botte dans le faisceau).
+        boite(bm, V((bx - 0.045, by, 0.045)), (0.19, 0.1, 0.07))
+        # La semelle, dans le même objet (elle suit la botte qu'on tire).
+        boite(bm, V((bx - 0.055, by, 0.006)), (0.2, 0.095, 0.012), mi=1)
+        objet(f"OBJ_Botte_{i + 1}", bm, [M["caoutchouc"], M["semelle"]], collection="OBJ", lisse=True)
     # Le portemanteau, à gauche de la porte, et ses manteaux.
     bm = bmesh.new()
     px, py = 1.6, P - 0.25
@@ -429,13 +460,43 @@ def entree(M):
                  rot=orienter(V((math.cos(a), math.sin(a), 0.15))), seg=8)
     ellipsoide(bm, V((px, py, 1.82)), (0.04, 0.04, 0.04), seg=10, anneaux=6)
     objet("SET_Portemanteau", bm, [M["bois_sombre"]], lisse=True)
+    # Les patères, en haut, et deux manteaux qui y pendent : épaules
+    # tombantes, plus larges vers le bas ; un chapeau sur la boule.
     bm = bmesh.new()
-    ellipsoide(bm, V((px - 0.12, py, 1.3)), (0.12, 0.09, 0.45), seg=14, anneaux=10)
-    ellipsoide(bm, V((px + 0.1, py + 0.05, 1.35)), (0.1, 0.08, 0.38), seg=14, anneaux=10)
-    objet("SET_Manteaux", bm, [M["manteau"]], lisse=True, sans_collision=1)
+    for a in (0.0, math.pi * 0.66, math.pi * 1.33):
+        d = V((math.cos(a), math.sin(a), 0.0))
+        cylindre(bm, V((px, py, 1.7)) + d * 0.07, 0.01, 0.01, 0.16, rot=orienter(d + V((0, 0, 0.6))), seg=8)
+    objet("SET_Pateres", bm, [M["bois_sombre"]], lisse=True, sans_collision=1)
+    for nom, (cx, cy), m, long in [("Laine", (px - 0.14, py + 0.02), M["manteau"], 0.95),
+                                   ("Marine", (px + 0.13, py - 0.03), M["manteau_marine"], 0.8)]:
+        haut = 1.68
+        # Il tombe droit, à peine plus large aux hanches.
+        rangs = [(haut, 0.03, 0.03), (haut - 0.04, 0.1, 0.06), (haut - 0.1, 0.165, 0.08),
+                 (haut - 0.25, 0.175, 0.09), (haut - 0.5, 0.165, 0.088), (haut - long + 0.04, 0.175, 0.092),
+                 (haut - long, 0.16, 0.085)]
+        bm = bmesh.new()
+        revolution(bm, [(V((cx, cy, z)), rx, ry) for (z, rx, ry) in rangs], seg=20, fond=True)
+        # Les manches, le long du corps.
+        for sx in (-1, 1):
+            a, b = V((cx + sx * 0.17, cy, haut - 0.14)), V((cx + sx * 0.2, cy + 0.02, haut - 0.65))
+            cylindre(bm, (a + b) / 2, 0.045, 0.05, (b - a).length, rot=orienter(b - a), seg=12)
+        objet(f"SET_Manteau_{nom}", bm, [m], lisse=True, sans_collision=1)
+    bm = bmesh.new()
+    ellipsoide(bm, V((px, py, 1.86)), (0.1, 0.1, 0.012), seg=20, anneaux=4)
+    revolution(bm, [(V((px, py, z)), r, r) for (z, r) in [(1.86, 0.065), (1.93, 0.06), (1.95, 0.045)]], seg=20,
+               fond=True)
+    objet("SET_Chapeau", bm, [M["feutre"]], lisse=True, sans_collision=1)
     # Le paillasson, devant la porte (plat : on marche dessus). Il s'arrête
     # avant le battant : sur ses 6 mm, la flaque ne passerait plus dessous.
-    cube("SET_Paillasson", x0 - 0.05, x1 + 0.05, P - 0.75, P - 0.2, 0.0, 0.006, M["M_Tapis"], sans_ombre=1)
+    # Un simple plan (pas de tranche qui scintille), sans collision.
+    a0, a1, b0, b1 = x0 - 0.05, x1 + 0.05, P - 0.75, P - 0.2
+    bm = bmesh.new()
+    bm.faces.new([bm.verts.new((x, y, 0.004)) for (x, y) in [(a0, b0), (a1, b0), (a1, b1), (a0, b1)]])
+    o = objet("SET_Paillasson", bm, [M["paillasson"]], sans_ombre=1, sans_collision=1)
+    couche = o.data.uv_layers.active.data
+    for lp in o.data.loops:
+        q = o.data.vertices[lp.vertex_index].co
+        couche[lp.index].uv = ((q.x - a0) / (a1 - a0), (q.y - b0) / (b1 - b0))
 
 
 def tuyau(M):
@@ -528,6 +589,75 @@ def reperes():
           scene_suivante="res://scenes/levels/jardin.tscn", entree="Entree_Cuisine", flaque_seulement=1)   # ancien jardin : à refaire
 
 
+def revolution(bm, rangs, seg=16, fond=True):
+    """Une forme en anneaux elliptiques [(centre, rx, ry)] de bas en haut ou de
+    haut en bas ; `fond` ferme les deux bouts."""
+    anneaux = []
+    for (c, rx, ry) in rangs:
+        anneaux.append([bm.verts.new(c + V((rx * math.cos(2 * math.pi * k / seg),
+                                             ry * math.sin(2 * math.pi * k / seg), 0.0))) for k in range(seg)])
+    for a, b in zip(anneaux, anneaux[1:]):
+        for k in range(seg):
+            bm.faces.new([a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]])
+    if fond:
+        for bout in (anneaux[0], anneaux[-1]):
+            bm.faces.new(bout)
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+
+
+def photos(M):
+    """Trois photos de famille le long de l'escalier, sur le mur droit, à
+    hauteur d'yeux au-dessus des marches (tools/textures/photos_hall.py)."""
+    L = LARGEUR
+    for n, y in enumerate((2.2, 3.1, 4.0)):
+        h = (y - Y_ESC) / MARCHE_L * MARCHE_H
+        a, b, z0 = y - 0.17, y + 0.17, h + 1.05
+        z1 = z0 + 0.44
+        e = 0.03
+        bm = bmesh.new()
+        for (cy, cz, sy, sz) in [((a + b) / 2, z1 - e / 2, b - a, e), ((a + b) / 2, z0 + e / 2, b - a, e),
+                                 (a + e / 2, (z0 + z1) / 2, e, z1 - z0), (b - e / 2, (z0 + z1) / 2, e, z1 - z0)]:
+            boite(bm, V((L - 0.015, cy, cz)), (0.025, sy, sz))
+        objet(f"SET_Photo_Cadre_{n + 1}", bm, [M["M_Cadre"]], sans_collision=1, sans_ombre=1)
+        toile = cube(f"SET_Photo_{n + 1}", L - 0.008, L - 0.004, a + e, b - e, z0 + e, z1 - e, M["photos"][n],
+                     sans_collision=1, sans_ombre=1)
+        couche = toile.data.uv_layers.active.data
+        for lp in toile.data.loops:
+            q = toile.data.vertices[lp.vertex_index].co
+            couche[lp.index].uv = ((b - e - q.y) / (b - a - 2 * e), (q.z - z0 - e) / (z1 - z0 - 2 * e))
+
+
+def console(M):
+    """Une console contre le mur gauche, entre la porte du salon et le
+    portemanteau : un vide-poche avec des clés, un miroir au-dessus. Loin
+    du faisceau de la lampe et de la lune."""
+    y0, y1, h = 2.7, 3.7, 0.8
+    bm = bmesh.new()
+    boite(bm, V((0.17, (y0 + y1) / 2, h - 0.02)), (0.32, y1 - y0, 0.04))
+    boite(bm, V((0.17, (y0 + y1) / 2, h - 0.1)), (0.28, y1 - y0 - 0.08, 0.12))
+    for (x, y) in [(0.04, y0 + 0.04), (0.3, y0 + 0.04), (0.04, y1 - 0.04), (0.3, y1 - 0.04)]:
+        boite(bm, V((x, y, (h - 0.04) / 2)), (0.035, 0.035, h - 0.04))
+    objet("SET_Console", bm, [M["bois_sombre"]])
+    bm = bmesh.new()
+    revolution(bm, [(V((0.17, 3.35, z)), r, r) for (z, r) in [(h, 0.05), (h + 0.02, 0.09), (h + 0.05, 0.11)]],
+               seg=24, fond=False)
+    objet("SET_Vide_Poche", bm, [M["ceramique"]], lisse=True, sans_collision=1)
+    bm = bmesh.new()
+    cylindre(bm, V((0.18, 3.33, h + 0.025)), 0.012, 0.012, 0.004, seg=12)
+    boite(bm, V((0.2, 3.37, h + 0.026)), (0.05, 0.012, 0.003))
+    boite(bm, V((0.16, 3.31, h + 0.026)), (0.012, 0.045, 0.003))
+    objet("SET_Cles", bm, [M["laiton"]], sans_collision=1, sans_ombre=1)
+    # Le miroir : un cadre, un verre sombre (aucun reflet calculé).
+    a, b, z0, z1 = 2.85, 3.55, 1.15, 1.85
+    bm = bmesh.new()
+    e = 0.05
+    for (cy, cz, sy, sz) in [((a + b) / 2, z1 - e / 2, b - a, e), ((a + b) / 2, z0 + e / 2, b - a, e),
+                             (a + e / 2, (z0 + z1) / 2, e, z1 - z0), (b - e / 2, (z0 + z1) / 2, e, z1 - z0)]:
+        boite(bm, V((0.02, cy, cz)), (0.03, sy, sz))
+    objet("SET_Miroir_Cadre", bm, [M["M_Cadre"]], sans_collision=1, sans_ombre=1)
+    cube("SET_Miroir", 0.006, 0.012, a + e, b - e, z0 + e, z1 - e, M["miroir"], sans_collision=1, sans_ombre=1)
+
+
 def construire():
     nouveau_fichier()
     M = materiaux()
@@ -540,6 +670,8 @@ def construire():
     portes_palier(M)
     entree(M)
     tuyau(M)
+    photos(M)
+    console(M)
     lumieres()
     reperes()
     bpy.ops.wm.save_as_mainfile(filepath=SORTIE)
