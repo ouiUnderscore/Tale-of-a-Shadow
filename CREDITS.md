@@ -66,6 +66,6 @@ Téléchargées depuis Poly Haven (origine et licence vérifiées) :
 | `long_white_tiles` (crédence de la cuisine) | Jenelle van Heerden, Sergej Majboroda | https://polyhaven.com/a/long_white_tiles | CC0 |
 | `white_planks_clean` (façades des meubles de la cuisine) | Rob Tuytel | https://polyhaven.com/a/white_planks_clean | CC0 |
 
-Créées pour le jeu, sans source externe : `carreaux_ciment_*` (sol de la cuisine), produites par `tools/textures/carreaux_ciment.py`.
+Créées pour le jeu, sans source externe : `carreaux_ciment_*` (sol de la cuisine), produites par `tools/textures/carreaux_ciment.py` ; `vue_perron_diff_1k.jpg` et `cuisine_vue_nuit_diff_1k.jpg` (la vitre de la cuisine, perron allumé ou éteint), produites par `tools/textures/vue_perron.py` ; `pictos_tableau_diff_1k.jpg` (l'étiquette du tableau de la cave), produite par `tools/textures/pictos_tableau.py`.
 
 Les textures de `blender/textures/teintes/` sont des copies teintées de ces textures, produites par `tools/blender/couloir.py` (`image_teintee`) : même licence que leur original.

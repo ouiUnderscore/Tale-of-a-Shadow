@@ -128,6 +128,37 @@ func _run() -> void:
 	_check(_sortie().done, "on se glisse sous la porte de la cave (%s)" % _ombre.global_position.snapped(Vector3.ONE * 0.01))
 	_check(not _morte, "sans mourir")
 
+	# --- Le fusible n'est plus sur la cuisine (tableau de la cave) ---
+	Monde.poser_fusible(&"salon")
+	for n in root.get_children():
+		if n is Node3D:
+			n.queue_free()
+	await _frames(3)
+	_niveau = (load(CUISINE) as PackedScene).instantiate()
+	_niveau.get_node("Piece").set(&"eclairs_actifs", false)
+	root.add_child(_niveau)
+	current_scene = _niveau
+	await _frames(10)
+	_ombre = _niveau.get_node("Shadow")
+	_capteur = _ombre.get_node("LightSensor")
+	for nom in ["LUM_Suspension", "LUM_Frigo", "LUM_Hotte", "LUM_Renvoi_Piece"]:
+		var l := _niveau.find_child(nom, true, false) as Light3D
+		_check(l != null and not l.visible, "sans courant, %s est éteinte" % nom)
+	_check(_mesure(Vector3(1.2, 0.0, -2.6)) < _ombre.seuil_ombre_totale,
+			"sans courant, le sol devant le frigo est noir (%.3f)" % _mesure(Vector3(1.2, 0.0, -2.6)))
+	var inter := _niveau.find_child("Interrupteur_Hotte", true, false) as LightSwitch
+	var hotte_off := _niveau.find_child("LUM_Hotte", true, false) as Light3D
+	inter._interact(_ombre)
+	inter._interact(_ombre)
+	_check(not inter.courant and not hotte_off.visible, "sans courant, l'interrupteur de la hotte n'allume rien")
+	var vitre := _niveau.find_child("SET_Fenetre_Vitre", true, false) as MeshInstance3D
+	var nuit := vitre.get_surface_override_material(0) as StandardMaterial3D
+	_check(nuit != null and nuit.emission_texture.resource_path.ends_with("cuisine_vue_nuit_diff_1k.jpg"),
+			"la vitre ne montre plus la lueur du perron")
+	var ampoule := _niveau.find_child("SET_Suspension_Ampoule", true, false) as MeshInstance3D
+	var froid := ampoule.get_surface_override_material(0) as StandardMaterial3D
+	_check(froid != null and not froid.emission_enabled, "l'ampoule de la suspension est froide")
+
 	Monde.reinitialiser()
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures > 0 else 0)

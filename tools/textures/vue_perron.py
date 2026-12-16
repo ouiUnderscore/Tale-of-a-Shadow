@@ -8,6 +8,10 @@ Création du jeu, sans source externe. Lancer avec le Python du système
 Écrit blender/textures/vue_perron_diff_1k.jpg. Dans cuisine.py, l'image
 est émissive sur la vitre (elle n'éclaire rien : une émission n'est pas
 une lumière dans Godot) ; ses UV couvrent toute la fenêtre.
+
+Écrit aussi la même nuit, perron éteint (le fusible n'est plus sur la
+cuisine) : assets/levels/cuisine/cuisine_vue_nuit_diff_1k.jpg, que
+scripts/pieces/cuisine.gd pose sur la vitre (même pluie, mêmes gouttes).
 """
 import os
 
@@ -20,11 +24,12 @@ LAMPE = (1.12, 0.30)      # centre de la lueur (hors champ à droite), en fracti
 CHAUD = np.array([1.0, 0.68, 0.36])
 
 ICI = os.path.dirname(os.path.abspath(__file__))
-SORTIE = os.path.join(os.path.dirname(os.path.dirname(ICI)), "blender", "textures",
-                      "vue_perron_diff_1k.jpg")
+REPO = os.path.dirname(os.path.dirname(ICI))
+SORTIE = os.path.join(REPO, "blender", "textures", "vue_perron_diff_1k.jpg")
+SORTIE_ETEINT = os.path.join(REPO, "assets", "levels", "cuisine", "cuisine_vue_nuit_diff_1k.jpg")
 
 
-def main():
+def main(allumee=True, sortie=SORTIE):
     rng = np.random.default_rng(GRAINE)
     y, x = np.mgrid[0:H, 0:L] / np.array([H, L])[:, None, None]
     # La nuit : ciel d'orage un peu moins noir en haut, jardin noir en bas.
@@ -32,7 +37,7 @@ def main():
     img = ciel.copy()
     # La lueur du perron, chaude, qui tombe vite.
     d = np.hypot((x - LAMPE[0]) * 1.1, y - LAMPE[1])
-    lueur = np.exp(-(d / 0.36) ** 2)
+    lueur = np.exp(-(d / 0.36) ** 2) * (1.0 if allumee else 0.0)
     img += CHAUD * 0.55 * lueur[..., None]
     # L'auvent du perron : une ombre franche en haut à droite.
     auvent = (y < 0.02 + 0.45 * (x - 0.6)) & (x > 0.6)
@@ -70,9 +75,10 @@ def main():
     img += CHAUD * (gouttes * (0.04 + 0.8 * lueur))[..., None]
 
     img = np.clip(img, 0, 1) ** (1 / 2.2)       # en sRGB
-    Image.fromarray((img * 255).astype(np.uint8)).save(SORTIE, quality=92)
-    print(SORTIE)
+    Image.fromarray((img * 255).astype(np.uint8)).save(sortie, quality=92)
+    print(sortie)
 
 
 if __name__ == "__main__":
     main()
+    main(allumee=False, sortie=SORTIE_ETEINT)

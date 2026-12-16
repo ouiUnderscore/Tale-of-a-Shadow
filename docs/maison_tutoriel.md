@@ -282,6 +282,8 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
 
 *Le tableau.* Il est en hauteur : il faut la forme humaine, donc le noir total. Il a 3 emplacements, chacun avec un pictogramme dessiné à la main et un petit voyant, et un seul fusible.
 
+**Décidé (16/12) :** dans la cave, l'ombre ne mesure que 32 cm en forme humaine (échelle 0,2) et saute 43 cm. Le tableau est donc posé à 1,15–1,55 m, au-dessus d'un **marchepied** en bois de trois marches (27, 54, 81 cm), collé au mur, tout entier dans le noir du coin. On prend forme humaine au pied du marchepied, on le monte d'un saut par marche ; de la dernière seulement, on atteint le fusible. Chaque appui sur E le fait passer au circuit suivant (cuisine → salon → cave → cuisine) ; le voyant du circuit vivant s'allume. Quand la cuisine n'a plus le courant, tout ce qui y est électrique s'éteint (l'interrupteur de la hotte bascule sans rien allumer) et la vitre ne montre plus la lueur du perron.
+
 | Circuit | Pictogramme | Ce qu'il alimente |
 |---|---|---|
 | Cuisine | une casserole et une petite lampe | le plafonnier de la cuisine, le frigo, le perron, la prise du hall où se recharge la lampe de secours |

@@ -122,6 +122,26 @@ static func noter(cle: String, valeur: Variant) -> void:
 	sauvegarder()
 
 
+## Le tableau de la cave : un seul fusible, sur un des trois circuits ; seul
+## ce circuit a du courant. Sur la cuisine au départ.
+const CIRCUITS: Array[StringName] = [&"cuisine", &"salon", &"cave"]
+
+
+## Le circuit qui a le fusible.
+static func fusible() -> StringName:
+	return StringName(lire("maison/fusible", "cuisine"))
+
+
+## Vrai si `circuit` a le courant (le fusible est sur lui).
+static func courant(circuit: StringName) -> bool:
+	return fusible() == circuit
+
+
+## Pose le fusible sur `circuit`, et enregistre.
+static func poser_fusible(circuit: StringName) -> void:
+	noter("maison/fusible", String(circuit))
+
+
 ## Facteur de taille dû aux morceaux récupérés (1 au départ).
 static func facteur_taille() -> float:
 	charger()

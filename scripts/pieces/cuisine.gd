@@ -30,6 +30,12 @@ extends Piece
 ## Suite d'éclats (allumé, éteint, allumé...), en secondes.
 @export var motif_eclair: PackedFloat32Array = [0.12, 0.1, 0.25]
 
+## Sur le circuit de la cuisine (tableau de la cave).
+const LUMIERES_COURANT := ["LUM_Suspension", "LUM_Frigo", "LUM_Hotte", "LUM_Renvoi_Piece"]
+const OBJETS_ALLUMES := ["SET_Suspension_Ampoule", "SET_Hotte_Ampoule", "SET_Frigo_Interieur", "OBJ_Four_Horloge"]
+## La vitre, perron éteint (tools/textures/vue_perron.py).
+const VUE_SANS_PERRON := preload("res://assets/levels/cuisine/cuisine_vue_nuit_diff_1k.jpg")
+
 var _eclair: Light3D
 var _t_eclair := 0.0
 
@@ -38,7 +44,8 @@ func _preparer() -> void:
 	var bouton := find_child("OBJ_Interrupteur_Hotte", true, false) as MeshInstance3D
 	var hotte := find_child("LUM_Hotte", true, false) as Light3D
 	if bouton and hotte:
-		poser_interrupteur("Interrupteur_Hotte", [hotte], "la hotte", centre(bouton))
+		var inter := poser_interrupteur("Interrupteur_Hotte", [hotte], "la hotte", centre(bouton))
+		inter.courant = Monde.courant(&"cuisine")
 	poser_morceau("Goutte_Hotte", &"goutte_hotte", &"etirer", "", "Morceau_Hotte")
 	degager_dessous(find_child("OBJ_Porte_Cave", true, false) as MeshInstance3D, jour_porte)
 	_preparer_tabouret()
@@ -46,6 +53,28 @@ func _preparer() -> void:
 	_eclair = find_child("LUM_Eclair", true, false) as Light3D
 	if _eclair:
 		_eclair.visible = false
+	if not Monde.courant(&"cuisine"):
+		_couper_courant()
+
+
+## Le fusible n'est plus sur la cuisine (tableau de la cave) : tout ce qui est
+## électrique s'éteint, et dehors la lampe du perron (sa lueur quitte la
+## vitre). Seuls les éclairs éclairent encore.
+func _couper_courant() -> void:
+	for nom in LUMIERES_COURANT:
+		var l := find_child(nom, true, false) as Light3D
+		if l:
+			l.visible = false
+	for nom in OBJETS_ALLUMES:
+		eteindre_emission(find_child(nom, true, false) as MeshInstance3D)
+	var vitre := find_child("SET_Fenetre_Vitre", true, false) as MeshInstance3D
+	if vitre and vitre.mesh:
+		var m := vitre.mesh.surface_get_material(0) as StandardMaterial3D
+		if m:
+			var nuit := m.duplicate() as StandardMaterial3D
+			nuit.emission_texture = VUE_SANS_PERRON
+			nuit.albedo_texture = VUE_SANS_PERRON if m.albedo_texture else null
+			vitre.set_surface_override_material(0, nuit)
 
 
 func _sortir() -> void:

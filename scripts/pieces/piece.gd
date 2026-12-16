@@ -193,6 +193,24 @@ func separer_fantomes(lumieres: Array) -> void:
 			lumiere.set_meta(&"capteur_ignore", ignores)
 
 
+## Éteint (ou rallume) ce qui brille sur `mesh` : ses surfaces émissives
+## passent à une copie sans émission, un peu plus sombre (une ampoule froide).
+static func eteindre_emission(mesh: MeshInstance3D, eteint := true) -> void:
+	if mesh == null or mesh.mesh == null:
+		return
+	for s in mesh.mesh.get_surface_count():
+		var m := mesh.mesh.surface_get_material(s) as StandardMaterial3D
+		if m == null or not m.emission_enabled:
+			continue
+		if not eteint:
+			mesh.set_surface_override_material(s, null)
+			continue
+		var froid := m.duplicate() as StandardMaterial3D
+		froid.emission_enabled = false
+		froid.albedo_color = m.albedo_color.darkened(0.55)
+		mesh.set_surface_override_material(s, froid)
+
+
 ## Centre global d'un MeshInstance3D.
 static func centre(mesh: MeshInstance3D) -> Vector3:
 	return mesh.global_transform * mesh.get_aabb().get_center()

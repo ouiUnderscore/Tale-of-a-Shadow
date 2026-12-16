@@ -12,12 +12,12 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 |---|---|---|
 | Chambre | `scenes/levels/chambre.tscn` | faite ; le mur droit est de nouveau visible |
 | Cuisine | `scenes/levels/cuisine.tscn` | faite : plan, lumières, jeu, embellissement (voir `docs/maison_tutoriel.md`) |
-| Cave | `scenes/levels/cave.tscn` | en cours : plan et lumières faits ; à faire : le tableau et le fusible, l'extinction de la cuisine, l'embellissement |
+| Cave | `scenes/levels/cave.tscn` | en cours : plan, lumières, tableau et fusible faits ; à faire : remonter l'escalier, les murs, l'embellissement |
 | Couloir, jardin | `scenes/levels/couloir.tscn`, `jardin.tscn` | anciennes versions, à refaire à leur tour |
 
 **Cuisine (faite) :** on arrive par le robinet dans le bac de l'évier ; sur le plan, d'abri en abri, jusqu'à l'interrupteur de la hotte ; la hotte éteinte, on prend la goutte « s'étirer » derrière le faitout ; sous la table, en forme humaine, on pousse le tabouret haut entre la table et le buffet ; du bord de la table, on s'étire alors jusque sous la porte de la cave. Contourner le buffet à pied, ou passer par devant, tue : la suspension, basse et forte, et le frigo, plus fort, brûlent tout le sol découvert.
 
-**Cave (en cours) :** on arrive sous la porte de la cuisine, sur le palier ; on descend (rampe à barreaux serrés, cloison sous l'escalier : pas de saut derrière le faisceau). Le perron, par un long soupirail, fait une bande qui brûle en travers de la cave ; la traverser à pied tue. Le ballon d'eau chaude y découpe son ombre, qui mène au coin du tableau, derrière lui : le seul noir total (de l'ampoule aussi). Le renvoi du faisceau, par le plafond, fait la pénombre ailleurs ; noir total aussi au pied de l'escalier, caché du renvoi par l'escalier (utile pour remonter en forme humaine).
+**Cave (en cours) :** on arrive sous la porte de la cuisine, sur le palier ; on descend (rampe à barreaux serrés, cloison sous l'escalier : pas de saut derrière le faisceau). Le perron, par un long soupirail, fait une bande qui brûle en travers de la cave ; la traverser à pied tue. Le ballon d'eau chaude y découpe son ombre, qui mène au coin du tableau, derrière lui : le seul noir total (de l'ampoule aussi). Le renvoi du faisceau, par le plafond, fait la pénombre ailleurs ; noir total aussi au pied de l'escalier, caché du renvoi par l'escalier (utile pour remonter en forme humaine). Au coin, on prend forme humaine, on monte les trois marches du marchepied (un saut par marche) et on déplace le fusible (E) : cuisine → salon → cave → cuisine.
 
 **Socle technique (fait) :**
 - **L'état de la maison** se garde d'une pièce à l'autre : `Monde.noter("piece/chose", valeur)` et `Monde.lire("piece/chose", défaut)`, sauvegardés avec le reste dans `user://monde.cfg` (fusible, lampes, portes…).
@@ -72,8 +72,9 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 
 **Cave :**
 - [x] Plan, caméra, lumières (faisceau du perron, ombre du ballon, renvoi, ampoule éteinte).
-- [ ] Le tableau : trois emplacements (pictogrammes dessinés, voyants), le fusible déplacé en forme humaine, `Monde.noter("fusible", …)`.
-- [ ] Ce que le fusible allume et éteint : perron, renvoi et lumière sous la porte ; ampoule de la cave ; dans la cuisine, suspension, frigo, hotte et lueur du perron.
+- [x] Le tableau : trois emplacements (pictogrammes dessinés, `tools/textures/pictos_tableau.py`), un voyant chacun, le fusible déplacé en forme humaine du haut d'un marchepied (le tableau est à 1,15–1,55 m, l'ombre ne mesure que 32 cm). État : `Monde.fusible()`, clé `maison/fusible`.
+- [x] Ce que le fusible allume et éteint : perron, renvoi et lumière sous la porte ; ampoule de la cave ; dans la cuisine, suspension, frigo, hotte (l'interrupteur bascule sans rien allumer), ampoules, horloge du four, et la lueur du perron sur la vitre.
+- [ ] La lampe de secours du hall (s'allume quand la cuisine n'a plus le courant) : avec le hall.
 - [ ] Remonter l'escalier (contremarches de 0,2 m) : en forme humaine depuis le noir du pied de l'escalier, ou au mur.
 - [ ] Les murs : une flaque qui sait tenir au mur pourrait longer le mur droit ou la cloison au-dessus du faisceau (pas encore vérifié) ; à décider (chemin de plus, ou à fermer).
 - [ ] Embellir.

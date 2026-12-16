@@ -10,6 +10,13 @@ extends Interactable
 @export var is_on: bool = true
 ## Nom affiché après le verbe (ex. « le projecteur »), facultatif.
 @export var target_name: String = ""
+## Le circuit a du courant (tableau de la cave). Sans courant, l'interrupteur
+## bascule toujours, mais rien ne s'allume.
+@export var courant: bool = true:
+	set(v):
+		courant = v
+		if is_inside_tree():
+			_apply()
 
 var _en_geste := false
 
@@ -54,6 +61,6 @@ func _interact(_shadow: ShadowController) -> void:
 func _apply() -> void:
 	for light in lights:
 		if light:
-			light.visible = is_on
+			light.visible = is_on and courant
 	if lever:
 		lever.rotation.x = deg_to_rad(-35.0 if is_on else 35.0)

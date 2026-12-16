@@ -70,7 +70,11 @@ APPUI = 1.3                                # bas de l'embrasure côté cave (app
 EP_FONDATION = 0.35                        # le mur avant est un mur de fondation
 BALLON = V((4.3, 3.35, 0.0))               # centre au sol
 RAYON_BALLON = 0.3
-TABLEAU = (4.62, 4.97, 1.35, 1.75)         # x0, x1, z0, z1 (mur avant, dans le coin)
+TABLEAU = (4.62, 4.97, 1.15, 1.55)         # x0, x1, z0, z1 (mur avant, dans le coin)
+# Le marchepied sous le tableau : x0, x1, y du devant, hauteur d'une marche,
+# profondeur d'une marche ; trois marches, collé au mur avant. Tout tient
+# dans le noir du coin (y > 3,5 : caché du soupirail et du renvoi).
+MARCHEPIED = (4.64, 4.96, 3.52, 0.27, 0.12)
 AMPOULE = V((2.9, 2.0, 2.25))
 # La lampe du perron, dehors, en hauteur, face au soupirail : son faisceau
 # tombe en bande en travers de la cave (y ≈ 2,5 → 3,4) ; le ballon, dedans,
@@ -97,8 +101,25 @@ def materiaux():
     M["verre_vert"] = mat("M_Verre_Bouteille", (0.05, 0.12, 0.06), 0.15)
     M["cuivre"] = mat("M_Cuivre", (0.6, 0.35, 0.2), 0.35, 0.9)
     M["carton"] = mat("M_Carton", (0.42, 0.32, 0.2), 0.95)
+    M["voyant"] = mat("M_Voyant_Tableau", (0.08, 0.1, 0.08), 0.3)
+    M["pictos"] = mat_image("M_Tableau_Pictos", "pictos_tableau", 0.75)
     TUILES.update({"M_Mur_Cave": 2.0, "M_Beton_Cave": 1.0})
     return M
+
+
+def mat_image(nom, base, rugosite):
+    """Matériau dont la couleur est une image de blender/textures/ (<base>_diff_1k.jpg)."""
+    m = bpy.data.materials.get(nom)
+    if m:
+        return m
+    m = mat(nom, (1.0, 1.0, 1.0), rugosite)
+    arbre = m.node_tree
+    b = next(n for n in arbre.nodes if n.type == "BSDF_PRINCIPLED")
+    t = arbre.nodes.new("ShaderNodeTexImage")
+    t.image = bpy.data.images.load(os.path.join(REPO, "blender", "textures", f"{base}_diff_1k.jpg"),
+                                   check_existing=True)
+    arbre.links.new(t.outputs["Color"], b.inputs["Base Color"])
+    return m
 
 
 def _lumiere(nom, genre, p, direction, couleur, taille, flou, **props):
@@ -264,23 +285,79 @@ def ballon(M):
     objet("SET_Ballon_Pieds_Tuyaux", bm, [M["cuivre"]])
 
 
+def emplacement(i):
+    """Centre (x, z) de l'emplacement n° i du tableau (0 cuisine, 1 salon, 2 cave)."""
+    x0, x1, z0, z1 = TABLEAU
+    return x0 + (x1 - x0) * (i + 0.5) / 3, (z0 + z1) / 2 - 0.03
+
+
 def tableau(M):
     """Le tableau électrique : un coffret, trois emplacements (cuisine, salon,
-    cave) et un seul fusible ; les pictogrammes et les voyants viennent avec
-    le jeu (étape suivante)."""
+    cave), l'étiquette dessinée à la main au-dessus (tools/textures/
+    pictos_tableau.py), un voyant sous chacun et un seul fusible, posé sur la
+    cuisine au départ. Le jeu déplace le fusible et allume les voyants
+    (scripts/pieces/cave.gd)."""
     x0, x1, z0, z1 = TABLEAU
     P = PROFONDEUR
-    cube("OBJ_Tableau", x0, x1, P - 0.09, P, z0, z1, M["metal"], collection="OBJ")
+    face = P - 0.09
+    cube("OBJ_Tableau", x0, x1, face, P, z0, z1, M["metal"], collection="OBJ")
     bm = bmesh.new()
     for i in range(3):
-        x = x0 + (x1 - x0) * (i + 0.5) / 3
-        boite(bm, V((x, P - 0.095, (z0 + z1) / 2 - 0.03)), (0.06, 0.01, 0.14))
+        x, z = emplacement(i)
+        boite(bm, V((x, face - 0.005, z)), (0.06, 0.01, 0.14))
     objet("SET_Tableau_Emplacements", bm, [M["noir"]], sans_collision=1, sans_ombre=1)
+    # L'étiquette : ses UV couvrent toute l'image, un tiers par emplacement.
+    e0, e1, h0, h1 = x0 + 0.015, x1 - 0.015, z1 - 0.12, z1 - 0.04
+    etiquette = cube("SET_Tableau_Etiquette", e0, e1, face - 0.004, face - 0.001, h0, h1,
+                     M["pictos"], sans_collision=1, sans_ombre=1)
+    couche = etiquette.data.uv_layers.active.data
+    for lp in etiquette.data.loops:
+        p = etiquette.matrix_world @ etiquette.data.vertices[lp.vertex_index].co
+        couche[lp.index].uv = ((p.x - e0) / (e1 - e0), (p.z - h0) / (h1 - h0))
+    # Les voyants, sous les emplacements (allumés ou non par le jeu).
+    for i, nom in enumerate(("Cuisine", "Salon", "Cave")):
+        x, _z = emplacement(i)
+        bm = bmesh.new()
+        ellipsoide(bm, V((x, face - 0.004, z0 + 0.05)), (0.009, 0.006, 0.009), seg=10, anneaux=5)
+        objet(f"OBJ_Voyant_{nom}", bm, [M["voyant"]], collection="OBJ", sans_collision=1, sans_ombre=1)
+    # Le fusible : un bouchon de porcelaine, sur la cuisine au départ.
+    x, z = emplacement(0)
+    bm = bmesh.new()
+    boite(bm, V((x, face - 0.028, z)), (0.046, 0.036, 0.11))
+    objet("OBJ_Fusible", bm, [M["blanc"]], collection="OBJ", sans_collision=1)
+    bm = bmesh.new()
+    boite(bm, V((x, face - 0.05, z)), (0.016, 0.012, 0.07))
+    objet("OBJ_Fusible_Prise", bm, [M["noir"]], collection="OBJ", sans_collision=1)
     # Le câble du perron arrive d'en haut (celui qu'on voit dans la cuisine).
     bm = bmesh.new()
     xc = (x0 + x1) / 2 + 0.08
     cylindre(bm, V((xc, P - 0.02, (z1 + HAUTEUR) / 2)), 0.006, 0.006, HAUTEUR - z1, seg=6)
     objet("SET_Cable_Perron", bm, [M["M_Cable"]], sans_collision=1, sans_ombre=1)
+
+
+def marchepied(M):
+    """Le marchepied en bois, sous le tableau, collé au mur avant : trois
+    marches pleines (contremarches fermées) qu'on gravit en forme humaine,
+    d'un saut par marche ; de la dernière, on atteint le fusible. Il tient
+    tout entier dans le noir du coin."""
+    x0, x1, y0, h, prof = MARCHEPIED
+    P = PROFONDEUR
+    ep_cote, ep_marche, ep_contre = 0.02, 0.025, 0.015
+    bm = bmesh.new()
+    for k in range(1, 4):
+        ya = y0 + prof * (k - 1)
+        yb = y0 + prof * k if k < 3 else P - 0.005
+        haut = h * k
+        # Les deux côtés, découpés en escalier (des blocs qui ne se chevauchent pas).
+        for xa in (x0, x1 - ep_cote):
+            boite(bm, V((xa + ep_cote / 2, (ya + yb) / 2, (haut - ep_marche) / 2)),
+                  (ep_cote, yb - ya, haut - ep_marche))
+        # La contremarche, puis la marche, qui déborde un peu devant.
+        boite(bm, V(((x0 + x1) / 2, ya + ep_contre / 2, (h * (k - 1) + haut - ep_marche) / 2)),
+              (x1 - x0 - 2 * ep_cote, ep_contre, h - ep_marche))
+        boite(bm, V(((x0 + x1) / 2, (ya - 0.012 + yb) / 2, haut - ep_marche / 2)),
+              (x1 - x0, yb - ya + 0.012, ep_marche))
+    objet("SET_Marchepied", bm, [M["bois_brut"]])
 
 
 def ampoule(M):
@@ -383,7 +460,8 @@ def reperes():
     # Sur le palier, un pas après la porte (hors de la lumière qui passe dessous).
     empty("Entree_Cuisine", (0.55, (a + b) / 2, HAUTEUR))
     empty("Pied_Escalier", (CAGE / 2, 0.2, 0.0))
-    empty("Coin_Tableau", (4.8, 3.8, 0.0))
+    # Le noir total, au pied du marchepied : on y prend forme humaine.
+    empty("Coin_Tableau", (4.8, 3.44, 0.0))
     # Sous la porte de la cuisine : vers la cuisine (flaque seulement).
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5,
@@ -402,6 +480,7 @@ def construire():
     soupirail(M)
     ballon(M)
     tableau(M)
+    marchepied(M)
     ampoule(M)
     rangement(M)
     lumieres()
