@@ -54,8 +54,10 @@ func _run() -> void:
 	await _frames(5)
 	var entree := (piece.find_child("Entree_Chambre", true, false) as Node3D).global_position
 	var ombre: ShadowController = piece.get_node("Shadow")
-	_check(is_equal_approx(ombre.echelle, 0.2 * (1.0 + Monde.GAIN_PAR_MORCEAU)),
-			"un morceau récupéré : l'ombre est plus grande (%.3f)" % ombre.echelle)
+	_check(is_equal_approx(ombre.echelle, 0.2),
+			"un morceau récupéré : dans la maison, l'ombre garde sa taille (%.3f)" % ombre.echelle)
+	_check(is_equal_approx(Monde.facteur_taille("res://scenes/levels/jardin.tscn"), 1.0 + Monde.GAIN_PAR_MORCEAU),
+			"dehors, elle sera plus grande (×%.3f)" % Monde.facteur_taille("res://scenes/levels/jardin.tscn"))
 	_check(ombre.global_position.distance_to(entree) < 0.08,
 			"l'ombre apparaît sur l'entrée (%s)" % ombre.global_position)
 	_check(piece.find_child("Goutte_Couloir", true, false) == null, "un morceau déjà récupéré ne revient pas")
@@ -104,6 +106,22 @@ func _run() -> void:
 	Monde.reinitialiser()
 	_check(Monde.etat.is_empty(), "nouvelle partie : l'état de la maison est vide")
 	_check(ProjectSettings.get_setting("application/run/main_scene") == CHAMBRE, "le jeu commence dans la chambre")
+
+	# --- Les raccourcis 1-7 : chaque pièce de la maison, dans l'état d'arrivée ---
+	var tl := load("res://scripts/levels/test_level.gd")
+	for scene in Monde.PIECES:
+		_check(scene in tl.ROOMS.values(), "un raccourci mène à %s" % scene.get_file())
+	tl.preparer_arrivee("res://scenes/levels/hall.tscn")
+	_check(Monde.a(&"etirer") and Monde.a(&"mur") and Monde.fusible() == &"salon" and Monde.morceaux == [&"goutte_hotte"]
+			and is_equal_approx(Monde.facteur_taille("res://scenes/levels/hall.tscn"), 1.0),
+			"raccourci du hall : s'étirer et monter aux murs, la goutte de la cuisine, fusible sur le salon, taille du départ")
+	tl.preparer_arrivee("res://scenes/levels/jardin.tscn")
+	_check(is_equal_approx(Monde.facteur_taille("res://scenes/levels/jardin.tscn"), 1.0 + Monde.GAIN_PAR_MORCEAU),
+			"raccourci du jardin : dehors, la taille du morceau de la cuisine revient")
+	tl.preparer_arrivee("res://scenes/levels/cuisine.tscn")
+	_check(Monde.a(&"mur") and not Monde.a(&"etirer") and Monde.fusible() == &"cuisine",
+			"raccourci de la cuisine : monter aux murs seulement (la goutte est dans la cuisine)")
+	Monde.reinitialiser()
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
 	quit(1 if _failures > 0 else 0)
 

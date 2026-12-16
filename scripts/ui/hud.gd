@@ -95,7 +95,7 @@ func refresh_controls_text() -> void:
 		"%s : posséder / quitter un hôte (sur sa trace)" % k.call(&"possess"),
 		"%s : s'étirer le long d'une ombre portée (maintenir : s'y laisser porter)" % k.call(&"etirer"),
 		"%s : recommencer la pièce" % k.call(&"reset_room"),
-		"1 à 9 : changer de pièce",
+		"1 à 7 : aller à une pièce de la maison (Maj : salles de test)",
 		"F1 : debug de la lumière (F2-F4 : outils)",
 		"%s : masquer les commandes" % k.call(&"toggle_controls"),
 		"Échap : menu (options, quitter)",

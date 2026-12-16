@@ -251,7 +251,9 @@ func _etirer_depuis(depart: Vector3, c: StringName, passee: Variant = null) -> f
 	await _frames(2)
 	Input.action_release(&"etirer")
 	var encre := -1.0
-	for i in 150:
+	# Le chemin se calcule avec un budget de temps par image : sur une machine
+	# chargée, il faut plus d'images avant que la flaque parte.
+	for i in 600:
 		await physics_frame
 		if passee is Array and (passee as Array)[0]:
 			encre = _ombre.ink

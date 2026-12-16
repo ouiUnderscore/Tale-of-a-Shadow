@@ -165,15 +165,23 @@ func _case(debug: DebugLumiere, pos: Vector3) -> int:
 	return iz * nx + ix
 
 
+## Distribue l'événement tout de suite : sinon il attend l'image suivante, et
+## sur une machine chargée Godot enchaîne plusieurs pas physiques avant de la
+## faire (le test vérifierait avant que la touche soit arrivée).
+func _envoyer(e: InputEvent) -> void:
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
 func _touche(code: Key) -> void:
 	var e := InputEventKey.new()
 	e.physical_keycode = code
 	e.pressed = true
-	Input.parse_input_event(e)
+	_envoyer(e)
 	await _frames(2)
 	e = e.duplicate()
 	e.pressed = false
-	Input.parse_input_event(e)
+	_envoyer(e)
 	await _frames(1)
 
 
@@ -182,7 +190,7 @@ func _action(nom: StringName) -> void:
 	var e := InputEventAction.new()
 	e.action = nom
 	e.pressed = true
-	Input.parse_input_event(e)
+	_envoyer(e)
 	await _frames(2)
 	Input.action_release(nom)
 	await _frames(1)

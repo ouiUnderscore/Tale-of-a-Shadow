@@ -237,7 +237,7 @@ func _run() -> void:
 	Input.action_press(&"etirer")
 	await _frames(2)
 	Input.action_release(&"etirer")
-	for i in 240:
+	for i in 600:   # le chemin se calcule par morceaux (budget de temps par image)
 		await physics_frame
 		if dehors[0] or _morte or (i > 10 and not _ombre.etiree):
 			break

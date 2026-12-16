@@ -24,6 +24,8 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 **Socle technique (fait) :**
 - **L'état de la maison** se garde d'une pièce à l'autre : `Monde.noter("piece/chose", valeur)` et `Monde.lire("piece/chose", défaut)`, sauvegardés avec le reste dans `user://monde.cfg` (fusible, lampes, portes…).
 - **Fondu d'arrivée** dans chaque pièce (`test_level.duree_arrivee`, 0,8 s).
+- **Aller à une pièce** (pour tester, depuis F5) : touches 1 à 7, chambre, couloir, cuisine, cave, salon, hall, jardin ; Maj + 1 à 5 pour les anciennes salles de test. La pièce démarre dans l'état où on y arrive en jouant (`test_level.ARRIVEE` : pouvoirs gagnés, fusible), à la taille de la maison.
+- **Pas de croissance dans la maison** (décidé le 16/12) : un morceau donne son pouvoir tout de suite, mais la taille ne revient qu'une fois sorti (`Monde.MAISON`, `Monde.facteur_taille`). Toutes les pièces de la maison sont réglées pour la flaque à l'échelle 0,2 ; avant, en jouant d'une traite, elle arrivait à 0,25 au salon et au hall.
 - **« S'étirer »** (touche C, bouton RB ; pouvoir `etirer` du Monde, `ShadowController.peut_etirer`) :
   - au bord de l'ombre portée de la lumière qui domine (la plus forte là où est la flaque, obstacles ignorés), la flaque s'y fond et glisse jusqu'au point de l'ombre le plus loin de la lumière ;
   - l'exploration (`scripts/player/chemin_ombre.gd`) avance toujours en s'éloignant de la lumière, droit ou en diagonale : les ombres qui se touchent s'enchaînent ;

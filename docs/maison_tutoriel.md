@@ -119,6 +119,8 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
 
 *Ce qui change par rapport à l'existant.* Le morceau « mur » (la goutte du couloir) n'est plus dans la maison, puisque le mur est mis de côté.
 
+*Décidé le 16/12 : pas de croissance dans la maison.* Un morceau donne son pouvoir tout de suite, mais l'ombre garde sa taille (échelle 0,2) tant qu'elle est dans la maison ; elle ne grandit qu'une fois dehors, à partir du jardin. Toutes les pièces (passages sous les portes, ombres qui protègent) sont réglées pour cette taille.
+
 ## Le plan de la maison
 
 **Décidé.**

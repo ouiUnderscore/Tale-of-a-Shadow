@@ -63,7 +63,10 @@ func _run() -> void:
 	_check(etat.recuperee, "acculée, la goutte est récupérée (en %.1f s)" % etat.temps)
 	_check(Monde.a(&"mur"), "le mur est retrouvé")
 	_check(&"goutte_couloir" in Monde.morceaux, "le morceau est noté")
+	# (salle de test, hors de la maison : la taille revient tout de suite)
 	_check(ombre.echelle > echelle_avant * 1.1, "l'ombre a grandi (%.3f → %.3f)" % [echelle_avant, ombre.echelle])
+	_check(is_equal_approx(Monde.facteur_taille("res://scenes/levels/cuisine.tscn"), 1.0),
+			"dans la maison, la taille ne revient pas")
 	_check(hud.get_banner_text().begins_with("Un morceau de toi"), "message à l'écran")
 
 	# --- Déjà récupéré : il ne revient pas ---

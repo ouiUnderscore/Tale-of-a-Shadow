@@ -5,20 +5,39 @@ extends Node3D
 ##         panneau DebugLumiere (puis F2 invincible, F3 carte, F4 rayons).
 ## R     : renvoie l'ombre au début de la pièce (et efface le game over).
 ## H     : affiche / masque les commandes.
-## 1-9   : charge une pièce (1-3 : tests, 4 : la chambre, 5 : test de la lumière,
-##         6 : possession ; 7, 8, 9 : couloir, cuisine, jardin seuls).
+## 1-7   : charge une pièce de la maison, dans l'ordre du voyage (chambre,
+##         couloir, cuisine, cave, salon, hall, jardin), dans l'état où l'on y
+##         arrive en jouant (pouvoirs retrouvés, fusible) ;
+## Maj+1-5 : les salles de test (1-3, 4 : possession, 5 : lumière).
 ## Échap : menu pause (Options, Quitter...).
 
 const ROOMS := {
+	KEY_1: "res://scenes/levels/chambre.tscn",
+	KEY_2: "res://scenes/levels/couloir.tscn",
+	KEY_3: "res://scenes/levels/cuisine.tscn",
+	KEY_4: "res://scenes/levels/cave.tscn",
+	KEY_5: "res://scenes/levels/salon.tscn",
+	KEY_6: "res://scenes/levels/hall.tscn",
+	KEY_7: "res://scenes/levels/jardin.tscn",
+}
+const SALLES_TEST := {
 	KEY_1: "res://scenes/levels/test_room.tscn",
 	KEY_2: "res://scenes/levels/test_room_2.tscn",
 	KEY_3: "res://scenes/levels/test_room_3.tscn",
-	KEY_4: "res://scenes/levels/chambre.tscn",
+	KEY_4: "res://scenes/levels/test_room_4.tscn",
 	KEY_5: "res://scenes/levels/test_lumiere.tscn",
-	KEY_6: "res://scenes/levels/test_room_4.tscn",
-	KEY_7: "res://scenes/levels/couloir.tscn",
-	KEY_8: "res://scenes/levels/cuisine.tscn",
-	KEY_9: "res://scenes/levels/jardin.tscn",
+}
+## L'état du monde quand on arrive en jouant dans chaque pièce (raccourcis
+## 1-7) : les pouvoirs et les morceaux déjà retrouvés, et où est le fusible.
+## Dans la maison, l'ombre garde la taille du départ ; dehors, les morceaux
+## la lui rendent (Monde.facteur_taille).
+const ARRIVEE := {
+	"cuisine.tscn": {"capacites": [&"mur"], "fusible": &"cuisine"},
+	"cave.tscn": {"capacites": [&"mur", &"etirer"], "morceaux": [&"goutte_hotte"], "fusible": &"cuisine"},
+	"salon.tscn": {"capacites": [&"mur", &"etirer"], "morceaux": [&"goutte_hotte"], "fusible": &"salon"},
+	"hall.tscn": {"capacites": [&"mur", &"etirer"], "morceaux": [&"goutte_hotte"], "fusible": &"salon"},
+	# Dehors, la taille revient : le morceau de la cuisine compte (échelle 0,225).
+	"jardin.tscn": {"capacites": [&"mur", &"etirer"], "morceaux": [&"goutte_hotte"], "fusible": &"salon"},
 }
 
 ## Pièce du monde continu (Monde) : l'ombre y garde sa taille retrouvée,
@@ -60,7 +79,7 @@ func _enter_tree() -> void:
 		_taille_appliquee = true
 		var ombre := get_node_or_null(^"Shadow") as ShadowController
 		if ombre:
-			ombre.echelle *= Monde.facteur_taille()
+			ombre.echelle *= Monde.facteur_taille(scene_file_path)
 
 
 func _ready() -> void:
@@ -108,10 +127,30 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"toggle_controls"):
 		if _hud:
 			_hud.toggle_controls()
-	elif event is InputEventKey and event.pressed and not event.echo \
-			and ROOMS.has(event.physical_keycode):
-		Monde.entree = &""   # raccourci de debug : départ prévu par la scène
-		get_tree().change_scene_to_file(ROOMS[event.physical_keycode])
+	elif event is InputEventKey and event.pressed and not event.echo:
+		var touche := (event as InputEventKey).physical_keycode
+		var salles := SALLES_TEST if (event as InputEventKey).shift_pressed else ROOMS
+		if salles.has(touche):
+			aller_a(salles[touche])
+
+
+## Raccourci de debug : une partie neuve, dans l'état où l'on arrive en
+## jouant dans `scene` ; l'ombre part du départ prévu par la scène.
+static func preparer_arrivee(scene: String) -> void:
+	Monde.reinitialiser()
+	var a: Dictionary = ARRIVEE.get(scene.get_file(), {})
+	for c in a.get("capacites", []):
+		Monde.capacites.append(c)
+	for m in a.get("morceaux", []):
+		Monde.morceaux.append(m)
+	Monde.sauvegarder()
+	if a.has("fusible"):
+		Monde.poser_fusible(a["fusible"])
+
+
+func aller_a(scene: String) -> void:
+	preparer_arrivee(scene)
+	get_tree().change_scene_to_file(scene)
 
 
 ## Arrivée dans une pièce du monde continu : on la note, et l'ombre se pose sur

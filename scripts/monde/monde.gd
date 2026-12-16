@@ -10,7 +10,8 @@ extends RefCounted
 ##
 ## Les morceaux de soi : au prologue, chaque filament qui casse arrache une
 ## goutte de l'ombre. La récupérer rend un pouvoir naturel d'ombre (monter
-## sur les murs, s'étirer...) et un peu de la taille perdue.
+## sur les murs, s'étirer...) et un peu de la taille perdue (qui ne revient
+## qu'une fois sortie de la maison : voir MAISON).
 
 const CHEMIN_DEFAUT := "user://monde.cfg"
 const SECTION := "monde"
@@ -25,8 +26,19 @@ const PIECES := [
 	"res://scenes/levels/hall.tscn",
 	"res://scenes/levels/jardin.tscn",
 ]
-## Gain de taille par morceau récupéré (facteur appliqué à l'échelle de la
-## pièce) : 6 morceaux → ×1,75 (0,2 → 0,35 dans la maison).
+## Les pièces de la maison : leurs portes, abris et sauts sont réglés pour la
+## taille du départ. Les morceaux y rendent leur pouvoir, mais la taille
+## retrouvée ne revient qu'une fois dehors (jardin, forêt).
+const MAISON := [
+	"res://scenes/levels/chambre.tscn",
+	"res://scenes/levels/couloir.tscn",
+	"res://scenes/levels/cuisine.tscn",
+	"res://scenes/levels/cave.tscn",
+	"res://scenes/levels/salon.tscn",
+	"res://scenes/levels/hall.tscn",
+]
+## Gain de taille par morceau récupéré, hors de la maison (facteur appliqué à
+## l'échelle de la pièce) : 6 morceaux → ×1,75.
 const GAIN_PAR_MORCEAU := 0.125
 
 ## Fichier de sauvegarde (les tests en prennent un autre).
@@ -144,9 +156,12 @@ static func poser_fusible(circuit: StringName) -> void:
 	noter("maison/fusible", String(circuit))
 
 
-## Facteur de taille dû aux morceaux récupérés (1 au départ).
-static func facteur_taille() -> float:
+## Facteur de taille dû aux morceaux récupérés, dans `scene` (par défaut la
+## pièce courante) : 1 au départ, et toujours 1 dans la maison.
+static func facteur_taille(scene := "") -> float:
 	charger()
+	if (scene if scene != "" else piece) in MAISON:
+		return 1.0
 	return 1.0 + GAIN_PAR_MORCEAU * morceaux.size()
 
 

@@ -206,3 +206,27 @@ fait, et la correction.
     reflet n'est calculé) : un verre gris brillant ;
   - les nuages de la fenêtre faisaient des pavés (bruit agrandi sans
     flou), et le premier paillasson ressemblait à du cuir.
+
+## 2026-12-16 : les pièces accessibles depuis F5
+
+- **Demande** : avant le jardin, les pièces déjà faites n'étaient pas
+  accessibles depuis F5 (qui lance la chambre).
+- **Ce que l'IA a fait** : touches 1 à 7 pour aller à chaque pièce de la
+  maison, dans l'état où on y arrive en jouant (pouvoirs, fusible) ;
+  Maj + 1 à 5 pour les anciennes salles de test.
+- **Erreurs de l'IA** :
+  - les raccourcis manquaient depuis la cuisine : seules les anciennes
+    salles de test étaient sur les touches ;
+  - toutes les pièces étaient réglées et testées avec l'ombre à l'échelle
+    0,2, alors qu'en jouant d'une traite elle grandissait à chaque morceau
+    (0,25 au salon et au hall). Choix de l'utilisateur : pas de croissance
+    dans la maison, la taille revient dehors ;
+  - deux tests échouaient quand la machine était chargée (l'éditeur Godot
+    ouvert à côté), sans lien avec le changement : « s'étirer » calcule son
+    chemin sur plusieurs images et le test n'attendait pas assez ; la
+    touche F1 envoyée par le test n'arrivait qu'après la vérification.
+    Attente allongée, touche distribuée tout de suite.
+- **Suite** : « quand on exécute, faudrait que ça nettoie avant ». Compris
+  comme les tests : au début de `tools/tests/lancer_tests.sh`, on arrête les
+  tests Godot restés ouverts (pas l'éditeur), on efface les sondes
+  oubliées et les anciens journaux. Le jeu, lui, repartait déjà à neuf.
