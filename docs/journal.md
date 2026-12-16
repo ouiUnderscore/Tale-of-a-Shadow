@@ -347,3 +347,18 @@ fait, et la correction.
   `test_cave` le vérifie : la bande brûle aussi près de la cloison, la
   flaque arrive sans le pouvoir, et poussée contre le mur droit ou la
   cloison, elle reste au sol.
+
+## 2026-12-16 : chambre, les façades
+
+- **Demande** : faire les façades de la chambre (façade avant et façade
+  droite, notées « laissées ouvertes » dans A_FAIRE).
+- **Ce que l'IA a fait** : vérifié avant de construire. Le point datait de la
+  maison en L, où l'on voyait la chambre depuis les autres pièces. Avec des
+  pièces séparées et un fondu au noir, l'extérieur n'est jamais vu : la
+  caméra de jeu, fixe devant la chambre, regarde à travers le mur avant
+  « fantôme » (il fait de l'ombre, invisible à la caméra), le mur droit est
+  revenu, et l'intro vole dans la pièce. Une capture de la vue de jeu, intro
+  coupée, le montre : rien à construire, le point est fermé.
+- **Erreur de l'IA** : la première capture tombait pendant l'intro, puis
+  pendant la cinématique ; il a fallu couper l'intro pour voir la vraie vue
+  de jeu.

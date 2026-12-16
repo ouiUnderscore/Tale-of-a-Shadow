@@ -23,7 +23,7 @@ Chaque point est marqué **décidé** ou **à valider**.
 - Côté caméra, un mur peut être coupé (vue en coupe). Derrière, on ne voit que du noir.
 - Un mur coupé fait toujours son ombre entière, pour que la lumière reste cohérente.
 
-**Ce que ça change :** la maison en L continue (`scenes/levels/maison.tscn`) laisse place à des pièces séparées. Les pièces déjà modélisées (chambre, couloir, cuisine, jardin) restent utilisables, il faut les fermer. Le mur droit de la chambre, aujourd'hui retiré pour la caméra, doit revenir.
+**Ce que ça change :** la maison en L continue (`scenes/levels/maison.tscn`) laisse place à des pièces séparées. Les pièces déjà modélisées (chambre, couloir, cuisine, jardin) restent utilisables, il faut les fermer. Le mur droit de la chambre, aujourd'hui retiré pour la caméra, doit revenir *(revenu ; le mur avant reste « fantôme », il fait de l'ombre sans masquer la caméra, et l'extérieur de la chambre n'est jamais vu : rien à construire, 16/12)*.
 
 ## L'objectif du joueur
 

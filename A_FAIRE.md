@@ -102,7 +102,7 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 - [ ] Embellir la pelouse : herbe, flaques d'eau, gouttes sur les objets.
 
 ### Maison
-- [ ] L'extérieur du bloc de la chambre : façade avant et façade droite. La caméra de la chambre est de ce côté, on les a donc laissées ouvertes.
+- [x] L'extérieur du bloc de la chambre (16/12) : sans objet. Avec des pièces séparées, on ne voit jamais la chambre du dehors. La caméra de jeu, fixe devant la pièce, regarde à travers le mur avant « fantôme » (il fait de l'ombre et garde la lune dehors, invisible à la caméra) ; le mur droit est revenu ; l'intro vole dans la pièce. Capture : `docs/screens/2026-12-16_chambre_facades.png`.
 - [ ] Voir à l'œil que la tache de lune entre toujours dans la chambre (les tests de lumière passent).
 - [ ] La caméra de l'escalier montre beaucoup de pelouse en bas de l'écran : la recadrer.
 
