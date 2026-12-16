@@ -301,6 +301,8 @@ Le câble du perron passe par la cuisine, et il se voit.
 
 *Remonter (vérifié le 16/12).* Les contremarches font 0,2 m : on remonte d'un saut par marche, en flaque comme en forme humaine. Fusible sur la cuisine ou le salon, tout l'escalier est dans le noir ; fusible sur la cave, l'ampoule en brûle le milieu, et on ne sort qu'en revenant au tableau. Du palier, la flaque repasse sous la porte de la cuisine.
 
+*Habillage (16/12).* Murs en enduit écaillé sur briques, sol en béton taché, escalier et rangements en bois brut (Poly Haven, CC0). Le soupirail montre, peint et émissif, les dalles mouillées du perron sous la pluie et la lueur de sa lampe (`tools/textures/vue_soupirail.py`) ; quand le perron n'a plus le courant, la vitre passe sur la même vue sans lueur (`cave.gd`, `_eclairer_soupirail`). Des tuyaux de cuivre courent au plafond jusqu'au ballon, un câble va du tableau à l'ampoule. Seau, balai, pots de peinture et valise restent hors des chemins ; la grille d'évacuation et les câbles n'ont pas de collision.
+
 *Le retour d'action depuis la cave.* Un soupirail donne sur le perron : on y voit sa lueur, et on la voit s'éteindre. Les voyants du tableau montrent quel circuit est vivant.
 
 *Le déroulé.*

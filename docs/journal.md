@@ -38,3 +38,22 @@ fait, et la correction.
   du sol : la flaque est passée sous l'escalier (ouvert de ce côté) au lieu
   de le monter, et la sonde ne vérifiait pas qu'elle avait bien pris forme
   humaine. Refaite marche par marche.
+
+## 2026-12-16 : cave, embellissement
+
+- **Demande** : embellir la cave.
+- **Ce que l'IA a fait** : trois textures Poly Haven CC0 (enduit écaillé sur
+  briques pour les murs, béton taché pour le sol, bois brut pour l'escalier
+  et les rangements) ; une vue peinte derrière le soupirail (dalles
+  mouillées du perron, pluie, lueur de la lampe), en deux versions : quand
+  le fusible quitte la cuisine, la vitre perd la lueur, comme celle de la
+  cuisine. Détails : tuyaux de cuivre, câble du tableau à l'ampoule, grille
+  d'évacuation, seau, balai, pots de peinture, valise. Les objets qui font
+  de l'ombre restent hors des chemins ; deux contrôles de plus dans les
+  tests (la vitre suit le fusible).
+- **Erreurs de l'IA** : le rebord du seau était couché (tore sur le mauvais
+  axe) ; dans la vue du soupirail, le sol hors de la lueur était trop clair
+  et la lueur trop faible ; après le premier passage, le bois restait uni et
+  presque beige sous la bande du perron, d'où la texture de bois brut.
+  Enfin, l'ancien matériau de mur et ses trois textures exportées étaient
+  restés dans le dépôt sans servir : retirés.

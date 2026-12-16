@@ -30,6 +30,8 @@ extends Piece
 ## Les lumières du circuit de la cuisine, vues d'ici.
 const LUMIERES_CUISINE := ["LUM_Perron", "LUM_Renvoi_Piece", "LUM_Sous_Porte"]
 const VOYANTS := {&"cuisine": "OBJ_Voyant_Cuisine", &"salon": "OBJ_Voyant_Salon", &"cave": "OBJ_Voyant_Cave"}
+## Le soupirail, perron éteint (tools/textures/vue_soupirail.py).
+const VUE_SANS_PERRON := preload("res://assets/levels/cave/cave_vue_soupirail_nuit_diff_1k.jpg")
 
 var _fusible: Array[Node3D] = []
 var _fusible_x: Array[float] = []
@@ -119,6 +121,23 @@ func appliquer_fusible() -> void:
 		if l:
 			l.visible = circuit == &"cuisine"
 	allumer_ampoule(circuit == &"cave")
+	_eclairer_soupirail(circuit == &"cuisine")
+
+
+## Le soupirail montre le perron : sa lueur quand la lampe a le courant, la
+## nuit seule sinon (le retour d'action du tableau, vu de la cave).
+func _eclairer_soupirail(allume: bool) -> void:
+	var vitre := find_child("SET_Soupirail_Vitre", true, false) as MeshInstance3D
+	if vitre == null or vitre.mesh == null:
+		return
+	if allume:
+		vitre.set_surface_override_material(0, null)
+		return
+	var m := vitre.mesh.surface_get_material(0) as StandardMaterial3D
+	if m:
+		var nuit := m.duplicate() as StandardMaterial3D
+		nuit.emission_texture = VUE_SANS_PERRON
+		vitre.set_surface_override_material(0, nuit)
 
 
 ## Allume ou éteint l'ampoule de la cave : sa lumière et son verre.

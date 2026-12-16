@@ -87,14 +87,16 @@ ETAGERE = (4.7, LARGEUR, 0.25, 1.55)       # x0, x1, y0, y1 (contre le mur droit
 
 def materiaux():
     M = {n: bpy.data.materials[n] for n in MATERIAUX_CHAMBRE}
-    if "M_Mur_Cave" not in bpy.data.materials:
-        m = M["M_Mur_BleuGris"].copy()
-        m.name = "M_Mur_Cave"
-        tex = next(n for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and "_diff" in n.image.filepath)
-        tex.image = image_teintee(tex.image, "M_Mur_Cave_diff", (1.0, 0.95, 0.82))
-    M["mur"] = bpy.data.materials["M_Mur_Cave"]
-    M["beton"] = mat("M_Beton_Cave", (0.22, 0.21, 0.2), 0.9)
-    M["bois_brut"] = mat("M_Bois_Brut", (0.3, 0.22, 0.14), 0.85)
+    # Murs : un enduit écaillé sur briques (damaged_plaster) ; sol : un béton
+    # taché (concrete_floor_02). Poly Haven, CC0 (CREDITS.md).
+    M["mur"] = mat_texture("M_Mur_Cave_Enduit", "damaged_plaster")
+    M["beton"] = mat_texture("M_Sol_Cave_Beton", "concrete_floor_02")
+    M["vue_soupirail"] = vitre_peinte("M_Vitre_Soupirail", "vue_soupirail", 0.3)
+    M["cuir"] = mat("M_Cuir_Valise", (0.22, 0.11, 0.06), 0.6)
+    M["zinc"] = mat("M_Zinc", (0.5, 0.52, 0.53), 0.45, 0.6)
+    M["peinture"] = [mat(f"M_Pot_Peinture_{i}", c, 0.5) for i, c in
+                     enumerate([(0.55, 0.12, 0.08), (0.12, 0.3, 0.5), (0.75, 0.7, 0.62)])]
+    M["bois_brut"] = mat_texture("M_Bois_Brut", "rough_wood")
     M["metal"] = mat("M_Metal_Peint", (0.55, 0.56, 0.55), 0.5, 0.3)
     M["blanc"] = mat("M_Plastique_Blanc", (0.78, 0.76, 0.72), 0.45)
     M["noir"] = mat("M_Verre_Noir", (0.02, 0.02, 0.025), 0.1)
@@ -103,8 +105,52 @@ def materiaux():
     M["carton"] = mat("M_Carton", (0.42, 0.32, 0.2), 0.95)
     M["voyant"] = mat("M_Voyant_Tableau", (0.08, 0.1, 0.08), 0.3)
     M["pictos"] = mat_image("M_Tableau_Pictos", "pictos_tableau", 0.75)
-    TUILES.update({"M_Mur_Cave": 2.0, "M_Beton_Cave": 1.0})
+    TUILES.update({"M_Mur_Cave_Enduit": 2.0, "M_Sol_Cave_Beton": 2.0, "M_Bois_Brut": 0.8})
     return M
+
+
+def mat_texture(nom, base):
+    """Matériau à textures de blender/textures/ (nomenclature Poly Haven :
+    <base>_diff_1k.jpg, _nor_ (OpenGL), _rough_)."""
+    m = bpy.data.materials.get(nom)
+    if m:
+        return m
+    m = bpy.data.materials.new(nom)
+    arbre = m.node_tree
+    b = next(n for n in arbre.nodes if n.type == "BSDF_PRINCIPLED")
+    dossier = os.path.join(REPO, "blender", "textures")
+
+    def image(suffixe, donnees):
+        img = bpy.data.images.load(os.path.join(dossier, f"{base}_{suffixe}_1k.jpg"), check_existing=True)
+        if donnees:
+            img.colorspace_settings.name = "Non-Color"
+        t = arbre.nodes.new("ShaderNodeTexImage")
+        t.image = img
+        return t
+
+    arbre.links.new(image("diff", False).outputs["Color"], b.inputs["Base Color"])
+    arbre.links.new(image("rough", True).outputs["Color"], b.inputs["Roughness"])
+    carte = arbre.nodes.new("ShaderNodeNormalMap")
+    arbre.links.new(image("nor", True).outputs["Color"], carte.inputs["Color"])
+    arbre.links.new(carte.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def vitre_peinte(nom, base, force):
+    """Une vitre qui montre le dehors : l'image (tools/textures/) est émissive,
+    sur fond noir. Elle n'éclaire rien (pas une lumière du jeu)."""
+    m = bpy.data.materials.get(nom)
+    if m:
+        return m
+    m = mat(nom, (0.0, 0.0, 0.0), 0.08)
+    arbre = m.node_tree
+    b = next(n for n in arbre.nodes if n.type == "BSDF_PRINCIPLED")
+    t = arbre.nodes.new("ShaderNodeTexImage")
+    t.image = bpy.data.images.load(os.path.join(REPO, "blender", "textures", f"{base}_diff_1k.jpg"),
+                                   check_existing=True)
+    arbre.links.new(t.outputs["Color"], b.inputs["Emission Color"])
+    b.inputs["Emission Strength"].default_value = force
+    return m
 
 
 def mat_image(nom, base, rugosite):
@@ -263,8 +309,15 @@ def soupirail(M):
         x = x0 + (x1 - x0) * i / n
         cylindre(bm, V((x, P + EP_FONDATION - 0.1, (z0 + z1) / 2)), 0.006, 0.006, z1 - z0, seg=8)
     objet("SET_Soupirail_Barreaux", bm, [M["metal"]])
-    cube("SET_Soupirail_Vitre", x0, x1, P + EP_FONDATION - 0.05, P + EP_FONDATION - 0.04, z0, z1,
-         M["M_Vitre_Nuit"], sans_ombre=1, sans_collision=1, non_adherent=1)
+    # La vitre montre le dallage mouillé du perron, la pluie et la lueur de la
+    # lampe (image peinte, tools/textures/vue_soupirail.py) ; ses UV couvrent
+    # tout le soupirail. Le jeu l'éteint avec le perron (cave.gd).
+    vitre = cube("SET_Soupirail_Vitre", x0, x1, P + EP_FONDATION - 0.05, P + EP_FONDATION - 0.04, z0, z1,
+                 M["vue_soupirail"], sans_ombre=1, sans_collision=1, non_adherent=1)
+    couche = vitre.data.uv_layers.active.data
+    for lp in vitre.data.loops:
+        q = vitre.matrix_world @ vitre.data.vertices[lp.vertex_index].co
+        couche[lp.index].uv = ((q.x - x0) / (x1 - x0), (q.z - z0) / (z1 - z0))
 
 
 def ballon(M):
@@ -428,6 +481,69 @@ def rangement(M):
     objet("SET_Bocaux", bm, [M["M_Vitre_Nuit"]], lisse=True)
 
 
+def details(M):
+    """Ce qui fait une cave habitée, hors des chemins : les tuyaux de cuivre du
+    ballon le long du plafond, le câble de l'ampoule depuis le tableau, une
+    grille d'évacuation, un seau et un balai contre le casier, des pots de
+    peinture sous l'étagère, une vieille valise sur les caisses. Ce qui fait
+    une ombre garde sa collision (le capteur la voit comme l'écran)."""
+    P, H = PROFONDEUR, HAUTEUR
+    # Les tuyaux du ballon partent vers la cuisine, sous le plafond, le long
+    # du mur avant, au-dessus du soupirail (hors du faisceau).
+    bm = bmesh.new()
+    yt = BALLON.y + 0.12
+    for dx in (-0.08, 0.08):
+        xa, xb = CAGE + 0.05, BALLON.x + dx
+        cylindre(bm, V(((xa + xb) / 2, yt + dx * 0.4, H - 0.09)), 0.014, 0.014, xb - xa,
+                 rot=orienter(V((1, 0, 0))), seg=8)
+    for x in (1.4, 2.2, 3.0, 3.8):                         # les colliers
+        boite(bm, V((x, yt, H - 0.045)), (0.02, 0.1, 0.09))
+    objet("SET_Tuyaux_Plafond", bm, [M["cuivre"]])
+    # Le câble de l'ampoule : du tableau, en haut du mur avant, puis vers elle.
+    bm = bmesh.new()
+    x0, x1, _z0, z1 = TABLEAU
+    xc = (x0 + x1) / 2 - 0.08
+    cylindre(bm, V((xc, P - 0.02, (z1 + H) / 2)), 0.005, 0.005, H - z1, seg=6)
+    ya = P - 0.02
+    cylindre(bm, V(((AMPOULE.x + xc) / 2, ya, H - 0.01)), 0.005, 0.005, xc - AMPOULE.x,
+             rot=orienter(V((1, 0, 0))), seg=6)
+    cylindre(bm, V((AMPOULE.x, (AMPOULE.y + ya) / 2, H - 0.01)), 0.005, 0.005, ya - AMPOULE.y,
+             rot=orienter(V((0, 1, 0))), seg=6)
+    objet("SET_Cable_Ampoule", bm, [M["M_Cable"]], sans_collision=1, sans_ombre=1)
+    # La grille d'évacuation, au ras du sol, sous l'ampoule.
+    bm = bmesh.new()
+    cylindre(bm, V((AMPOULE.x - 0.3, AMPOULE.y - 0.1, 0.002)), 0.09, 0.09, 0.004, seg=20)
+    objet("SET_Grille_Sol", bm, [M["noir"]], sans_collision=1, sans_ombre=1)
+    bm = bmesh.new()
+    for i in range(-3, 4):
+        boite(bm, V((AMPOULE.x - 0.3 + i * 0.022, AMPOULE.y - 0.1, 0.005)), (0.008, 0.15, 0.003))
+    objet("SET_Grille_Barreaux", bm, [M["metal"]], sans_collision=1, sans_ombre=1)
+    # Un seau de zinc et un balai, contre le casier à bouteilles.
+    cx0 = CASIER[0]
+    bm = bmesh.new()
+    cylindre(bm, V((cx0 - 0.16, 0.22, 0.13)), 0.12, 0.1, 0.26, seg=20)
+    tore(bm, V((cx0 - 0.16, 0.22, 0.27)), 0.115, 0.006, V((0, 0, 1)), seg=20, seg2=4)
+    objet("SET_Seau", bm, [M["zinc"]], lisse=True)
+    bm = bmesh.new()
+    pied, haut = V((cx0 - 0.05, 0.42, 0.0)), V((cx0 - 0.01, 0.2, 1.15))
+    d = haut - pied
+    cylindre(bm, (pied + haut) / 2 + d.normalized() * 0.06, 0.012, 0.012, d.length - 0.12,
+             rot=orienter(d), seg=8)
+    boite(bm, pied + V((0, 0, 0.05)), (0.08, 0.26, 0.1))
+    objet("SET_Balai", bm, [M["bois_brut"]])
+    # Des pots de peinture sous l'étagère, au sol.
+    ex0, ex1, ey0, ey1 = ETAGERE
+    for i, y in enumerate((ey0 + 0.25, ey0 + 0.55, ey0 + 0.9)):
+        bm = bmesh.new()
+        cylindre(bm, V(((ex0 + ex1) / 2, y, 0.1)), 0.085, 0.085, 0.2, seg=18)
+        objet(f"SET_Pot_Peinture_{i}", bm, [M["peinture"][i]], lisse=True)
+    # Une vieille valise sur les caisses empilées.
+    bm = bmesh.new()
+    boite(bm, V((1.75, 1.4, 0.68)), (0.46, 0.27, 0.16))
+    boite(bm, V((1.75, 1.4, 0.775)), (0.12, 0.03, 0.03))
+    objet("SET_Valise", bm, [M["cuir"]])
+
+
 def lumieres():
     """La lampe du perron, dehors, éclaire par le soupirail : une bande qui
     brûle, en travers de la cave, du bas de l'escalier au mur droit ; le
@@ -483,6 +599,7 @@ def construire():
     marchepied(M)
     ampoule(M)
     rangement(M)
+    details(M)
     lumieres()
     reperes()
     bpy.ops.wm.save_as_mainfile(filepath=SORTIE)

@@ -116,6 +116,10 @@ func _run() -> void:
 	_check(capteur.measure_at(Vector3(3.0, 0.0, -2.9)) < _ombre.seuil_ombre_totale,
 			"fusible sur le salon : la bande du perron a disparu (%.3f)" % capteur.measure_at(Vector3(3.0, 0.0, -2.9)))
 	_check(_voyant("Salon") and not _voyant("Cuisine"), "le voyant du salon brille")
+	var vitre := _niveau.find_child("SET_Soupirail_Vitre", true, false) as MeshInstance3D
+	var nuit := vitre.get_surface_override_material(0) as StandardMaterial3D
+	_check(nuit != null and nuit.emission_texture.resource_path.ends_with("cave_vue_soupirail_nuit_diff_1k.jpg"),
+			"le soupirail ne montre plus la lueur du perron")
 	var fus := _niveau.find_child("OBJ_Fusible", true, false) as Node3D
 	var x_salon := fus.global_position.x
 
@@ -135,6 +139,7 @@ func _run() -> void:
 	await _frames(60)
 	_check(Monde.fusible() == &"cuisine" and perron_l.visible and not ampoule.visible,
 			"remis sur la cuisine : on revient au départ")
+	_check(vitre.get_surface_override_material(0) == null, "le soupirail retrouve la lueur du perron")
 
 	# L'état survit au changement de pièce : la cave relit le tableau.
 	Monde.poser_fusible(&"salon")

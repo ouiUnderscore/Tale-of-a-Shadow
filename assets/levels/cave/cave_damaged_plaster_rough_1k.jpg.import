@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b40mf6l1epiko"
-path="res://.godot/imported/cave_plastered_wall_04_nor_2k.jpg-b3773394b0fbd8bee44de362996b3fde.ctex"
+uid="uid://bkh7k3e6bhr2j"
+path="res://.godot/imported/cave_damaged_plaster_rough_1k.jpg-e9ffb39063eb13889c0d9153ab096c7b.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "f2638bec1b272aefcb45ccbc87df4aa9"
+"md5": "54934fa820c95510c4d0dff1d53c098f"
 }
 
 [deps]
 
-source_file="res://assets/levels/cave/cave_plastered_wall_04_nor_2k.jpg"
-dest_files=["res://.godot/imported/cave_plastered_wall_04_nor_2k.jpg-b3773394b0fbd8bee44de362996b3fde.ctex"]
+source_file="res://assets/levels/cave/cave_damaged_plaster_rough_1k.jpg"
+dest_files=["res://.godot/imported/cave_damaged_plaster_rough_1k.jpg-e9ffb39063eb13889c0d9153ab096c7b.ctex"]
 
 [params]
 
