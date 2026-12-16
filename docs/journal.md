@@ -334,3 +334,16 @@ fait, et la correction.
     a réécrit des fichiers identiques, rien n'a changé.
 - **Reste** : les fichiers d'origine (il faut l'autorisation OAuth de
   Freesound, valable 24 h), et les autres sons à choisir dans la page.
+
+## 2026-12-16 : cave, les murs
+
+- **Demande** : régler la question des murs de la cave (une flaque qui tient
+  au mur pourrait-elle longer le mur droit ou la cloison de l'escalier,
+  au-dessus du faisceau ?).
+- **Ce que l'IA a fait** : constaté que monter aux murs dépend du pouvoir
+  « mur », que plus rien ne donne dans la maison depuis le retrait du
+  couloir : la question se ferme d'elle-même. Une carte de la lumière au sol
+  montre que la bande brûle d'un mur à l'autre, sauf l'ombre du ballon.
+  `test_cave` le vérifie : la bande brûle aussi près de la cloison, la
+  flaque arrive sans le pouvoir, et poussée contre le mur droit ou la
+  cloison, elle reste au sol.

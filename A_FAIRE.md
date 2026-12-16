@@ -14,7 +14,7 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 |---|---|---|
 | Chambre | `scenes/levels/chambre.tscn` | faite ; le mur droit est de nouveau visible |
 | Cuisine | `scenes/levels/cuisine.tscn` | faite : plan, lumières, jeu, embellissement (voir `docs/maison_tutoriel.md`) |
-| Cave | `scenes/levels/cave.tscn` | en cours : plan, lumières, tableau et fusible, remontée de l'escalier, embellissement faits ; à faire : les murs |
+| Cave | `scenes/levels/cave.tscn` | faite : plan, lumières, tableau et fusible, remontée de l'escalier, embellissement, murs |
 | Salon | `scenes/levels/salon.tscn` | fait (plan, lumières, télécommande et chaînes, jeu, embellissement) |
 | Hall (palier, escalier, hall) | `scenes/levels/hall.tscn` | en cours : plan, lumières, jeu du troisième passage, embellissement faits ; à faire : premier et deuxième passages (avec le palier) |
 | Jardin (avant) | `scenes/levels/jardin.tscn` | fait : plan, lumières, jeu (caméra en travelling), embellissement |
@@ -87,7 +87,7 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 - [x] Ce que le fusible allume et éteint : perron, renvoi et lumière sous la porte ; ampoule de la cave ; dans la cuisine, suspension, frigo, hotte (l'interrupteur bascule sans rien allumer), ampoules, horloge du four, et la lueur du perron sur la vitre.
 - [ ] La lampe de secours du hall (s'allume quand la cuisine n'a plus le courant) : avec le hall.
 - [x] Remonter l'escalier (contremarches de 0,2 m) : d'un saut par marche, en flaque (son saut fait 0,204 m) comme en forme humaine ; l'escalier est dans le noir tant que l'ampoule est éteinte ; ampoule allumée, le milieu brûle (on revient au tableau). Du palier, la flaque repasse sous la porte. Sous l'escalier, ouvert côté mur, la flaque peut se glisser : un recoin sans issue, sans danger.
-- [ ] Les murs : une flaque qui sait tenir au mur pourrait longer le mur droit ou la cloison au-dessus du faisceau (pas encore vérifié) ; à décider (chemin de plus, ou à fermer).
+- [x] Les murs (16/12) : fermés. Le pouvoir « mur » n'est plus donné dans la maison (le couloir est supprimé) : la flaque ne longe ni le mur droit ni la cloison au-dessus du faisceau. La bande brûle de la cloison de l'escalier jusqu'au ballon : seule l'ombre du ballon la traverse (vérifié par `test_cave`).
 - [x] Embellir : enduit écaillé sur briques, sol en béton, bois brut (Poly Haven) ; le soupirail montre les dalles mouillées du perron, sa lueur s'éteint avec le perron ; tuyaux de cuivre au plafond, câble du tableau à l'ampoule, grille d'évacuation, seau, balai, pots de peinture, valise sur les caisses.
 
 **Salon :**

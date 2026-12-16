@@ -72,6 +72,22 @@ func _run() -> void:
 	_check(l_penombre > _ombre.seuil_ombre_totale and l_penombre < _ombre.seuil_brulure,
 			"ailleurs, la pénombre du renvoi, sans danger (%.3f)" % l_penombre)
 
+	# La bande va de la cloison de l'escalier au ballon : pas de passage le
+	# long des murs. Et pas de mur à longer au-dessus : le pouvoir « mur »
+	# n'est pas donné dans la maison (le couloir qui le donnait est supprimé).
+	for x in [1.0, 1.5, 3.9]:
+		var l := capteur.measure_at(Vector3(x, 0.0, -2.8))
+		_check(l > _ombre.seuil_brulure, "la bande brûle aussi en x = %.1f (%.2f)" % [x, l])
+	_check(not _ombre.peut_monter_murs, "arrivée par la cuisine : la flaque ne sait pas tenir au mur")
+	await _poser(Vector3(4.6, 0.0, -2.0))
+	await _aller(Vector3(5.4, 0.0, -2.0), 120)
+	_check(_ombre.global_position.y < 0.1 and not _morte,
+			"poussée contre le mur droit, dans la pénombre, elle reste au sol (y %.2f)" % _ombre.global_position.y)
+	await _poser(Vector3(1.3, 0.0, -2.0))
+	await _aller(Vector3(0.5, 0.0, -2.0), 120)
+	_check(_ombre.global_position.y < 0.1 and not _morte,
+			"poussée contre la cloison de l'escalier, elle reste au sol (y %.2f)" % _ombre.global_position.y)
+
 	# Traverser la bande à pied tue ; par l'ombre du ballon, on arrive au coin.
 	await _poser(Vector3(2.6, 0.0, -2.0))
 	await _aller(Vector3(2.6, 0.0, -3.7), 200)
