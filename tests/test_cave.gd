@@ -143,6 +143,33 @@ func _run() -> void:
 	Monde.poser_fusible(&"cuisine")
 	piece.appliquer_fusible()
 
+	# --- Remonter l'escalier : un saut par marche (contremarches de 0,2 m) ---
+	# Ampoule allumée (fusible sur la cave), le milieu de l'escalier brûle : on
+	# ne sort pas, sauf à revenir au tableau.
+	Monde.poser_fusible(&"cave")
+	piece.appliquer_fusible()
+	await _frames(3)
+	var l_marche := capteur.measure_at(_marche(6))
+	_check(l_marche > _ombre.seuil_brulure, "ampoule allumée, le milieu de l'escalier brûle (%.2f)" % l_marche)
+	Monde.poser_fusible(&"cuisine")
+	piece.appliquer_fusible()
+	await _frames(3)
+	var l_max := 0.0
+	for k in range(1, 12):
+		l_max = maxf(l_max, capteur.measure_at(_marche(k)))
+	_check(l_max < _ombre.seuil_brulure, "fusible sur la cuisine, tout l'escalier est à l'abri (%.3f au plus)" % l_max)
+	if _ombre.form == ShadowController.Form.HUMAN:
+		await _appui(&"transform")
+		await _frames(40)
+	await _poser(Vector3(0.475, 0.0, -0.1))
+	_check(_ombre.form == ShadowController.Form.FLAT, "en flaque au pied de l'escalier")
+	for k in range(11, -1, -1):
+		await _appui(&"jump")
+		await _aller(_marche(k) if k > 0 else Vector3(0.475, 2.4, -3.5), 60)
+		await _frames(15)
+	p = _ombre.global_position
+	_check(p.y > 2.35 and p.z < -3.2 and not _morte, "en flaque, d'un saut par marche, on remonte au palier (%s)" % p.snapped(Vector3.ONE * 0.01))
+
 	# --- La sortie : sous la porte, vers la cuisine ---
 	var sortie: ExitZone = null
 	for z in _niveau.find_children("*", "Area3D", true, false):
@@ -154,6 +181,12 @@ func _run() -> void:
 	var cuisine := (load(CUISINE) as PackedScene).instantiate()
 	_check(cuisine.find_child("Entree_Cave", true, false) != null, "la cuisine a son arrivée depuis la cave")
 	cuisine.free()
+	# Et on y passe vraiment, en flaque, depuis le palier (la pièce change
+	# ensuite : plus rien ne touche au niveau après).
+	var passee := [false]
+	sortie.reached.connect(func(): passee[0] = true)
+	await _aller(Vector3(-0.4, 2.4, -3.6), 120)
+	_check(passee[0], "du palier, la flaque se glisse sous la porte de la cuisine")
 
 	Monde.reinitialiser()
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "FAIL", _failures])
@@ -207,6 +240,12 @@ func _appui(action: StringName) -> void:
 	await _frames(1)
 	Input.action_release(action)
 	await _frames(2)
+
+
+## Le milieu de la marche n° k (1 en haut, 11 en bas ; cave.py : 12 marches,
+## 0,2 m de haut, 0,26 m de giron, le palier à 2,4 m).
+func _marche(k: int) -> Vector3:
+	return Vector3(0.475, 2.4 - 0.2 * k, -(3.15 - 0.26 * k + 0.13))
 
 
 ## Vrai si le voyant du circuit `nom` brille.

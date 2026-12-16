@@ -23,3 +23,18 @@ fait, et la correction.
 - **Erreur de l'IA** : sa première capture de contrôle visait le tableau à
   travers le ballon d'eau chaude, et le panneau des commandes recouvrait les
   vues de la pièce ; refaites depuis le mur droit, sans le HUD.
+
+## 2026-12-16 : cave, remonter l'escalier
+
+- **Demande** : pouvoir remonter l'escalier de la cave.
+- **Ce que l'IA a fait avant de toucher au jeu** : mesuré la lumière sur les
+  onze marches dans les trois états du fusible, puis essayé la montée en vrai
+  (flaque et forme humaine). Résultat : tout marchait déjà, d'un saut par
+  marche, même en flaque (saut de 0,204 m pour des contremarches de 0,2 m) ;
+  l'ampoule allumée brûle le milieu de l'escalier, comme le veut la
+  conception. Rien à construire : la montée et le passage sous la porte sont
+  entrés dans les tests.
+- **Erreur de l'IA** : sa première sonde allait droit vers le palier au ras
+  du sol : la flaque est passée sous l'escalier (ouvert de ce côté) au lieu
+  de le monter, et la sonde ne vérifiait pas qu'elle avait bien pris forme
+  humaine. Refaite marche par marche.

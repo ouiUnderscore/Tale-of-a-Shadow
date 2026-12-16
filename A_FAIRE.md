@@ -12,7 +12,7 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 |---|---|---|
 | Chambre | `scenes/levels/chambre.tscn` | faite ; le mur droit est de nouveau visible |
 | Cuisine | `scenes/levels/cuisine.tscn` | faite : plan, lumières, jeu, embellissement (voir `docs/maison_tutoriel.md`) |
-| Cave | `scenes/levels/cave.tscn` | en cours : plan, lumières, tableau et fusible faits ; à faire : remonter l'escalier, les murs, l'embellissement |
+| Cave | `scenes/levels/cave.tscn` | en cours : plan, lumières, tableau et fusible, remontée de l'escalier faits ; à faire : les murs, l'embellissement |
 | Couloir, jardin | `scenes/levels/couloir.tscn`, `jardin.tscn` | anciennes versions, à refaire à leur tour |
 
 **Cuisine (faite) :** on arrive par le robinet dans le bac de l'évier ; sur le plan, d'abri en abri, jusqu'à l'interrupteur de la hotte ; la hotte éteinte, on prend la goutte « s'étirer » derrière le faitout ; sous la table, en forme humaine, on pousse le tabouret haut entre la table et le buffet ; du bord de la table, on s'étire alors jusque sous la porte de la cave. Contourner le buffet à pied, ou passer par devant, tue : la suspension, basse et forte, et le frigo, plus fort, brûlent tout le sol découvert.
@@ -75,7 +75,7 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 - [x] Le tableau : trois emplacements (pictogrammes dessinés, `tools/textures/pictos_tableau.py`), un voyant chacun, le fusible déplacé en forme humaine du haut d'un marchepied (le tableau est à 1,15–1,55 m, l'ombre ne mesure que 32 cm). État : `Monde.fusible()`, clé `maison/fusible`.
 - [x] Ce que le fusible allume et éteint : perron, renvoi et lumière sous la porte ; ampoule de la cave ; dans la cuisine, suspension, frigo, hotte (l'interrupteur bascule sans rien allumer), ampoules, horloge du four, et la lueur du perron sur la vitre.
 - [ ] La lampe de secours du hall (s'allume quand la cuisine n'a plus le courant) : avec le hall.
-- [ ] Remonter l'escalier (contremarches de 0,2 m) : en forme humaine depuis le noir du pied de l'escalier, ou au mur.
+- [x] Remonter l'escalier (contremarches de 0,2 m) : d'un saut par marche, en flaque (son saut fait 0,204 m) comme en forme humaine ; l'escalier est dans le noir tant que l'ampoule est éteinte ; ampoule allumée, le milieu brûle (on revient au tableau). Du palier, la flaque repasse sous la porte. Sous l'escalier, ouvert côté mur, la flaque peut se glisser : un recoin sans issue, sans danger.
 - [ ] Les murs : une flaque qui sait tenir au mur pourrait longer le mur droit ou la cloison au-dessus du faisceau (pas encore vérifié) ; à décider (chemin de plus, ou à fermer).
 - [ ] Embellir.
 
