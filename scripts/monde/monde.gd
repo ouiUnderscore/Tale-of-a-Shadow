@@ -1,7 +1,7 @@
 class_name Monde
 extends RefCounted
 ## État du monde continu : ce que l'ombre a retrouvé d'elle-même et où elle en
-## est du voyage (chambre → couloir → cuisine → jardin → forêt).
+## est du voyage (chambre → cuisine → cave → salon → hall → jardin → forêt).
 ##
 ## Même principe que GraphicsConfig : des variables statiques, enregistrées
 ## dans user://monde.cfg à chaque passage de pièce. Chaque lancement repart
@@ -19,7 +19,6 @@ const SECTION := "monde"
 ## Les pièces du voyage, dans l'ordre (sert à la progression de la tempête).
 const PIECES := [
 	"res://scenes/levels/chambre.tscn",
-	"res://scenes/levels/couloir.tscn",
 	"res://scenes/levels/cuisine.tscn",
 	"res://scenes/levels/cave.tscn",
 	"res://scenes/levels/salon.tscn",
@@ -31,7 +30,6 @@ const PIECES := [
 ## retrouvée ne revient qu'une fois dehors (jardin, forêt).
 const MAISON := [
 	"res://scenes/levels/chambre.tscn",
-	"res://scenes/levels/couloir.tscn",
 	"res://scenes/levels/cuisine.tscn",
 	"res://scenes/levels/cave.tscn",
 	"res://scenes/levels/salon.tscn",

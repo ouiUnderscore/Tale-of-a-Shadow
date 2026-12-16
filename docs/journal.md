@@ -294,3 +294,18 @@ fait, et la correction.
     noir : copies teintées, plus sombres ;
   - une teinte mise en cache garde l'ancienne couleur : il faut effacer la
     copie dans `blender/textures/teintes/` quand on change la teinte.
+
+## 2026-12-16 : la démo d'une traite, sans le couloir
+
+- **Demande** : faire vraiment un monde, la démo complète et embellie ;
+  supprimer le premier couloir (celui du passage par le mur) ; trouver de
+  vrais sons, garder ceux de la chambre trouvés à la main, et pouvoir les
+  écouter avant qu'ils entrent dans le jeu (pas de sons synthétisés).
+- **Ce que l'IA a fait** : un état des lieux des pièces et des sons ; la
+  chambre mène maintenant à la cuisine, où l'on arrive par le robinet ; le
+  couloir (scènes, script, modèle, test) est retiré, le pouvoir « mur » n'est
+  plus donné nulle part dans la maison ; raccourcis 1 à 6. Pour les sons,
+  une recherche Freesound (CC0 puis CC-BY) avec trois candidats par son,
+  analysés (durée, niveau, attaques) et réunis dans une page d'écoute.
+- **À noter** : `tools/blender/couloir.py` reste, car tous les builders y
+  prennent leurs outils (boîtes, matériaux, murs percés).

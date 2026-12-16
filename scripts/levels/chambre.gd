@@ -1,8 +1,9 @@
 extends "res://scripts/levels/test_level.gd"
 ## Niveau « La chambre » : l'ombre de Kévin (ShadowController) à l'échelle de la
 ## pièce (tache de ~20 cm), les zones, la pile de livres et la chute de la lampe.
-## Mort, R, F1, H, pause et touches de pièce (1-7) : voir test_level.gd.
-## Sortie sous la porte : vers le couloir (monde continu, voir Monde).
+## Mort, R, F1, H, pause et touches de pièce (1-6) : voir test_level.gd.
+## Sortie sous la porte : vers la cuisine, où l'ombre arrive par le robinet
+## (monde continu, voir Monde ; le couloir est supprimé).
 ##
 ## Solution : sauter d'îlot d'ombre en îlot d'ombre jusqu'au bureau,
 ## prendre forme humaine dessous (noir total : même la lumière renvoyée par
@@ -13,8 +14,8 @@ extends "res://scripts/levels/test_level.gd"
 const MESSAGE_TROP_GRANDE := "Trop grande pour passer sous la porte…"
 const MESSAGE_FIN := "Tu glisses sous la porte…"
 ## Pièce suivante du voyage, et nœud où l'ombre y apparaît.
-const SUITE := "res://scenes/levels/couloir.tscn"
-const ENTREE_SUITE := &"Entree_Chambre"
+const SUITE := "res://scenes/levels/cuisine.tscn"
+const ENTREE_SUITE := &"Entree_Evier"
 
 ## Chute de la lampe : le déclenchement est physique (un livre la percute),
 ## la trajectoire est jouée (comme dans le blockout Blender) pour que la lampe

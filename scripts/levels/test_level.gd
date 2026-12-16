@@ -5,20 +5,19 @@ extends Node3D
 ##         panneau DebugLumiere (puis F2 invincible, F3 carte, F4 rayons).
 ## R     : renvoie l'ombre au début de la pièce (et efface le game over).
 ## H     : affiche / masque les commandes.
-## 1-7   : charge une pièce de la maison, dans l'ordre du voyage (chambre,
-##         couloir, cuisine, cave, salon, hall, jardin), dans l'état où l'on y
+## 1-6   : charge une pièce de la maison, dans l'ordre du voyage (chambre,
+##         cuisine, cave, salon, hall, jardin), dans l'état où l'on y
 ##         arrive en jouant (pouvoirs retrouvés, fusible) ;
 ## Maj+1-5 : les salles de test (1-3, 4 : possession, 5 : lumière).
 ## Échap : menu pause (Options, Quitter...).
 
 const ROOMS := {
 	KEY_1: "res://scenes/levels/chambre.tscn",
-	KEY_2: "res://scenes/levels/couloir.tscn",
-	KEY_3: "res://scenes/levels/cuisine.tscn",
-	KEY_4: "res://scenes/levels/cave.tscn",
-	KEY_5: "res://scenes/levels/salon.tscn",
-	KEY_6: "res://scenes/levels/hall.tscn",
-	KEY_7: "res://scenes/levels/jardin.tscn",
+	KEY_2: "res://scenes/levels/cuisine.tscn",
+	KEY_3: "res://scenes/levels/cave.tscn",
+	KEY_4: "res://scenes/levels/salon.tscn",
+	KEY_5: "res://scenes/levels/hall.tscn",
+	KEY_6: "res://scenes/levels/jardin.tscn",
 }
 const SALLES_TEST := {
 	KEY_1: "res://scenes/levels/test_room.tscn",
@@ -28,16 +27,16 @@ const SALLES_TEST := {
 	KEY_5: "res://scenes/levels/test_lumiere.tscn",
 }
 ## L'état du monde quand on arrive en jouant dans chaque pièce (raccourcis
-## 1-7) : les pouvoirs et les morceaux déjà retrouvés, et où est le fusible.
+## 1-6) : les pouvoirs et les morceaux déjà retrouvés, et où est le fusible.
 ## Dans la maison, l'ombre garde la taille du départ ; dehors, les morceaux
 ## la lui rendent (Monde.facteur_taille).
 const ARRIVEE := {
-	"cuisine.tscn": {"capacites": [&"mur"], "fusible": &"cuisine"},
-	"cave.tscn": {"capacites": [&"mur", &"etirer"], "morceaux": [&"goutte_hotte"], "fusible": &"cuisine"},
-	"salon.tscn": {"capacites": [&"mur", &"etirer"], "morceaux": [&"goutte_hotte"], "fusible": &"salon"},
-	"hall.tscn": {"capacites": [&"mur", &"etirer"], "morceaux": [&"goutte_hotte"], "fusible": &"salon"},
+	"cuisine.tscn": {"capacites": [], "fusible": &"cuisine"},
+	"cave.tscn": {"capacites": [&"etirer"], "morceaux": [&"goutte_hotte"], "fusible": &"cuisine"},
+	"salon.tscn": {"capacites": [&"etirer"], "morceaux": [&"goutte_hotte"], "fusible": &"salon"},
+	"hall.tscn": {"capacites": [&"etirer"], "morceaux": [&"goutte_hotte"], "fusible": &"salon"},
 	# Dehors, la taille revient : le morceau de la cuisine compte (échelle 0,225).
-	"jardin.tscn": {"capacites": [&"mur", &"etirer"], "morceaux": [&"goutte_hotte"], "fusible": &"salon"},
+	"jardin.tscn": {"capacites": [&"etirer"], "morceaux": [&"goutte_hotte"], "fusible": &"salon"},
 }
 
 ## Pièce du monde continu (Monde) : l'ombre y garde sa taille retrouvée,

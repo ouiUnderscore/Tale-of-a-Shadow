@@ -8,6 +8,8 @@ Mis à jour le 11 décembre 2026, branche `feat-monde`.
 
 On construit la maison **pièce par pièce**, chacune finie avant la suivante. L'ancienne maison d'un seul bloc, en L (`maison.tscn`), est supprimée ; la coque (`tools/blender/coque.py`, `assets/levels/coque/`) ne sert plus.
 
+**La démo** (décidé le 16/12) : chambre → cuisine (on arrive par le robinet) → cave → salon → hall → jardin. Le couloir, avec son passage par le mur, est supprimé ; `tools/blender/couloir.py` ne sert plus que de bibliothèque d'outils aux builders.
+
 | Pièce | Scène | Où on en est |
 |---|---|---|
 | Chambre | `scenes/levels/chambre.tscn` | faite ; le mur droit est de nouveau visible |
@@ -16,7 +18,6 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 | Salon | `scenes/levels/salon.tscn` | fait (plan, lumières, télécommande et chaînes, jeu, embellissement) |
 | Hall (palier, escalier, hall) | `scenes/levels/hall.tscn` | en cours : plan, lumières, jeu du troisième passage, embellissement faits ; à faire : premier et deuxième passages (avec le palier) |
 | Jardin (avant) | `scenes/levels/jardin.tscn` | fait : plan, lumières, jeu (caméra en travelling), embellissement |
-| Couloir | `scenes/levels/couloir.tscn` | ancienne version, à refaire à son tour |
 
 **Cuisine (faite) :** on arrive par le robinet dans le bac de l'évier ; sur le plan, d'abri en abri, jusqu'à l'interrupteur de la hotte ; la hotte éteinte, on prend la goutte « s'étirer » derrière le faitout ; sous la table, en forme humaine, on pousse le tabouret haut entre la table et le buffet ; du bord de la table, on s'étire alors jusque sous la porte de la cave. Contourner le buffet à pied, ou passer par devant, tue : la suspension, basse et forte, et le frigo, plus fort, brûlent tout le sol découvert.
 
@@ -25,7 +26,7 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 **Socle technique (fait) :**
 - **L'état de la maison** se garde d'une pièce à l'autre : `Monde.noter("piece/chose", valeur)` et `Monde.lire("piece/chose", défaut)`, sauvegardés avec le reste dans `user://monde.cfg` (fusible, lampes, portes…).
 - **Fondu d'arrivée** dans chaque pièce (`test_level.duree_arrivee`, 0,8 s).
-- **Aller à une pièce** (pour tester, depuis F5) : touches 1 à 7, chambre, couloir, cuisine, cave, salon, hall, jardin ; Maj + 1 à 5 pour les anciennes salles de test. La pièce démarre dans l'état où on y arrive en jouant (`test_level.ARRIVEE` : pouvoirs gagnés, fusible), à la taille de la maison.
+- **Aller à une pièce** (pour tester, depuis F5) : touches 1 à 6, chambre, cuisine, cave, salon, hall, jardin ; Maj + 1 à 5 pour les anciennes salles de test. La pièce démarre dans l'état où on y arrive en jouant (`test_level.ARRIVEE` : pouvoirs gagnés, fusible), à la taille de la maison.
 - **Pas de croissance dans la maison** (décidé le 16/12) : un morceau donne son pouvoir tout de suite, mais la taille ne revient qu'une fois sorti (`Monde.MAISON`, `Monde.facteur_taille`). Toutes les pièces de la maison sont réglées pour la flaque à l'échelle 0,2 ; avant, en jouant d'une traite, elle arrivait à 0,25 au salon et au hall.
 - **« S'étirer »** (touche C, bouton RB ; pouvoir `etirer` du Monde, `ShadowController.peut_etirer`) :
   - au bord de l'ombre portée de la lumière qui domine (la plus forte là où est la flaque, obstacles ignorés), la flaque s'y fond et glisse jusqu'au point de l'ombre le plus loin de la lumière ;
@@ -60,13 +61,10 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 ### Pièce par pièce : énigmes, animations, embellissement
 Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des **animations pour chaque action clé**, et **plus joli**, avec des captures à chaque étape.
 
-**Couloir (en cours) :**
+**Animations encore à faire (prévues avec l'ancien couloir) :**
 - [x] Animation « appuyer » (interrupteur, debout et en flaque).
 - [ ] Animation pour glisser sous une porte : la flaque s'aplatit et s'étire, avec un son.
-- [ ] Animation pour se plaquer au mur : une petite onde quand la flaque monte.
 - [ ] Absorption d'un morceau : la flaque qui pulse ou grandit, un son, un court arrêt sur image.
-- [ ] Énigme un cran au-dessus de la chambre, par exemple la lune du hall en bandes à franchir au rythme des nuages, ou la goutte qui fuit plus loin.
-- [ ] Embellir : papier peint, cadres, lumière sous la porte des parents, poussière dans la lune, tapis.
 
 **Escalier / hall :**
 - [x] Plan, caméra, lumières : une pièce sur deux niveaux, 6,4 × 6 m, palier en mezzanine à 2,8 m. On arrive du salon par sa porte (mur gauche), dans l'ombre. Au fond, la porte d'entrée, vitre givrée en haut et jour de 6 cm dessous ; l'escalier (quatorze marches de 0,2 m) contre le mur droit, le placard dessous (porte entrouverte, noir total). La lune, par la fenêtre du palier, passe entre les barreaux plats de la balustrade : des bandes sur le sol au pied de l'escalier et sur les premières marches. Fusible sur la cuisine : le perron brûle très fort par la vitre devant la porte (14), et des fils de lumière passent sous les portes du salon et d'entrée. Ailleurs : la lampe de secours, posée au sol près de la porte, éclaire le seuil (0,8) ; derrière elle et aux deux prises, l'ombre. Décor déjà posé : interrupteur et câble, tuyau, bottes, portemanteau, paillasson ; portes du palier en décor seulement.

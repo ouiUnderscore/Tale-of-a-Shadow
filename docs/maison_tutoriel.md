@@ -178,7 +178,7 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
 *Ce qu'on réutilise.*
 - **La chambre** : telle quelle, avec ses murs à remettre.
 - **La cuisine** : réorientée et fermée. Sa porte du jardin devient l'arche vers le salon ; la porte de la cave est à ajouter.
-- **Le couloir** actuel : ses éléments (veilleuse, multiprise, interrupteur) peuvent servir au palier ou au hall.
+- **Le couloir** : supprimé (16/12), avec son passage par le mur. Dans la démo, la chambre mène directement à la cuisine, où l'on arrive par le robinet (à la place de la salle de bain et des canalisations, pas encore faites).
 - **Le jardin** : il passe devant la maison.
 
 ## Le parcours

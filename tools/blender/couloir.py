@@ -1,4 +1,9 @@
-"""Construit « Le couloir » (pièce 2) dans un nouveau fichier Blender.
+"""Outils communs des builders de la maison (boite, cylindre, objet, mat,
+mur_perce, matériaux de la chambre...) : cuisine.py, cave.py, salon.py,
+hall.py et jardin.py l'exécutent pour s'en servir. Le couloir lui-même est
+supprimé du jeu (16/12) : ne plus lancer ce fichier seul.
+
+Ancienne description : construit « Le couloir » (pièce 2) dans un nouveau fichier Blender.
 
 À lancer dans Blender (Scripting > Ouvrir > Exécuter) : repart d'un fichier
 vide, reprend les matériaux de Shadow_Chambre.blend, construit le couloir de
