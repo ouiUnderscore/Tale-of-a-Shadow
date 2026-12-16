@@ -586,7 +586,7 @@ def reperes():
                           matrix=Matrix.Translation(((x0 + x1) / 2, PROFONDEUR + 0.7, 0.0))
                           @ Matrix.Diagonal(((x1 - x0) + 1.6, 1.1, 1, 1)))
     objet("ZONE_Sortie_Jardin", bm, [zone], collection="ZONE",
-          scene_suivante="res://scenes/levels/jardin.tscn", entree="Entree_Cuisine", flaque_seulement=1)   # ancien jardin : à refaire
+          scene_suivante="res://scenes/levels/jardin.tscn", entree="Entree_Hall", flaque_seulement=1)
 
 
 def revolution(bm, rangs, seg=16, fond=True):

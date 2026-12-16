@@ -230,3 +230,23 @@ fait, et la correction.
   comme les tests : au début de `tools/tests/lancer_tests.sh`, on arrête les
   tests Godot restés ouverts (pas l'éditeur), on efface les sondes
   oubliées et les anciens journaux. Le jeu, lui, repartait déjà à neuf.
+
+## 2026-12-16 : jardin, plan et lumières
+
+- **Demande** : passer au jardin.
+- **Ce que l'IA a fait** : un nouveau jardin devant la maison, dans son
+  propre repère : perron et banc, balançoire, brouette, nain, haie,
+  clôture et portillon ; le projecteur solaire sur la façade, allumé par
+  la branche, et les éclairs, sur un cycle régulier de 9 s.
+- **Erreurs de l'IA** :
+  - la sonde mesurait l'éclair entre deux éclats et l'IA a cru l'éclair
+    cassé ;
+  - le projecteur, d'abord à 3 m, juste au-dessus de la balançoire (2,1 m) :
+    l'ombre de la barre tombait hors du jardin ; monté à 4,2 m ;
+  - l'arbre, trop près de la caméra, cachait un coin du jardin ;
+  - l'éclair, en biais, passait sous l'assise du banc, et ses patins pleins
+    (6 cm) bloquaient la flaque : banc-coffre à quatre pieds ;
+  - les raccourcis donnaient les pouvoirs sans le morceau : au jardin,
+    l'ombre aurait eu la taille du départ, et non celle qu'on a en jouant
+    (0,225) ; à cette taille, elle ne passait plus sous le portillon
+    (jour de 6,2 cm, porté à 10 cm).

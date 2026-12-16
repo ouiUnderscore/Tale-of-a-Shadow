@@ -1,28 +1,35 @@
-"""Construit « Le jardin » (pièce 4) dans un nouveau fichier Blender.
+"""Construit « Le jardin » (l'examen de la maison) dans un nouveau fichier Blender.
 
-À lancer dans Blender : repart d'un fichier vide (outils et matériaux de
-couloir.py), construit le jardin et enregistre Shadow_Jardin.blend.
-Ensuite : export_piece.py (PIECE=jardin).
+À lancer dans Blender : repart d'un fichier vide, reprend les matériaux de
+Shadow_Chambre.blend (outils de couloir.py), construit le jardin et enregistre
+Shadow_Jardin.blend. Ensuite : export_piece.py (PIECE=jardin).
 
-Repère propre au jardin : on sort par la porte de la cuisine (façade
-arrière de la maison, x = 15,8), le jardin s'étend vers +x jusqu'à la clôture
-de la lisière (x = 27,6) ; la forêt d'Émilie commence derrière. Sol à z = -2,6.
-Dans la maison (maison.tscn), la pièce entière est tournée de +90° autour de
-la verticale et décalée : x_maison = 10,3 - y, y_maison = x - 3,7 (Blender).
-Le pignon est alors la façade arrière de l'aile (x_maison 2,07 à 7,75), avec
-la porte de la cuisine et la grande fenêtre du hall.
+Conception : docs/maison_tutoriel.md (« Jardin : l'examen »). Le jardin
+avant, dans son propre repère : la façade de la maison à y = 0 (côté
+caméra : elle ne fait que de l'ombre), la porte d'entrée au milieu ; le
+jardin s'étend vers +y jusqu'à la clôture et son portillon (Y_CLOTURE), la
+forêt derrière. Sol à z = 0, x = 0 à LARGEUR.
 
-Ce qu'on y joue (scripts/levels/jardin.gd) :
-- on arrive sur la terrasse en glissant sous la porte de la cuisine
-  (Entree_Cuisine) ; une traînée de poussière lumineuse (le corps emporté)
-  file vers le portillon et montre le chemin (scripts/levels/jardin.gd) ;
-- les éclairs viennent de l'est, de l'œil de la tempête au-dessus de la
-  forêt (LUM_Eclair_Jardin, piloté par le script) : pendant l'éclat, toute la
-  pelouse brûle ; on la traverse d'abri en abri, dans l'ombre que chaque
-  chose projette vers la maison (sacs de terreau, cabane, composteur, banc,
-  clôture) ;
-- la vigne de la pergola abrite la terrasse ;
-- au bout, on se glisse sous le portillon (ZONE_Sortie_Foret, flaque seulement).
+    forêt (l'œil de la tempête)
+    ┌───────── clôture ─────┤portillon├──── haie ─────┐  y = Y_CLOTURE
+    │                                                  │
+    │      brouette                       nain         │
+    │                                                  │
+    │                balançoire                        │
+    │                                        arbre     │
+    │           banc ░perron░                (branche) │
+    └──────────────── PORTE ─── projecteur ────────────┘  y = 0, façade
+      côté caméra (la maison)
+
+Les lumières (scripts/pieces/jardin.gd les pilote) :
+- le projecteur à détecteur, sur la façade, en hauteur et en biais : solaire,
+  il ne dépend d'aucun circuit ; une branche agitée par le vent le déclenche
+  par rafales. Il étire les ombres vers le portillon ;
+- les éclairs, depuis la forêt : pendant l'éclat, tout ce qui est à
+  découvert brûle ;
+- la lampe du perron est éteinte (fusible sur le salon) : un simple décor.
+
+Propriétés personnalisées : voir couloir.py et piece_post_import.gd.
 """
 import math
 import os
@@ -45,293 +52,305 @@ exec(open(_c["__file__"], encoding="utf-8").read(), _c)
 boite, cylindre, ellipsoide = _c["boite"], _c["cylindre"], _c["ellipsoide"]
 orienter, mat, TUILES = _c["orienter"], _c["mat"], _c["TUILES"]
 objet, cube, image_teintee, nouveau_fichier = _c["objet"], _c["cube"], _c["image_teintee"], _c["nouveau_fichier"]
+mur_perce = _c["mur_perce"]
 MATERIAUX_CHAMBRE = _c["MATERIAUX_CHAMBRE"]
 SORTIE = os.path.join(_c["BLEND"], "Shadow_Jardin.blend")
 
 # --- Plan (mètres, Blender : Z en haut) --------------------------------------
-SOL = -2.6
-X_MAISON, X_PERGOLA, X_CLOTURE = 15.8, 18.0, 27.6
-Y_AVANT, Y_FOND = 2.6, 6.6               # bord côté caméra, haie du fond
-PORTE = (3.8, 4.6)                       # porte de la cuisine (y)
-CHATIERE = (4.1, 4.3, 0.08, 0.3)
-JOUR_PORTE = 0.03                        # jour sous la porte
-E_PIGNON = 0.05                          # le pignon double le mur de la cuisine
-PASSAGE_VIGNE = (5.5, 6.1)               # ouverture dans la vigne (y)
-PORTILLON = (4.2, 5.0)
-AILE = (2.55, 8.23)                      # largeur de l'aile de la maison (y)
-FENETRE_HALL = (7.0, 7.88, 0.55, 3.5)    # grande fenêtre du hall (y, z depuis le sol)
-FENETRE_BAIN = (4.2, 5.0, 3.3, 4.5)      # salle de bain, à l'étage
-# Éclairs : depuis l'est, assez bas (35°), un peu du sud : l'ombre des
-# choses s'allonge vers la maison (-x) et vers la haie (+y).
-DIR_ECLAIR = V((-0.801, 0.170, -0.574))
+LARGEUR = 11.0
+Y_CLOTURE = 12.0
+EP = 0.25                                  # épaisseur de la façade
+HAUTEUR_FACADE = 5.6
+PORTE = (5.6, 6.5, 2.1)                    # x0, x1, hauteur : la porte d'entrée (celle du hall)
+JOUR_PORTE = 0.062                         # sous la porte d'entrée (celle du hall)
+JOUR_PORTILLON = 0.1                       # sous le portillon : la flaque, plus grande dehors (0,0675 à l'échelle 0,225), y passe
+PERRON = (4.2, 7.3, 1.4)                   # x0, x1, profondeur
+BANC = (4.35, 5.45, 0.14, 0.52, 0.45)      # x0, x1, y0, y1, hauteur de l'assise
+PORTILLON = (2.6, 3.4)                     # x0, x1 dans la clôture
+HAUTEUR_CLOTURE = 1.1
+# Le projecteur, sur la façade, à droite de la porte, en hauteur ; il vise
+# la pelouse en biais, vers le portillon.
+PROJECTEUR = V((8.4, 0.3, 4.2))
+VISE_PROJECTEUR = V((4.2, 7.5, 0.0))
+ENERGIE_PROJECTEUR = 40.0
+# Ce qui fait de l'ombre, du perron au portillon.
+BALANCOIRE = V((6.0, 4.4, 0.0))           # centre du portique (barre le long de x)
+BROUETTE = V((4.3, 7.6, 0.0))
+NAIN = V((8.0, 6.6, 0.0))
+HAIE = (3.6, 7.2, Y_CLOTURE - 0.9, Y_CLOTURE - 0.1, 1.3)   # x0, x1, y0, y1, hauteur : contre la clôture, à droite du portillon
+ARBRE = V((10.6, 4.0, 0.0))                 # sa branche passe devant le détecteur
+# Les éclairs : depuis la forêt, haut, un peu de la droite ; les choses
+# jettent une ombre courte vers la maison.
+DIR_ECLAIR = V((-0.25, -0.55, -0.8))
 
 
 def materiaux():
     M = {n: bpy.data.materials[n] for n in MATERIAUX_CHAMBRE}
-    if "M_Enduit" not in bpy.data.materials:
+    if "M_Facade" not in bpy.data.materials:
         m = M["M_Mur_BleuGris"].copy()
-        m.name = "M_Enduit"
+        m.name = "M_Facade"
         tex = next(n for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and "_diff" in n.image.filepath)
-        tex.image = image_teintee(tex.image, "M_Enduit_diff", (1.0, 0.95, 0.85))
-    M["enduit"] = bpy.data.materials["M_Enduit"]
+        tex.image = image_teintee(tex.image, "M_Facade_diff", (1.0, 0.95, 0.85))
+    M["facade"] = bpy.data.materials["M_Facade"]
     M["herbe"] = mat("M_Herbe", (0.07, 0.11, 0.05), 0.95)
     M["dalle"] = mat("M_Dalle", (0.3, 0.29, 0.27), 0.8)
     M["humus"] = mat("M_Humus", (0.06, 0.045, 0.03), 0.95)
     M["feuilles"] = mat("M_Feuillage", (0.05, 0.09, 0.04), 0.9)
-    M["vigne"] = mat("M_Vigne", (0.07, 0.1, 0.045), 0.9)
+    M["haie"] = mat("M_Haie", (0.04, 0.08, 0.035), 0.9)
     M["pierre"] = mat("M_Pierre", (0.33, 0.31, 0.28), 0.9)
     M["bois_gris"] = mat("M_Bois_Gris", (0.28, 0.25, 0.21), 0.85)
     M["ecorce"] = mat("M_Ecorce", (0.1, 0.075, 0.055), 0.95)
     M["rouge"] = mat("M_Plastique_Rouge", (0.45, 0.06, 0.04), 0.5)
-    M["jaune"] = mat("M_Plastique_Jaune", (0.6, 0.45, 0.08), 0.5)
-    M["metal"] = mat("M_Metal_Peint", (0.72, 0.72, 0.7), 0.35, 0.2)
-    M["blanc"] = mat("M_Plastique_Blanc", (0.78, 0.76, 0.72), 0.45)
+    M["metal"] = mat("M_Metal_Peint", (0.55, 0.56, 0.55), 0.5, 0.3)
+    M["metal_vert"] = mat("M_Metal_Vert", (0.12, 0.22, 0.14), 0.5, 0.3)
+    M["tuile"] = mat("M_Tuile", (0.25, 0.1, 0.07), 0.8)
+    M["plastique_noir"] = mat("M_Plastique_Noir", (0.03, 0.03, 0.035), 0.5)
     M["vitre"] = M["M_Vitre_Nuit"]
-    M["sac"] = mat("M_Sac_Terreau", (0.12, 0.2, 0.1), 0.6)
-    TUILES.update({"M_Enduit": 2.0, "M_Herbe": 1.0, "M_Dalle": 0.5})
+    TUILES.update({"M_Facade": 2.0, "M_Herbe": 1.0, "M_Dalle": 0.5})
     return M
 
 
-# --- Sol, maison, haie -------------------------------------------------------
+def _lumiere(nom, genre, p, direction, couleur, taille, flou, **props):
+    """Lumière du jeu (`lumiere` = 1 : groupe shadow_light) ; `props` :
+    energie, portee, attenuation, brouillard (piece_post_import.gd)."""
+    lum = bpy.data.lights.new(nom, genre)
+    lum.color = couleur
+    lum.energy = 20
+    if genre == "SPOT":
+        lum.spot_size = math.radians(taille)
+        lum.spot_blend = flou
+    o = bpy.data.objects.new(nom, lum)
+    o.location = p
+    if direction is not None:
+        o.rotation_euler = V(direction).to_track_quat("-Z", "Z").to_euler()
+    o["lumiere"] = 1
+    for k, v in props.items():
+        o[k] = v
+    bpy.data.collections["LUM"].objects.link(o)
+    return o
+
+
+# --- Sol, façade, perron ------------------------------------------------------
 
 def sols(M):
-    cube("SET_Terrasse", X_MAISON, X_PERGOLA, Y_AVANT, Y_FOND, SOL - 0.1, SOL, M["dalle"])
-    cube("SET_Pelouse", X_PERGOLA, X_CLOTURE, 0.0, Y_FOND + 1.5, SOL - 0.1, SOL, M["herbe"])
-    cube("SET_Pelouse_Avant", X_MAISON, X_PERGOLA, 0.0, Y_AVANT, SOL - 0.1, SOL, M["herbe"])
-    cube("SET_Pelouse_Fond", X_MAISON, X_PERGOLA, Y_FOND, Y_FOND + 1.5, SOL - 0.1, SOL, M["herbe"])
-    cube("SET_Sol_Foret", X_CLOTURE, 40.0, -3.0, 14.0, SOL - 0.1, SOL, M["humus"])
+    L = LARGEUR
+    cube("SET_Pelouse", -1.0, L + 1.0, 0.0, Y_CLOTURE + 0.3, -0.1, 0.0, M["herbe"])
+    cube("SET_Sol_Foret", -6.0, L + 6.0, Y_CLOTURE + 0.3, Y_CLOTURE + 14.0, -0.1, 0.0, M["humus"])
+    # L'allée : des pas japonais du perron au portillon (décor, à ras).
+    a = V(((PERRON[0] + PERRON[1]) / 2 - 0.6, PERRON[2] + 0.4, 0.0))
+    b = V(((PORTILLON[0] + PORTILLON[1]) / 2, Y_CLOTURE - 0.5, 0.0))
+    bm = bmesh.new()
+    n = 14
+    for i in range(n + 1):
+        p = a.lerp(b, i / n) + V((0.12 * math.sin(i * 1.7), 0.0, 0.006))
+        cylindre(bm, p, 0.22, 0.22, 0.012, seg=10)
+    objet("SET_Allee", bm, [M["dalle"]], sans_collision=1, sans_ombre=1)
 
 
-def maison(M):
-    """Pignon est de la maison (un parement devant le mur de la cuisine), la
-    porte de la cuisine et sa chatière (celles de la cuisine, dans la maison)."""
-    a, b = PORTE
-    g0, g1 = AILE
-    f0, f1, fz0, fz1 = FENETRE_HALL
-    xm = (X_MAISON, X_MAISON + E_PIGNON)
-    cube("SET_Pignon_A", *xm, g0, a, SOL - 0.1, SOL + 5.4, M["enduit"])
-    cube("SET_Pignon_B", *xm, b, f0, SOL - 0.1, SOL + 5.4, M["enduit"])
-    cube("SET_Pignon_Linteau", *xm, a, b, SOL + 2.05, SOL + 5.4, M["enduit"])
-    cube("SET_Pignon_Hall_Bas", *xm, f0, f1, SOL - 0.1, SOL + fz0, M["enduit"])
-    cube("SET_Pignon_Hall_Haut", *xm, f0, f1, SOL + fz1, SOL + 5.4, M["enduit"])
-    cube("SET_Pignon_C", *xm, f1, g1, SOL - 0.1, SOL + 5.4, M["enduit"])
-    sx = (X_MAISON + E_PIGNON, X_MAISON + E_PIGNON + 0.03)
-    cube("SET_Soubassement_A", *sx, g0, a, SOL, SOL + 0.3, M["pierre"], sans_collision=1)
-    cube("SET_Soubassement_B", *sx, b, f0, SOL, SOL + 0.3, M["pierre"], sans_collision=1)
-    cube("SET_Soubassement_C", *sx, f1, g1, SOL, SOL + 0.3, M["pierre"], sans_collision=1)
-    cy0, cy1, cz0, cz1 = CHATIERE
-    x = X_MAISON - 0.03
+def facade(M):
+    """La façade (côté caméra : elle ne fait que de l'ombre), la porte
+    d'entrée et son jour, le perron et sa lampe éteinte, le banc."""
+    L, H = LARGEUR, HAUTEUR_FACADE
+    x0, x1, h = PORTE
+    # La façade fantôme, percée de la porte : on voit le jardin par-dessus.
+    mur_perce("SET_Facade_Fantome", ("y", -EP, 0.0), -1.0, L + 1.0, -0.1, H, [(x0, x1, -0.1, h)], M["facade"], fantome=1)
+    cube("SET_Toit_Fantome", -1.0, L + 1.0, -6.0, 0.6, H, H + 0.2, M["tuile"], fantome=1)
+    # La porte, vue du dehors (fermée, le jour dessous), et le sol du hall.
+    cube("OBJ_Porte_Entree", x0, x1, -0.07, -0.03, JOUR_PORTE, h, M["M_Porte"], collection="OBJ")
+    cube("SET_Hall_Sol", x0 - 0.1, x1 + 0.1, -1.0, -EP, -0.05, 0.0, M["M_Sol_Parquet"])
     bm = bmesh.new()
-    def panneau(ya, yb, za, zb):
-        boite(bm, V((x, (ya + yb) / 2, SOL + (za + zb) / 2)), (0.04, yb - ya, zb - za))
-    panneau(a, b, JOUR_PORTE, cz0)
-    panneau(a, cy0, cz0, cz1)
-    panneau(cy1, b, cz0, cz1)
-    panneau(a, b, cz1, 1.0)
-    panneau(a, 3.9, 1.0, 1.9)
-    panneau(4.5, b, 1.0, 1.9)
-    panneau(a, b, 1.9, 2.05)
-    objet("SET_Porte_Cuisine", bm, [M["M_Porte"]], hors_maison=1)
-    cube("SET_Porte_Cuisine_Vitre", x - 0.005, x + 0.005, 3.9, 4.5, SOL + 1.0, SOL + 1.9, M["vitre"],
-         sans_ombre=1, non_adherent=1, hors_maison=1)
-    cube("SET_Chatiere_Volet", X_MAISON - 0.012, X_MAISON, cy0 + 0.004, cy1 - 0.004, SOL + cz0 + 0.004,
-         SOL + cz1 - 0.004, M["blanc"], hors_maison=1)
-    # Fenêtre de la salle de bain, noire (tout le monde dort).
-    y0, y1, z0, z1 = FENETRE_BAIN
-    cube("SET_Fenetre_Bain", X_MAISON + E_PIGNON, X_MAISON + E_PIGNON + 0.02, y0, y1, SOL + z0, SOL + z1, M["vitre"],
-         sans_collision=1, sans_ombre=1)
-    # Appui de la grande fenêtre du hall.
-    cube("SET_Appui_Hall", X_MAISON + E_PIGNON, X_MAISON + E_PIGNON + 0.08, f0 - 0.04, f1 + 0.04,
-         SOL + fz0 - 0.04, SOL + fz0, M["pierre"], sans_collision=1)
-    # Applique éteinte au-dessus de la porte.
+    for (xa, xb, za, zb) in [(x0 - 0.08, x0, 0.0, h + 0.08), (x1, x1 + 0.08, 0.0, h + 0.08),
+                             (x0 - 0.08, x1 + 0.08, h, h + 0.08)]:
+        boite(bm, V(((xa + xb) / 2, 0.02, (za + zb) / 2)), (xb - xa, 0.04, zb - za))
+    objet("SET_Porte_Entree_Chambranle", bm, [M["M_Plinthe"]], sans_collision=1)
+    # Le perron : une dalle à ras de la pelouse.
+    px0, px1, pp = PERRON
+    cube("SET_Perron", px0, px1, 0.0, pp, -0.05, 0.004, M["dalle"])
+    # La lampe du perron, éteinte (fusible sur le salon).
     bm = bmesh.new()
-    boite(bm, V((X_MAISON + E_PIGNON + 0.08, b + 0.25, SOL + 2.2)), (0.12, 0.12, 0.2))
-    objet("SET_Applique", bm, [M["metal"]], sans_collision=1)
+    cylindre(bm, V(((x0 + x1) / 2, 0.16, h + 0.3)), 0.06, 0.05, 0.18, seg=16)
+    boite(bm, V(((x0 + x1) / 2, 0.02, h + 0.3)), (0.12, 0.04, 0.2))
+    objet("SET_Lampe_Perron", bm, [M["metal"]], sans_ombre=1, sans_collision=1)
+    # Le banc, contre la façade, à gauche de la porte : dessous, le noir.
+    bx0, bx1, by0, by1, bh = BANC
+    bm = bmesh.new()
+    boite(bm, V(((bx0 + bx1) / 2, (by0 + by1) / 2, bh - 0.025)), (bx1 - bx0, by1 - by0, 0.05))
+    # Quatre pieds aux coins : la flaque passe entre eux.
+    for x in (bx0 + 0.04, bx1 - 0.04):
+        for y in (by0 + 0.04, by1 - 0.04):
+            boite(bm, V((x, y, (bh - 0.05) / 2)), (0.05, 0.05, bh - 0.05))
+    boite(bm, V(((bx0 + bx1) / 2, by0 + 0.03, bh + 0.3)), (bx1 - bx0, 0.04, 0.35))   # le dossier
+    # La planche de devant (un banc-coffre) : un jour dessous, où la flaque se
+    # glisse ; l'éclair, qui vient de la forêt en biais, n'y passe pas.
+    boite(bm, V(((bx0 + bx1) / 2, by1 - 0.015, (0.14 + bh) / 2)), (bx1 - bx0, 0.03, bh - 0.14))
+    objet("SET_Banc", bm, [M["bois_gris"]])
+
+
+# --- Ce qui fait de l'ombre ---------------------------------------------------
+
+def balancoire(M):
+    """Le portique de la balançoire : deux A en tubes, la barre en haut, deux
+    sièges. Le projecteur en tire une ombre très longue vers la clôture."""
+    c = BALANCOIRE
+    demi, h, ecart = 1.1, 2.1, 0.75
+    bm = bmesh.new()
+    for sx in (-demi, demi):
+        haut = c + V((sx, 0.0, h))
+        for sy in (-ecart, ecart):
+            pied = c + V((sx, sy, 0.0))
+            cylindre(bm, (pied + haut) / 2, 0.04, 0.04, (haut - pied).length, rot=orienter(haut - pied), seg=10)
+    a, b = c + V((-demi - 0.1, 0.0, h)), c + V((demi + 0.1, 0.0, h))
+    cylindre(bm, (a + b) / 2, 0.05, 0.05, (b - a).length, rot=orienter(b - a), seg=12)
+    objet("SET_Balancoire_Portique", bm, [M["metal_vert"]], lisse=True)
+    bm = bmesh.new()
+    for sx in (-0.5, 0.5):
+        for dx in (-0.2, 0.2):
+            cylindre(bm, c + V((sx + dx, 0.0, (h + 0.45) / 2)), 0.008, 0.008, h - 0.45, seg=6)
+        boite(bm, c + V((sx, 0.0, 0.43)), (0.46, 0.18, 0.03))
+    objet("SET_Balancoire_Sieges", bm, [M["rouge"]])
+
+
+def brouette(M):
+    """La brouette, renversée sur ses brancards : dessous, le noir total."""
+    c = BROUETTE
+    bm = bmesh.new()
+    # La caisse, retournée (ouverte vers le sol), posée sur le bord.
+    boite(bm, c + V((0.0, 0.0, 0.58)), (0.62, 0.95, 0.04))
+    for sx in (-0.31, 0.31):
+        boite(bm, c + V((sx, 0.0, 0.38)), (0.03, 0.95, 0.4))
+    for sy in (-0.47, 0.47):
+        boite(bm, c + V((0.0, sy, 0.38)), (0.62, 0.03, 0.4))
+    objet("OBJ_Brouette_Caisse", bm, [M["metal_vert"]], collection="OBJ")
+    bm = bmesh.new()
+    cylindre(bm, c + V((0.0, 0.62, 0.2)), 0.2, 0.2, 0.08, rot=orienter(V((1, 0, 0))), seg=16)
+    for sx in (-0.22, 0.22):
+        a, b = c + V((sx, 0.55, 0.2)), c + V((sx * 1.3, -1.05, 0.62))
+        cylindre(bm, (a + b) / 2, 0.022, 0.022, (b - a).length, rot=orienter(b - a), seg=8)
+    objet("OBJ_Brouette_Roue", bm, [M["metal"]], collection="OBJ", lisse=True)
+
+
+def nain(M):
+    c = NAIN
+    bm = bmesh.new()
+    ellipsoide(bm, c + V((0.0, 0.0, 0.16)), (0.13, 0.12, 0.17), seg=14, anneaux=8)
+    ellipsoide(bm, c + V((0.0, 0.0, 0.34)), (0.09, 0.09, 0.09), seg=12, anneaux=8)
+    objet("SET_Nain", bm, [M["pierre"]], lisse=True)
+    bm = bmesh.new()
+    cylindre(bm, c + V((0.0, 0.0, 0.48)), 0.09, 0.0, 0.22, seg=12)
+    objet("SET_Nain_Bonnet", bm, [M["rouge"]], lisse=True)
 
 
 def haie(M):
+    x0, x1, y0, y1, h = HAIE
     bm = bmesh.new()
-    n = 14
+    n = 7
     for i in range(n):
-        x = X_PERGOLA + (X_CLOTURE - X_PERGOLA) * (i + 0.5) / n
-        ellipsoide(bm, V((x, Y_FOND + 0.35, SOL + 0.8)), (0.55, 0.42, 0.85), seg=14, anneaux=8)
-    objet("SET_Haie", bm, [M["feuilles"]], lisse=True, non_adherent=1)
-    # Derrière la terrasse : un muret.
-    cube("SET_Muret_Fond", X_MAISON, X_PERGOLA, Y_FOND, Y_FOND + 0.3, SOL, SOL + 0.6, M["pierre"])
-
-
-# --- Terrasse et pergola ---------------------------------------------------
-
-def pergola(M):
-    bm = bmesh.new()
-    for x in (16.0, X_PERGOLA - 0.05):
-        for y in (Y_AVANT + 0.2, Y_FOND - 0.2):
-            boite(bm, V((x, y, SOL + 1.15)), (0.1, 0.1, 2.3))
-    for y in (Y_AVANT + 0.2, Y_FOND - 0.2):
-        boite(bm, V(((16.0 + X_PERGOLA) / 2, y, SOL + 2.35)), (X_PERGOLA - 15.9, 0.08, 0.12))
-    for i in range(6):
-        x = 16.0 + (X_PERGOLA - 16.05) * i / 5
-        boite(bm, V((x, (Y_AVANT + Y_FOND) / 2, SOL + 2.45)), (0.06, Y_FOND - Y_AVANT, 0.08))
-    objet("SET_Pergola", bm, [M["bois_gris"]])
-    # Côté est : muret et vigne dense, ouverts sur le passage vers la pelouse.
-    p0, p1 = PASSAGE_VIGNE
-    for (y0, y1, nom) in [(Y_AVANT + 0.2, p0, "A"), (p1, Y_FOND - 0.2, "B")]:
-        cube(f"SET_Muret_Est_{nom}", X_PERGOLA - 0.12, X_PERGOLA, y0, y1, SOL, SOL + 0.6, M["pierre"])
-        bm = bmesh.new()
-        boite(bm, V((X_PERGOLA - 0.06, (y0 + y1) / 2, SOL + 1.45)), (0.1, y1 - y0, 1.7))
-        k = int((y1 - y0) / 0.35)
-        for j in range(k):
-            yy = y0 + (y1 - y0) * (j + 0.5) / k
-            ellipsoide(bm, V((X_PERGOLA - 0.1, yy, SOL + 0.9 + 1.3 * ((j * 37) % 10) / 10)), (0.12, 0.22, 0.25),
-                       seg=10, anneaux=6)
-        objet(f"SET_Vigne_Est_{nom}", bm, [M["vigne"]], lisse=True, non_adherent=1)
-    # Vigne sur le toit (décor : elle laisse passer les éclairs).
-    bm = bmesh.new()
-    for i in range(18):
-        x = 16.1 + 1.8 * ((i * 7) % 18) / 18
-        y = Y_AVANT + 0.3 + (Y_FOND - Y_AVANT - 0.6) * ((i * 11) % 18) / 18
-        ellipsoide(bm, V((x, y, SOL + 2.5)), (0.35, 0.3, 0.1), seg=10, anneaux=5)
-    objet("SET_Vigne_Toit", bm, [M["vigne"]], lisse=True, sans_collision=1, sans_ombre=1)
-    # Table et chaises de jardin, un pot.
-    bm = bmesh.new()
-    boite(bm, V((16.9, 3.45, SOL + 0.72)), (0.9, 0.7, 0.03))
-    for dx in (-0.4, 0.4):
-        for dy in (-0.3, 0.3):
-            cylindre(bm, V((16.9 + dx, 3.45 + dy, SOL + 0.355)), 0.02, 0.02, 0.71, seg=8)
-    for cx in (16.25, 17.55):
-        boite(bm, V((cx, 3.45, SOL + 0.44)), (0.4, 0.4, 0.03))
-        for dx in (-0.17, 0.17):
-            for dy in (-0.17, 0.17):
-                cylindre(bm, V((cx + dx, 3.45 + dy, SOL + 0.22)), 0.015, 0.015, 0.44, seg=6)
-    objet("SET_Salon_Jardin", bm, [M["metal"]], lisse=True)
-    bm = bmesh.new()
-    cylindre(bm, V((16.2, 6.1, SOL + 0.25)), 0.22, 0.17, 0.5, seg=16)
-    objet("SET_Pot", bm, [M["M_Jouet_Rouge"]], lisse=True)
-    bm = bmesh.new()
-    ellipsoide(bm, V((16.2, 6.1, SOL + 0.75)), (0.3, 0.3, 0.35), seg=12, anneaux=8)
-    objet("SET_Pot_Plante", bm, [M["feuilles"]], lisse=True, sans_collision=1)
-
-
-# --- Les abris de la pelouse -------------------------------------------------
-
-def brouette(M):
-    c = V((20.0, 4.9, SOL))
-    bm = bmesh.new()
-    rot = Matrix.Rotation(math.radians(-8), 4, "Y")
-    boite(bm, c + V((0.05, 0, 0.45)), (0.75, 0.55, 0.28), rot=rot)
-    for s in (-1, 1):
-        a = c + V((-0.6, s * 0.25, 0.5))
-        b = c + V((0.3, s * 0.2, 0.2))
-        cylindre(bm, (a + b) / 2, 0.018, 0.018, (b - a).length, rot=orienter(b - a, V((0, 0, 1))), seg=8)
-        boite(bm, c + V((-0.25, s * 0.2, 0.15)), (0.03, 0.03, 0.3))
-    objet("SET_Brouette", bm, [M["metal"]])
-    bm = bmesh.new()
-    cylindre(bm, c + V((0.42, 0, 0.16)), 0.16, 0.16, 0.07, rot=orienter(V((0, 1, 0))), seg=16)
-    objet("SET_Brouette_Roue", bm, [M["ecorce"]], lisse=True)
-    # Sacs de terreau empilés à côté : un abri plein (sous la brouette, la
-    # lumière passe).
-    bm = bmesh.new()
-    for (dx, dy, dz, r) in [(0.0, 0.0, 0.11, 4), (0.05, 0.38, 0.11, -6), (0.02, 0.18, 0.33, 3)]:
-        boite(bm, c + V((0.75 + dx, -0.35 + dy, dz)), (0.42, 0.36, 0.22), rot=Matrix.Rotation(math.radians(r), 4, "Z"))
-    objet("SET_Sacs_Terreau", bm, [M["sac"]])
-
-
-def cabane(M):
-    """Cabane d'enfant en plastique : murs, toit à deux pans, une fenêtre."""
-    x0, x1, y0, y1, h = 23.4, 24.2, 3.6, 4.6, 1.05
-    bm = bmesh.new()
-    e = 0.04
-    boite(bm, V(((x0 + x1) / 2, y0 + e / 2, SOL + h / 2)), (x1 - x0, e, h))
-    boite(bm, V(((x0 + x1) / 2, y1 - e / 2, SOL + h / 2)), (x1 - x0, e, h))
-    boite(bm, V((x1 - e / 2, (y0 + y1) / 2, SOL + h / 2)), (e, y1 - y0, h))
-    # Façade ouest : une porte (côté maison).
-    boite(bm, V((x0 + e / 2, y0 + 0.2, SOL + h / 2)), (e, 0.4, h))
-    boite(bm, V((x0 + e / 2, y1 - 0.2, SOL + h / 2)), (e, 0.4, h))
-    boite(bm, V((x0 + e / 2, (y0 + y1) / 2, SOL + h - 0.12)), (e, 0.2, 0.24))
-    objet("SET_Cabane", bm, [M["jaune"]])
-    bm = bmesh.new()
-    for s in (-1, 1):
-        r = Matrix.Rotation(math.radians(32 * s), 4, "X")
-        boite(bm, V(((x0 + x1) / 2, (y0 + y1) / 2 + s * 0.27, SOL + h + 0.17)), (x1 - x0 + 0.12, 0.64, 0.04), rot=r)
-    objet("SET_Cabane_Toit", bm, [M["rouge"]])
-
-
-def composteur(M):
-    """Composteur en lattes, entre la cabane et la clôture."""
-    x0, x1, y0, y1, h = 24.9, 25.5, 4.3, 4.9, 0.85
-    bm = bmesh.new()
-    for i in range(7):
-        z = 0.06 + (h - 0.1) * i / 6
-        boite(bm, V(((x0 + x1) / 2, y0 + 0.02, SOL + z)), (x1 - x0, 0.04, 0.1))
-        boite(bm, V(((x0 + x1) / 2, y1 - 0.02, SOL + z)), (x1 - x0, 0.04, 0.1))
-        boite(bm, V((x0 + 0.02, (y0 + y1) / 2, SOL + z)), (0.04, y1 - y0, 0.1))
-        boite(bm, V((x1 - 0.02, (y0 + y1) / 2, SOL + z)), (0.04, y1 - y0, 0.1))
-    objet("SET_Composteur", bm, [M["bois_gris"]])
-
-
-def banc(M):
-    x0, x1, y = 25.8, 26.9, 5.9
-    bm = bmesh.new()
-    boite(bm, V(((x0 + x1) / 2, y, SOL + 0.44)), (x1 - x0, 0.4, 0.04))
-    boite(bm, V(((x0 + x1) / 2, y + 0.18, SOL + 0.7)), (x1 - x0, 0.04, 0.4))
-    for x in (x0 + 0.08, x1 - 0.08):
-        boite(bm, V((x, y, SOL + 0.22)), (0.05, 0.38, 0.44))
-    objet("SET_Banc", bm, [M["bois_gris"]])
-    # Un ballon et un arrosoir oubliés (décor).
-    bm = bmesh.new()
-    ellipsoide(bm, V((21.6, 3.3, SOL + 0.11)), (0.11, 0.11, 0.11), seg=14, anneaux=8)
-    objet("SET_Ballon", bm, [M["rouge"]], lisse=True, sans_collision=1)
-    bm = bmesh.new()
-    cylindre(bm, V((24.9, 5.4, SOL + 0.14)), 0.1, 0.09, 0.28, seg=14)
-    objet("SET_Arrosoir", bm, [M["M_Jouet_Sauge"]], lisse=True, sans_collision=1)
+        x = x0 + (x1 - x0) * (i + 0.5) / n
+        ellipsoide(bm, V((x, (y0 + y1) / 2, h / 2)), ((x1 - x0) / n * 0.75, (y1 - y0) / 2, h / 2), seg=12, anneaux=8)
+    boite(bm, V(((x0 + x1) / 2, (y0 + y1) / 2, h * 0.45)), (x1 - x0 - 0.1, y1 - y0 - 0.1, h * 0.9))
+    objet("SET_Haie", bm, [M["haie"]], lisse=True)
 
 
 def cloture(M):
-    """Clôture en planches de la lisière ; le portillon laisse un jour en bas."""
-    g0, g1 = PORTILLON
+    """La clôture en piquets, et le portillon (un jour dessous : la flaque y
+    passe). Deux piliers de part et d'autre."""
+    L, y, h = LARGEUR, Y_CLOTURE, HAUTEUR_CLOTURE
+    a, b = PORTILLON
     bm = bmesh.new()
-    def planches(y0, y1):
-        n = max(1, int((y1 - y0) / 0.12))
+    for (xa, xb) in [(-1.0, a - 0.08), (b + 0.08, L + 1.0)]:
+        n = int((xb - xa) / 0.16)
         for i in range(n):
-            yy = y0 + (y1 - y0) * (i + 0.5) / n
-            boite(bm, V((X_CLOTURE, yy, SOL + 0.6)), (0.03, (y1 - y0) / n - 0.003, 1.2))
-    planches(Y_AVANT - 0.4, g0)
-    planches(g1, Y_FOND + 0.3)
-    for z in (0.25, 0.95):
-        boite(bm, V((X_CLOTURE + 0.03, (Y_AVANT + Y_FOND) / 2, SOL + z)), (0.03, Y_FOND - Y_AVANT + 0.7, 0.08))
+            x = xa + 0.08 + i * (xb - xa - 0.08) / n
+            boite(bm, V((x, y, h / 2)), (0.08, 0.025, h))
+        for z in (0.3, h - 0.2):
+            boite(bm, V(((xa + xb) / 2, y - 0.03, z)), (xb - xa, 0.025, 0.07))
     objet("SET_Cloture", bm, [M["bois_gris"]])
     bm = bmesh.new()
-    n = 6
+    for x in (a - 0.05, b + 0.05):
+        boite(bm, V((x, y, (h + 0.2) / 2)), (0.1, 0.1, h + 0.2))
+    objet("SET_Piliers_Portillon", bm, [M["pierre"]])
+    bm = bmesh.new()
+    n = 5
     for i in range(n):
-        yy = g0 + (g1 - g0) * (i + 0.5) / n
-        boite(bm, V((X_CLOTURE, yy, SOL + 0.11 + 0.5)), (0.03, (g1 - g0) / n - 0.003, 1.0))
+        x = a + 0.06 + i * (b - a - 0.12) / (n - 1)
+        boite(bm, V((x, y, (h - 0.1 + JOUR_PORTILLON) / 2)), (0.07, 0.025, h - 0.1 - JOUR_PORTILLON))
+    for z in (0.3, h - 0.3):
+        boite(bm, V(((a + b) / 2, y - 0.03, z)), (b - a, 0.025, 0.07))
     objet("OBJ_Portillon", bm, [M["bois_gris"]], collection="OBJ")
 
 
-def foret():
-    """Les premiers arbres de la forêt (décor : ils ne font pas d'ombre au jeu)."""
-    M = {"ecorce": bpy.data.materials["M_Ecorce"], "feuilles": bpy.data.materials["M_Feuillage"]}
-    troncs = bmesh.new()
-    houppiers = bmesh.new()
-    arbres = [(28.6, 3.2, 6.5), (29.4, 6.8, 7.5), (30.6, 4.6, 8.0), (31.8, 1.6, 7.0), (32.5, 8.4, 9.0),
-              (33.8, 5.2, 8.5), (35.0, 2.6, 9.5), (36.2, 7.0, 9.0), (29.2, 9.8, 8.0), (34.2, 10.6, 9.0)]
-    for (x, y, h) in arbres:
-        cylindre(troncs, V((x, y, SOL + h / 2)), 0.22, 0.12, h, seg=10)
-        ellipsoide(houppiers, V((x, y, SOL + h * 0.78)), (1.6, 1.6, h * 0.32), seg=14, anneaux=8)
+def arbre(M):
+    """L'arbre près de la façade : sa branche, que le vent agite, passe
+    devant le détecteur du projecteur (jardin.gd la fait bouger)."""
+    c = ARBRE
+    bm = bmesh.new()
+    cylindre(bm, c + V((0.0, 0.0, 1.9)), 0.16, 0.12, 3.8, seg=12)
+    objet("SET_Arbre_Tronc", bm, [M["ecorce"]], lisse=True)
+    bm = bmesh.new()
+    ellipsoide(bm, c + V((0.3, 0.6, 4.4)), (1.2, 1.2, 1.0), seg=14, anneaux=8)
+    objet("SET_Arbre_Houppier", bm, [M["feuilles"]], lisse=True, sans_collision=1)
+    # La branche : de l'arbre vers le projecteur, avec ses feuilles. Son
+    # origine est au tronc (jardin.gd la fait osciller autour).
+    bm = bmesh.new()
+    a, b = V((0, 0, 0)), PROJECTEUR + V((0.5, 0.25, 0.2)) - (c + V((0, 0, 3.4)))
+    cylindre(bm, (a + b) / 2, 0.05, 0.025, (b - a).length, rot=orienter(b - a), seg=8)
+    for t in (0.55, 0.8, 1.0):
+        ellipsoide(bm, a.lerp(b, t) + V((0, 0, 0.08)), (0.3, 0.25, 0.18), seg=10, anneaux=6)
+    o = objet("OBJ_Branche", bm, [M["feuilles"]], collection="OBJ", sans_collision=1, lisse=True)
+    o.location = c + V((0, 0, 3.4))
+
+
+def projecteur(M):
+    """Le projecteur à détecteur, sur la façade : un boîtier, sa vitre, son
+    petit panneau solaire au-dessus, le détecteur en dessous."""
+    p = PROJECTEUR
+    vise = (VISE_PROJECTEUR - p).normalized()
+    rot = orienter(vise)
+    bm = bmesh.new()
+    boite(bm, V((p.x, 0.03, p.z)), (0.12, 0.06, 0.16))                  # la patte
+    boite(bm, p, (0.26, 0.2, 0.1), rot=rot)
+    ellipsoide(bm, V((p.x, 0.09, p.z - 0.15)), (0.05, 0.05, 0.05), seg=10, anneaux=6)   # le détecteur
+    objet("OBJ_Projecteur", bm, [M["plastique_noir"]], collection="OBJ",
+          sans_collision=1)
+    bm = bmesh.new()
+    boite(bm, p + vise * 0.051, (0.22, 0.16, 0.004), rot=rot)
+    objet("OBJ_Verre_Projecteur", bm, [M["vitre"]], collection="OBJ", sans_collision=1, sans_ombre=1)
+    bm = bmesh.new()
+    boite(bm, V((p.x, 0.25, p.z + 0.45)), (0.4, 0.3, 0.02), rot=Matrix.Rotation(math.radians(30), 4, "X"))
+    objet("SET_Panneau_Solaire", bm, [M["vitre"]], sans_collision=1)
+
+
+def foret(M):
+    """Derrière la clôture, la lisière : troncs et houppiers (décor, sans
+    ombre : seul le jardin joue)."""
+    troncs, houppiers = bmesh.new(), bmesh.new()
+    for i, (x, y, h) in enumerate([(-2.0, 14.5, 8), (1.2, 16.0, 9), (4.0, 14.2, 7.5), (6.8, 15.5, 9.5),
+                                   (9.5, 14.0, 8), (12.5, 15.2, 9), (2.6, 19.0, 10), (8.0, 19.5, 10),
+                                   (-4.0, 18.0, 9), (14.0, 19.0, 10)]):
+        cylindre(troncs, V((x, y, h / 2)), 0.22, 0.16, h, seg=10)
+        ellipsoide(houppiers, V((x, y, h * 0.78)), (1.8, 1.8, h * 0.3), seg=14, anneaux=8)
     objet("SET_Foret_Troncs", troncs, [M["ecorce"]], lisse=True, sans_collision=1, sans_ombre=1)
     objet("SET_Foret_Houppiers", houppiers, [M["feuilles"]], lisse=True, sans_collision=1, sans_ombre=1)
 
 
-def eclair():
-    lum = bpy.data.lights.new("LUM_Eclair_Jardin", "SUN")
+# --- Lumières et repères ------------------------------------------------------
+
+def lumieres():
+    # Le projecteur : en hauteur, en biais, vers le portillon. Fort : il doit
+    # brûler la pelouse jusqu'à la clôture.
+    p = PROJECTEUR
+    vise = VISE_PROJECTEUR - p
+    _lumiere("LUM_Projecteur", "SPOT", p + vise.normalized() * 0.12, tuple(vise),
+             (1.0, 0.97, 0.9), 120, 0.2, energie=ENERGIE_PROJECTEUR, portee=18.0, attenuation=1.0, brouillard=0.3)
+    # Les éclairs : un soleil, allumé par le script pendant l'éclat.
+    lum = bpy.data.lights.new("LUM_Eclair", "SUN")
     lum.color = (0.78, 0.84, 1.0)
-    lum.energy = 4.0
-    o = bpy.data.objects.new("LUM_Eclair_Jardin", lum)
-    o.location = (30.0, 2.0, 6.0)
+    o = bpy.data.objects.new("LUM_Eclair", lum)
+    o.location = (LARGEUR / 2, Y_CLOTURE + 4.0, 8.0)
     o.rotation_euler = DIR_ECLAIR.to_track_quat("-Z", "Z").to_euler()
     o["lumiere"] = 1
     o["energie"] = 7.5
-    o["brouillard"] = 1.0
+    o["brouillard"] = 0.0
     bpy.data.collections["LUM"].objects.link(o)
 
 
@@ -342,12 +361,18 @@ def reperes():
         o.empty_display_size = 0.2
         o.location = p
         bpy.data.collections["MARK"].objects.link(o)
-    empty("Entree_Cuisine", (X_MAISON + 0.3, sum(CHATIERE[:2]) / 2, SOL))
-    empty("Oeil_Tempete", (34.0, 14.0, SOL + 9.0))
+    x0, x1, _h = PORTE
+    empty("Entree_Hall", ((x0 + x1) / 2, 0.3, 0.0))
+    bx0, bx1, by0, by1, _bh = BANC
+    empty("Sous_Banc", ((bx0 + bx1) / 2, (by0 + by1) / 2 + 0.04, 0.0))
+    empty("Sous_Brouette", tuple(BROUETTE))
+    empty("Portillon", ((PORTILLON[0] + PORTILLON[1]) / 2, Y_CLOTURE - 0.3, 0.0))
+    empty("Oeil_Tempete", (LARGEUR * 0.7, Y_CLOTURE + 14.0, 9.0))
+    a, b = PORTILLON
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5,
-                          matrix=Matrix.Translation((X_CLOTURE + 0.45, (Y_AVANT + Y_FOND) / 2, SOL))
-                          @ Matrix.Diagonal((0.6, Y_FOND - Y_AVANT + 0.6, 1, 1)))
+                          matrix=Matrix.Translation(((a + b) / 2, Y_CLOTURE + 0.45, 0.0))
+                          @ Matrix.Diagonal(((b - a) + 0.6, 0.6, 1, 1)))
     objet("ZONE_Sortie_Foret", bm, [mat("M_Zone_Sortie", (0.2, 0.9, 0.3))], collection="ZONE",
           scene_suivante="res://scenes/levels/foret.tscn", entree="Entree_Jardin", flaque_seulement=1)
 
@@ -356,19 +381,19 @@ def construire():
     nouveau_fichier()
     M = materiaux()
     sols(M)
-    maison(M)
-    haie(M)
-    pergola(M)
+    facade(M)
+    balancoire(M)
     brouette(M)
-    cabane(M)
-    composteur(M)
-    banc(M)
+    nain(M)
+    haie(M)
     cloture(M)
-    foret()
-    eclair()
+    arbre(M)
+    projecteur(M)
+    foret(M)
+    lumieres()
     reperes()
     bpy.ops.wm.save_as_mainfile(filepath=SORTIE)
-    bpy.ops.file.make_paths_relative()   # textures dans le dépôt, chemins relatifs
+    bpy.ops.file.make_paths_relative()
     bpy.ops.wm.save_mainfile()
     print("[jardin] enregistré :", SORTIE, len(bpy.data.objects), "objets")
 

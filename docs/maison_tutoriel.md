@@ -441,6 +441,17 @@ La chaîne météo rappelle l'objectif principal, sans un mot.
 
 *Ce que ça combine.* Pénombre et noir total, s'étirer et enchaîner, lire un rythme (la branche, les éclairs), et une lumière dangereuse qui ouvre aussi le chemin.
 
+*Réalisé : plan et lumières (16/12).* Nouveau jardin, dans son propre repère (`tools/blender/jardin.py`, `scripts/pieces/jardin.gd`, `tests/test_jardin.gd`) ; l'ancien (la traînée, la maison en L) est remplacé.
+- **Le plan** : la façade côté caméra (elle ne fait que de l'ombre), la porte d'entrée au milieu, le perron et son banc à gauche de la porte ; la pelouse de 11 × 12 m ; la balançoire au milieu, la brouette renversée plus loin à gauche, le nain à droite ; au fond, la clôture en piquets, le portillon à gauche et la haie à sa droite ; l'arbre à droite, dont la branche passe devant le projecteur ; la lisière derrière la clôture.
+- **Le rythme**, un cycle de 9 s : la rafale rabat la branche, le projecteur s'allume 3 s ; le noir ; à 5,2 s, deux lueurs d'annonce puis deux éclats ; le noir. On arrive juste après une rafale, avec le temps de gagner le banc.
+- **Le projecteur** (4,2 m de haut, à droite de la porte) brûle toute la pelouse découverte (2,3 à 2,5 au milieu, 0,5 au fond). L'ombre de la barre de la balançoire tombe à 8,5 m de la façade et rejoint celle de la brouette ; celle de la haie passe derrière le portillon, sur la sortie.
+- **L'éclair** (depuis la forêt, haut) brûle partout à découvert (5,5).
+- **Les abris en noir total** : sous le banc, un banc-coffre (une planche devant, un jour dessous ; quatre pieds, la flaque passe entre eux) ; sous la brouette.
+- **Entre deux**, la pelouse est noire.
+- **La lampe du perron** est éteinte : le fusible est sur le salon.
+- **Dehors, l'ombre retrouve sa taille** : 0,225 avec la goutte de la cuisine. Le jour sous le portillon fait 10 cm.
+- *À régler au jeu* : l'enchaînement exact (de la balançoire à la brouette, puis de la brouette à la haie et au portillon), les distances entre les abris et le temps de chaque phase.
+
 ### Ce que le joueur apprend, dans l'ordre
 
 - **Avec la lumière :** se cacher (chambre), troubler une lumière réfléchie (buée), suivre la lumière pour s'orienter (canalisations), jouer d'une lumière rasante (frigo), déplacer le courant et en payer le prix (fusible), lire une lumière qui bouge et choisir une intensité (ventilateur, télé), neutraliser une lumière de trois façons (lampe de secours), une lumière dangereuse qui ouvre le chemin (projecteur).
