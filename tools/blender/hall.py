@@ -87,9 +87,10 @@ PORTE_CHAMBRE = (5.0, 5.8)
 PORTE_PARENTS = (0.9, 1.7)
 PORTE_BAIN = (5.05, 5.85)
 LAMPE_SECOURS = V((4.55, 5.35, 0.0))       # la lampe, au sol, vers la porte d'entrée
-ENERGIE_SECOURS = 30.0
+ENERGIE_SECOURS = 60.0
+VISE_SECOURS_X = 2.8                       # elle vise le bas de la porte, côté gauche : on ne la contourne pas
 PRISE_PORTE = V((4.95, PROFONDEUR, 0.28))  # circuit de la cuisine
-PRISE_ESCALIER = V((ESC_X[0], 1.35, 0.28)) # circuit du salon (au pied de l'escalier)
+PRISE_ESCALIER = V((ESC_X[0], 2.2, 0.28))  # circuit du salon (flanc de l'escalier, hors des bandes de lune)
 
 
 def materiaux():
@@ -365,7 +366,7 @@ def entree(M):
     # La lampe de secours : un boîtier sur son socle de recharge, le verre
     # tourné vers la porte d'entrée ; une diode verte (elle charge).
     c = LAMPE_SECOURS
-    vise = V(((x0 + x1) / 2, P, 0.0)) - c
+    vise = V((VISE_SECOURS_X, P - 0.1, 0.0)) - c
     ang = math.atan2(vise.y, vise.x)
     rot = Matrix.Rotation(ang, 4, "Z")
     bm = bmesh.new()
@@ -389,8 +390,31 @@ def entree(M):
     cylindre(bm, (a + b) / 2, 0.005, 0.005, (b - a).length, rot=orienter(b - a), seg=6)
     cylindre(bm, V((b.x, P - 0.02, 0.14)), 0.005, 0.005, 0.28, seg=6)
     objet("OBJ_Fil_Secours", bm, [M["plastique_noir"]], collection="OBJ", sans_collision=1, sans_ombre=1)
+    # Débranché : le fil en boucle au pied du socle, la fiche au bout
+    # (hall.gd l'affiche à la place du fil branché).
+    bm = bmesh.new()
+    n = 10
+    for k in range(n):
+        t0, t1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+        a = c + V((0.26 + 0.12 * math.cos(t0), -0.05 + 0.09 * math.sin(t0), 0.006))
+        b = c + V((0.26 + 0.12 * math.cos(t1), -0.05 + 0.09 * math.sin(t1), 0.006))
+        cylindre(bm, (a + b) / 2, 0.005, 0.005, (b - a).length, rot=orienter(b - a), seg=6)
+    a, b = c + V((0.08, 0.03, 0.006)), c + V((0.16, -0.02, 0.006))
+    cylindre(bm, (a + b) / 2, 0.005, 0.005, (b - a).length, rot=orienter(b - a), seg=6)
+    boite(bm, c + V((0.4, -0.05, 0.012)), (0.04, 0.03, 0.024))
+    objet("OBJ_Fil_Secours_Libre", bm, [M["plastique_noir"]], collection="OBJ", sans_collision=1, sans_ombre=1)
+    # Rebranché au pied de l'escalier (circuit du salon) : le fil longe le
+    # sol jusqu'à la prise, sur le côté de l'escalier.
+    bm = bmesh.new()
+    q = PRISE_ESCALIER
+    pts = [c + V((0.08, 0.03, 0.006)), V((c.x + 0.4, c.y - 0.4, 0.006)), V((q.x - 0.03, q.y + 0.3, 0.006)),
+           V((q.x - 0.03, q.y, 0.006))]
+    for a, b in zip(pts, pts[1:]):
+        cylindre(bm, (a + b) / 2, 0.005, 0.005, (b - a).length, rot=orienter(b - a), seg=6)
+    cylindre(bm, V((q.x - 0.03, q.y, 0.14)), 0.005, 0.005, 0.28, seg=6)
+    objet("OBJ_Fil_Secours_Escalier", bm, [M["plastique_noir"]], collection="OBJ", sans_collision=1, sans_ombre=1)
     # Les bottes, près de la porte, hors du faisceau de la lampe de secours.
-    for i, (bx, by) in enumerate([(3.7, 4.75), (3.85, 4.82)]):
+    for i, (bx, by) in enumerate([(3.62, 4.75), (3.9, 4.8)]):   # écartées : on en tire une seule
         bm = bmesh.new()
         boite(bm, V((bx, by, 0.17)), (0.09, 0.11, 0.34))
         boite(bm, V((bx - 0.06, by, 0.04)), (0.2, 0.1, 0.08))
@@ -464,7 +488,7 @@ def lumieres():
     # Rasante, elle éclaire peu le sol par mètre carré : elle est forte (une
     # lampe de secours à LED, faite pour éclairer une pièce entière).
     c = LAMPE_SECOURS
-    vise = V(((x0 + x1) / 2, P - 0.1, 0.1))
+    vise = V((VISE_SECOURS_X, P - 0.1, 0.1))
     p = c + V((0, 0, 0.09))
     u = (vise - p).normalized()
     _lumiere("LUM_Secours", "SPOT", p + V((u.x, u.y, 0)).normalized() * 0.1, tuple(vise - p),
@@ -483,6 +507,7 @@ def reperes():
     empty("Pied_Escalier", (4.9, 1.2, 0.0))
     empty("Placard", (5.9, 3.8, 0.0))
     empty("Palier", (3.0, 5.4, Z_PALIER))
+    empty("Lampe_Secours", tuple(LAMPE_SECOURS))     # l'axe autour duquel on la tourne
     x0, x1, _h = PORTE_ENTREE
     empty("Porte_Entree", ((x0 + x1) / 2, PROFONDEUR - 0.3, 0.0))
     zone = mat("M_Zone_Sortie", (0.2, 0.9, 0.3))
@@ -493,11 +518,12 @@ def reperes():
                           @ Matrix.Diagonal((0.4, (b - a) * 0.9, 1, 1)))
     objet("ZONE_Sortie_Salon", bm, [zone], collection="ZONE",
           scene_suivante="res://scenes/levels/salon.tscn", entree="Entree_Hall", flaque_seulement=1)
-    # Sous la porte d'entrée : le perron, puis le jardin.
+    # Passé sous la porte d'entrée : toute la dalle du perron (en s'étirant,
+    # la flaque file parfois en biais), puis le jardin.
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5,
-                          matrix=Matrix.Translation(((x0 + x1) / 2, PROFONDEUR + 0.35, 0.0))
-                          @ Matrix.Diagonal(((x1 - x0) * 0.9, 0.4, 1, 1)))
+                          matrix=Matrix.Translation(((x0 + x1) / 2, PROFONDEUR + 0.7, 0.0))
+                          @ Matrix.Diagonal(((x1 - x0) + 1.6, 1.1, 1, 1)))
     objet("ZONE_Sortie_Jardin", bm, [zone], collection="ZONE",
           scene_suivante="res://scenes/levels/jardin.tscn", entree="Entree_Cuisine", flaque_seulement=1)   # ancien jardin : à refaire
 

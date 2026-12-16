@@ -14,11 +14,19 @@ const DEVANT_PORTE := Vector3(3.05, 0.0, -5.5)
 const SEUIL := Vector3(3.0, 0.0, -5.7)
 ## Derrière la lampe de secours, et les deux prises.
 const DERRIERE_LAMPE := Vector3(4.75, 0.0, -5.25)
-const PRISE_ESCALIER := Vector3(5.3, 0.0, -1.35)
+const PRISE_ESCALIER := Vector3(5.3, 0.0, -2.2)
 const PRISE_PORTE := Vector3(4.95, 0.0, -5.9)
 ## Sous la porte du salon (le fil de lumière), dans le placard sous l'escalier.
 const SOUS_PORTE_SALON := Vector3(0.08, 0.0, -1.4)
 const PLACARD := Vector3(5.9, 0.0, -3.8)
+## Le jeu : d'où l'on part à pied vers la porte ; où l'on agit sur la lampe
+## et les prises ; où tirer la botte (entre la lampe et la porte).
+const GAUCHE_PORTE := Vector3(2.0, 0.0, -4.9)
+const DROITE_PORTE := Vector3(3.9, 0.0, -5.0)
+const DEVANT_PRISE_PORTE := Vector3(4.95, 0.0, -5.72)
+const DEVANT_PRISE_ESCALIER := Vector3(5.15, 0.0, -2.2)
+const BOTTE_DANS_FAISCEAU := Vector3(3.6, 0.0, -5.8)
+const LAMPE_SECOURS := Vector3(4.55, 0.0, -5.35)
 
 var _failures := 0
 var _niveau: Node3D
@@ -126,6 +134,109 @@ func _run() -> void:
 	Monde.poser_fusible(&"salon")
 	_piece.appliquer_fusible()
 
+	# --- Le jeu : la lampe de secours garde la porte ---
+	Monde.poser_fusible(&"salon")
+	_piece.appliquer_fusible()
+	var vers_porte: ExitZone = null
+	for z in _niveau.find_children("*", "Area3D", true, false):
+		if z is ExitZone and (z as ExitZone).scene_suivante.ends_with("jardin.tscn"):
+			vers_porte = z
+	var dehors := [false]
+	vers_porte.reached.connect(func(): dehors[0] = true)
+	# À pied, de la gauche comme de la droite, le faisceau tue.
+	for depart in [GAUCHE_PORTE, DROITE_PORTE]:
+		await _poser(depart)
+		_morte = false
+		dehors[0] = false
+		vers_porte.done = false
+		await _aller(Vector3(2.9 if depart.x < 3.0 else 3.3, 0.0, -6.5), 400)
+		_check(_morte and not dehors[0], "lampe allumée : à pied, de %s à la porte, on meurt" % depart)
+		_ombre.respawn()
+		await _frames(5)
+		_morte = false
+
+	# 1. La tourner vers le mur, depuis son arrière (dans son ombre).
+	var tourner := _niveau.find_child("Tourner_Lampe", true, false) as Interactable
+	_check(tourner != null and tourner.requires_human_form, "tourner la lampe demande la forme humaine")
+	await _humain(DERRIERE_LAMPE)
+	_check(_ombre.form == ShadowController.Form.HUMAN, "derrière la lampe, dans son ombre, on prend forme humaine")
+	_check(_ombre.focus_activate == tourner, "derrière la lampe, on peut la tourner")
+	await _appui(&"interact")
+	await _frames(90)
+	_check(_piece.lampe_tournee() and not _morte, "la lampe est tournée vers le mur, et l'ombre est intacte")
+	_check(capteur.measure_at(SEUIL) < _ombre.seuil_ombre_totale and capteur.measure_at(GAUCHE_PORTE) < _ombre.seuil_ombre_totale,
+			"tournée : la porte et son approche sont dans le noir (%.3f)" % capteur.measure_at(SEUIL))
+	await _passer_la_porte(GAUCHE_PORTE, dehors, vers_porte, "lampe tournée")
+	_piece.tourner_lampe(false)
+
+	# 2. La rebrancher sur le circuit du salon, au pied de l'escalier.
+	await _humain(DEVANT_PRISE_PORTE)
+	var prise_porte := _niveau.find_child("Prise_Porte", true, false) as Interactable
+	var prise_escalier := _niveau.find_child("Prise_Escalier", true, false) as Interactable
+	_check(_ombre.form == ShadowController.Form.HUMAN and _ombre.focus_activate == prise_porte,
+			"devant la prise de la porte, en forme humaine, on peut débrancher la lampe")
+	await _appui(&"interact")
+	await _frames(60)
+	_check(_piece.prise_lampe() == &"main" and _piece.lampe_allumee(), "débranchée, la lampe brille toujours (sur sa batterie)")
+	await _aller(DEVANT_PRISE_ESCALIER, 900)
+	_check(not _morte and _ombre.form == ShadowController.Form.HUMAN,
+			"on porte la fiche jusqu'au pied de l'escalier, dans l'ombre (%s, encre %.2f, forme %d)"
+			% [_ombre.global_position.snapped(Vector3.ONE * 0.01), _ombre.ink, _ombre.form])
+	_check(_ombre.focus_activate == prise_escalier, "devant la prise de l'escalier, on peut brancher la lampe")
+	await _appui(&"interact")
+	await _frames(60)
+	_check(_piece.prise_lampe() == &"escalier" and not _piece.lampe_allumee(),
+			"branchée sur le circuit du salon, la lampe charge et s'éteint")
+	_check(_emissif("OBJ_Diode_Secours") and not _emissif("OBJ_Verre_Secours"), "sa diode verte se rallume")
+	await _passer_la_porte(GAUCHE_PORTE, dehors, vers_porte, "lampe rebranchée")
+	Monde.poser_fusible(&"cave")
+	_piece.appliquer_fusible()
+	_check(_piece.lampe_allumee(), "fusible sur la cave : la prise de l'escalier n'a plus de courant, la lampe se rallume")
+	Monde.poser_fusible(&"salon")
+	_piece.brancher(&"porte")
+
+	# 3. Pousser une botte dans le faisceau, et s'étirer dans son ombre.
+	var botte := _niveau.find_child("Botte_1_Corps", true, false) as CharacterBody3D
+	var prise_botte := botte.get_node("Prise") as Grabbable
+	var origine := botte.global_position
+	await _humain(botte.global_position + Vector3(-0.17, 0.0, 0.0))
+	_check(_ombre.form == ShadowController.Form.HUMAN, "à côté des bottes, on prend forme humaine")
+	_ombre.grab(prise_botte)
+	_check(_ombre.held == prise_botte, "debout, on saisit une botte")
+	await _aller(Vector3(botte.global_position.x - 0.17, 0.0, BOTTE_DANS_FAISCEAU.z), 600)
+	_check(not _morte and _ombre.form == ShadowController.Form.HUMAN,
+			"on tire la botte dans le faisceau en restant dans son ombre (%s)" % botte.global_position.snapped(Vector3.ONE * 0.01))
+	_ombre.release()
+	var b := botte.global_position
+	_check(absf(b.z - BOTTE_DANS_FAISCEAU.z) < 0.12, "la botte est dans le faisceau (%s)" % b.snapped(Vector3.ONE * 0.01))
+	var ombre_botte := 0.0
+	var vers_ombre := (b - LAMPE_SECOURS)
+	vers_ombre.y = 0.0
+	for k in 4:
+		ombre_botte = maxf(ombre_botte, capteur.measure_at(b + vers_ombre.normalized() * (0.15 + 0.1 * k)))
+	_check(ombre_botte < _ombre.seuil_brulure, "son ombre géante file vers la porte (%.3f)" % ombre_botte)
+	_ombre.peut_etirer = true
+	_ombre.set_form(ShadowController.Form.FLAT, true)
+	await _frames(20)
+	dehors[0] = false
+	vers_porte.done = false
+	await _poser(b + vers_ombre.normalized() * 0.15)
+	_ombre.ink = 1.0
+	_morte = false
+	Input.action_press(&"etirer")
+	await _frames(2)
+	Input.action_release(&"etirer")
+	for i in 240:
+		await physics_frame
+		if dehors[0] or _morte or (i > 10 and not _ombre.etiree):
+			break
+	_check(dehors[0] and not _morte and _ombre.ink > 0.5,
+			"de l'ombre de la botte, on s'étire jusque sous la porte (%s, encre %.2f)"
+			% [_ombre.global_position.snapped(Vector3.ONE * 0.01), _ombre.ink])
+	_ombre.reformer()
+	botte.global_position = origine
+	await _frames(3)
+
 	# --- Les sorties ---
 	var vers_salon: ExitZone = null
 	var vers_jardin: ExitZone = null
@@ -146,6 +257,8 @@ func _run() -> void:
 	_check(depuis_salon, "le salon mène au hall, à l'entrée Entree_Salon")
 	salon.free()
 	var passee := [false, false]
+	vers_salon.done = false
+	vers_jardin.done = false
 	vers_salon.reached.connect(func(): passee[0] = true)
 	vers_jardin.reached.connect(func(): passee[1] = true)
 	await _poser(Vector3(0.4, 0.0, -1.4))
@@ -162,6 +275,33 @@ func _run() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
+## Prend forme humaine en `p` (dans le noir total).
+func _humain(p: Vector3) -> void:
+	await _poser(p)
+	_morte = false
+	_ombre.ink = 1.0
+	await _appui(&"transform")
+	await _frames(40)
+
+
+## La flaque va à pied de `depart` à sous la porte d'entrée : elle passe, vivante.
+func _passer_la_porte(depart: Vector3, dehors: Array, zone: ExitZone, quoi: String) -> void:
+	await _poser(depart)
+	_morte = false
+	_ombre.ink = 1.0
+	dehors[0] = false
+	zone.done = false
+	await _aller(Vector3(2.9, 0.0, -6.5), 500)
+	_check(dehors[0] and not _morte, "%s : à pied, on passe sous la porte d'entrée (encre %.2f)" % [quoi, _ombre.ink])
+
+
+func _appui(action: StringName) -> void:
+	Input.action_press(action)
+	await _frames(1)
+	Input.action_release(action)
+	await _frames(2)
+
+
 ## Hauteur du sol sous `p` (rayon vers le bas), ou -1.
 func _sol_sous(p: Vector3) -> float:
 	var q := PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 6.0, 1)
@@ -176,6 +316,10 @@ func _emissif(nom: String) -> bool:
 
 
 func _poser(p: Vector3) -> void:
+	if _ombre.held:
+		_ombre.release()
+	if _ombre.form != ShadowController.Form.FLAT:
+		_ombre.set_form(ShadowController.Form.FLAT, true)
 	_ombre.reformer()
 	_ombre.poser_depart(Transform3D(Basis.IDENTITY, p))
 	await _frames(8)

@@ -406,7 +406,15 @@ La chaîne météo rappelle l'objectif principal, sans un mot.
 - **Fusible sur la cuisine** : le perron, derrière la porte, éclaire par la vitre une tache devant la porte qui tue sur le coup (14) ; un fil de lumière passe sous la porte d'entrée et sous celle du salon (la cuisine derrière). Le point d'arrivée reçoit un peu de ce fil (0,1).
 - **Fusible sur le salon ou la cave** : le perron et la cuisine sont éteints ; la lampe de secours s'allume (sa diode de charge s'éteint). Posée au sol à droite de la porte, sur son socle, elle vise le seuil : 0,8 devant la porte, beaucoup plus contre elle. Derrière elle et aux deux prises (près de la porte, au pied de l'escalier), l'ombre.
 - Les bottes sont posées hors du faisceau, pour la solution « s'étirer » du troisième passage (on en pousse une dedans).
-- *À valider au jeu* : la force de la lampe de secours à la porte, la largeur des bandes de lune, le peu de lumière au point d'arrivée quand la cuisine est allumée.
+- *À valider au jeu* : la largeur des bandes de lune, le peu de lumière au point d'arrivée quand la cuisine est allumée.
+
+*Le jeu du troisième passage (fait, 16/12).*
+- **La lampe tue à pied.** Plus forte (60) et visée sur le côté gauche du bas de la porte : de la gauche (le portemanteau) comme de la droite, la flaque meurt avant d'arriver dessous.
+- **La tourner** : en forme humaine, derrière la lampe (le noir total, dans son ombre), E la fait pivoter vers le mur du fond. Son faisceau n'éclaire plus qu'un bout de mur à côté d'elle : la porte et son approche sont noires.
+- **La rebrancher** : en forme humaine, E à la prise près de la porte la débranche (elle brille toujours, sur sa batterie, la fiche dans la main) ; on traverse le hall dans l'ombre jusqu'à la prise du flanc de l'escalier (déplacée à 2,2 m du mur de la caméra : plus près, la lune touchait l'ombre debout et la remettait en flaque) ; E la branche. Fusible sur le salon : elle charge et s'éteint. Fusible sur la cave : cette prise n'a plus de courant, elle se rallume.
+- **La botte** : en forme humaine, on saisit une botte (A) par sa gauche, à l'opposé de la lampe, et on la tire vers le mur du fond, en restant dans son ombre. Contre le mur, entre la lampe et la porte, son ombre géante file sous la porte ; en flaque, on s'y étire jusque dessous (on arrive avec presque toute son encre). Trop loin du mur, l'ombre longe le mur à gauche de la porte et l'étirement y mène.
+- **La sortie** couvre toute la dalle du perron : en s'étirant, la flaque passe sous la porte en biais.
+- *Pas fait* : le piège « prendre la lampe » (elle ne se déplace pas), le premier et le deuxième passage (avec le palier).
 
 **Jardin : l'examen**
 

@@ -161,3 +161,26 @@ fait, et la correction.
   - les tests du salon restaient bloqués : maintenant que le hall existe, la
     sortie du salon y passait pour de vrai. Les tests coupent le passage de
     pièce et vérifient seulement que la sortie se déclenche.
+
+## 2026-12-16 : hall, le jeu (troisième passage)
+
+- **Demande** : le jeu du hall.
+- **Ce que l'IA a fait** : le passage jouable aujourd'hui, le troisième (on
+  arrive du salon, la lampe de secours allumée), avec ses trois solutions :
+  tourner la lampe, la rebrancher sur le circuit du salon, tirer une botte
+  dans le faisceau et s'étirer dans son ombre. Le test du hall joue les
+  trois avec les vraies touches (forme humaine, E, saisir, s'étirer).
+  Premier et deuxième passages laissés pour quand le palier mènera
+  quelque part.
+- **Erreurs de l'IA** :
+  - la lampe ne tuait pas : par la gauche de la porte, on la traversait avec
+    de l'encre à revendre ; plus forte, et visée plus à gauche ;
+  - la prise de l'escalier était dans une bande de lune : l'ombre debout qui
+    portait la fiche y redevenait flaque ; prise déplacée dans le noir ;
+  - la botte saisie ne bougeait pas : les deux bottes se chevauchaient, la
+    seconde la bloquait ; bottes écartées ;
+  - l'étirement depuis la botte passait sous la porte mais s'arrêtait sur le
+    perron, hors de la sortie (trop étroite) ; la sortie couvre le perron ;
+  - placée trop au milieu du hall, l'ombre de la botte longeait le mur à côté
+    de la porte : il faut la tirer jusque contre le mur du fond (calculé
+    avant d'être testé).
