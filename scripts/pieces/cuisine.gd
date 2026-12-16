@@ -40,6 +40,11 @@ var _eclair: Light3D
 var _t_eclair := 0.0
 
 
+## Le frigo et le néon ronronnent tant que la cuisine a le courant.
+func _entrer() -> void:
+	Son.ambiance(&"cuisine" if Monde.courant(&"cuisine") else &"", 0.0, 1.5)
+
+
 func _preparer() -> void:
 	var bouton := find_child("OBJ_Interrupteur_Hotte", true, false) as MeshInstance3D
 	var hotte := find_child("LUM_Hotte", true, false) as Light3D

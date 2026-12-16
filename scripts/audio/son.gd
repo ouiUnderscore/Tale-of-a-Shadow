@@ -42,6 +42,11 @@ const REGLAGES := {
 	"effets/brulure": {"gain": 12.0, "boucle": [0.0, 29.9]},
 	"ambiance/chambre_nuit": {"gain": 26.0},
 	"musique/chambre": {"gain": 16.0},
+	# Freesound, CC0 (16/12/2026), niveaux mesurés : orage -29 dB, frigo
+	# -30 dB, ventilateur -44,5 dB en moyenne ; visés vers -24 à -34 dB.
+	"ambiance/orage": {"gain": 5.0},
+	"ambiance/cuisine": {"gain": -4.0},
+	"ambiance/ventilateur": {"gain": 10.0},
 }
 
 static var _instance: Son

@@ -50,6 +50,11 @@ var _prises := {}
 var _en_geste := false
 
 
+## Pas encore d'ambiance à soi : on coupe celle du salon.
+func _entrer() -> void:
+	Son.ambiance(&"", 0.0, 1.5)
+
+
 func _preparer() -> void:
 	degager_dessous(find_child("OBJ_Porte_Salon", true, false) as MeshInstance3D, jour_porte)
 	# La lune est un petit disque : ses ombres sont nettes. Avec le flou

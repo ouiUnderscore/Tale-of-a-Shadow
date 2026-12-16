@@ -41,6 +41,11 @@ var _prise: Interactable
 var _en_geste := false
 
 
+## Pas encore d'ambiance à soi : on coupe celle de la cuisine.
+func _entrer() -> void:
+	Son.ambiance(&"", 0.0, 1.5)
+
+
 func _preparer() -> void:
 	degager_dessous(find_child("OBJ_Porte_Cuisine", true, false) as MeshInstance3D, jour_porte)
 	separer_fantomes([find_child("LUM_Renvoi_Piece", true, false)])

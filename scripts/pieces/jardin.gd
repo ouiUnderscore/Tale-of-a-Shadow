@@ -109,7 +109,7 @@ func appliquer(t: float) -> void:
 	if _niveau_eclair == 2 and avant != 2 and active:
 		if _ciel:
 			_ciel.set_shader_parameter(&"graine", randf() * 10.0)
-		get_tree().create_timer(0.7).timeout.connect(Son.jouer.bind(&"tonnerre_loin", null, -3.0, 0.05))
+		get_tree().create_timer(0.7).timeout.connect(Son.jouer.bind(&"tonnerre", null, -3.0, 0.05))
 	_bouger_branche(t)
 
 

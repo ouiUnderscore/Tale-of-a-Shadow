@@ -10,7 +10,6 @@ Générés par `tools/audio/generer_sons.py`, sans échantillon externe : aucune
 
 | Fichier |
 |---|
-| `assets/audio/ambiance/orage.wav` |
 | `assets/audio/effets/action_cle.wav` |
 | `assets/audio/effets/atterrissage_flaque_1.wav` à `_3.wav` |
 | `assets/audio/effets/atterrissage_humain.wav` |
@@ -25,7 +24,6 @@ Générés par `tools/audio/generer_sons.py`, sans échantillon externe : aucune
 | `assets/audio/effets/saut_flaque.wav` |
 | `assets/audio/effets/saut_humain.wav` |
 | `assets/audio/effets/separation.wav` |
-| `assets/audio/effets/tonnerre.wav` |
 | `assets/audio/effets/tonnerre_loin.wav` |
 | `assets/audio/effets/transformation_monte.wav` |
 | `assets/audio/effets/transformation_retombe.wav` |
@@ -41,7 +39,14 @@ Ces fichiers ont été ajoutés sans trace de leur source, et sans métadonnées
 | `assets/audio/effets/glisse_flaque.mp3` | glissade de la flaque (boucle) |
 
 ### Sous licence libre
-Aucun pour l'instant.
+Choisis à l'écoute le 16/12/2026 parmi des candidats Freesound (licence vérifiée par l'API), importés par `tools/audio/importer_freesound.py`. Pour l'instant, ce sont les extraits HQ (mp3 128 kbit/s, convertis en .ogg) ; ils seront remplacés par les fichiers d'origine, sous le même nom.
+
+| Fichier | Son d'origine | Auteur | Lien | Licence |
+|---|---|---|---|---|
+| `assets/audio/ambiance/orage.ogg` | Thunderstorm_with_heavy_Rain.mp3 | Framefive | https://freesound.org/people/Framefive/sounds/125119/ | CC0 |
+| `assets/audio/effets/tonnerre.ogg` | Closeup Thunder Strike 01 | loganzsound | https://freesound.org/people/loganzsound/sounds/840628/ | CC0 |
+| `assets/audio/ambiance/cuisine.ogg` | Fluoresent_Light_Hum_and_Refrigerator.wav | brytonentertainment | https://freesound.org/people/brytonentertainment/sounds/369177/ | CC0 |
+| `assets/audio/ambiance/ventilateur.ogg` | Ceiling Fan (Indoor).wav | liferecorded_archive | https://freesound.org/people/liferecorded_archive/sounds/345230/ | CC0 |
 
 ## Modèles
 Aucun modèle externe : les modèles sont construits par les scripts de `tools/blender/` et `blender/`.

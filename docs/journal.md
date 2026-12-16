@@ -309,3 +309,28 @@ fait, et la correction.
   analysés (durée, niveau, attaques) et réunis dans une page d'écoute.
 - **À noter** : `tools/blender/couloir.py` reste, car tous les builders y
   prennent leurs outils (boîtes, matériaux, murs percés).
+
+## 2026-12-16 : les premiers vrais sons, choisis à l'écoute
+
+- **Demande** : de vrais sons, écoutés avant d'entrer dans le jeu. Choix :
+  l'orage (Framefive), le tonnerre proche (loganzsound), le frigo de la
+  cuisine (brytonentertainment), le ventilateur du salon
+  (liferecorded_archive), tous CC0.
+- **Ce que l'IA a fait** : une clé d'API Freesound rangée hors du dépôt
+  (`~/.freesound`), les licences vérifiées par l'API, un outil
+  `tools/audio/importer_freesound.py` (télécharge, convertit en .ogg, donne
+  la ligne de CREDITS). Le frigo ne ronronne que si la cuisine a le courant,
+  le ventilateur que s'il tourne ; la cave et le hall coupent l'ambiance de
+  la pièce d'avant ; le tonnerre proche suit les éclats du jardin.
+- **Erreurs de l'IA** :
+  - la première recherche gardait des sons hors sujet (« ufo landing »,
+    coups de poing pour la lampe qui tombe, « wrestling robot ») : exclus,
+    recherche relancée ;
+  - le script lancé avec `python -I` (isolé) ne voyait plus librosa :
+    analyses vides, refaites ;
+  - l'écriture .ogg d'un coup plantait sans message et laissait des fichiers
+    vides : écriture par morceaux ;
+  - `generer_sons.py --help` a lancé le générateur (il n'a pas d'aide) ; il
+    a réécrit des fichiers identiques, rien n'a changé.
+- **Reste** : les fichiers d'origine (il faut l'autorisation OAuth de
+  Freesound, valable 24 h), et les autres sons à choisir dans la page.

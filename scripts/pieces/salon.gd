@@ -60,6 +60,11 @@ var _en_geste := false
 var _temps := 0.0
 
 
+## Le ventilateur ne tourne (et ne s'entend) que si le salon a le courant.
+func _entrer() -> void:
+	Son.ambiance(&"ventilateur" if Monde.courant(&"salon") else &"", 0.0, 1.5)
+
+
 func _preparer() -> void:
 	degager_dessous(find_child("OBJ_Porte_Hall", true, false) as MeshInstance3D, jour_porte)
 	_ventilo = find_child("OBJ_Ventilateur", true, false) as Node3D
