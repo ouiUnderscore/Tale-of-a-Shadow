@@ -64,12 +64,18 @@ Téléchargées depuis Poly Haven (origine et licence vérifiées) :
 | Texture | Auteur | Source | Licence |
 |---|---|---|---|
 | `long_white_tiles` (crédence de la cuisine) | Jenelle van Heerden, Sergej Majboroda | https://polyhaven.com/a/long_white_tiles | CC0 |
-| `white_planks_clean` (façades des meubles de la cuisine) | Rob Tuytel | https://polyhaven.com/a/white_planks_clean | CC0 |
+| `white_planks_clean` (façades des meubles de la cuisine, clôture du jardin) | Rob Tuytel | https://polyhaven.com/a/white_planks_clean | CC0 |
 | `damaged_plaster` (murs de la cave) | Amal Kumar | https://polyhaven.com/a/damaged_plaster | CC0 |
 | `concrete_floor_02` (sol de la cave) | Rob Tuytel | https://polyhaven.com/a/concrete_floor_02 | CC0 |
-| `rough_wood` (escalier, marchepied, caisses et étagère de la cave) | Rob Tuytel | https://polyhaven.com/a/rough_wood | CC0 |
+| `rough_wood` (escalier, marchepied, caisses et étagère de la cave ; banc, balançoire et niche du jardin) | Rob Tuytel | https://polyhaven.com/a/rough_wood | CC0 |
 | `velour_velvet` (le canapé du salon, teinté) | Colormass (photo), Rico Cilliers | https://polyhaven.com/a/velour_velvet | CC0 |
 | `wool_boucle` (le plaid du salon, le manteau à carreaux du hall) | Colormass (photo), Rico Cilliers | https://polyhaven.com/a/wool_boucle | CC0 |
+| `leafy_grass` (pelouse du jardin) | Charlotte Baglioni | https://polyhaven.com/a/leafy_grass | CC0 |
+| `forest_ground_04` (sol de la forêt, derrière la clôture) | Rob Tuytel, Rico Cilliers | https://polyhaven.com/a/forest_ground_04 | CC0 |
+| `bark_brown_02` (troncs du jardin et de la forêt) | Rob Tuytel | https://polyhaven.com/a/bark_brown_02 | CC0 |
+| `roof_tiles_14` (toit de la maison, toit de la niche) | Rob Tuytel | https://polyhaven.com/a/roof_tiles_14 | CC0 |
+| `rusty_metal_02` (la brouette) | Rob Tuytel | https://polyhaven.com/a/rusty_metal_02 | CC0 |
+| `rock_pitted_mossy` (pas japonais, piliers du portillon, nain) | Dimitrios Savva, Rico Cilliers | https://polyhaven.com/a/rock_pitted_mossy | CC0 |
 
 Créées pour le jeu, sans source externe : `carreaux_ciment_*` (sol de la cuisine), produites par `tools/textures/carreaux_ciment.py` ; `vue_perron_diff_1k.jpg` et `cuisine_vue_nuit_diff_1k.jpg` (la vitre de la cuisine, perron allumé ou éteint), produites par `tools/textures/vue_perron.py` ; `pictos_tableau_diff_1k.jpg` (l'étiquette du tableau de la cave), produite par `tools/textures/pictos_tableau.py` ; `vue_soupirail_diff_1k.jpg` et `cave_vue_soupirail_nuit_diff_1k.jpg` (le soupirail de la cave, perron allumé ou éteint), produites par `tools/textures/vue_soupirail.py` ; `salon_chaine_*_diff.jpg` (les quatre chaînes de la télé du salon), produites par `tools/textures/chaines_tele.py`. ; `tapis_salon_diff_1k.jpg` (le tapis du salon), `vue_baie_diff_1k.jpg` (la nuit d'orage par la baie du salon) et `tableau_phare_diff_1k.jpg` (le tableau du salon), produites par `tools/textures/tapis_salon.py`, `vue_baie.py` et `tableau_phare.py`. ; `vue_palier_diff_1k.jpg` (la nuit par la fenêtre du palier du hall), `paillasson_diff_1k.jpg` (le paillasson du hall) et `photo_hall_1..3_diff_1k.jpg` (les photos le long de l'escalier), produites par `tools/textures/vue_palier.py`, `paillasson.py` et `photos_hall.py`.
 

@@ -275,3 +275,22 @@ fait, et la correction.
     l'arrêtait ; allumage porté à 4,5 s ;
   - la sonde abandonnait avant la fin du calcul du chemin et faisait croire
     que la glissade ne partait pas.
+
+## 2026-12-16 : jardin, embellissement
+
+- **Demande** : l'embellissement du jardin.
+- **Ce que l'IA a fait** : des gros plans le long du travelling pour trouver
+  ce qui faisait « cheap » (pelouse verte unie, pas japonais blancs, arbres
+  en boules pastel, façade nue, toit de niche qui flotte, volumes nus).
+  Textures Poly Haven assombries, fenêtres et volets, gouttière, nain peint,
+  feuillage en plusieurs masses, vitre du projecteur qui luit, pluie
+  éclairée. Les formes qui jouent n'ont pas bougé ; le test du jardin passe.
+- **Erreurs de l'IA** :
+  - des flaques noires sur la pelouse ressemblaient à des trous, puis, sous
+    l'éclair, à des taches d'ombre : dans un jeu d'ombre, elles mentent sur
+    les abris ; retirées ;
+  - les textures prises telles quelles (pierre brune, rouille orange, sol de
+    forêt clair, façade blanche) brillaient sous l'éclair et même dans le
+    noir : copies teintées, plus sombres ;
+  - une teinte mise en cache garde l'ancienne couleur : il faut effacer la
+    copie dans `blender/textures/teintes/` quand on change la teinte.

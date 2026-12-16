@@ -53,6 +53,7 @@ var _t := 0.0
 var _niveau_eclair := 0
 var _ciel: ShaderMaterial
 var _phase := 0.0
+var _verre: StandardMaterial3D
 
 
 func _preparer() -> void:
@@ -65,6 +66,7 @@ func _preparer() -> void:
 	_branche = find_child("OBJ_Branche", true, false) as Node3D
 	if _branche:
 		_repos_branche = _branche.basis
+	_preparer_verre()
 	_poser_ciel()
 	if pluie:
 		_poser_pluie()
@@ -94,6 +96,8 @@ func appliquer(t: float) -> void:
 	var allume := projecteur_allume(t) if rythme_actif else false
 	if _projecteur:
 		_projecteur.visible = allume
+	if _verre:
+		_verre.emission_energy_multiplier = 6.0 if allume else 0.0
 	var avant := _niveau_eclair
 	_niveau_eclair = niveau_eclair(t) if rythme_actif else 0
 	if _eclair:
@@ -137,6 +141,20 @@ func _bouger_branche(t: float) -> void:
 		rafale = 1.0 - t / 0.5
 	var angle := 0.05 * sin(t * 2.3) + 0.22 * rafale
 	_branche.basis = _repos_branche * Basis(Vector3(0.3, 0.0, 1.0).normalized(), angle)
+
+
+## La vitre du projecteur luit quand il est allumé (l'émission n'éclaire
+## rien : c'est la lumière LUM_Projecteur qui compte).
+func _preparer_verre() -> void:
+	var verre := find_child("OBJ_Verre_Projecteur", true, false) as MeshInstance3D
+	if verre == null:
+		return
+	_verre = StandardMaterial3D.new()
+	_verre.albedo_color = Color(0.5, 0.5, 0.46)
+	_verre.roughness = 0.15
+	_verre.emission_enabled = true
+	_verre.emission = Color(1.0, 0.96, 0.85)
+	verre.material_override = _verre
 
 
 ## Bords du jardin, à gauche et à droite : des murs invisibles, sans ombre.
@@ -197,9 +215,15 @@ func _poser_pluie() -> void:
 	var goutte := QuadMesh.new()
 	goutte.size = Vector2(0.008, 0.3)
 	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# Éclairée : la pluie ne se voit que dans la lumière (projecteur, éclair),
+	# un peu dans le noir.
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(0.62, 0.68, 0.85, 0.12)
+	m.albedo_color = Color(0.75, 0.8, 0.95, 0.35)
+	m.emission_enabled = true
+	m.emission = Color(0.05, 0.06, 0.08)
+	m.backlight_enabled = true
+	m.backlight = Color(0.6, 0.65, 0.75)
+	m.disable_receive_shadows = false
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	m.billboard_keep_scale = true
 	goutte.material = m

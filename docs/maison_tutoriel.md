@@ -458,6 +458,13 @@ La chaîne météo rappelle l'objectif principal, sans un mot.
   - les montants de la balançoire sont des poteaux de 14 cm : l'ombre d'un tube de 8 cm était trop fine pour s'y étirer ;
   - la haie et l'ombre des piquets : derrière la clôture, elles faisaient une grande zone d'ombre que « s'étirer » explorait en entier (3,7 s avant de partir) ; la haie est passée à droite, et le fossé arrête l'exploration (0,9 s).
 
+*Réalisé : embellissement (16/12).* Décor seulement, les formes qui jouent (banc, brouette, portique, niche, clôture, portillon) sont inchangées :
+- textures Poly Haven, assombries pour la nuit : pelouse, pas japonais en pierre moussue, sol de forêt, écorce, tuiles, brouette rouillée, bois brut, clôture en planches peintes ;
+- la façade, moins blanche sous l'éclair : fenêtres sombres à volets ouverts, gouttière et descente ;
+- un toit de niche posé sur ses pignons ; un nain peint (manteau, barbe, visage) ; l'arbre et la lisière en plusieurs masses de feuillage, deux verts, des buissons devant les troncs ;
+- la vitre du projecteur luit quand il s'allume ; la pluie est éclairée : on la voit dans le faisceau et sous l'éclair, à peine dans le noir.
+- *Écarté* : des flaques sur la pelouse ; des taches sombres au sol se lisent comme des ombres, donc comme des abris.
+
 ### Ce que le joueur apprend, dans l'ordre
 
 - **Avec la lumière :** se cacher (chambre), troubler une lumière réfléchie (buée), suivre la lumière pour s'orienter (canalisations), jouer d'une lumière rasante (frigo), déplacer le courant et en payer le prix (fusible), lire une lumière qui bouge et choisir une intensité (ventilateur, télé), neutraliser une lumière de trois façons (lampe de secours), une lumière dangereuse qui ouvre le chemin (projecteur).
