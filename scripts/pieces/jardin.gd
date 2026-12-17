@@ -173,6 +173,15 @@ func _poser_bords() -> void:
 		bord.position = Vector3(x, 1.5, -6.2)
 
 
+## L'œil de la tempête tel qu'il est dessiné sur le ciel (le repère
+## Oeil_Tempete ramené sur le plan du ciel) : le dernier plan de la démo
+## le vise (FinDemo).
+func point_oeil() -> Vector3:
+	var marque := find_child("Oeil_Tempete", true, false) as Node3D
+	var m := to_local(marque.global_position) if marque else centre_ciel + Vector3(taille_ciel.x * 0.2, taille_ciel.y * 0.2, 0.0)
+	return to_global(Vector3(m.x, m.y, centre_ciel.z))
+
+
 ## Le ciel d'orage, l'œil de la tempête au-dessus de la forêt.
 func _poser_ciel() -> void:
 	var quad := QuadMesh.new()

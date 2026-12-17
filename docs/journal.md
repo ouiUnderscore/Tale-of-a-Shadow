@@ -393,3 +393,23 @@ fait, et la correction.
 - **Erreur de l'IA** : le test du refus regardait la touche F deux images
   physiques après l'appui, avant que le HUD ne se mette à jour (il le fait
   à l'image d'affichage) ; il attend maintenant deux images d'affichage.
+
+## 2026-12-17 : la fin de la démo
+
+- **Demande** : continuer la démo. Choix de l'utilisateur : lui donner une
+  fin. Depuis le retrait des bannières, il ne se passait plus rien sous le
+  portillon du jardin (la forêt n'existe pas encore).
+- **Ce que l'IA a fait** : deux plans sans texte. La caméra quitte le jeu et
+  lève les yeux vers la forêt, où l'œil de la tempête luit entre les arbres ;
+  noir ; puis l'œil de face, qui se rapproche, l'orage qui s'éloigne, noir,
+  et la démo repart de la chambre, monde remis à zéro. `test_jardin` passe
+  sous le portillon et vérifie les deux plans.
+- **Erreurs de l'IA** :
+  - la caméra de fin ne bougeait pas : les zones de caméra du jardin
+    reprenaient la main à chaque image ; elles sont coupées pendant la fin ;
+  - un seul mouvement vers l'œil ne marchait pas : vue de biais, le ciel
+    (un plan) montrait son bord sous l'éclair, et la lisière, haute de
+    11 m, cache l'œil dessiné à 9 m. D'où le second plan, face au ciel, qui
+    ne dessine que les derniers mètres avant lui ;
+  - un premier réglage laissait flotter des morceaux de cimes coupées devant
+    l'œil : la profondeur dessinée est passée de 3,6 à 3 m.

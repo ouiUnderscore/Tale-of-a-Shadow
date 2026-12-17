@@ -100,6 +100,7 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 - [x] Embellir : canapé en velours (Poly Haven), coussins arrondis, plaid de laine à carreaux ; tapis à médaillon (un simple plan : sa tranche scintillait) ; par la baie, la nuit d'orage, les arbres couchés par le vent et la pluie ; rideaux sur tringle ; au-dessus de la télé, un phare sous l'orage. Les ombres du lustre sont nettes (une ampoule de 2 cm, onze fois agrandie, donnait des bords larges et grenus). Images dessinées par `tools/textures/tapis_salon.py`, `vue_baie.py`, `tableau_phare.py`.
 
 **Jardin :**
+- [x] La fin de la démo (17/12) : sous le portillon, la forêt n'existant pas encore, deux plans sans texte (`scripts/levels/fin_demo.gd`). La caméra quitte le jeu et lève les yeux vers la forêt, l'œil de la tempête luit entre les arbres ; noir ; puis l'œil de face, qui se rapproche ; l'orage s'éloigne, noir, et la démo repart de la chambre (monde remis à zéro). Vérifié par `test_jardin`. Capture `2026-12-17_jardin_fin_demo.png`.
 - [ ] Combiner tout ce qui a été appris (abris, rythme des éclairs, mur, s'étirer).
 - [ ] Embellir la pelouse : herbe, flaques d'eau, gouttes sur les objets.
 

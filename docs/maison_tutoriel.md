@@ -465,6 +465,12 @@ La chaîne météo rappelle l'objectif principal, sans un mot.
 - la vitre du projecteur luit quand il s'allume ; la pluie est éclairée : on la voit dans le faisceau et sous l'éclair, à peine dans le noir.
 - *Écarté* : des flaques sur la pelouse ; des taches sombres au sol se lisent comme des ombres, donc comme des abris.
 
+*Réalisé : la fin de la démo (17/12).* La forêt n'est pas encore faite : sous le portillon, la démo se termine, sans texte (`scripts/levels/fin_demo.gd`, lancé par `test_level.gd` quand une sortie mène à une pièce qui n'existe pas).
+- **Plan 1** (4,5 s) : l'ombre s'arrête, le HUD s'efface ; la caméra quitte le cadrage du jeu, monte un peu et lève les yeux vers la forêt. L'œil de la tempête luit entre les arbres. Noir.
+- **Plan 2** (7 s) : l'œil de la tempête, de face, qui se rapproche lentement (le « dernier plan » du déroulé). La caméra est face au ciel (de biais, on en verrait le bord) ; elle ne dessine que les 3 derniers mètres avant le ciel, sinon les cimes coupées de la lisière flotteraient devant l'œil. L'orage s'éloigne, fondu au noir.
+- **Puis** la démo repart du début : le monde est remis à zéro, la chambre et son intro.
+- *À revoir avec la forêt* : quand elle existera, la sortie y mènera d'elle-même, et ce plan servira de raccord ou disparaîtra.
+
 ### Ce que le joueur apprend, dans l'ordre
 
 - **Avec la lumière :** se cacher (chambre), troubler une lumière réfléchie (buée), suivre la lumière pour s'orienter (canalisations), jouer d'une lumière rasante (frigo), déplacer le courant et en payer le prix (fusible), lire une lumière qui bouge et choisir une intensité (ventilateur, télé), neutraliser une lumière de trois façons (lampe de secours), une lumière dangereuse qui ouvre le chemin (projecteur).

@@ -187,10 +187,32 @@ func _sur_morceau(morceau: Morceau) -> void:
 
 
 func _sur_sortie(zone: ExitZone) -> void:
-	# Salle de test, ou pièce pas encore faite : la sortie ne mène nulle part.
-	if zone.scene_suivante == "" or not monde_continu or not ResourceLoader.exists(zone.scene_suivante):
+	# Salle de test : la sortie ne mène nulle part.
+	if zone.scene_suivante == "" or not monde_continu:
+		return
+	# La pièce suivante n'est pas encore faite (la forêt) : fin de la démo.
+	if not ResourceLoader.exists(zone.scene_suivante):
+		_fin_demo()
 		return
 	passer(zone.scene_suivante, zone.entree_suivante)
+
+
+## Fin de la démo : l'ombre s'arrête, le HUD s'efface, la caméra lève les
+## yeux vers l'œil de la tempête (voir FinDemo).
+func _fin_demo() -> void:
+	if _en_passage:
+		return
+	_en_passage = true
+	_shadow.set_physics_process(false)
+	if _hud:
+		_hud.visible = false
+	var cible := _shadow.global_position + Vector3(0, 8, -20)
+	for piece in find_children("*", "Node3D", false, false):
+		if piece.has_method(&"point_oeil"):
+			cible = piece.call(&"point_oeil")
+	var fin := FinDemo.new()
+	add_child(fin)
+	fin.jouer(cible)
 
 
 ## Quitte la pièce vers `scene` (arrivée sur le nœud `entree`) : l'ombre

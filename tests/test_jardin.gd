@@ -155,6 +155,38 @@ func _run() -> void:
 	hall.free()
 	_check(hall_ok, "le hall mène au jardin, à l'entrée Entree_Hall")
 
+	# --- La fin de la démo : la forêt n'existe pas encore ---
+	_check(not ResourceLoader.exists(_sortie.scene_suivante), "la forêt n'est pas encore faite")
+	var cam_jeu := _niveau.get_viewport().get_camera_3d()
+	_niveau.set(&"monde_continu", true)
+	await _poser(_sortie.global_position + Vector3(0, 0.02, 0))
+	var fin := _niveau.get_node_or_null("FinDemo") as FinDemo
+	_check(fin != null, "sous le portillon : la fin de la démo commence")
+	if fin:
+		fin.scene_retour = ""   # rester ici pour la suite du test
+		var finie := [false]
+		fin.fini.connect(func(): finie[0] = true)
+		await _frames(30)
+		_check(not _ombre.is_physics_processing() and not _niveau.get_node("Hud").visible,
+				"l'ombre s'arrête, le HUD s'efface")
+		_check(fin.plan == 1 and _niveau.get_viewport().get_camera_3d() == fin.camera and fin.camera != cam_jeu,
+				"plan 1 : la caméra de fin a la main, les zones de caméra ne la reprennent pas")
+		var oeil: Vector3 = _piece.call(&"point_oeil")
+		var vu_plan2 := false
+		var face := 0.0
+		for i in 60 * 16:
+			await physics_frame
+			if fin.plan == 2 and not vu_plan2:
+				vu_plan2 = true
+				await _frames(10)
+				face = (-fin.camera.global_basis.z).dot((oeil - fin.camera.global_position).normalized())
+			if finie[0]:
+				break
+		_check(vu_plan2 and face > 0.999, "plan 2 : la caméra regarde l'œil de la tempête, de face (%.4f)" % face)
+		_check(finie[0], "la fin se termine (noir), sans texte")
+		_check(_niveau.find_children("*", "Label", true, false).all(func(l): return not (l as Label).is_visible_in_tree() or l.name == "Key"),
+				"rien d'écrit pendant la fin")
+
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
 	quit(1 if _failures > 0 else 0)
 
