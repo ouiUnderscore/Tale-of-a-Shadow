@@ -19,6 +19,7 @@ const SECTION := "monde"
 ## Les pièces du voyage, dans l'ordre (sert à la progression de la tempête).
 const PIECES := [
 	"res://scenes/levels/chambre.tscn",
+	"res://scenes/levels/salle_de_bain.tscn",
 	"res://scenes/levels/cuisine.tscn",
 	"res://scenes/levels/cave.tscn",
 	"res://scenes/levels/salon.tscn",
@@ -30,6 +31,7 @@ const PIECES := [
 ## retrouvée ne revient qu'une fois dehors (jardin, forêt).
 const MAISON := [
 	"res://scenes/levels/chambre.tscn",
+	"res://scenes/levels/salle_de_bain.tscn",
 	"res://scenes/levels/cuisine.tscn",
 	"res://scenes/levels/cave.tscn",
 	"res://scenes/levels/salon.tscn",

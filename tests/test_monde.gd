@@ -5,6 +5,7 @@ extends SceneTree
 const CUISINE := "res://scenes/levels/cuisine.tscn"
 const CHAMBRE := "res://scenes/levels/chambre.tscn"
 const HALL := "res://scenes/levels/hall.tscn"
+const BAIN := "res://scenes/levels/salle_de_bain.tscn"
 
 var _failures := 0
 
@@ -43,7 +44,7 @@ func _run() -> void:
 			"état de la maison relu du fichier")
 	_check(Monde.avancee() > 0.0, "la tempête s'éloigne (avancée %.2f)" % Monde.avancee())
 
-	# --- La chambre mène au palier ; la salle de bain (à faire) à l'évier ---
+	# --- La chambre mène au palier, le palier à la salle de bain, la bonde à l'évier ---
 	var chambre_gd: GDScript = load("res://scripts/levels/chambre.gd")
 	var suite: Dictionary = chambre_gd.get_script_constant_map()
 	_check(suite.get("SUITE") == HALL and suite.get("ENTREE_SUITE") == &"Entree_Chambre",
@@ -52,9 +53,20 @@ func _run() -> void:
 	var palier_ok := hall.find_child("Entree_Chambre", true, false) != null
 	var bain: ExitZone = hall.find_child("ZONE_Sortie_Bain", true, false)
 	_check(palier_ok, "le palier a l'entrée de la chambre")
-	_check(bain != null and bain.scene_suivante == CUISINE and bain.entree_suivante == &"Entree_Evier" and bain.flaque_seulement,
-			"sous la porte de la salle de bain (en attendant qu'elle soit faite) : l'évier de la cuisine")
+	_check(bain != null and bain.scene_suivante == BAIN and bain.entree_suivante == &"Entree_Palier" and bain.flaque_seulement,
+			"sous la porte de la salle de bain : la salle de bain, par la porte du palier")
+	_check(hall.find_child("Entree_Bain", true, false) != null, "le palier a l'entrée de la salle de bain (pour en revenir)")
 	hall.free()
+	var sdb: Node3D = (load(BAIN) as PackedScene).instantiate()
+	var bonde: ExitZone = sdb.find_child("ZONE_Sortie_Bonde", true, false)
+	var retour: ExitZone = sdb.find_child("ZONE_Sortie_Palier", true, false)
+	var sdb_ok := sdb.find_child("Entree_Palier", true, false) != null
+	_check(sdb_ok, "la salle de bain a l'entrée du palier")
+	_check(bonde != null and bonde.scene_suivante == CUISINE and bonde.entree_suivante == &"Entree_Evier" and bonde.flaque_seulement,
+			"la bonde mène à l'évier de la cuisine (en attendant les canalisations)")
+	_check(retour != null and retour.scene_suivante == HALL and retour.entree_suivante == &"Entree_Bain" and retour.flaque_seulement,
+			"sous la porte de la salle de bain : retour au palier")
+	sdb.free()
 	_check(not ResourceLoader.exists("res://scenes/levels/couloir.tscn"), "le couloir n'existe plus")
 	_check(not "res://scenes/levels/couloir.tscn" in Monde.PIECES, "le couloir n'est plus dans le voyage")
 
@@ -99,7 +111,7 @@ func _run() -> void:
 	_check(Monde.etat.is_empty(), "nouvelle partie : l'état de la maison est vide")
 	_check(ProjectSettings.get_setting("application/run/main_scene") == CHAMBRE, "le jeu commence dans la chambre")
 
-	# --- Les raccourcis 1-7 : chaque pièce de la maison, dans l'état d'arrivée ---
+	# --- Les raccourcis 1-8 : chaque pièce de la maison, dans l'état d'arrivée ---
 	var tl := load("res://scripts/levels/test_level.gd")
 	for scene in Monde.PIECES:
 		_check(scene in tl.ROOMS.values(), "un raccourci mène à %s" % scene.get_file())

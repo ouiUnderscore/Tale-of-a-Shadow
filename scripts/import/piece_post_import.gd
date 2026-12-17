@@ -10,6 +10,8 @@ extends EditorScenePostImport
 ##   sans_ombre     ne projette pas d'ombre (vitre, abat-jour...) ;
 ##   sans_collision décor seulement (cadres, plinthes, rampe, câbles...) ;
 ##   non_adherent   l'ombre ne peut pas s'y plaquer (vitre, barrière...) ;
+##   traversable    tissu (rideau) : fait de l'ombre, aussi pour le capteur,
+##                  mais l'ombre passe au travers (couche occulteur seule) ;
 ##   coupe          n : rendu sur la couche de coupe n (bit COUCHE_COUPE + n) ;
 ##                  les caméras qui l'excluent de leur cull_mask voient à
 ##                  travers (le mur garde son ombre et sa collision) ;
@@ -72,7 +74,9 @@ func _traiter(node: Node, racine: Node, zones: Array[Node3D]) -> void:
 			geo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		if _vrai(ex, "sans_ombre"):
 			geo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if not _vrai(ex, "sans_collision"):
+		if _vrai(ex, "traversable"):
+			_ajouter_occulteur(geo, racine)
+		elif not _vrai(ex, "sans_collision"):
 			_ajouter_collision(geo, racine, not _vrai(ex, "sans_ombre"), _vrai(ex, "non_adherent"))
 
 	if nom.begins_with("OBJ_") and node.get_parent() and not String(node.get_parent().name).begins_with("OBJ_"):
@@ -137,6 +141,23 @@ func _ajouter_collision(geo: MeshInstance3D, racine: Node, occulteur: bool, non_
 	corps.collision_mask = 0
 	if non_adherent:
 		corps.add_to_group(&"non_adherent", true)
+	var forme := CollisionShape3D.new()
+	forme.name = "Forme"
+	forme.shape = geo.mesh.create_trimesh_shape()
+	corps.add_child(forme)
+	geo.add_child(corps)
+	corps.owner = racine
+	forme.owner = racine
+
+
+## Un tissu : il arrête les rayons du capteur (couche occulteur), pas l'ombre.
+func _ajouter_occulteur(geo: MeshInstance3D, racine: Node) -> void:
+	if geo.mesh == null:
+		return
+	var corps := StaticBody3D.new()
+	corps.name = "Collision"
+	corps.collision_layer = PHYS_OCCULTEUR
+	corps.collision_mask = 0
 	var forme := CollisionShape3D.new()
 	forme.name = "Forme"
 	forme.shape = geo.mesh.create_trimesh_shape()

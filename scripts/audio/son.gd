@@ -47,6 +47,11 @@ const REGLAGES := {
 	"ambiance/orage": {"gain": 5.0},
 	"ambiance/cuisine": {"gain": -4.0},
 	"ambiance/ventilateur": {"gain": 10.0},
+	# Freesound, CC0 (17/12/2026) : douche -37,8 dB, très régulière (boucle
+	# entière) ; robinet -35 dB, la poignée puis l'eau : 3 s suffisent, la
+	# douche prend le relais.
+	"ambiance/douche": {"gain": 6.0},
+	"effets/robinet": {"gain": 6.0, "duree": 3.0},
 }
 
 static var _instance: Son

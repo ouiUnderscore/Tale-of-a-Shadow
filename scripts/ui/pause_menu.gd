@@ -291,7 +291,7 @@ func _build_controls_tab() -> Control:
 		grid.add_child(b)
 		_key_buttons[action] = b
 	var note := Label.new()
-	note.text = "Cliquez sur une touche puis appuyez sur la nouvelle. Les flèches et la manette restent actives.\nÉchap : menu · 1 à 7 : aller à une pièce · F1 : debug de la lumière"
+	note.text = "Cliquez sur une touche puis appuyez sur la nouvelle. Les flèches et la manette restent actives.\nÉchap : menu · 1 à 8 : aller à une pièce · F1 : debug de la lumière"
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_color_override(&"font_color", DIM)
 	note.add_theme_font_size_override(&"font_size", 14)

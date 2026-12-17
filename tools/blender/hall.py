@@ -610,16 +610,16 @@ def reperes():
                           @ Matrix.Diagonal(((x1 - x0) + 1.6, 1.1, 1, 1)))
     objet("ZONE_Sortie_Jardin", bm, [zone], collection="ZONE",
           scene_suivante="res://scenes/levels/jardin.tscn", entree="Entree_Hall", flaque_seulement=1)
-    # Sous la porte de la salle de bain (flaque seulement). La salle de bain
-    # n'est pas encore faite : en attendant, on arrive dans la cuisine par le
-    # robinet, comme si l'on avait déjà coulé dans la bonde.
+    # Sous la porte de la salle de bain (flaque seulement) ; on en revient
+    # un pas devant elle, sur le palier.
     c0, c1 = PORTE_BAIN
+    empty("Entree_Bain", (LARGEUR - 0.3, (c0 + c1) / 2, Z_PALIER))
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5,
                           matrix=Matrix.Translation((LARGEUR + 0.45, (c0 + c1) / 2, Z_PALIER))
                           @ Matrix.Diagonal((0.4, (c1 - c0) * 0.9, 1, 1)))
     objet("ZONE_Sortie_Bain", bm, [zone], collection="ZONE",
-          scene_suivante="res://scenes/levels/cuisine.tscn", entree="Entree_Evier", flaque_seulement=1)
+          scene_suivante="res://scenes/levels/salle_de_bain.tscn", entree="Entree_Palier", flaque_seulement=1)
 
 
 def revolution(bm, rangs, seg=16, fond=True):

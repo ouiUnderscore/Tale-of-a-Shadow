@@ -8,7 +8,7 @@ Mis à jour le 11 décembre 2026, branche `feat-monde`.
 
 On construit la maison **pièce par pièce**, chacune finie avant la suivante. L'ancienne maison d'un seul bloc, en L (`maison.tscn`), est supprimée ; la coque (`tools/blender/coque.py`, `assets/levels/coque/`) ne sert plus.
 
-**La démo** (décidé le 16/12, raccord refait le 17/12 pour la cohérence) : chambre → palier et hall (premier et deuxième passages) → salle de bain (à faire : en attendant, sa porte mène à l'évier de la cuisine) → cuisine (on arrive par le robinet) → cave → salon → hall (troisième passage) → jardin. Restent à faire, dans l'ordre : la salle de bain, les canalisations. Le couloir, avec son passage par le mur, est supprimé ; `tools/blender/couloir.py` ne sert plus que de bibliothèque d'outils aux builders.
+**La démo** (décidé le 16/12, raccord refait le 17/12 pour la cohérence) : chambre → palier et hall (premier et deuxième passages) → salle de bain (plan, lumières et jeu faits ; la bonde mène pour l'instant à l'évier de la cuisine) → cuisine (on arrive par le robinet) → cave → salon → hall (troisième passage) → jardin. Restent à faire, dans l'ordre : l'embellissement de la salle de bain, les canalisations. Le couloir, avec son passage par le mur, est supprimé ; `tools/blender/couloir.py` ne sert plus que de bibliothèque d'outils aux builders.
 
 | Pièce | Scène | Où on en est |
 |---|---|---|
@@ -18,6 +18,8 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 | Salon | `scenes/levels/salon.tscn` | fait (plan, lumières, télécommande et chaînes, jeu, embellissement) |
 | Hall (palier, escalier, hall) | `scenes/levels/hall.tscn` | fait : plan, lumières, cinématique du palier, premier, deuxième et troisième passages, embellissement |
 | Jardin (avant) | `scenes/levels/jardin.tscn` | fait : plan, lumières, jeu (caméra en travelling), embellissement |
+
+**Salle de bain (en cours) :** plan, caméras, lumières et jeu faits (17/12). On arrive sous la porte du palier. La lune entre par une fenêtre de toit, au-dessus de l'alcôve du lavabo, et frappe le grand miroir du fond ; le reflet tombe en une bande vive (8 et plus, 0,8 m de large) en travers de toute l'entrée de l'alcôve. Le noir total est dans la baignoire, en niche, derrière le rideau tiré ; partout ailleurs, la pénombre. Le chemin est à 0,2 m par saut : la marche du bain (0,2, 0,4), le rebord (0,55), le fond (0,2) ; dans l'alcôve, le marchepied (0,2, 0,4), le tiroir ouvert (0,6), le plan (0,8), la vasque (0,68). Debout dans la baignoire, on ouvre l'eau chaude (E) : l'eau coule, la vapeur monte, le miroir s'embue et la bande pâlit en continu (5 s) jusqu'à la pénombre ; la douche reste ouverte. La bonde mène à l'évier de la cuisine ; la porte, au palier.
 
 **Cuisine (faite) :** on arrive par le robinet dans le bac de l'évier ; sur le plan, d'abri en abri, jusqu'à l'interrupteur de la hotte ; la hotte éteinte, on prend la goutte « s'étirer » derrière le faitout ; sous la table, en forme humaine, on pousse le tabouret haut entre la table et le buffet ; du bord de la table, on s'étire alors jusque sous la porte de la cave. Contourner le buffet à pied, ou passer par devant, tue : la suspension, basse et forte, et le frigo, plus fort, brûlent tout le sol découvert.
 
@@ -49,7 +51,7 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 - « pousser » (porte du frigo) ;
 - « appuyer » sur un interrupteur : debout, l'esprit tend le bras ; en flaque, elle tend un pseudopode. La lumière bascule au contact.
 
-**Tests :** les 14 suites de `tests/` passent (`test_etirer` est la nouvelle).
+**Tests :** les 16 suites de `tests/` passent (`test_salle_de_bain` est la nouvelle).
 
 ## Ce qui reste à faire
 
@@ -76,9 +78,17 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 - [x] L'interrupteur du perron (17/12, choix de l'utilisateur : la touche indique l'action) : au pied du mur, la touche E s'affiche à sa hauteur (1,05 m) ; la flaque y tend un pseudopode, clic, et le perron reste allumé. Le pied du mur ne brûle pas. Vérifié par `test_hall`.
 - [ ] Lampe tournée vers le mur : la tache de lumière, à 65 cm, éblouit un peu à l'écran.
 - [ ] Le piège « prendre la lampe pour la porter » n'est pas fait (la lampe ne se déplace pas).
-- [x] Les portes du palier : la chambre mène au palier ; la salle de bain, percée, mène pour l'instant à l'évier (à relier à la vraie salle de bain quand elle sera faite).
+- [x] Les portes du palier : la chambre mène au palier ; la porte de la salle de bain y mène (`Entree_Palier`), et l'on en revient devant elle (`Entree_Bain`).
 - [ ] La lune donne 0,1 à 0,25 dans ses bandes : à régler au jeu (largeur et force des bandes).
 - [x] Embellir le hall : bottes de pluie, manteaux (un à carreaux, en laine bouclée Poly Haven CC0 ; un caban), chapeau et patères, paillasson en coco, la nuit par la fenêtre du palier, trois photos le long de l'escalier, une console avec vide-poche, clés et miroir. Images dessinées par script (`vue_palier.py`, `paillasson.py`, `photos_hall.py`). La botte tirée garde le volume de l'ancienne (pied plein) : on la tire en deux fois, en se replaçant dans son ombre.
+
+**Salle de bain :**
+- [x] Plan, caméras et lumières (17/12) : `tools/blender/salle_de_bain.py`, `scripts/pieces/salle_de_bain.gd`, deux caméras (la pièce, l'alcôve). Le reflet du miroir est la lune « vue dans le miroir » (`LUM_Reflet_Miroir`, son symétrique par le plan du miroir), qui n'éclaire que par la tache de lune sur le miroir ; une boîte fantôme l'enferme derrière le mur. Le rideau est `traversable` (nouvelle propriété du post-import : il fait de l'ombre, aussi pour le capteur, et l'ombre passe au travers). Vérifié par `test_salle_de_bain`. Capture `2026-12-17_salle_de_bain_lumieres.png`.
+- [x] Le jeu (17/12) : le mitigeur s'ouvre debout, du fond de la baignoire (E ; en flaque, la touche reste grise). L'eau coule du pommeau ; la vapeur sort de la baignoire puis gagne la pièce (deux volumes de brouillard, sans effet sur le capteur) ; après 1 s, le miroir s'embue et le reflet baisse en continu, en 5 s, de 40 à 0,05 (échelle logarithmique : on le voit pâlir d'un bout à l'autre). Embuée, la bande est dans la pénombre (0,068 à 0,088). La douche reste ouverte (`Monde` : `bain/douche`). Vérifié par `test_salle_de_bain`, toute la traversée à la manette : marche, rebord, baignoire, se redresser, ouvrir, attendre, traverser debout, marchepied, tiroir, plan, flaque, bonde. Capture `2026-12-17_salle_de_bain_buee.png`.
+- [x] Une forme humaine qui court et saute ne passe pas la bande : elle la touche, retombe en flaque et meurt (vérifié par le test).
+- [x] Les sons (17/12), choisis à l'écoute sur Freesound, CC0 : `effets/robinet.wav` (« bath tap on », Walter_Odington ; 3 premières secondes) et `ambiance/douche.ogg` (« shower.wav », simosco ; très régulière, en boucle). Extraits HQ pour l'instant, comme les autres sons.
+- [x] Embellir, premier passage (17/12) : de vraies toilettes (cuvette à pied en profils superposés, abattant fermé sur sa lunette, charnières, réservoir arrondi et son couvercle, bouton chromé, arrivée d'eau, porte-rouleau, balayette) ; la colonne en bois, étroite (portes à cadre et panneau, petits boutons, une niche ouverte avec des serviettes roulées, plinthe pleine ; un panier et deux flacons dessus) ; un porte-serviettes et sa serviette rayée, le tapis de bain (sans collision : pas de marche). Capture `2026-12-17_salle_de_bain_embellissement.png`.
+- [ ] Embellir, à suivre : faïence sur les murs, la tempête dans la fenêtre de toit, des gouttes et des filets de vapeur (particules) quand la douche coule.
 
 **Cuisine :**
 - [x] Embellir : carreaux de ciment, crédence, façades en bois peint ; la vitre montre la nuit, la pluie et la lueur du perron ; horloge, calendrier, torchon, magnets, objets sur les placards, câble du perron jusqu'à la porte de la cave ; égouttoir, coupe de fruits, gamelle du chat. Glow de la cuisine baissé.

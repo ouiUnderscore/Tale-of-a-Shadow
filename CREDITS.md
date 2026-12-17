@@ -47,6 +47,8 @@ Choisis à l'écoute le 16/12/2026 parmi des candidats Freesound (licence vérif
 | `assets/audio/effets/tonnerre.ogg` | Closeup Thunder Strike 01 | loganzsound | https://freesound.org/people/loganzsound/sounds/840628/ | CC0 |
 | `assets/audio/ambiance/cuisine.ogg` | Fluoresent_Light_Hum_and_Refrigerator.wav | brytonentertainment | https://freesound.org/people/brytonentertainment/sounds/369177/ | CC0 |
 | `assets/audio/ambiance/ventilateur.ogg` | Ceiling Fan (Indoor).wav | liferecorded_archive | https://freesound.org/people/liferecorded_archive/sounds/345230/ | CC0 |
+| `assets/audio/ambiance/douche.ogg` | shower.wav | simosco | https://freesound.org/people/simosco/sounds/235574/ | CC0 |
+| `assets/audio/effets/robinet.wav` | bath tap on.wav | Walter_Odington | https://freesound.org/people/Walter_Odington/sounds/26767/ | CC0 |
 
 ## Modèles
 Aucun modèle externe : les modèles sont construits par les scripts de `tools/blender/` et `blender/`.

@@ -28,7 +28,7 @@ const ACTIONS: Array[Array] = [
 ]
 
 ## Touches réservées : on ne peut pas les affecter à une action.
-const RESERVED: Array[Key] = [KEY_ESCAPE, KEY_F1, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7]
+const RESERVED: Array[Key] = [KEY_ESCAPE, KEY_F1, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8]
 
 
 ## Touche principale (code physique) d'une action, ou KEY_NONE.

@@ -467,3 +467,78 @@ fait, et la correction.
     pendant que la caméra revient.
 - **Pas fait**, du déroulé proposé : la silhouette d'enfant dans l'œil,
   l'ombre collée à la vitre.
+
+## 2026-12-17 : la salle de bain, plan et lumières
+
+- **Demande** : passer à la salle de bain (la buée), en commençant par le
+  plan, les caméras et les lumières.
+- **Ce que l'IA a fait** : une pièce de 4 × 3,2 m sur le palier, la porte du
+  palier à gauche, la baignoire en niche au fond derrière son rideau tiré,
+  le lavabo au fond d'une alcôve, sous un toit en rampant percé d'une
+  fenêtre de toit. La lune frappe le grand miroir ; son reflet est posé
+  comme la lune « vue dans le miroir » (le symétrique de la lune par le plan
+  du miroir), qui n'éclaire que par la tache de lune sur le miroir. La bande
+  qu'il fait ferme l'entrée de l'alcôve. Deux caméras. Le hall mène à la
+  salle de bain, la bonde à l'évier de la cuisine. `test_salle_de_bain`
+  vérifie la bande, le noir total, la pénombre et chaque hauteur du chemin.
+- **Écart à la conception, à valider** : le rectangle de lumière ne tombe
+  pas au pied du meuble mais à l'entrée de l'alcôve. Le calcul montre
+  qu'avec un miroir au-dessus du lavabo, le plan cache son propre pied.
+- **Erreurs de l'IA** :
+  - le reflet, posé derrière le mur, entrait aussi par la fenêtre de toit
+    et brûlait l'entrée de la pièce ; une boîte fantôme l'enferme
+    maintenant, il ne sort que par le miroir ;
+  - le rideau n'avait pas de collision, donc le capteur ne voyait pas son
+    ombre : la baignoire n'était pas en noir total. Nouvelle propriété
+    `traversable` : il arrête les rayons du capteur, pas l'ombre ;
+  - la première bande faisait 0,6 m, assez étroite pour être sautée ; la
+    fenêtre de toit, agrandie vers la pièce, la porte à 0,8 m ;
+  - la marche du bain faisait au sol une poche de noir total : un second
+    endroit où se transformer. Elle est collée au mur.
+
+## 2026-12-17 : la salle de bain, le jeu
+
+- **Demande** : reprendre la salle de bain, l'étape du jeu : l'eau chaude,
+  la vapeur, le miroir qui s'embue et la bande qui pâlit en continu.
+- **Ce que l'IA a fait** : le mitigeur devient une action en forme humaine,
+  depuis la baignoire. L'eau coule du pommeau, la vapeur monte (deux
+  volumes de brouillard), le miroir s'embue et le reflet baisse en 5 s, en
+  échelle logarithmique pour qu'on le voie pâlir d'un bout à l'autre. La
+  douche reste ouverte d'une visite à l'autre. `test_salle_de_bain` fait
+  toute la traversée à la manette, et vérifie qu'on ne saute pas la bande
+  en courant.
+- **Erreurs de l'IA** :
+  - réglé au plus juste, le reflet embué laissait la bande à 0,099, à un
+    centième du seuil de brûlure ; il descend plus bas (0,088 au plus) ;
+  - sa sonde cherchait la pièce sous le nom du niveau : elle a planté sans
+    rien dire et a tourné une heure avant d'être arrêtée ;
+  - la vapeur ne se voyait pas : dans la pénombre, un brouillard ne reçoit
+    presque pas de lumière. Il a fallu lui donner une faible lueur grise ;
+    puis le panache était caché derrière le rideau, il passe devant ;
+  - le miroir embué, frappé par la lune, faisait une plaque blanche
+    éblouissante ; il est terni.
+- **Les sons** : quatre candidats Freesound par son, analysés (niveau,
+  attaques, régularité pour la boucle) ; choisis à l'écoute par nous :
+  robinet n° 2, douche n° 3. Les recherches « faucet turn on » ne
+  renvoyaient rien : relancées avec des mots plus simples.
+
+## 2026-12-17 : la salle de bain, le peaufinage
+
+- **Demande** : avant de commiter la salle de bain, peaufiner le décor dans
+  Blender, surtout les toilettes (une boîte, un cylindre et un disque).
+- **Ce que l'IA a fait** : des toilettes construites par profils
+  superposés (une forme d'œuf, plus large devant, à chaque hauteur) : le
+  pied, la cuvette, la lunette et l'abattant fermé ; le réservoir arrondi,
+  son bouton, l'arrivée d'eau, le porte-rouleau et la balayette. Une
+  serviette rayée sur son porte-serviettes, un tapis de bain. Vues de contrôle rapprochées, puis les 16 suites :
+  aucun changement de lumière sur le chemin.
+- **Choix** : l'abattant reste fermé, pour que la collision n'ait pas de
+  trou ; le tapis n'a pas de collision, pour ne pas faire de marche (comme
+  le tapis de l'escalier du hall).
+- **Défaut relevé par l'IA** : la première serviette n'était qu'une plaque
+  plate ; bords arrondis et deux rayures en bas.
+- **Remarque de l'utilisateur** : la colonne du fond ressemblait à un frigo
+  (un grand bloc clair, deux portes l'une sur l'autre, des poignées en
+  barre). Refaite en bois, plus étroite, des portes à cadre et panneau à
+  petits boutons, une niche ouverte avec des serviettes roulées au milieu.
+  Puis le panier flottait au-dessus des serviettes : posé sur le dessus.

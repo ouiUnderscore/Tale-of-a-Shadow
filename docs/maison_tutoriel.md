@@ -178,7 +178,7 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
 *Ce qu'on réutilise.*
 - **La chambre** : telle quelle, avec ses murs à remettre.
 - **La cuisine** : réorientée et fermée. Sa porte du jardin devient l'arche vers le salon ; la porte de la cave est à ajouter.
-- **Le couloir** : supprimé (16/12), avec son passage par le mur. *Raccord refait le 17/12, pour la cohérence* : la chambre ne mène plus directement à la cuisine, mais au palier, comme prévu ; la porte de la salle de bain (pas encore faite) mène pour l'instant à l'évier de la cuisine, comme si l'on avait coulé dans la bonde.
+- **Le couloir** : supprimé (16/12), avec son passage par le mur. *Raccord refait le 17/12, pour la cohérence* : la chambre ne mène plus directement à la cuisine, mais au palier, comme prévu ; la porte de la salle de bain y mène (faite le 17/12) ; sa bonde mène pour l'instant à l'évier de la cuisine, en attendant les canalisations.
 - **Le jardin** : il passe devant la maison.
 
 ## Le parcours
@@ -218,6 +218,15 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
 2. **Ouvrir l'eau chaude de la douche**, en forme humaine, depuis la baignoire. La vapeur monte et remplit la pièce.
 3. **Attendre** environ 5 secondes. Le miroir s'embue, et le rectangle de lumière pâlit jusqu'à la pénombre. La lumière baisse en continu, on la voit diminuer.
 4. **Traverser** jusqu'au lavabo, monter (par le meuble ou un tabouret) et couler dans la bonde.
+
+*La pièce (plan, caméras, lumières et jeu faits, 17/12).* 4 × 3,2 m, plafond à 2,5 m ; le toit descend en rampant à droite, au-dessus d'une alcôve de 1,1 m de large creusée dans le mur droit. Deux caméras : la pièce (l'entrée, la baignoire, la bande), l'alcôve (le miroir, le lavabo, le marchepied).
+- **L'arrivée** : sous la porte du palier, dans le mur gauche, côté caméra. La pénombre.
+- **La lumière** : la lune entre par une fenêtre de toit, dans le rampant au-dessus de l'alcôve, et frappe le milieu du grand miroir, au fond de l'alcôve. Le miroir la renvoie en une bande vive sur le sol, en travers de toute l'entrée de l'alcôve (plus de 8, 0,8 m de large). *Écart à la conception :* le rectangle ne tombe pas « juste devant le meuble », mais à l'entrée de l'alcôve : avec un miroir au-dessus du lavabo, le meuble cache son propre pied (le plan coupe le reflet), et une lumière assez raide pour tomber à son pied viendrait du plafond juste au-dessus. Le rôle reste le même : le seul chemin vers la bonde est éclairé.
+- **Le reflet, juste** : `LUM_Reflet_Miroir` est la lune « vue dans le miroir », son symétrique par le plan du miroir, derrière le mur du fond ; le mur n'y est ouvert que là où la lune touche le miroir, et une boîte fantôme l'enferme. Quand le miroir s'embuera, c'est cette lumière qui baissera.
+- **Le noir total** : dans la baignoire, en niche (un muret carrelé la ferme à droite), derrière le rideau tiré. Le rideau fait de l'ombre, aussi pour le capteur, mais on le traverse (propriété `traversable`). Partout ailleurs, la pénombre, par un faible renvoi.
+- **Le chemin**, un saut de flaque (0,2 m) à chaque fois : la marche du bain contre le mur gauche (0,2 puis 0,4), le rebord (0,55), le fond de la baignoire (0,2 : humain, on en ressort d'un saut) ; dans l'alcôve, le marchepied d'enfant (0,2, 0,4), le tiroir du bas ouvert, plein de serviettes (0,6), le plan (0,8), la vasque et sa bonde (0,68). Le haut du marchepied et la bonde sont à l'ombre du plan ; le bas du marchepied et le bord du plan sont dans le reflet.
+- **Les sorties** : la bonde, vers l'évier de la cuisine (les canalisations viendront entre les deux) ; sous la porte, le palier.
+- **Le jeu** : debout au fond de la baignoire, on ouvre le mitigeur (en flaque, la touche reste grise). L'eau coule ; la vapeur sort de la baignoire, puis gagne la pièce. Après une seconde, le miroir s'embue (il devient une plaque terne, blanche sous la lune) et la bande pâlit en continu pendant 5 s, jusqu'à la pénombre : on la voit baisser. Avant la buée, on ne passe pas debout en courant et en sautant : la bande touche l'ombre, qui retombe en flaque et meurt. La douche reste ouverte : en revenant, la pièce est déjà dans la vapeur.
 
 *Ce que ça apprend.*
 - Une lumière **réfléchie** : on peut agir sur ce qui la renvoie, pas seulement sur sa source.
@@ -422,7 +431,7 @@ La chaîne météo rappelle l'objectif principal, sans un mot.
 - **L'arrivée** : de la chambre, sous sa porte, sur le palier (`Entree_Chambre`). Le fusible est sur la cuisine : le perron brûle devant la porte d'entrée, un fil de lumière passe sous celle du salon. La caméra du hall montre tout cela dès l'arrivée.
 - **Descendre** : le long du mur du fond, le palier est à l'ombre (la lune n'en touche que le milieu) ; l'escalier aussi, au milieu des marches ; la lune fait ses bandes au pied de l'escalier. Un premier passage doux, comme prévu (« sans danger »).
 - **Remonter** : d'un saut par marche, en flaque (son saut monte à 0,22 m, une marche fait 0,2). Les nez de marche et le tapis n'ont plus de collision : avec eux, une marche faisait 0,208 m et la flaque, collée à la contremarche, se cognait au nez en sautant.
-- **La salle de bain** : sa porte, percée dans le mur droit, a un jour dessous ; en attendant la vraie pièce, elle mène à l'évier de la cuisine.
+- **La salle de bain** : sa porte, percée dans le mur droit, a un jour dessous ; elle mène à la salle de bain (17/12), et l'on en revient devant elle.
 - **L'interrupteur du perron** (décidé le 17/12 : la touche indique l'action) : il reste à 1,05 m ; au pied du mur, la touche E s'affiche à sa hauteur, la flaque y tend un pseudopode (debout, l'ombre tend le bras), clic, et le perron reste allumé. Le pied du mur ne brûle pas.
 
 *La cinématique du palier (faite, 17/12).* La première fois qu'on arrive de la chambre, 8,8 s, l'ombre attend :
