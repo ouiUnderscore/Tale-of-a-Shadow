@@ -72,7 +72,7 @@ func _run() -> void:
 			"SET_Rampe", "OBJ_Porte_Salon", "OBJ_Porte_Entree", "OBJ_Porte_Placard", "OBJ_Lampe_Secours",
 			"OBJ_Socle_Secours", "OBJ_Fil_Secours", "OBJ_Botte_1", "OBJ_Botte_2", "SET_Portemanteau",
 			"OBJ_Prise_Porte", "OBJ_Prise_Escalier", "OBJ_Interrupteur_Perron", "SET_Cable_Perron", "SET_Tuyau",
-			"SET_Fenetre_Palier_Vitre", "SET_Porte_Chambre", "SET_Porte_Parents", "SET_Porte_Bain"]:
+			"SET_Fenetre_Palier_Vitre", "SET_Porte_Chambre", "SET_Porte_Parents", "OBJ_Porte_Bain"]:
 		_check(_niveau.find_child(nom, true, false) != null, "%s est là" % nom)
 	var haut := _sol_sous(Vector3(3.0, 4.0, -5.4))
 	_check(absf(haut - 2.8) < 0.02, "le palier est à 2,8 m (%.2f)" % haut)
@@ -281,9 +281,138 @@ func _run() -> void:
 	_check(passee[1], "la flaque se glisse sous la porte d'entrée (%s)" % _ombre.global_position.snapped(Vector3.ONE * 0.01))
 	_ombre.invincible = false
 
+	await _premier_passage()
+	await _cinematique_palier()
+
 	Monde.reinitialiser()
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+## Premier et deuxième passages : de la chambre, sous sa porte, sur le palier
+## (le perron allumé) ; on descend par l'ombre, on remonte d'un saut par
+## marche, on passe sous la porte de la salle de bain.
+func _premier_passage() -> void:
+	Monde.poser_fusible(&"cuisine")
+	_piece.appliquer_fusible()
+	if _ombre.form != ShadowController.Form.FLAT:
+		_ombre.set_form(ShadowController.Form.FLAT, true)
+	await _frames(3)
+	var capteur := _ombre.get_node("LightSensor") as LightSensor
+	var entree := _niveau.find_child("Entree_Chambre", true, false) as Node3D
+	_check(entree != null and absf(entree.global_position.y - 2.8) < 0.02 and entree.global_position.x < 0.5,
+			"l'entrée de la chambre est sur le palier, devant sa porte")
+	# Le long du mur du fond, le palier est à l'ombre : la lune n'en touche
+	# que le milieu.
+	var l_fond := 0.0
+	for i in 21:
+		l_fond = maxf(l_fond, capteur.measure_at(Vector3(0.3 + i * 0.25, 2.8, -5.75)))
+	_check(l_fond < _ombre.seuil_brulure, "le long du mur du fond, le palier est à l'ombre (%.3f au plus)" % l_fond)
+	var l_marches := 0.0
+	for k in range(2, 15):
+		l_marches = maxf(l_marches, capteur.measure_at(_marche_hall(k)))
+	_check(l_marches < _ombre.seuil_brulure, "l'escalier, au milieu des marches, est à l'ombre (%.3f au plus)" % l_marches)
+
+	# Descendre : de la porte de la chambre au pied de l'escalier.
+	await _poser(entree.global_position)
+	_morte = false
+	_ombre.ink = 1.0
+	await _aller(Vector3(5.9, 2.8, -5.6), 600)
+	await _aller(Vector3(5.9, 0.0, -0.7), 900)
+	await _frames(20)
+	var p := _ombre.global_position
+	_check(p.y < 0.05 and p.z > -1.2 and not _morte, "on descend du palier au pied de l'escalier, vivant (%s, encre %.2f)" % [p.snapped(Vector3.ONE * 0.01), _ombre.ink])
+
+	# L'interrupteur du perron : la touche, un clic, et le perron reste allumé.
+	var inter := _niveau.find_child("Interrupteur_Perron", true, false) as Interactable
+	_check(inter != null, "l'interrupteur du perron peut être actionné")
+	if inter:
+		var pied := Vector3(inter.global_position.x, 0.0, inter.global_position.z)
+		var l_pied := capteur.measure_at(pied)
+		_check(l_pied < _ombre.seuil_brulure, "au pied de l'interrupteur, on ne brûle pas (%.3f)" % l_pied)
+		await _poser(pied)
+		await _frames(5)
+		_check(_ombre.focus_activate == inter, "au pied du mur, la touche de l'interrupteur s'affiche")
+		_check(absf(inter.get_prompt_position().y - 1.05) < 0.15, "la touche est à la hauteur de l'interrupteur (%.2f)" % inter.get_prompt_position().y)
+		var perron := _niveau.find_child("LUM_Perron", true, false) as Light3D
+		await _appui(&"interact")
+		await _frames(40)
+		_check(_piece.essais_interrupteur == 1 and perron.visible and Monde.fusible() == &"cuisine",
+				"E : clic, et le perron reste allumé")
+
+	# Remonter : un saut par marche.
+	await _poser(Vector3(5.9, 0.0, -0.87))   # au pied de la première marche
+	_morte = false
+	_ombre.ink = 1.0
+	await _frames(20)   # posée : le premier saut part
+	var ratés := 0
+	for k in range(1, 15):
+		for essai in 2:
+			await _appui(&"jump")
+			await _aller(_marche_hall(k), 60)
+			await _frames(25)   # bien retombée sur la marche avant le saut suivant
+			if _ombre.global_position.y > 0.2 * k - 0.05:
+				break
+			ratés += 1
+	_check(ratés == 0, "aucun saut raté dans l'escalier (%d)" % ratés)
+	await _aller(Vector3(5.9, 2.8, -5.3), 200)
+	p = _ombre.global_position
+	_check(p.y > 2.75 and not _morte, "en flaque, d'un saut par marche, on remonte au palier (%s)" % p.snapped(Vector3.ONE * 0.01))
+
+	# Sous la porte de la salle de bain.
+	var bain: ExitZone = _niveau.find_child("ZONE_Sortie_Bain", true, false)
+	var passee := [false]
+	bain.reached.connect(func(): passee[0] = true)
+	await _aller(Vector3(6.95, 2.8, -5.45), 300)
+	_check(passee[0] and not _morte, "la flaque passe sous la porte de la salle de bain (%s)" % _ombre.global_position.snapped(Vector3.ONE * 0.01))
+
+
+## La cinématique du palier : la première fois qu'on arrive de la chambre,
+## et seulement celle-là.
+func _cinematique_palier() -> void:
+	_niveau.queue_free()
+	await _frames(2)
+	Monde.reinitialiser()
+	for fois in 2:
+		Monde.passer("res://scenes/levels/chambre.tscn", HALL, &"Entree_Chambre")
+		_niveau = (load(HALL) as PackedScene).instantiate()
+		root.add_child(_niveau)
+		current_scene = _niveau
+		await _frames(5)
+		_ombre = _niveau.get_node("Shadow")
+		_piece = _niveau.get_node("Piece")
+		var cin := _niveau.get_node_or_null("CinematiquePalier")
+		if fois == 1:
+			_check(cin == null, "la seconde fois, pas de cinématique")
+			break
+		var tempete := _niveau.find_child("Fenetre_Tempete", true, false) as Node3D
+		var vitre := _niveau.find_child("SET_Fenetre_Palier_Vitre", true, false) as Node3D
+		_check(cin != null and _ombre.is_in_action(), "de la chambre : la cinématique du palier, l'ombre attend")
+		_check(tempete != null and not tempete.visible and vitre.visible, "avant l'éclair, la fenêtre montre la nuit peinte")
+		var vu_cam := false
+		var vu_oeil := false
+		for i in 60 * 12:
+			await physics_frame
+			var cam := _niveau.get_viewport().get_camera_3d()
+			vu_cam = vu_cam or (cam != null and cam.name == "CameraCinematique")
+			vu_oeil = vu_oeil or (tempete.visible and not vitre.visible)
+			if not is_instance_valid(cin):
+				break
+		_check(vu_cam, "la caméra de la cinématique a la main (les zones de caméra ne la reprennent pas)")
+		_check(vu_oeil and Monde.lire("hall/oeil_vu", false), "l'éclair révèle l'œil de la tempête dans la fenêtre")
+		_check(not is_instance_valid(cin), "la cinématique se termine")
+		await _frames(5)
+		var cam_fin := _niveau.get_viewport().get_camera_3d()
+		_check(cam_fin != null and cam_fin.name != "CameraCinematique" and _niveau.get_node("Hud").visible and not _ombre.is_in_action(),
+				"puis la caméra de jeu, le HUD, et l'ombre reprend la main (%s %s %s)" % [cam_fin.name if cam_fin else "?", _niveau.get_node("Hud").visible, _ombre.is_in_action()])
+		_check(tempete.visible, "ensuite, la fenêtre montre toujours l'œil de la tempête")
+		_niveau.queue_free()
+		await _frames(2)
+
+
+## Le milieu de la marche `k` (1 en bas, 14 en haut) de l'escalier du hall.
+func _marche_hall(k: int) -> Vector3:
+	return Vector3(5.9, 0.2 * k, -(1.0 + 0.2714 * (k - 0.5)))
 
 
 ## Derrière la botte vue de la lampe : dans son ombre.

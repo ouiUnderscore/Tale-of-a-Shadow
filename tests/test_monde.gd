@@ -4,6 +4,7 @@ extends SceneTree
 
 const CUISINE := "res://scenes/levels/cuisine.tscn"
 const CHAMBRE := "res://scenes/levels/chambre.tscn"
+const HALL := "res://scenes/levels/hall.tscn"
 
 var _failures := 0
 
@@ -42,11 +43,18 @@ func _run() -> void:
 			"état de la maison relu du fichier")
 	_check(Monde.avancee() > 0.0, "la tempête s'éloigne (avancée %.2f)" % Monde.avancee())
 
-	# --- La chambre mène à la cuisine (le couloir est supprimé) ---
+	# --- La chambre mène au palier ; la salle de bain (à faire) à l'évier ---
 	var chambre_gd: GDScript = load("res://scripts/levels/chambre.gd")
 	var suite: Dictionary = chambre_gd.get_script_constant_map()
-	_check(suite.get("SUITE") == CUISINE and suite.get("ENTREE_SUITE") == &"Entree_Evier",
-			"la sortie de la chambre mène à la cuisine, par l'évier")
+	_check(suite.get("SUITE") == HALL and suite.get("ENTREE_SUITE") == &"Entree_Chambre",
+			"la sortie de la chambre mène au palier du hall")
+	var hall: Node3D = (load(HALL) as PackedScene).instantiate()
+	var palier_ok := hall.find_child("Entree_Chambre", true, false) != null
+	var bain: ExitZone = hall.find_child("ZONE_Sortie_Bain", true, false)
+	_check(palier_ok, "le palier a l'entrée de la chambre")
+	_check(bain != null and bain.scene_suivante == CUISINE and bain.entree_suivante == &"Entree_Evier" and bain.flaque_seulement,
+			"sous la porte de la salle de bain (en attendant qu'elle soit faite) : l'évier de la cuisine")
+	hall.free()
 	_check(not ResourceLoader.exists("res://scenes/levels/couloir.tscn"), "le couloir n'existe plus")
 	_check(not "res://scenes/levels/couloir.tscn" in Monde.PIECES, "le couloir n'est plus dans le voyage")
 
@@ -95,6 +103,10 @@ func _run() -> void:
 	var tl := load("res://scripts/levels/test_level.gd")
 	for scene in Monde.PIECES:
 		_check(scene in tl.ROOMS.values(), "un raccourci mène à %s" % scene.get_file())
+	_check(tl.ROOMS.values().has(HALL + "#Entree_Chambre"), "un raccourci mène au palier")
+	tl.preparer_arrivee(HALL + "#Entree_Chambre")
+	_check(Monde.capacites.is_empty() and Monde.fusible() == &"cuisine" and Monde.piece == HALL and Monde.entree == &"Entree_Chambre",
+			"raccourci du palier : rien de retrouvé, perron allumé, arrivée par la porte de la chambre")
 	tl.preparer_arrivee("res://scenes/levels/hall.tscn")
 	_check(Monde.a(&"etirer") and not Monde.a(&"mur") and Monde.fusible() == &"salon" and Monde.morceaux == [&"goutte_hotte"]
 			and is_equal_approx(Monde.facteur_taille("res://scenes/levels/hall.tscn"), 1.0),

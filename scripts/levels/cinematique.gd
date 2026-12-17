@@ -41,6 +41,9 @@ var _duree := 0.0
 var _fov0 := 0.0
 var _fov1 := 0.0
 var _ralenti: Tween
+## Les zones de caméra du niveau, coupées pendant la cinématique (sinon elles
+## rendent la main à leur caméra à l'image suivante).
+var _zones: Array[Node] = []
 
 
 func demarrer(camera_jeu: Camera3D) -> void:
@@ -60,6 +63,10 @@ func demarrer(camera_jeu: Camera3D) -> void:
 	_cible = _c_courante
 	_fov1 = _jeu.fov
 	_cam.make_current()
+	for zone in get_tree().current_scene.find_children("*", "CameraZone", true, false) if get_tree().current_scene else []:
+		if zone.process_mode != Node.PROCESS_MODE_DISABLED:
+			zone.process_mode = Node.PROCESS_MODE_DISABLED
+			_zones.append(zone)
 	_hud = get_parent().get_node_or_null("Hud")
 	if _hud:
 		_hud.set(&"visible", false)
@@ -115,6 +122,10 @@ func terminer(duree: float) -> void:
 	_ouverture_cible = 0.0
 	await get_tree().create_timer(duree, true, false, true).timeout
 	_jeu.make_current()
+	for zone in _zones:
+		if is_instance_valid(zone):
+			zone.process_mode = Node.PROCESS_MODE_INHERIT
+	_zones.clear()
 	if _hud:
 		_hud.set(&"visible", true)
 	Engine.time_scale = 1.0

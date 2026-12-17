@@ -85,8 +85,9 @@ MARCHE_H = Z_PALIER / MARCHES              # 0,2 : un saut de flaque par marche
 MARCHE_L = (Y_PALIER - Y_ESC) / MARCHES
 Y_PLACARD = 2.6                            # sous l'escalier, au-delà : le placard
 PORTE_PLACARD = (3.5, 4.15)                # y0, y1 de sa porte (entrouverte)
-# Portes du palier (décor pour l'instant) : la chambre (mur gauche), les
-# parents (mur du fond, fermée), la salle de bain (mur droit).
+# Portes du palier : la chambre (mur gauche, on en arrive), les parents (mur
+# du fond, fermée, décor), la salle de bain (mur droit, avec un jour dessous :
+# la flaque y passe).
 PORTE_CHAMBRE = (5.0, 5.8)
 PORTE_PARENTS = (0.9, 1.7)
 PORTE_BAIN = (5.05, 5.85)
@@ -169,7 +170,9 @@ def gros_oeuvre(M):
     cube("SET_Sol", -EP, L + EP, -EP, P + EP, -0.05, 0.0, M["M_Sol_Parquet"])
     a, b, h = PORTE_SALON
     mur_perce("SET_Mur_Gauche", ("x", -EP, 0.0), -EP, P + EP, -0.05, H, [(a, b, -0.05, h)], M["mur"])
-    mur_perce("SET_Mur_Droit", ("x", L, L + EP), -EP, P + EP, -0.05, H, [], M["mur"])
+    c0, c1 = PORTE_BAIN
+    mur_perce("SET_Mur_Droit", ("x", L, L + EP), -EP, P + EP, -0.05, H,
+              [(c0, c1, Z_PALIER - 0.05, Z_PALIER + 2.02)], M["mur"])
     x0, x1, h = PORTE_ENTREE
     fx0, fx1, fz0, fz1 = FENETRE_PALIER
     mur_perce("SET_Mur_Fond", ("y", P, P + EP), -EP, L + EP, -0.05, H,
@@ -187,7 +190,8 @@ def gros_oeuvre(M):
                                 (0.0, 0.015, 0.0, a, 0.0), (0.0, 0.015, b, P, 0.0),
                                 (L - 0.015, L, 0.0, Y_ESC, 0.0),
                                 (0.0, L, P - 0.015, P, Z_PALIER), (0.0, 0.015, Y_PALIER, P, Z_PALIER),
-                                (L - 0.015, L, Y_PALIER, P, Z_PALIER)]:
+                                (L - 0.015, L, Y_PALIER, PORTE_BAIN[0], Z_PALIER),
+                                (L - 0.015, L, PORTE_BAIN[1], P, Z_PALIER)]:
         boite(bm, V(((xa + xb) / 2, (ya + yb) / 2, z + 0.05)), (xb - xa, yb - ya, 0.1))
     objet("SET_Plinthes", bm, [M["M_Plinthe"]], sans_collision=1)
 
@@ -245,14 +249,23 @@ def escalier(M):
     placard, sa porte entrouverte : le noir total."""
     x0, x1 = ESC_X
     bm = bmesh.new()
+    nez = bmesh.new()
+    tapis = bmesh.new()
     for i in range(MARCHES):
         y0 = Y_ESC + MARCHE_L * i
         haut = MARCHE_H * (i + 1)
         bas = 0.0 if y0 < Y_PLACARD else max(0.0, haut - 0.45)
         boite(bm, V(((x0 + x1) / 2, y0 + MARCHE_L / 2, (haut + bas) / 2)), (x1 - x0, MARCHE_L, haut - bas))
-        boite(bm, V(((x0 + x1) / 2, y0 - 0.012, haut - 0.012)), (x1 - x0, 0.025, 0.024))
-        boite(bm, V(((x0 + x1) / 2 + 0.06, y0 + MARCHE_L / 2, haut + 0.004)), (0.72, MARCHE_L, 0.008), mi=1)
-    objet("SET_Escalier", bm, [M["bois_sombre"], M["M_Tapis"]])
+        boite(nez, V(((x0 + x1) / 2, y0 - 0.012, haut - 0.012)), (x1 - x0, 0.025, 0.024))
+        boite(tapis, V(((x0 + x1) / 2 + 0.06, y0 + MARCHE_L / 2, haut + 0.004)), (0.72, MARCHE_L, 0.008))
+    objet("SET_Escalier", bm, [M["bois_sombre"]])
+    # Les nez de marche, sans collision : ils dépassent de 1,2 cm et, collée
+    # à la contremarche, la flaque s'y cognait comme à un plafond en sautant.
+    objet("SET_Escalier_Nez", nez, [M["bois_sombre"]], sans_collision=1)
+    # Le tapis, sans collision : avec ses 8 mm, une marche passait à 0,208 m,
+    # plus haut que le saut de la flaque (0,204), et le haut de l'escalier
+    # faisait un rebord qui l'arrêtait.
+    objet("SET_Escalier_Tapis", tapis, [M["M_Tapis"]], sans_collision=1)
     # La cloison du placard, sous les marches : du sol au dessous des marches.
     a, b = PORTE_PLACARD
     bm = bmesh.new()
@@ -331,9 +344,10 @@ def fenetre_palier(M):
 
 
 def portes_palier(M):
-    """Les portes du palier, fermées (décor pour l'instant) : la chambre de
-    l'enfant (mur gauche), les parents (mur du fond), la salle de bain (mur
-    droit)."""
+    """Les portes du palier : la chambre de l'enfant (mur gauche, on en
+    arrive), les parents (mur du fond, fermée, décor), la salle de bain (mur
+    droit) : elle est dans l'épaisseur du mur percé, avec un jour dessous, et
+    derrière, un peu du sol de la salle de bain."""
     z = Z_PALIER
     P, L = PROFONDEUR, LARGEUR
     for (nom, axe, a, b) in [("Chambre", "x0", *PORTE_CHAMBRE), ("Parents", "y", *PORTE_PARENTS),
@@ -345,13 +359,19 @@ def portes_palier(M):
                            (0.0, 2.05, b - a + 0.12, 0.06)]]
             poignee = V((b - 0.08, P - 0.05, z + 1.0))
         else:
-            x = 0.0 if axe == "x0" else L - 0.03
-            cube(f"SET_Porte_{nom}", x, x + 0.03, a, b, z + 0.012, z + 2.02, M["M_Porte"])
+            if nom == "Bain":
+                # Dans l'épaisseur du mur, comme la porte du salon : la flaque
+                # passe dessous (jour réglé dans hall.gd).
+                cube("OBJ_Porte_Bain", L + 0.03, L + 0.07, a, b, z + 0.012, z + 2.02, M["M_Porte"], collection="OBJ")
+                cube("SET_Bain_Sol", L + EP, L + 0.9, a - 0.1, b + 0.1, z - 0.05, z, M["M_Sol_Parquet"])
+            else:
+                x = 0.0 if axe == "x0" else L - 0.03
+                cube(f"SET_Porte_{nom}", x, x + 0.03, a, b, z + 0.012, z + 2.02, M["M_Porte"])
             xc = 0.02 if axe == "x0" else L - 0.02
             chambranle = [(xc, (a + b) / 2 + d, z + c, 0.04, sy, sz) for (d, c, sy, sz) in
                           [(-(b - a) / 2 - 0.03, 1.04, 0.06, 2.08), ((b - a) / 2 + 0.03, 1.04, 0.06, 2.08),
                            (0.0, 2.05, b - a + 0.12, 0.06)]]
-            poignee = V((0.05 if axe == "x0" else L - 0.05, b - 0.08, z + 1.0))
+            poignee = V((0.05 if axe == "x0" else (L + 0.01 if nom == "Bain" else L - 0.05), b - 0.08, z + 1.0))
         bm = bmesh.new()
         for (cx, cy, cz, sx, sy, sz) in chambranle:
             boite(bm, V((cx, cy, cz)), (sx, sy, sz))
@@ -568,6 +588,9 @@ def reperes():
     empty("Pied_Escalier", (4.9, 1.2, 0.0))
     empty("Placard", (5.9, 3.8, 0.0))
     empty("Palier", (3.0, 5.4, Z_PALIER))
+    # On arrive de la chambre, sous sa porte, sur le palier.
+    c0, c1 = PORTE_CHAMBRE
+    empty("Entree_Chambre", (0.25, (c0 + c1) / 2, Z_PALIER))
     empty("Lampe_Secours", tuple(LAMPE_SECOURS))     # l'axe autour duquel on la tourne
     x0, x1, _h = PORTE_ENTREE
     empty("Porte_Entree", ((x0 + x1) / 2, PROFONDEUR - 0.3, 0.0))
@@ -587,6 +610,16 @@ def reperes():
                           @ Matrix.Diagonal(((x1 - x0) + 1.6, 1.1, 1, 1)))
     objet("ZONE_Sortie_Jardin", bm, [zone], collection="ZONE",
           scene_suivante="res://scenes/levels/jardin.tscn", entree="Entree_Hall", flaque_seulement=1)
+    # Sous la porte de la salle de bain (flaque seulement). La salle de bain
+    # n'est pas encore faite : en attendant, on arrive dans la cuisine par le
+    # robinet, comme si l'on avait déjà coulé dans la bonde.
+    c0, c1 = PORTE_BAIN
+    bm = bmesh.new()
+    bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5,
+                          matrix=Matrix.Translation((LARGEUR + 0.45, (c0 + c1) / 2, Z_PALIER))
+                          @ Matrix.Diagonal((0.4, (c1 - c0) * 0.9, 1, 1)))
+    objet("ZONE_Sortie_Bain", bm, [zone], collection="ZONE",
+          scene_suivante="res://scenes/levels/cuisine.tscn", entree="Entree_Evier", flaque_seulement=1)
 
 
 def revolution(bm, rangs, seg=16, fond=True):

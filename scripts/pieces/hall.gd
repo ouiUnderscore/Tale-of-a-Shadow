@@ -3,8 +3,13 @@ extends Piece
 ## Conception : docs/maison_tutoriel.md (« Palier, escalier et hall »).
 ##
 ## Décor : `assets/levels/hall/hall.glb` (Blender, `tools/blender/hall.py`).
-## On arrive du salon, sous sa porte (Entree_Salon) ; on sort sous la porte
-## d'entrée, vers le jardin.
+## On y passe trois fois (docs/maison_tutoriel.md) :
+##   1. de la chambre, sous sa porte, sur le palier (Entree_Chambre) : on
+##      descend par les bandes de lune et l'on découvre le perron allumé ;
+##   2. on remonte, et l'on passe sous la porte de la salle de bain (pas
+##      encore faite : en attendant, elle mène à l'évier de la cuisine) ;
+##   3. du salon, sous sa porte (Entree_Salon), la lampe de secours ; on sort
+##      sous la porte d'entrée, vers le jardin.
 ##
 ## - La lune entre par la fenêtre du palier ; la balustrade et la rampe la
 ##   découpent en bandes sur les marches.
@@ -21,6 +26,10 @@ extends Piece
 ##               donc s'éteint, si le fusible est sur le salon ;
 ##     pousser une botte dans le faisceau : son ombre géante couvre la porte,
 ##               on s'y étire jusque dessous.
+## - La cinématique du palier (la première fois qu'on arrive de la chambre) :
+##   par la fenêtre, un éclair révèle l'œil de la tempête, au-dessus de la
+##   forêt ; la fenêtre le montre ensuite toujours ; puis la caméra recule et
+##   cadre, en bas, la porte d'entrée et le perron qui brûle dessous.
 ## Aucun texte.
 
 ## Jour sous la porte du salon (la collision commence d'autant plus haut). La
@@ -43,20 +52,47 @@ const CIRCUIT_PRISE := {&"porte": &"cuisine", &"escalier": &"salon"}
 ## Le fil montré pour chaque état de la fiche.
 const FILS := {&"porte": "OBJ_Fil_Secours", &"escalier": "OBJ_Fil_Secours_Escalier", &"main": "OBJ_Fil_Secours_Libre"}
 const BOTTES := ["OBJ_Botte_1", "OBJ_Botte_2"]
+const TEMPETE := preload("res://shaders/tempete_vitre.gdshader")
+## La fenêtre du palier (Blender : x 3,0 à 4,4, z 3,3 à 5,0, mur du fond ; la
+## vitre au milieu des montants, à 6,05) ; l'œil de la tempête, dans la
+## fenêtre (part de sa largeur, de sa hauteur).
+const FENETRE_CENTRE := Vector3(3.7, 4.15, -6.05)
+const FENETRE_TAILLE := Vector2(1.4, 1.7)
+const OEIL_FENETRE := Vector2(0.5, 0.6)
 
+## Cinématique du palier : combien de temps l'ombre attend (la cinématique
+## dure 8,8 s ; on reprend la main pendant que la caméra revient au jeu).
+@export var duree_cinematique := 8.4
+
+## L'interrupteur du perron : combien de fois on l'a actionné (pour rien).
+var essais_interrupteur := 0
 var _pivot: Node3D
 var _tourner: Interactable
 var _prises := {}
 var _en_geste := false
+## La tempête par la fenêtre du palier (révélée par l'éclair de la cinématique).
+var _tempete: MeshInstance3D
+var _ciel_tempete: ShaderMaterial
+var _phase := 0.0
 
 
-## Pas encore d'ambiance à soi : on coupe celle du salon.
+## Pas encore d'ambiance à soi : on coupe celle du salon. De la chambre, la
+## première fois : la cinématique du palier.
 func _entrer() -> void:
 	Son.ambiance(&"", 0.0, 1.5)
+	if Monde.entree == &"Entree_Chambre" and not Monde.lire("hall/cinematique", false):
+		_cinematique_palier.call_deferred()
+
+
+func _process(delta: float) -> void:
+	_phase += delta * 0.05
+	if _ciel_tempete and _tempete.visible:
+		_ciel_tempete.set_shader_parameter(&"phase", _phase)
 
 
 func _preparer() -> void:
 	degager_dessous(find_child("OBJ_Porte_Salon", true, false) as MeshInstance3D, jour_porte)
+	degager_dessous(find_child("OBJ_Porte_Bain", true, false) as MeshInstance3D, jour_porte)
 	# La lune est un petit disque : ses ombres sont nettes. Avec le flou
 	# réglé à l'import (1,5°), les barreaux, à 3 m des marches, ne faisaient
 	# plus d'ombre du tout ; le capteur de l'ombre, lui, les voit nettes.
@@ -65,6 +101,8 @@ func _preparer() -> void:
 		lune.light_angular_distance = 0.0
 	_preparer_lampe()
 	_preparer_prises()
+	_preparer_interrupteur()
+	_preparer_tempete()
 	for nom in BOTTES:
 		_preparer_botte(nom)
 	appliquer_fusible()
@@ -186,6 +224,124 @@ func _preparer_prises() -> void:
 		zone.global_position = Vector3(c.x, 0.15, c.z) + _vers_piece(c) * 0.12
 		zone.interacted.connect(_sur_prise.bind(nom))
 		_prises[nom] = zone
+
+
+# --- La cinématique du palier ---------------------------------------------------
+
+## La tempête, à la place de la vitre peinte du palier, entre les montants du
+## cadre (un plan qui ne fait pas d'ombre ; une émission n'éclaire rien).
+## Cachée tant que l'éclair ne l'a pas révélée.
+func _preparer_tempete() -> void:
+	var quad := QuadMesh.new()
+	quad.size = FENETRE_TAILLE
+	_ciel_tempete = ShaderMaterial.new()
+	_ciel_tempete.shader = TEMPETE
+	_ciel_tempete.set_shader_parameter(&"taille", FENETRE_TAILLE)
+	_ciel_tempete.set_shader_parameter(&"oeil", OEIL_FENETRE)
+	_ciel_tempete.set_shader_parameter(&"intensite", 1.2)
+	_tempete = MeshInstance3D.new()
+	_tempete.name = "Fenetre_Tempete"
+	_tempete.mesh = quad
+	_tempete.material_override = _ciel_tempete
+	_tempete.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_tempete)
+	_tempete.position = FENETRE_CENTRE
+	_montrer_tempete(Monde.lire("hall/oeil_vu", false))
+
+
+func _montrer_tempete(oui: bool) -> void:
+	_tempete.visible = oui
+	var vitre := find_child("SET_Fenetre_Palier_Vitre", true, false) as Node3D
+	if vitre:
+		vitre.visible = not oui
+
+
+## L'œil de la tempête, au milieu de la fenêtre.
+func point_oeil() -> Vector3:
+	return to_global(FENETRE_CENTRE + Vector3((OEIL_FENETRE.x - 0.5) * FENETRE_TAILLE.x,
+			(OEIL_FENETRE.y - 0.5) * FENETRE_TAILLE.y, 0.0))
+
+
+## L'éclair : la tempête apparaît derrière la vitre, un trait de foudre, le
+## tonnerre. Ensuite, la fenêtre la montre toujours.
+func reveler_oeil() -> void:
+	Monde.noter("hall/oeil_vu", true)
+	_montrer_tempete(true)
+	_ciel_tempete.set_shader_parameter(&"eclair", 1.0)
+	_ciel_tempete.set_shader_parameter(&"trait", 1.0)
+	_ciel_tempete.set_shader_parameter(&"graine", randf() * 10.0)
+	Son.jouer(&"tonnerre", point_oeil(), 0.0, 0.0)
+	var t := create_tween()
+	t.tween_method(func(v: float): _ciel_tempete.set_shader_parameter(&"trait", v), 1.0, 0.0, 0.25)
+	t.parallel().tween_method(func(v: float): _ciel_tempete.set_shader_parameter(&"eclair", v), 1.0, 0.0, 0.6) \
+			.set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+
+
+## En sortant de la chambre (conception : « La cinématique ») : l'ombre sur
+## le palier, la fenêtre ; l'éclair révèle l'œil de la tempête ; la caméra
+## s'en approche, puis recule et cadre, en bas, la porte d'entrée et le
+## perron qui brûle dessous.
+func _cinematique_palier() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or ombre == null:
+		return
+	Monde.noter("hall/cinematique", true)
+	ombre.bloquer_commandes(duree_cinematique)
+	var cin := Cinematique.new()
+	cin.name = "CinematiquePalier"
+	niveau.add_child(cin)
+	var attendre := func(d: float): return get_tree().create_timer(d).timeout
+	await attendre.call(0.6)                     # le fondu d'arrivée
+	cin.demarrer(cam)
+	var oeil := point_oeil()
+	# Au ras du palier, derrière l'ombre : elle au premier plan, la fenêtre
+	# au fond. La caméra reste sur le palier (au-delà, la balustrade).
+	var o := ombre.global_position
+	cin.couper(o + Vector3(-0.15, 0.12, 0.32), oeil + Vector3(0, -0.6, 0))
+	cin.plan(o + Vector3(0.25, 0.3, 0.3), oeil + Vector3(0, -0.4, 0), 2.2, 44.0)
+	await attendre.call(1.6)
+	reveler_oeil()
+	await attendre.call(0.4)
+	# Vers l'œil, en restant sur le palier.
+	cin.plan(Vector3(2.9, 3.6, -4.95), oeil, 2.2, 36.0)
+	await attendre.call(2.6)
+	# Recul : en bas, sous le palier, la porte d'entrée et la lumière du
+	# perron dessous.
+	var porte := Vector3(3.05, 0.5, -6.0)
+	cin.plan(Vector3(3.0, 1.5, -2.2), porte, 2.0, 46.0)
+	await attendre.call(2.4)
+	await cin.terminer(1.2)
+
+
+# --- L'interrupteur du perron : il ne sert à rien ----------------------------------
+
+## À 1,05 m, à droite de la porte d'entrée. Au pied du mur, la touche s'affiche
+## à sa hauteur ; la flaque y tend un pseudopode (debout, l'ombre tend le
+## bras) : clic, et le perron reste allumé (détecteur de nuit, conception).
+func _preparer_interrupteur() -> void:
+	var inter := find_child("OBJ_Interrupteur_Perron", true, false) as MeshInstance3D
+	if inter == null:
+		return
+	var c := centre(inter)
+	var zone := Interactable.new()
+	zone.name = "Interrupteur_Perron"
+	zone.prompt_height = c.y - 0.1
+	zone.add_child(_sphere(rayon_prise))
+	add_child(zone)
+	zone.global_position = Vector3(c.x, 0.1, c.z) + _vers_piece(c) * 0.12
+	zone.interacted.connect(_sur_interrupteur.bind(c))
+
+
+func _sur_interrupteur(shadow: ShadowController, c: Vector3) -> void:
+	if _en_geste:
+		return
+	_en_geste = true
+	var contact := shadow.geste_vers(c) if shadow else 0.0
+	if contact > 0.0:
+		await get_tree().create_timer(contact).timeout
+	essais_interrupteur += 1
+	Son.jouer(&"lampe_choc", c, -10.0, 0.1)
+	_en_geste = false
 
 
 ## Débrancher (la fiche reste dans la main) ou brancher sur cette prise.

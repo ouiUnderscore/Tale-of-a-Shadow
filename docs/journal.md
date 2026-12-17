@@ -413,3 +413,57 @@ fait, et la correction.
     ne dessine que les derniers mètres avant lui ;
   - un premier réglage laissait flotter des morceaux de cimes coupées devant
     l'œil : la profondeur dessinée est passée de 3,6 à 3 m.
+
+## 2026-12-17 : la cohérence, la chambre mène au palier
+
+- **Demande** : la cohérence du parcours : en sortant de la chambre, on
+  arrivait dans la cuisine. Choix de l'utilisateur : tout le parcours prévu,
+  pièce par pièce (palier et hall, salle de bain, canalisations).
+- **Ce que l'IA a fait** : la première étape. La chambre mène au palier du
+  hall ; on descend dans l'ombre (le long du mur du fond, puis l'escalier),
+  on découvre le perron qui brûle sous la porte d'entrée, on remonte d'un
+  saut par marche et l'on passe sous la porte de la salle de bain, percée,
+  qui mène pour l'instant à l'évier de la cuisine. Raccourcis 1 à 7, avec
+  le palier. `test_hall` joue les deux passages, `test_monde` vérifie le
+  raccord.
+- **Erreurs de l'IA** :
+  - le test butait en haut de l'escalier, puis au pied : le tapis (8 mm)
+    faisait partie de la collision des marches, d'où des marches de 0,208 m,
+    plus hautes que le saut, et un rebord en haut ; il n'a plus de
+    collision ;
+  - la flaque ne montait toujours pas : collée à la contremarche, elle se
+    cognait au nez de la marche (1,2 cm en saillie) comme à un plafond ; les
+    nez n'ont plus de collision ;
+  - dans `test_monde`, la zone de sortie était lue après avoir libéré la
+    scène ; dans `test_hall`, le premier saut partait trop loin de la
+    marche.
+- **L'interrupteur du perron** : à 1,05 m, hors de portée de l'ombre
+  (32 cm debout). Choix de l'utilisateur : la touche indique l'action. Au
+  pied du mur, la touche E s'affiche à sa hauteur ; la flaque y tend un
+  pseudopode, clic, et le perron reste allumé.
+- **Reste** : la cinématique du palier, la salle de bain, les canalisations.
+
+## 2026-12-17 : la cinématique du palier
+
+- **Demande** : reprendre le parcours : l'étape suivante, la cinématique du
+  palier (en sortant de la chambre, l'œil de la tempête, puis la porte
+  d'entrée).
+- **Ce que l'IA a fait** : la première fois qu'on arrive de la chambre, au
+  ras du palier derrière l'ombre, la fenêtre ; un éclair y révèle l'œil de la
+  tempête (le ciel du jardin remplace la vitre peinte, et la fenêtre le garde
+  ensuite) ; la caméra s'en approche, puis descend cadrer la porte d'entrée
+  et le perron qui brûle dessous. `test_hall` vérifie qu'elle ne joue
+  qu'une fois et que tout revient au jeu.
+- **Erreurs de l'IA** :
+  - la cinématique ne se voyait pas : les zones de caméra du hall
+    reprenaient la main (même cause qu'à la fin de la démo) ; `Cinematique`
+    les coupe maintenant pendant qu'elle joue ;
+  - premier essai : la tempête, posée devant la vitre, cachait les
+    croisillons ; la caméra traversait la balustrade en allant vers l'œil ;
+    le dernier plan, trop haut, cachait la porte sous le palier. Tout est
+    repris : la tempête prend la place de la vitre, la caméra reste sur le
+    palier, puis descend dans le hall ;
+  - l'ombre restait bloquée 0,2 s après la fin ; elle reprend la main
+    pendant que la caméra revient.
+- **Pas fait**, du déroulé proposé : la silhouette d'enfant dans l'œil,
+  l'ombre collée à la vitre.

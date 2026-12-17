@@ -14,8 +14,8 @@ extends "res://scripts/levels/test_level.gd"
 ## trop grande se lit au son du refus ; la sortie, au fondu.
 
 ## Pièce suivante du voyage, et nœud où l'ombre y apparaît.
-const SUITE := "res://scenes/levels/cuisine.tscn"
-const ENTREE_SUITE := &"Entree_Evier"
+const SUITE := "res://scenes/levels/hall.tscn"
+const ENTREE_SUITE := &"Entree_Chambre"   # sur le palier
 
 ## Chute de la lampe : le déclenchement est physique (un livre la percute),
 ## la trajectoire est jouée (comme dans le blockout Blender) pour que la lampe

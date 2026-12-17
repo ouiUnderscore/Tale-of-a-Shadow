@@ -178,7 +178,7 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
 *Ce qu'on réutilise.*
 - **La chambre** : telle quelle, avec ses murs à remettre.
 - **La cuisine** : réorientée et fermée. Sa porte du jardin devient l'arche vers le salon ; la porte de la cave est à ajouter.
-- **Le couloir** : supprimé (16/12), avec son passage par le mur. Dans la démo, la chambre mène directement à la cuisine, où l'on arrive par le robinet (à la place de la salle de bain et des canalisations, pas encore faites).
+- **Le couloir** : supprimé (16/12), avec son passage par le mur. *Raccord refait le 17/12, pour la cohérence* : la chambre ne mène plus directement à la cuisine, mais au palier, comme prévu ; la porte de la salle de bain (pas encore faite) mène pour l'instant à l'évier de la cuisine, comme si l'on avait coulé dans la bonde.
 - **Le jardin** : il passe devant la maison.
 
 ## Le parcours
@@ -416,7 +416,22 @@ La chaîne météo rappelle l'objectif principal, sans un mot.
 - **La rebrancher** : en forme humaine, E à la prise près de la porte la débranche (elle brille toujours, sur sa batterie, la fiche dans la main) ; on traverse le hall dans l'ombre jusqu'à la prise du flanc de l'escalier (déplacée à 2,2 m du mur de la caméra : plus près, la lune touchait l'ombre debout et la remettait en flaque) ; E la branche. Fusible sur le salon : elle charge et s'éteint. Fusible sur la cave : cette prise n'a plus de courant, elle se rallume.
 - **La botte** : en forme humaine, on saisit une botte (A) par sa gauche, à l'opposé de la lampe, et on la tire vers le mur du fond, en restant dans son ombre ; à mi-chemin, la lampe étant de biais, on la lâche pour se replacer derrière elle (vue de la lampe) avant de finir. Contre le mur, entre la lampe et la porte, son ombre géante file sous la porte ; en flaque, on s'y étire jusque dessous (on arrive avec presque toute son encre). Trop loin du mur, l'ombre longe le mur à gauche de la porte et l'étirement y mène.
 - **La sortie** couvre toute la dalle du perron : en s'étirant, la flaque passe sous la porte en biais.
-- *Pas fait* : le piège « prendre la lampe » (elle ne se déplace pas), le premier et le deuxième passage (avec le palier).
+- *Pas fait* : le piège « prendre la lampe » (elle ne se déplace pas).
+
+*Le premier et le deuxième passages (faits, 17/12).*
+- **L'arrivée** : de la chambre, sous sa porte, sur le palier (`Entree_Chambre`). Le fusible est sur la cuisine : le perron brûle devant la porte d'entrée, un fil de lumière passe sous celle du salon. La caméra du hall montre tout cela dès l'arrivée.
+- **Descendre** : le long du mur du fond, le palier est à l'ombre (la lune n'en touche que le milieu) ; l'escalier aussi, au milieu des marches ; la lune fait ses bandes au pied de l'escalier. Un premier passage doux, comme prévu (« sans danger »).
+- **Remonter** : d'un saut par marche, en flaque (son saut monte à 0,22 m, une marche fait 0,2). Les nez de marche et le tapis n'ont plus de collision : avec eux, une marche faisait 0,208 m et la flaque, collée à la contremarche, se cognait au nez en sautant.
+- **La salle de bain** : sa porte, percée dans le mur droit, a un jour dessous ; en attendant la vraie pièce, elle mène à l'évier de la cuisine.
+- **L'interrupteur du perron** (décidé le 17/12 : la touche indique l'action) : il reste à 1,05 m ; au pied du mur, la touche E s'affiche à sa hauteur, la flaque y tend un pseudopode (debout, l'ombre tend le bras), clic, et le perron reste allumé. Le pied du mur ne brûle pas.
+
+*La cinématique du palier (faite, 17/12).* La première fois qu'on arrive de la chambre, 8,8 s, l'ombre attend :
+1. au ras du palier, derrière l'ombre, la fenêtre et sa nuit peinte ;
+2. un éclair (trait de foudre, tonnerre) révèle l'œil de la tempête : le ciel du jardin (`tempete_vitre.gdshader`) prend la place de la vitre peinte, entre les croisillons. La fenêtre le montre ensuite toujours : le repère permanent prévu (« chaque fenêtre laisse voir l'œil ») ;
+3. la caméra s'approche de l'œil, en restant sur le palier (au-delà, elle traverserait la balustrade) ;
+4. elle descend cadrer, sous le palier, la porte d'entrée et le perron qui brûle dessous, puis revient au jeu.
+- L'éclair n'éclaire pas la pièce : ce n'est que l'image dans la fenêtre (une lumière hors du groupe ne doit pas éclairer le sol, et une vraie lumière brûlerait l'ombre).
+- *Pas fait*, du déroulé proposé : la poussière de l'enfant qui se reforme en silhouette dans l'œil ; l'ombre collée à la vitre (la fenêtre est à 50 cm au-dessus du plancher du palier).
 
 **Jardin : l'examen**
 
