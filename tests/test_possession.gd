@@ -47,14 +47,14 @@ func _run() -> void:
 	await _place(cat.global_position + Vector3(0.3, -0.15, 0.2), 5)
 	_check(_shadow.focus_host == cat, "sur la trace du chat : il peut être possédé")
 	await _frames(2)
-	_check(_hud.is_host_prompt_visible() and _hud.get_host_prompt_text() == "Posséder le chat", "HUD : « P  Posséder le chat » (%s)" % _hud.get_host_prompt_text())
+	_check(_hud.is_host_prompt_visible() and _hud.get_host_prompt_key() == Hud.key_label(&"possess") and not _hud.is_host_prompt_dim(), "HUD : touche P seule au-dessus du chat (%s)" % _hud.get_host_prompt_key())
 	# Annulation : on quitte l'ombre du chat avant la fin du noircissement.
 	var touch := _shadow.global_position
 	await _action(&"possess")
 	await _frames(15)
 	_check(_shadow.possessed == null and cat.get_possession_fill() > 0.1, "P : l'ombre du chat commence à noircir (%.2f)" % cat.get_possession_fill())
 	await _frames(2)
-	_check(_hud.get_host_prompt_text() == "Possession…", "HUD : « Possession… »")
+	_check(_hud.is_host_prompt_visible() and _hud.is_host_prompt_dim(), "HUD : pendant la possession, la touche P s'estompe")
 	await _place(Vector3(-6.5, 0.05, 2.0), 5)
 	_check(_shadow.possessed == null and cat.get_possession_fill() == 0.0, "sortir de l'ombre annule la possession")
 	await _place(touch, 5)
@@ -188,7 +188,7 @@ func _run() -> void:
 
 	# --- Sortie ---
 	await _place(Vector3(5.0, 0.05, -6.6), 5)
-	_check(_hud.get_banner_text() == "Sortie atteinte !", "derrière la porte : « Sortie atteinte ! »")
+	_check(_hud.find_children("*", "Label", true, false).all(func(l): return not (l as Label).is_visible_in_tree() or l.name == "Key"), "derrière la porte : rien d'écrit")
 
 	# --- Chat laissé sur le buffet : il en redescend et rentre seul ---
 	cat.reset_to_home()

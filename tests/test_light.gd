@@ -78,23 +78,30 @@ func _run() -> void:
 		if f.global_position.y > 0.5:
 			flying += 1
 	_check(flying >= fx.fragments.size() / 2, "les mini-ombres volent dans la pièce (%d en l'air)" % flying)
-	_check(not _hud.is_game_over_visible(), "game over attendu après l'explosion")
+	_check(_shadow.is_dead and _room.get_node_or_null("RetourMort") == null, "pendant l'explosion : pas encore de fondu")
+	# Pas d'écran de game over : fondu au noir, puis retour à l'entrée tout seul.
+	var waited := 20
+	var fondu_vu := false
+	while _shadow.is_dead and waited < 360:
+		await _frames(2)
+		waited += 2
+		fondu_vu = fondu_vu or _room.get_node_or_null("RetourMort") != null
+	_check(fondu_vu, "fondu au noir avant le retour")
+	_check(not _shadow.is_dead and is_equal_approx(_shadow.ink, 1.0), "retour automatique : l'ombre revient, taille normale (%.1f s)" % (waited / 60.0))
+	_check(_shadow.global_position.distance_to(SPAWN_DARK) < 0.3, "retour automatique : au début de la pièce")
+	_check(not is_instance_valid(fx), "les mini-ombres sont effacées au retour")
+	_check(_hud.find_children("*", "Label", true, false).all(func(l): return not (l as Label).is_visible_in_tree() or l.name == "Key"), "mort et retour : rien d'écrit")
 	await _frames(60)
-	_check(_hud.is_game_over_visible(), "HUD : game over affiché")
-	var waited := 0
-	while is_instance_valid(fx) and waited < 360:
-		await _frames(10)
-		waited += 10
-	_check(not is_instance_valid(fx), "les mini-ombres retombent et se dissolvent (%.1f s)" % (waited / 60.0))
+	_check(_room.get_node_or_null("RetourMort") == null, "le fondu se rouvre et disparaît")
 
-	# R : redémarrage.
+	# R : redémarrage, toujours possible.
+	await _place(SPAWN_DARK + Vector3(1.0, 0, 0), 5)
 	var ev := InputEventAction.new()
 	ev.action = &"reset_room"
 	ev.pressed = true
 	Input.parse_input_event(ev)
 	await _frames(5)
 	_check(not _shadow.is_dead and is_equal_approx(_shadow.ink, 1.0), "R : l'ombre revient, taille normale")
-	_check(not _hud.is_game_over_visible(), "R : game over masqué")
 	_check(_shadow.global_position.distance_to(SPAWN_DARK) < 0.3, "R : retour au début de la pièce")
 
 	# La constante de durée est réglable.

@@ -44,7 +44,7 @@ func _run() -> void:
 	_check(p.y > 0.6 and p.y < 0.75 and p.x > 2.1 and p.x < 2.8 and p.z < -3.5,
 			"la flaque tombe du robinet dans le bac de l'évier (%s)" % p.snapped(Vector3.ONE * 0.01))
 	_check(not _ombre.is_lit and not _morte, "dans le bac, à l'abri (%.3f)" % _ombre.light_level)
-	_check(_niveau.find_children("*", "Label", true, false).all(func(l): return not (l as Label).is_visible_in_tree() or (l as Label).text == "" or l.get_parent().name in ["Controls", "ControlsHint"] or l.name in ["List"]),
+	_check(_niveau.find_children("*", "Label", true, false).all(func(l): return not (l as Label).is_visible_in_tree() or (l as Label).text == "" or l.name == "Key"),
 			"aucun bandeau de texte à l'arrivée")
 
 	# --- Les lumières ---

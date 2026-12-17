@@ -35,8 +35,6 @@ func _ready() -> void:
 		cam.make_current()
 		if cam.has_method(&"snap"):
 			cam.call(&"snap")
-	if _hud and piece.titre != "":
-		_hud.show_banner(piece.titre, 3.0)
 
 
 func _trouver_piece() -> Piece:

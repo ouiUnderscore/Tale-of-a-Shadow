@@ -3,8 +3,7 @@ extends Node3D
 ##
 ## F1    : debug de la lumière : éclairage de debug, boîte du capteur et
 ##         panneau DebugLumiere (puis F2 invincible, F3 carte, F4 rayons).
-## R     : renvoie l'ombre au début de la pièce (et efface le game over).
-## H     : affiche / masque les commandes.
+## R     : renvoie l'ombre au début de la pièce (comme après une mort).
 ## 1-6   : charge une pièce de la maison, dans l'ordre du voyage (chambre,
 ##         cuisine, cave, salon, hall, jardin), dans l'état où l'on y
 ##         arrive en jouant (pouvoirs retrouvés, fusible) ;
@@ -51,8 +50,10 @@ const ARRIVEE := {
 @export var debug_ambient_energy: float = 3.5
 ## Explosion jouée à la mort de l'ombre.
 @export var death_fx: PackedScene = preload("res://scenes/fx/ink_explosion.tscn")
-## Délai avant l'écran de game over, pour voir l'explosion.
+## Délai avant le retour à l'entrée, pour voir l'explosion.
 @export var game_over_delay: float = 1.2
+## Durée du fondu au noir qui ramène l'ombre à l'entrée après une mort.
+@export var duree_retour: float = 1.2
 
 var _death_fx_instance: Node3D
 
@@ -98,14 +99,16 @@ func _ready() -> void:
 			zone.reached.connect(_sur_sortie.bind(zone))
 	for morceau in get_tree().get_nodes_in_group(Morceau.GROUPE):
 		(morceau as Morceau).recupere.connect(_sur_morceau)
+	# Transformation refusée : pas de texte, le son du refus (et la touche
+	# grisée dans le HUD).
+	_shadow.transform_refused.connect(func(_raison: String):
+		Son.jouer(&"refus", _shadow.global_position, -6.0))
 	if _hud:
 		_hud.shadow = _shadow
 		_shadow.transform_refused.connect(_hud.show_transform_refused)
-		# Le HUD s'efface derrière le menu et se met à jour (touches réaffectées).
+		# Le HUD s'efface derrière le menu.
 		_pause_menu.opened.connect(func(): _hud.visible = false)
-		_pause_menu.closed.connect(func():
-			_hud.visible = true
-			_hud.refresh_controls_text())
+		_pause_menu.closed.connect(func(): _hud.visible = true)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -116,16 +119,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _debug_lumiere:
 			_debug_lumiere.panneau_visible = _debug_light
 	elif event.is_action_pressed(&"reset_room"):
-		_shadow.respawn()
-		for host in get_tree().get_nodes_in_group(PossessableHost.GROUP):
-			(host as PossessableHost).reset_to_home()
-		if is_instance_valid(_death_fx_instance):
-			_death_fx_instance.queue_free()
-		if _hud:
-			_hud.hide_game_over()
-	elif event.is_action_pressed(&"toggle_controls"):
-		if _hud:
-			_hud.toggle_controls()
+		_recommencer()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var touche := (event as InputEventKey).physical_keycode
 		var salles := SALLES_TEST if (event as InputEventKey).shift_pressed else ROOMS
@@ -190,18 +184,11 @@ func _fondu_arrivee() -> void:
 func _sur_morceau(morceau: Morceau) -> void:
 	_shadow.peut_monter_murs = _shadow.peut_monter_murs or Monde.a(&"mur")
 	_shadow.peut_etirer = _shadow.peut_etirer or Monde.a(&"etirer")
-	if _hud and morceau.message != "":
-		_hud.show_banner(morceau.message, 5.0)
 
 
 func _sur_sortie(zone: ExitZone) -> void:
-	if zone.scene_suivante == "" or not monde_continu:
-		if _hud:
-			_hud.show_banner("Sortie atteinte !", 4.0)
-		return
-	if not ResourceLoader.exists(zone.scene_suivante):   # pièce pas encore faite
-		if _hud:
-			_hud.show_banner("À suivre…", 4.0)
+	# Salle de test, ou pièce pas encore faite : la sortie ne mène nulle part.
+	if zone.scene_suivante == "" or not monde_continu or not ResourceLoader.exists(zone.scene_suivante):
 		return
 	passer(zone.scene_suivante, zone.entree_suivante)
 
@@ -267,7 +254,34 @@ func _on_shadow_died() -> void:
 			_death_fx_instance.set(&"echelle", _shadow.echelle)
 		_death_fx_instance.transform = Transform3D(Basis.IDENTITY, to_local(_shadow.global_position))
 		add_child(_death_fx_instance)
-	if _hud:
-		await get_tree().create_timer(game_over_delay).timeout
+	# Pas d'écran de game over : la dissolution, un fondu au noir, et l'ombre
+	# revient à l'entrée de la pièce (comme avec R).
+	await get_tree().create_timer(game_over_delay).timeout
+	if not _shadow.is_dead or not is_inside_tree():
+		return
+	var calque := CanvasLayer.new()
+	calque.name = "RetourMort"
+	calque.layer = 50
+	var noir := ColorRect.new()
+	noir.color = Color(0, 0, 0, 0)
+	noir.set_anchors_preset(Control.PRESET_FULL_RECT)
+	noir.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	calque.add_child(noir)
+	add_child(calque)
+	var t := create_tween()
+	t.tween_property(noir, "color:a", 1.0, duree_retour * 0.4).set_trans(Tween.TRANS_SINE)
+	t.tween_callback(func():
 		if _shadow.is_dead:
-			_hud.show_game_over()
+			_recommencer())
+	t.tween_property(noir, "color:a", 0.0, duree_retour * 0.6).set_trans(Tween.TRANS_SINE)
+	t.tween_callback(calque.queue_free)
+
+
+## Recommence la pièce : l'ombre revient à son départ (l'entrée par laquelle
+## elle est arrivée), les hôtes chez eux. Touche R, ou après une mort.
+func _recommencer() -> void:
+	_shadow.respawn()
+	for host in get_tree().get_nodes_in_group(PossessableHost.GROUP):
+		(host as PossessableHost).reset_to_home()
+	if is_instance_valid(_death_fx_instance):
+		_death_fx_instance.queue_free()

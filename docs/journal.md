@@ -373,3 +373,23 @@ fait, et la correction.
   l'ombre à la porte dans les deux formes et vérifie qu'aucun texte ne
   s'affiche. L'interface commune (invites de touche, aide, « Espace :
   passer ») reste à décider, et le prologue n'est pas touché.
+
+## 2026-12-17 : interface, zéro texte
+
+- **Demande** : finir la règle « zéro texte » dans l'interface commune à
+  toutes les pièces. Choix de l'utilisateur : la touche seule au-dessus des
+  objets, grisée si l'action n'est pas possible ; à la mort, retour
+  automatique sans écran ; la liste des commandes dans le menu pause.
+- **Ce que l'IA a fait** : le HUD ne garde que des touches (E, A, F, P) et
+  la barre d'encre de la possession ; plus de verbes, de raisons de refus,
+  de bannières, d'aide H ni d'écran de game over. Un refus de
+  transformation grise la touche F et joue le son du refus. À la mort,
+  après l'explosion, fondu au noir et retour à l'entrée, comme la touche R.
+  « Espace : passer » de l'intro devient la touche seule. Le menu pause
+  rappelle Échap, 1 à 6 et F1. Les tests vérifient les touches et leur état
+  grisé au lieu des textes, et qu'aucun texte n'est visible sous le HUD.
+  Une sonde a fait mourir l'ombre dans la bande de la cave : fondu, puis
+  retour sur le palier 1,6 s plus tard.
+- **Erreur de l'IA** : le test du refus regardait la touche F deux images
+  physiques après l'appui, avant que le HUD ne se mette à jour (il le fait
+  à l'image d'affichage) ; il attend maintenant deux images d'affichage.

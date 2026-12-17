@@ -55,7 +55,7 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 
 ### Suite du socle
 - [x] Zéro texte dans la chambre (16/12) : plus de titre ni de sous-titre à l'intro ; en forme humaine à la porte, le son du refus remplace « Trop grande pour passer sous la porte… » ; la sortie n'a plus que son fondu (« Tu glisses sous la porte… » retiré). Vérifié par `test_lumiere`.
-- [ ] Zéro texte dans l'interface commune, à décider : invites de touche (« E : … »), « Se transformer », raisons d'un refus, aide H, « Espace : passer » de l'intro. Le prologue (en pause) n'est pas touché.
+- [x] Zéro texte dans l'interface commune (17/12) : au-dessus des objets, la touche seule (grisée si l'action n'est pas possible) ; F refusé : touche grisée et son du refus ; plus de bannière (titre de pièce, morceau, « Sortie atteinte ! ») ; à la mort, plus d'écran de game over : fondu au noir et retour à l'entrée (R recommence toujours) ; la liste des commandes n'est plus que dans le menu pause (H retiré) ; « Espace : passer » de l'intro devient la touche seule. Le menu pause et le debug F1 gardent leur texte (hors du jeu) ; le prologue (en pause) n'est pas touché. Vérifié par `test_interactions`, `test_light`, `test_possession`, `test_morceau`, `test_cuisine`. Capture `2026-12-17_interface_zero_texte.png`.
 - [ ] L'ombre qui se penche vers la suite (l'aide au joueur, voir `docs/maison_tutoriel.md`), et vers une ombre portée qu'on peut suivre.
 - [ ] Un son et une petite onde quand la flaque se fond dans l'ombre et quand elle se reforme (signal `etirement`).
 - [ ] Essayer « s'étirer » à la main dans une vraie pièce : vitesse du glissement (`vitesse_etirement`), portée du contact.

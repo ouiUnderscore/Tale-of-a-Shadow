@@ -8,7 +8,7 @@ Chaque point est marqué **décidé** ou **à valider**.
 - **Durée :** environ 15 minutes visées ; jusqu'à environ 18 minutes accepté, sans couper de contenu. **Décidé.**
 - **Rôle :** la maison sert de démo et de tutoriel. Elle apprend au joueur tout ce qu'il saura faire en arrivant dans la forêt. **Décidé.**
 - **Ambition :** chaque pièce apporte une idée neuve dans l'usage de la lumière et dans le déplacement. Les énigmes demandent plusieurs actions. **Décidé.**
-- **Zéro texte :** ni consigne, ni pensée de l'ombre, ni trace au sol qui montre où aller. Tout passe par le monde, le son, la caméra et l'ombre elle-même. **Décidé.**
+- **Zéro texte :** ni consigne, ni pensée de l'ombre, ni trace au sol qui montre où aller. Tout passe par le monde, le son, la caméra et l'ombre elle-même. **Décidé.** Dans l'interface : seulement des touches (la touche seule au-dessus d'un objet, grisée si l'action n'est pas possible ; refus = touche grisée et son), pas de bannière, pas d'écran de game over (à la mort, fondu au noir et retour à l'entrée de la pièce). La liste des commandes est dans le menu pause. **Fait (17/12).**
 - **Pas de parents :** la maison est vide. **Décidé.**
 - **Mis de côté pour l'instant :** se déplacer sur les murs, la possession. **Décidé.**
 

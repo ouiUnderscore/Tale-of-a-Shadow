@@ -67,7 +67,7 @@ func _run() -> void:
 	_check(ombre.echelle > echelle_avant * 1.1, "l'ombre a grandi (%.3f → %.3f)" % [echelle_avant, ombre.echelle])
 	_check(is_equal_approx(Monde.facteur_taille("res://scenes/levels/cuisine.tscn"), 1.0),
 			"dans la maison, la taille ne revient pas")
-	_check(hud.get_banner_text().begins_with("Un morceau de toi"), "message à l'écran")
+	_check(hud.find_children("*", "Label", true, false).all(func(l): return not (l as Label).is_visible_in_tree() or l.name == "Key"), "aucun message à l'écran")
 
 	# --- Déjà récupéré : il ne revient pas ---
 	piece.queue_free()
