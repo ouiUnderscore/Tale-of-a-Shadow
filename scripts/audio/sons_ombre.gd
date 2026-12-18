@@ -11,7 +11,7 @@ extends Node
 ##   atterrissage_flaque / atterrissage_humain (volume = hauteur de chute)
 ##   transformation_monte   flaque -> humanoïde (l'encre se redresse)
 ##   transformation_retombe humanoïde -> flaque
-##   refus                  transformation impossible
+##   refus                  transformation ou étirement impossible
 ##   brulure                boucle, dans la lumière (volume = brûlure)
 ##   disparition            l'ombre est dissoute par la lumière
 
@@ -34,6 +34,7 @@ func _ready() -> void:
 	_ombre.landed.connect(_sur_atterrissage)
 	_ombre.morph_started.connect(_sur_transformation)
 	_ombre.transform_refused.connect(func(_r): _jouer(&"refus", -6.0))
+	_ombre.etirement_refuse.connect(func(): _jouer(&"refus", -6.0))
 	_ombre.died.connect(func(): _jouer(&"disparition", -2.0))
 	var esprit := _ombre.get_node_or_null("Spirit")
 	if esprit and esprit.has_signal(&"pas_pose"):

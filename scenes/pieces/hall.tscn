@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://3124ju1vldsr" path="res://assets/levels/hall/hall.glb" id="1_glb"]
+[ext_resource type="Script" path="res://scripts/pieces/hall.gd" id="2_piece"]
+[ext_resource type="Script" uid="uid://uirwlm6inwlk" path="res://scripts/camera/fixed_camera.gd" id="5_cam"]
+[ext_resource type="Script" uid="uid://feuc4f3tobrs" path="res://scripts/camera/camera_zone.gd" id="6_zone"]
+
+[sub_resource type="Environment" id="Env_hall"]
+background_mode = 1
+background_color = Color(0.004, 0.005, 0.008, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.35, 0.42, 0.6, 1)
+ambient_light_energy = 0.1
+reflected_light_source = 1
+tonemap_mode = 4
+tonemap_exposure = 3.0
+glow_enabled = true
+glow_intensity = 0.25
+glow_bloom = 0.0
+glow_hdr_threshold = 2.5
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.03
+volumetric_fog_albedo = Color(0.85, 0.85, 0.9, 1)
+volumetric_fog_anisotropy = 0.4
+volumetric_fog_length = 14.0
+
+[sub_resource type="BoxShape3D" id="Box_hall"]
+size = Vector3(7.2, 5.8, 6.8)
+
+[node name="Hall" type="Node3D"]
+script = ExtResource("2_piece")
+environnement = SubResource("Env_hall")
+etendue = AABB(-0.2, -0.1, -6.4, 6.8, 5.5, 6.6)
+entree = &"Entree_Salon"
+scene_seule = "res://scenes/levels/hall.tscn"
+reperes_debug = PackedStringArray("Entree_Salon", "Pied_Escalier", "Placard", "Palier", "Porte_Entree")
+
+[node name="Decor" parent="." instance=ExtResource("1_glb")]
+
+[node name="Cameras" type="Node3D" parent="."]
+
+[node name="CamHall" type="Camera3D" parent="Cameras"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 4.0, 2.2)
+cull_mask = 1044479
+fov = 66.0
+script = ExtResource("5_cam")
+aim_point = Vector3(3.3, 1.4, -3.6)
+max_drift = 0.3
+
+[node name="CameraZones" type="Node3D" parent="."]
+
+[node name="ZoneHall" type="Area3D" parent="CameraZones" node_paths=PackedStringArray("camera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 2.7, -3.0)
+script = ExtResource("6_zone")
+camera = NodePath("../../Cameras/CamHall")
+
+[node name="Shape" type="CollisionShape3D" parent="CameraZones/ZoneHall"]
+shape = SubResource("Box_hall")

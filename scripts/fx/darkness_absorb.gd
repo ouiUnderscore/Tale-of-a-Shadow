@@ -112,6 +112,12 @@ func _process(delta: float) -> void:
 	_light.visible = darkening_light and _light.light_energy > 0.01
 
 
+## Pic d'aspiration hors transformation (un morceau de soi qui revient) :
+## à rappeler chaque image tant que dure l'effet, il retombe ensuite seul.
+func impulsion(force: float = 1.0) -> void:
+	_burst = maxf(_burst, clampf(force, 0.0, 1.0))
+
+
 ## Intensité actuelle de l'effet (0..1), pour les tests.
 func get_strength() -> float:
 	return _particles.amount_ratio if _particles.emitting else 0.0

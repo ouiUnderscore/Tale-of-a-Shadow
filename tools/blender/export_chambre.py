@@ -6,7 +6,7 @@ Shadow_Chambre.blend ouvert. Le .glb est écrit dans
 
 Le repo est cherché dans cet ordre :
   1. la variable d'environnement SHADOW_REPO ;
-  2. le dossier « Tale-of-a-Shadow » à côté du .blend.
+  2. le dépôt qui contient le .blend (Tale-of-a-Shadow/blender/).
 
 Ce qui est exporté : collections SET, OBJ, ZONE, CAM, plus le spot de la
 lampe, la lune et la fente lumineuse sous la porte. Les lumières de zone
@@ -30,7 +30,7 @@ def repo_dir():
     env = os.environ.get("SHADOW_REPO")
     if env:
         return env
-    return bpy.path.abspath("//Tale-of-a-Shadow")
+    return os.path.dirname(os.path.dirname(bpy.data.filepath))
 
 
 def objets_a_exporter():

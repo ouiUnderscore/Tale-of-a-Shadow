@@ -1,0 +1,78 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/levels/salle_de_bain/salle_de_bain.glb" id="1_glb"]
+[ext_resource type="Script" path="res://scripts/pieces/salle_de_bain.gd" id="2_piece"]
+[ext_resource type="Script" uid="uid://uirwlm6inwlk" path="res://scripts/camera/fixed_camera.gd" id="5_cam"]
+[ext_resource type="Script" uid="uid://feuc4f3tobrs" path="res://scripts/camera/camera_zone.gd" id="6_zone"]
+
+[sub_resource type="Environment" id="Env_bain"]
+background_mode = 1
+background_color = Color(0.004, 0.005, 0.008, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.35, 0.42, 0.6, 1)
+ambient_light_energy = 0.1
+reflected_light_source = 1
+tonemap_mode = 4
+tonemap_exposure = 3.0
+ssr_enabled = true
+glow_enabled = true
+glow_intensity = 0.25
+glow_bloom = 0.0
+glow_hdr_threshold = 2.5
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.035
+volumetric_fog_albedo = Color(0.85, 0.87, 0.92, 1)
+volumetric_fog_anisotropy = 0.4
+volumetric_fog_length = 12.0
+
+[sub_resource type="BoxShape3D" id="Box_bain"]
+size = Vector3(4.2, 3.0, 3.8)
+
+[sub_resource type="BoxShape3D" id="Box_alcove"]
+size = Vector3(1.6, 3.0, 3.8)
+
+[node name="SalleDeBain" type="Node3D"]
+script = ExtResource("2_piece")
+environnement = SubResource("Env_bain")
+etendue = AABB(-0.2, -0.1, -3.4, 5.6, 2.7, 3.6)
+entree = &"Entree_Palier"
+scene_seule = "res://scenes/levels/salle_de_bain.tscn"
+reperes_debug = PackedStringArray("Entree_Palier", "Dans_Baignoire", "Pied_Marchepied", "Bonde")
+
+[node name="Decor" parent="." instance=ExtResource("1_glb")]
+
+[node name="Cameras" type="Node3D" parent="."]
+
+[node name="CamBain" type="Camera3D" parent="Cameras"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 2.4, 0.7)
+cull_mask = 1044479
+fov = 62.0
+script = ExtResource("5_cam")
+aim_point = Vector3(2.8, 0.4, -1.9)
+max_drift = 0.3
+
+[node name="CamAlcove" type="Camera3D" parent="Cameras"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 2.3, -1.0)
+cull_mask = 1044479
+fov = 62.0
+script = ExtResource("5_cam")
+aim_point = Vector3(4.6, 0.8, -1.85)
+max_drift = 0.2
+
+[node name="CameraZones" type="Node3D" parent="."]
+
+[node name="ZoneBain" type="Area3D" parent="CameraZones" node_paths=PackedStringArray("camera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 1.3, -1.6)
+script = ExtResource("6_zone")
+camera = NodePath("../../Cameras/CamBain")
+
+[node name="Shape" type="CollisionShape3D" parent="CameraZones/ZoneBain"]
+shape = SubResource("Box_bain")
+
+[node name="ZoneAlcove" type="Area3D" parent="CameraZones" node_paths=PackedStringArray("camera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8, 1.3, -1.6)
+script = ExtResource("6_zone")
+camera = NodePath("../../Cameras/CamAlcove")
+
+[node name="Shape" type="CollisionShape3D" parent="CameraZones/ZoneAlcove"]
+shape = SubResource("Box_alcove")

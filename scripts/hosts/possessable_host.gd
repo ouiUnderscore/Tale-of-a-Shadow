@@ -50,6 +50,10 @@ var _returning: bool = false
 var _height: float = 1.5
 var _shadow_dir := Vector3.BACK
 var _shadow_len: float = 0.0
+## Échelle et hauteur du modèle dans la scène (un chat de la maison est plus
+## petit que celui des salles de test) : l'animation s'y rapporte.
+var _model_scale_y: float = 1.0
+var _model_y: float = 0.0
 
 @onready var _model: Node3D = $Model
 @onready var _trace: MeshInstance3D = $ShadowTrace
@@ -60,6 +64,8 @@ func _ready() -> void:
 	collision_layer = LAYER
 	collision_mask = 1
 	_home = global_position
+	_model_scale_y = _model.scale.y
+	_model_y = _model.position.y
 	var col := get_node_or_null("Collision") as CollisionShape3D
 	if col and col.shape is CapsuleShape3D:
 		_height = (col.shape as CapsuleShape3D).height
@@ -152,8 +158,9 @@ func _animate(_delta: float) -> void:
 	var speed := Vector2(velocity.x, velocity.z).length()
 	var sleeping := behaviour == Behaviour.SLEEP and not controlled and not _returning
 	var target_y := 0.82 + sin(t * 1.3) * 0.02 if sleeping else 1.0
-	_model.scale.y = lerpf(_model.scale.y, target_y, 0.1)
-	_model.position.y = absf(sin(t * 9.0)) * 0.05 * clampf(speed / walk_speed, 0.0, 1.0)
+	_model.scale.y = lerpf(_model.scale.y, target_y * _model_scale_y, 0.1)
+	_model.position.y = _model_y + absf(sin(t * 9.0)) * 0.05 * _model_scale_y \
+			* clampf(speed / walk_speed, 0.0, 1.0)
 
 
 func _refresh_input_basis(input: Vector2) -> void:

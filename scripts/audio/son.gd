@@ -33,25 +33,25 @@ const BUS_EFFETS := &"Effets"
 ##            silences ou des à-coups au début et à la fin)
 ## Une clé de variante (« effets/x_2 ») complète la clé du son (« effets/x »).
 ## Niveaux mesurés sur les fichiers des 9 et 10/12/2026 (pic et moyenne),
-## alignés sur les sons provisoires.
+## alignés sur les sons provisoires. Les effets courts sont synthétisés
+## (tools/audio/generer_sons.py), déjà à niveau et sans silence : pas de
+## réglage. Restent ici les fichiers d'origine inconnue, à remplacer (voir
+## CREDITS.md).
 const REGLAGES := {
-	"effets/action_cle": {"gain": 3.0},        # le coup tombe vers 0,4 s = contact
-	"effets/elan": {"debut": 0.3, "duree": 1.4},
-	"effets/livre_choc": {"gain": 5.0, "decoupes": [[0.47, 0.45], [2.62, 0.45]]},
-	"effets/lampe_choc": {"gain": 2.0, "debut": 0.2},
-	"effets/lampe_gresille": {"gain": 6.0, "duree": 0.8},
 	"effets/glisse_flaque": {"gain": 20.0, "boucle": [0.0, 29.9]},
 	"effets/brulure": {"gain": 12.0, "boucle": [0.0, 29.9]},
-	"effets/pas": {"gain": -10.0, "debut": 0.35, "duree": 0.3},
-	"effets/saut_flaque": {"gain": 4.0},
-	"effets/saut_humain": {"gain": -3.0, "duree": 0.8},
-	"effets/atterrissage_flaque_1": {"gain": 4.0, "debut": 0.06, "duree": 0.9},
-	"effets/atterrissage_flaque_2": {"debut": 0.32, "duree": 0.9},
-	"effets/atterrissage_humain": {"gain": 14.0, "debut": 0.32, "duree": 0.4},
-	"effets/transformation_retombe": {"gain": 2.0, "duree": 1.2},
-	"effets/disparition": {"debut": 0.08},
 	"ambiance/chambre_nuit": {"gain": 26.0},
 	"musique/chambre": {"gain": 16.0},
+	# Freesound, CC0 (16/12/2026), niveaux mesurés : orage -29 dB, frigo
+	# -30 dB, ventilateur -44,5 dB en moyenne ; visés vers -24 à -34 dB.
+	"ambiance/orage": {"gain": 5.0},
+	"ambiance/cuisine": {"gain": -4.0},
+	"ambiance/ventilateur": {"gain": 10.0},
+	# Freesound, CC0 (17/12/2026) : douche -37,8 dB, très régulière (boucle
+	# entière) ; robinet -35 dB, la poignée puis l'eau : 3 s suffisent, la
+	# douche prend le relais.
+	"ambiance/douche": {"gain": 6.0},
+	"effets/robinet": {"gain": 6.0, "duree": 3.0},
 }
 
 static var _instance: Son

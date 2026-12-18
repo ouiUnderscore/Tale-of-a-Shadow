@@ -46,6 +46,17 @@ const LIGHT_GROUP := &"shadow_light"
 		if _debug_mesh:
 			_debug_mesh.visible = value
 
+## Normale de la surface où est posée l'ombre : le sol (haut), ou un mur
+## quand elle y est plaquée. La boîte de mesure est dans le plan de cette
+## surface, et l'incidence de chaque lumière est prise sur cette normale.
+var normale := Vector3.UP
+
+## Mesure en ligne (« s'étirer ») : la flaque étirée n'est plus qu'un trait
+## au sol, dans cette direction. Les points mesurés sont alors sur ce trait
+## (centre et deux bouts), pas aux coins de la boîte : une ombre fine suffit à
+## la protéger. Vector3.ZERO = boîte normale.
+var ligne := Vector3.ZERO
+
 var _debug_mesh: MeshInstance3D
 var _exclude: Array[RID] = []
 ## Par lumière : exclusions des rayons (l'ombre + le corps qui porte la lampe,
@@ -76,7 +87,15 @@ func _ready() -> void:
 ## traverse l'air sans rien éclairer à l'écran (le coin de lampe au-dessus des
 ## tiroirs du bureau, qui faisait retomber la forme humaine en flaque).
 func get_light_level() -> float:
+	if not _au_sol():
+		# Sur un mur : on mesure là où l'ombre est plaquée.
+		var body := get_parent() as Node3D
+		return measure_at(body.global_position if body else global_position)
 	return measure_at(get_ground_point())
+
+
+func _au_sol() -> bool:
+	return normale.dot(Vector3.UP) > 0.999
 
 
 ## Point de la surface sous l'ombre (rayon vers le bas, sur ce qui la porte) ;
@@ -153,17 +172,44 @@ func lit_count_at(pos: Vector3, extra_exclude: Array[RID] = [], seuil: float = 0
 	return count
 
 
-## Centre + 4 coins de la boîte, en coordonnées globales (le capteur ne tourne
-## pas avec la tache : la boîte reste alignée sur le monde).
+## Centre + 4 coins de la boîte, en coordonnées globales. Au sol, la boîte
+## reste alignée sur le monde (elle ne tourne pas avec la tache) ; sur un mur,
+## elle est dans le plan du mur.
 func get_sample_points(position: Variant = null) -> PackedVector3Array:
 	var base: Vector3 = global_position if position == null else position
-	var c := base + Vector3(0, sample_height, 0)
+	var n := normale.normalized()
+	var a := Vector3.RIGHT
+	var b := Vector3.BACK
+	if not _au_sol():
+		a = n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized()
+		b = n.cross(a).normalized()
+	var c := base + n * sample_height
 	var h := size * 0.5
+	if ligne != Vector3.ZERO and _au_sol():
+		var l := Vector3(ligne.x, 0.0, ligne.z).normalized() * h
+		return PackedVector3Array([c, c + l, c - l])
 	return PackedVector3Array([
 		c,
-		c + Vector3(h, 0, h), c + Vector3(-h, 0, h),
-		c + Vector3(h, 0, -h), c + Vector3(-h, 0, -h),
+		c + (a + b) * h, c + (-a + b) * h,
+		c + (a - b) * h, c + (-a - b) * h,
 	])
+
+
+## Apport de `light` au sol en `position` s'il n'y avait aucun obstacle
+## (0 hors de sa portée ou de son cône). Sert à trouver la lumière qui domine.
+func apport_libre(light: Light3D, position: Vector3) -> float:
+	return _force_libre(light, position + normale * sample_height, {})
+
+
+## Vrai si `light` atteindrait le sol en `position` mais qu'un obstacle la
+## cache : `position` est dans l'ombre portée de cet obstacle.
+func dans_ombre_de(light: Light3D, position: Vector3) -> bool:
+	var point := position + normale * sample_height
+	var info := {}
+	if _force_libre(light, point, info) <= 0.0001:
+		return false
+	var query := PhysicsRayQueryParameters3D.create(info.origin, point, occluder_mask, _exclusions(light))
+	return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 ## Lumière reçue en `point` (sol horizontal), obstacles compris. `info`
@@ -171,6 +217,17 @@ func get_sample_points(position: Variant = null) -> PackedVector3Array:
 func _light_at(light: Light3D, point: Vector3, space: PhysicsDirectSpaceState3D,
 		info: Dictionary = {}) -> float:
 	info["possible"] = false
+	var force := _force_libre(light, point, info)
+	if force <= 0.0001:
+		return 0.0
+	info["possible"] = true
+	var query := PhysicsRayQueryParameters3D.create(info.origin, point, occluder_mask, _exclusions(light))
+	return force if space.intersect_ray(query).is_empty() else 0.0
+
+
+## Force de `light` en `point` sans tenir compte des obstacles ; `info`
+## reçoit `origin` (départ du rayon vers le point).
+func _force_libre(light: Light3D, point: Vector3, info: Dictionary) -> float:
 	if not light.is_visible_in_tree() or light.light_energy <= 0.0:
 		return 0.0
 	var force := light.light_energy * light.light_color.get_luminance()
@@ -207,14 +264,10 @@ func _light_at(light: Light3D, point: Vector3, space: PhysicsDirectSpaceState3D,
 		# Portée : fenêtre douce jusqu'à 0 au bout, et décroissance en 1/d^n.
 		var nd := pow(d / portee, 4.0)
 		force *= pow(maxf(1.0 - nd, 0.0), 2.0) * pow(maxf(d, 0.1), -decroissance)
-	# Incidence sur le sol : une lumière rasante éclaire peu.
-	force *= maxf(vers_lumiere.y, 0.0)
-	if force <= 0.0001:
-		return 0.0
-	info["possible"] = true
+	# Incidence sur la surface (sol ou mur) : une lumière rasante éclaire peu.
+	force *= maxf(vers_lumiere.dot(normale), 0.0)
 	info["origin"] = origin
-	var query := PhysicsRayQueryParameters3D.create(origin, point, occluder_mask, _exclusions(light))
-	return force if space.intersect_ray(query).is_empty() else 0.0
+	return force
 
 
 func _exclusions(light: Light3D) -> Array[RID]:

@@ -3,25 +3,63 @@ extends Node3D
 ##
 ## F1    : debug de la lumière : éclairage de debug, boîte du capteur et
 ##         panneau DebugLumiere (puis F2 invincible, F3 carte, F4 rayons).
-## R     : renvoie l'ombre au début de la pièce (et efface le game over).
-## H     : affiche / masque les commandes.
-## 1-6   : charge une pièce (1-3 : tests, 4 : chambre, 5 : test de la lumière, 6 : possession).
+## R     : renvoie l'ombre au début de la pièce (comme après une mort).
+## 1-8   : charge une pièce de la maison, dans l'ordre du voyage (chambre,
+##         palier, salle de bain, cuisine, cave, salon, hall, jardin), dans l'état où l'on
+##         y arrive en jouant (pouvoirs retrouvés, fusible, entrée) ;
+## Maj+1-5 : les salles de test (1-3, 4 : possession, 5 : lumière).
 ## Échap : menu pause (Options, Quitter...).
 
 const ROOMS := {
+	KEY_1: "res://scenes/levels/chambre.tscn",
+	KEY_2: "res://scenes/levels/hall.tscn#Entree_Chambre",   # le palier, premier passage
+	KEY_3: "res://scenes/levels/salle_de_bain.tscn",
+	KEY_4: "res://scenes/levels/cuisine.tscn",
+	KEY_5: "res://scenes/levels/cave.tscn",
+	KEY_6: "res://scenes/levels/salon.tscn",
+	KEY_7: "res://scenes/levels/hall.tscn",
+	KEY_8: "res://scenes/levels/jardin.tscn",
+}
+const SALLES_TEST := {
 	KEY_1: "res://scenes/levels/test_room.tscn",
 	KEY_2: "res://scenes/levels/test_room_2.tscn",
 	KEY_3: "res://scenes/levels/test_room_3.tscn",
-	KEY_4: "res://scenes/levels/chambre.tscn",
+	KEY_4: "res://scenes/levels/test_room_4.tscn",
 	KEY_5: "res://scenes/levels/test_lumiere.tscn",
-	KEY_6: "res://scenes/levels/test_room_4.tscn",
 }
+## L'état du monde quand on arrive en jouant dans chaque pièce (raccourcis
+## 1-8) : les pouvoirs et les morceaux déjà retrouvés, et où est le fusible.
+## « scène#Entrée » : la même pièce, arrivée par une autre entrée.
+## Dans la maison, l'ombre garde la taille du départ ; dehors, les morceaux
+## la lui rendent (Monde.facteur_taille).
+const ARRIVEE := {
+	# De la chambre au palier : rien de retrouvé, le perron allumé.
+	"hall.tscn#Entree_Chambre": {"capacites": [], "fusible": &"cuisine"},
+	"salle_de_bain.tscn": {"capacites": [], "fusible": &"cuisine"},
+	"cuisine.tscn": {"capacites": [], "fusible": &"cuisine"},
+	"cave.tscn": {"capacites": [&"etirer"], "morceaux": [&"goutte_hotte"], "fusible": &"cuisine"},
+	"salon.tscn": {"capacites": [&"etirer"], "morceaux": [&"goutte_hotte"], "fusible": &"salon"},
+	"hall.tscn": {"capacites": [&"etirer"], "morceaux": [&"goutte_hotte"], "fusible": &"salon"},
+	# Dehors, la taille revient : le morceau de la cuisine compte (échelle 0,225).
+	"jardin.tscn": {"capacites": [&"etirer"], "morceaux": [&"goutte_hotte"], "fusible": &"salon"},
+}
+
+## Pièce du monde continu (Monde) : l'ombre y garde sa taille retrouvée,
+## apparaît à l'entrée par laquelle elle arrive, et les sorties avec une
+## scène suivante mènent à la pièce d'après. Faux pour les salles de test.
+@export var monde_continu := false
+## Durée du fondu au noir d'un passage de pièce.
+@export var duree_passage := 1.2
+## Durée du fondu qui révèle la pièce à l'arrivée par un passage.
+@export var duree_arrivee := 0.8
 
 @export var debug_ambient_energy: float = 3.5
 ## Explosion jouée à la mort de l'ombre.
 @export var death_fx: PackedScene = preload("res://scenes/fx/ink_explosion.tscn")
-## Délai avant l'écran de game over, pour voir l'explosion.
+## Délai avant le retour à l'entrée, pour voir l'explosion.
 @export var game_over_delay: float = 1.2
+## Durée du fondu au noir qui ramène l'ombre à l'entrée après une mort.
+@export var duree_retour: float = 1.2
 
 var _death_fx_instance: Node3D
 
@@ -36,10 +74,24 @@ var debug_lumiere_ouvert := false
 @onready var _shadow: ShadowController = $Shadow
 @onready var _hud: Hud = get_node_or_null("Hud")
 var _pause_menu: PauseMenu
+var _taille_appliquee := false
+var _en_passage := false
+
+
+## Avant le _ready de l'ombre (qui applique son échelle une seule fois) : la
+## taille retrouvée grâce aux morceaux de soi.
+func _enter_tree() -> void:
+	if monde_continu and not _taille_appliquee:
+		_taille_appliquee = true
+		var ombre := get_node_or_null(^"Shadow") as ShadowController
+		if ombre:
+			ombre.echelle *= Monde.facteur_taille(scene_file_path)
 
 
 func _ready() -> void:
 	GraphicsConfig.appliquer(get_tree(), self)
+	if monde_continu and _arriver():
+		_fondu_arrivee()
 	_base_ambient_energy = _env.ambient_light_energy
 	_pause_menu = get_node_or_null("PauseMenu")
 	if _pause_menu == null:
@@ -48,17 +100,21 @@ func _ready() -> void:
 	_shadow.died.connect(_on_shadow_died)
 	# Après le _ready de la pièce : ses lumières et son décor existent alors.
 	_installer_debug_lumiere.call_deferred()
+	for zone in find_children("*", "Area3D", true, false):
+		if zone is ExitZone:
+			zone.reached.connect(_sur_sortie.bind(zone))
+	for morceau in get_tree().get_nodes_in_group(Morceau.GROUPE):
+		(morceau as Morceau).recupere.connect(_sur_morceau)
+	# Transformation refusée : pas de texte, le son du refus (et la touche
+	# grisée dans le HUD).
+	_shadow.transform_refused.connect(func(_raison: String):
+		Son.jouer(&"refus", _shadow.global_position, -6.0))
 	if _hud:
 		_hud.shadow = _shadow
 		_shadow.transform_refused.connect(_hud.show_transform_refused)
-		for zone in find_children("*", "Area3D", true, false):
-			if zone is ExitZone:
-				zone.reached.connect(func(): _hud.show_banner("Sortie atteinte !", 4.0))
-		# Le HUD s'efface derrière le menu et se met à jour (touches réaffectées).
+		# Le HUD s'efface derrière le menu.
 		_pause_menu.opened.connect(func(): _hud.visible = false)
-		_pause_menu.closed.connect(func():
-			_hud.visible = true
-			_hud.refresh_controls_text())
+		_pause_menu.closed.connect(func(): _hud.visible = true)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -69,19 +125,125 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _debug_lumiere:
 			_debug_lumiere.panneau_visible = _debug_light
 	elif event.is_action_pressed(&"reset_room"):
-		_shadow.respawn()
-		for host in get_tree().get_nodes_in_group(PossessableHost.GROUP):
-			(host as PossessableHost).reset_to_home()
-		if is_instance_valid(_death_fx_instance):
-			_death_fx_instance.queue_free()
-		if _hud:
-			_hud.hide_game_over()
-	elif event.is_action_pressed(&"toggle_controls"):
-		if _hud:
-			_hud.toggle_controls()
-	elif event is InputEventKey and event.pressed and not event.echo \
-			and ROOMS.has(event.physical_keycode):
-		get_tree().change_scene_to_file(ROOMS[event.physical_keycode])
+		_recommencer()
+	elif event is InputEventKey and event.pressed and not event.echo:
+		var touche := (event as InputEventKey).physical_keycode
+		var salles := SALLES_TEST if (event as InputEventKey).shift_pressed else ROOMS
+		if salles.has(touche):
+			aller_a(salles[touche])
+
+
+## Raccourci de debug : une partie neuve, dans l'état où l'on arrive en
+## jouant dans `scene` ; l'ombre part du départ prévu par la scène, ou de
+## l'entrée donnée après « # » (« hall.tscn#Entree_Chambre »).
+static func preparer_arrivee(scene: String) -> void:
+	Monde.reinitialiser()
+	var a: Dictionary = ARRIVEE.get(scene.get_file(), {})
+	if "#" in scene:
+		Monde.piece = scene.get_slice("#", 0)
+		Monde.entree = StringName(scene.get_slice("#", 1))
+	for c in a.get("capacites", []):
+		Monde.capacites.append(c)
+	for m in a.get("morceaux", []):
+		Monde.morceaux.append(m)
+	Monde.sauvegarder()
+	if a.has("fusible"):
+		Monde.poser_fusible(a["fusible"])
+
+
+func aller_a(scene: String) -> void:
+	preparer_arrivee(scene)
+	get_tree().change_scene_to_file(scene.get_slice("#", 0))
+
+
+## Arrivée dans une pièce du monde continu : on la note, et l'ombre se pose sur
+## le nœud d'entrée prévu (sinon, le départ de la scène). Vrai si l'on arrive
+## par un passage (une entrée prévue).
+func _arriver() -> bool:
+	Monde.charger()
+	_shadow.peut_monter_murs = Monde.a(&"mur")
+	_shadow.peut_etirer = Monde.a(&"etirer")
+	var attendue := Monde.piece == scene_file_path
+	Monde.arriver(scene_file_path)
+	if not attendue or Monde.entree == &"":
+		return false
+	var repere := find_child(String(Monde.entree), true, false) as Node3D
+	if repere == null:
+		push_warning("Entrée « %s » introuvable dans %s" % [Monde.entree, scene_file_path])
+		return false
+	_shadow.poser_depart(Transform3D(repere.global_basis.orthonormalized(), repere.global_position))
+	return true
+
+
+## La pièce apparaît depuis le noir laissé par le passage précédent.
+func _fondu_arrivee() -> void:
+	var calque := CanvasLayer.new()
+	calque.name = "Arrivee"
+	calque.layer = 50
+	var noir := ColorRect.new()
+	noir.color = Color.BLACK
+	noir.set_anchors_preset(Control.PRESET_FULL_RECT)
+	noir.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	calque.add_child(noir)
+	add_child(calque)
+	var t := create_tween()
+	t.tween_property(noir, "color:a", 0.0, duree_arrivee).set_trans(Tween.TRANS_SINE)
+	t.tween_callback(calque.queue_free)
+
+
+func _sur_morceau(morceau: Morceau) -> void:
+	_shadow.peut_monter_murs = _shadow.peut_monter_murs or Monde.a(&"mur")
+	_shadow.peut_etirer = _shadow.peut_etirer or Monde.a(&"etirer")
+
+
+func _sur_sortie(zone: ExitZone) -> void:
+	# Salle de test : la sortie ne mène nulle part.
+	if zone.scene_suivante == "" or not monde_continu:
+		return
+	# La pièce suivante n'est pas encore faite (la forêt) : fin de la démo.
+	if not ResourceLoader.exists(zone.scene_suivante):
+		_fin_demo()
+		return
+	passer(zone.scene_suivante, zone.entree_suivante)
+
+
+## Fin de la démo : l'ombre s'arrête, le HUD s'efface, la caméra lève les
+## yeux vers l'œil de la tempête (voir FinDemo).
+func _fin_demo() -> void:
+	if _en_passage:
+		return
+	_en_passage = true
+	_shadow.set_physics_process(false)
+	if _hud:
+		_hud.visible = false
+	var cible := _shadow.global_position + Vector3(0, 8, -20)
+	for piece in find_children("*", "Node3D", false, false):
+		if piece.has_method(&"point_oeil"):
+			cible = piece.call(&"point_oeil")
+	var fin := FinDemo.new()
+	add_child(fin)
+	fin.jouer(cible)
+
+
+## Quitte la pièce vers `scene` (arrivée sur le nœud `entree`) : l'ombre
+## s'arrête, fondu au noir, sauvegarde, puis changement de scène.
+func passer(scene: String, entree: StringName) -> void:
+	if _en_passage:
+		return
+	_en_passage = true
+	_shadow.set_physics_process(false)
+	var calque := CanvasLayer.new()
+	calque.name = "Passage"
+	calque.layer = 50
+	var noir := ColorRect.new()
+	noir.color = Color(0, 0, 0, 0)
+	noir.set_anchors_preset(Control.PRESET_FULL_RECT)
+	noir.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	calque.add_child(noir)
+	add_child(calque)
+	var t := create_tween()
+	t.tween_property(noir, "color:a", 1.0, duree_passage)
+	t.tween_callback(func(): Monde.passer(scene_file_path, scene, entree, get_tree()))
 
 
 func _installer_debug_lumiere() -> void:
@@ -124,7 +286,34 @@ func _on_shadow_died() -> void:
 			_death_fx_instance.set(&"echelle", _shadow.echelle)
 		_death_fx_instance.transform = Transform3D(Basis.IDENTITY, to_local(_shadow.global_position))
 		add_child(_death_fx_instance)
-	if _hud:
-		await get_tree().create_timer(game_over_delay).timeout
+	# Pas d'écran de game over : la dissolution, un fondu au noir, et l'ombre
+	# revient à l'entrée de la pièce (comme avec R).
+	await get_tree().create_timer(game_over_delay).timeout
+	if not _shadow.is_dead or not is_inside_tree():
+		return
+	var calque := CanvasLayer.new()
+	calque.name = "RetourMort"
+	calque.layer = 50
+	var noir := ColorRect.new()
+	noir.color = Color(0, 0, 0, 0)
+	noir.set_anchors_preset(Control.PRESET_FULL_RECT)
+	noir.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	calque.add_child(noir)
+	add_child(calque)
+	var t := create_tween()
+	t.tween_property(noir, "color:a", 1.0, duree_retour * 0.4).set_trans(Tween.TRANS_SINE)
+	t.tween_callback(func():
 		if _shadow.is_dead:
-			_hud.show_game_over()
+			_recommencer())
+	t.tween_property(noir, "color:a", 0.0, duree_retour * 0.6).set_trans(Tween.TRANS_SINE)
+	t.tween_callback(calque.queue_free)
+
+
+## Recommence la pièce : l'ombre revient à son départ (l'entrée par laquelle
+## elle est arrivée), les hôtes chez eux. Touche R, ou après une mort.
+func _recommencer() -> void:
+	_shadow.respawn()
+	for host in get_tree().get_nodes_in_group(PossessableHost.GROUP):
+		(host as PossessableHost).reset_to_home()
+	if is_instance_valid(_death_fx_instance):
+		_death_fx_instance.queue_free()
