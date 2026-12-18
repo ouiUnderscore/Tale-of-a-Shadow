@@ -178,7 +178,7 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
 *Ce qu'on réutilise.*
 - **La chambre** : telle quelle, avec ses murs à remettre.
 - **La cuisine** : réorientée et fermée. Sa porte du jardin devient l'arche vers le salon ; la porte de la cave est à ajouter.
-- **Le couloir** : supprimé (16/12), avec son passage par le mur. *Raccord refait le 17/12, pour la cohérence* : la chambre ne mène plus directement à la cuisine, mais au palier, comme prévu ; la porte de la salle de bain y mène (faite le 17/12) ; sa bonde mène pour l'instant à l'évier de la cuisine, en attendant les canalisations.
+- **Le couloir** : supprimé (16/12), avec son passage par le mur. *Raccord refait le 17/12, pour la cohérence* : la chambre ne mène plus directement à la cuisine, mais au palier, comme prévu ; la porte de la salle de bain y mène (faite le 17/12) ; sa bonde mène aux canalisations (18/12), qui débouchent dans l'évier de la cuisine.
 - **Le jardin** : il passe devant la maison.
 
 ## Le parcours
@@ -225,7 +225,7 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
 - **Le reflet, juste** : `LUM_Reflet_Miroir` est la lune « vue dans le miroir », son symétrique par le plan du miroir, derrière le mur du fond ; le mur n'y est ouvert que là où la lune touche le miroir, et une boîte fantôme l'enferme. Quand le miroir s'embuera, c'est cette lumière qui baissera.
 - **Le noir total** : dans la baignoire, en niche (un muret carrelé la ferme à droite), derrière le rideau tiré. Le rideau fait de l'ombre, aussi pour le capteur, mais on le traverse (propriété `traversable`). Partout ailleurs, la pénombre, par un faible renvoi.
 - **Le chemin**, un saut de flaque (0,2 m) à chaque fois : la marche du bain contre le mur gauche (0,2 puis 0,4), le rebord (0,55), le fond de la baignoire (0,2 : humain, on en ressort d'un saut) ; dans l'alcôve, le marchepied d'enfant (0,2, 0,4), le tiroir du bas ouvert, plein de serviettes (0,6), le plan (0,8), la vasque et sa bonde (0,68). Le haut du marchepied et la bonde sont à l'ombre du plan ; le bas du marchepied et le bord du plan sont dans le reflet.
-- **Les sorties** : la bonde, vers l'évier de la cuisine (les canalisations viendront entre les deux) ; sous la porte, le palier.
+- **Les sorties** : la bonde, vers les canalisations, puis l'évier de la cuisine ; sous la porte, le palier.
 - **Le jeu** : debout au fond de la baignoire, on ouvre le mitigeur (en flaque, la touche reste grise). L'eau coule ; la vapeur sort de la baignoire, puis gagne la pièce. Après une seconde, le miroir s'embue (il devient une plaque terne, blanche sous la lune) et la bande pâlit en continu pendant 5 s, jusqu'à la pénombre : on la voit baisser. Avant la buée, on ne passe pas debout en courant et en sautant : la bande touche l'ombre, qui retombe en flaque et meurt. La douche reste ouverte : en revenant, la pièce est déjà dans la vapeur.
 - **L'habillage** (17-18/12) : de vraies toilettes, une colonne en bois, un porte-serviettes, le tapis de bain ; sur les murs de la pièce, la faïence blanche monte à 1,30 m (la peinture bleu-gris au-dessus), bordée d'une frise émaillée bleu-vert, dans le ton du linge. Tout cela est du décor sans collision : le chemin ne change pas. Par la fenêtre de toit, la tempête animée : les nuages tournent autour de l'œil (c'est de lui que vient la lune), la pluie coule sur la vitre, un éclair de temps en temps, dans la vitre seulement. La caméra de l'alcôve, recadrée le 18/12, montre d'un regard le trajet de la lumière : fenêtre, miroir, sol. Douche ouverte, des filets de vapeur débordent du rideau, et des gouttes glissent sur le miroir embué.
 
@@ -244,6 +244,8 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
 - *Guidage :* la bonne sortie se reconnaît au son (le ronron du frigo derrière l'évier) et à la couleur de la lumière (le plafonnier chaud de la cuisine, contre la lune froide des autres ouvertures).
 - *Mauvaise sortie :* le tuyau finit en cul-de-sac. On fait demi-tour sans rien perdre.
 - *Sortie :* par l'évier de la cuisine, avec un petit jaillissement.
+
+**Fait (18/12) :** deux tuyaux horizontaux reliés par une descente, puis une montée jusqu'au siphon. Deux culs-de-sac sous des grilles (la lune, froide, 0,07), la bonne sortie sous le siphon (la cuisine, chaude, 0,06, avec le ronron du frigo ; seulement si le fusible est sur la cuisine). Tout le reste est dans le noir total ; le tuyau est trop bas pour se redresser (sauf dans le tuyau vertical de l'arrivée, sans issue). Le jaillissement à la sortie est le passage de pièce habituel. *Reste à faire :* ralentir la flaque dans les montées, le glouglou (son à choisir à l'écoute), l'embellissement.
 
 **Cuisine : le frigo et « s'étirer »**
 

@@ -569,3 +569,28 @@ fait, et la correction.
 - **Remarque de l'utilisateur** : les fenêtres font « image collée ». Le
   ciel qui bouge et la pluie sur la vitre y répondent pour la fenêtre de
   toit ; les autres fenêtres suivront, pièce par pièce.
+
+## 2026-12-18 : les canalisations
+
+- **Demande** : construire les canalisations, entre la bonde de la salle de
+  bain et l'évier de la cuisine.
+- **Ce que l'IA a fait** : les tuyaux en coupe (builder Blender), deux
+  culs-de-sac sous des grilles où tombe la lune, la bonne sortie sous le
+  siphon où tombe la lumière chaude de la cuisine, avec le ronron du frigo ;
+  la bonde mène maintenant ici, et une suite de tests (`test_canalisations`)
+  parcourt tout le réseau.
+- **Ce que l'IA a mal fait** :
+  - toutes les lumières mesuraient 0 : la grille avait une plaque pleine,
+    puis, sans plaque, ses barreaux recevaient un « dessus » plein (le
+    traitement des objets fins posés au sol) qui arrêtait la lumière. La
+    grille est devenue du décor sans collision ni ombre ;
+  - les portées des spots étaient trop courtes pour atteindre le fond du
+    tuyau ; une fois rallongées, le siphon brûlait presque (0,125) :
+    énergies réglées pour rester dans la pénombre (0,06 à 0,07) ;
+  - la pièce était juste en lumière, mais illisible à l'écran (tout noir) :
+    un peu d'ambiance, du brouillard éclairé et des ouvertures lumineuses ;
+  - le brouillard faisait des halos autour des ouvertures : les spots sont
+    rentrés dans les ouvertures (un léger halo reste) ;
+  - son test vérifiait d'abord qu'on ne peut pas se redresser juste sous le
+    tuyau vertical de l'arrivée, où il y a de la place : le test a été
+    déplacé dans le tuyau horizontal.

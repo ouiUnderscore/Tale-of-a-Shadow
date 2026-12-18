@@ -595,14 +595,13 @@ def reperes():
     empty("Pied_Marchepied", (MEUBLE_X - 0.65, sum(MARCHEPIED_Y) / 2, 0.0))
     x0, x1, y0, y1, fond = VASQUE
     empty("Bonde", ((x0 + x1) / 2, (y0 + y1) / 2, fond))
-    # La bonde : vers l'évier de la cuisine, pour l'instant (les
-    # canalisations viendront entre les deux).
+    # La bonde : vers les canalisations, qui descendent à l'évier de la cuisine.
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5,
                           matrix=Matrix.Translation(((x0 + x1) / 2, (y0 + y1) / 2, fond))
                           @ Matrix.Diagonal(((x1 - x0) * 0.8, (y1 - y0) * 0.8, 1, 1)))
     objet("ZONE_Sortie_Bonde", bm, [zone], collection="ZONE",
-          scene_suivante="res://scenes/levels/cuisine.tscn", entree="Entree_Evier", flaque_seulement=1)
+          scene_suivante="res://scenes/levels/canalisations.tscn", entree="Entree_Bonde", flaque_seulement=1)
     # Sous la porte du palier : retour au palier (flaque seulement).
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5,

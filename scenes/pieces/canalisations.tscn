@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/levels/canalisations/canalisations.glb" id="1_glb"]
+[ext_resource type="Script" path="res://scripts/pieces/canalisations.gd" id="2_piece"]
+[ext_resource type="Script" uid="uid://uirwlm6inwlk" path="res://scripts/camera/fixed_camera.gd" id="5_cam"]
+
+[sub_resource type="Environment" id="Env_canal"]
+background_mode = 1
+background_color = Color(0.003, 0.003, 0.005, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.32, 0.36, 0.48, 1)
+ambient_light_energy = 0.25
+reflected_light_source = 1
+tonemap_mode = 4
+tonemap_exposure = 3.0
+glow_enabled = true
+glow_intensity = 0.25
+glow_bloom = 0.0
+glow_hdr_threshold = 2.5
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.04
+volumetric_fog_albedo = Color(0.85, 0.87, 0.92, 1)
+volumetric_fog_anisotropy = 0.4
+volumetric_fog_length = 10.0
+
+[node name="Canalisations" type="Node3D"]
+script = ExtResource("2_piece")
+environnement = SubResource("Env_canal")
+etendue = AABB(-1.4, 0.5, -0.6, 6.0, 3.3, 1.2)
+entree = &"Entree_Bonde"
+scene_seule = "res://scenes/levels/canalisations.tscn"
+reperes_debug = PackedStringArray("Entree_Bonde", "Tuyau_Haut_Grille", "Pied_Descente", "Tuyau_Bas_Grille", "Pied_Montee")
+
+[node name="Decor" parent="." instance=ExtResource("1_glb")]
+
+[node name="Cameras" type="Node3D" parent="."]
+
+[node name="CamTuyaux" type="Camera3D" parent="Cameras"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 2.2, 4.6)
+cull_mask = 1044479
+fov = 40.0
+script = ExtResource("5_cam")
+aim_point = Vector3(1.6, 2.2, 0.0)
+max_drift = 0.15

@@ -20,6 +20,7 @@ const SECTION := "monde"
 const PIECES := [
 	"res://scenes/levels/chambre.tscn",
 	"res://scenes/levels/salle_de_bain.tscn",
+	"res://scenes/levels/canalisations.tscn",
 	"res://scenes/levels/cuisine.tscn",
 	"res://scenes/levels/cave.tscn",
 	"res://scenes/levels/salon.tscn",
@@ -32,6 +33,7 @@ const PIECES := [
 const MAISON := [
 	"res://scenes/levels/chambre.tscn",
 	"res://scenes/levels/salle_de_bain.tscn",
+	"res://scenes/levels/canalisations.tscn",
 	"res://scenes/levels/cuisine.tscn",
 	"res://scenes/levels/cave.tscn",
 	"res://scenes/levels/salon.tscn",
