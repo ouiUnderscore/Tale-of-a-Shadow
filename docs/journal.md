@@ -594,3 +594,48 @@ fait, et la correction.
   - son test vérifiait d'abord qu'on ne peut pas se redresser juste sous le
     tuyau vertical de l'arrivée, où il y a de la place : le test a été
     déplacé dans le tuyau horizontal.
+
+## 2026-12-18 : les canalisations, l'embellissement
+
+- **Demande** : embellir les canalisations.
+- **Ce que l'IA a fait** : la fonte rouillée et le béton de la gaine (deux
+  textures CC0 déjà dans le dépôt), des bagues boulonnées aux raccords, un
+  fond d'eau qui reflète les filets de lumière, et des gouttes de pluie qui
+  tombent des grilles dans le filet de lune (il pleut dehors, comme dans la
+  fenêtre de toit de la salle de bain). Tout est du décor : les mesures de
+  lumière ne changent pas, les 17 suites passent.
+- **Ce que l'IA a mal fait** : elle a nommé une variable `trait`, un mot
+  réservé de Godot 4.7 : le script ne se chargeait plus. Renommée.
+
+## 2026-12-18 : les canalisations, plus propres, et l'ombre qui épouse le tuyau
+
+- **Demande** : rendre les canalisations plus jolies (des angles pas
+  propres) et que l'ombre s'adapte au tuyau, ni flaque ni humanoïde.
+- **Ce que l'IA a fait** : le réseau est modelé d'un seul bloc dans Blender
+  (tubes pleins réunis, moins leurs intérieurs, moins la moitié avant, par
+  booléens) : les embouchures sont percées, les bouts bouchés, les coudes
+  de la montée arrondis. Dans les tuyaux, l'ombre devient un boudin d'encre
+  bombé qui remplit le fond, s'étire en coulant et s'incline dans la montée ;
+  ses yeux et son halo se tournent vers la caméra. Visuel seulement : pour le
+  jeu, c'est toujours la flaque.
+- **Remarque de l'utilisateur** : il voulait « littéralement la forme du
+  tube », et pouvoir remonter. Le boudin aplati est remplacé par une
+  capsule d'encre de la section du tuyau, couchée ou debout ; on monte et on
+  descend dans les tuyaux verticaux (`mode_tuyau.gd`).
+- **Pendant la correction** : un bouchon plein sous les grilles arrêtait la
+  lune (tout mur bloque la lumière) : ce sont les barreaux qui arrêtent
+  l'ombre, chacun son objet, la lune au-dessus ; avec cinq barreaux, celui
+  du milieu coupait l'axe du spot, il en faut quatre. En montant, le capteur
+  mesurait au fond du puits, puis comme sur un mur (0) : il mesure à la
+  place de l'encre, le dessus vers la lumière. Les yeux disparaissaient avec
+  la flaque cachée (ils en sont les enfants) ; au repos, le boudin se
+  tournait face à la caméra (interpolation entre deux sens opposés).
+- **Ce que l'IA avait mal fait** : la première version assemblait des
+  demi-tubes qui se chevauchaient : la tranche d'un tuyau barrait
+  l'embouchure de l'autre, les bouts restaient ouverts, la montée faisait
+  des plis. Et elle n'avait pas regardé l'ombre de près : vue de profil,
+  la flaque n'était plus qu'un trait, avec un halo qui sortait du tuyau.
+- **Pendant la correction** : le halo ne rétrécissait pas (`scaled` met à
+  l'échelle selon les axes du monde, il fallait `scaled_local`) ; le disque
+  de silhouette, vu par la tranche, faisait un trait clair : masqué dans les
+  tuyaux.

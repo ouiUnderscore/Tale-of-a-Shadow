@@ -56,6 +56,45 @@ func _run() -> void:
 	_check(not _morte and _capteur.get_light_level() < 0.02, "dans le tuyau, le noir total (%.3f)" % _capteur.get_light_level())
 	var cam := _niveau.get_viewport().get_camera_3d()
 	_check(cam != null and cam.name == &"CamTuyaux", "la caméra des tuyaux")
+	# Dans le tuyau, l'ombre prend la forme du tuyau : un boudin d'encre qui
+	# en remplit la section, couché ici, incliné dans la montée.
+	var boudin := _ombre.find_child("BoudinTuyau", true, false) as MeshInstance3D
+	var blob := _ombre.find_child("ShadowBlob", true, false) as MeshInstance3D
+	_check(boudin != null and boudin.visible and blob.layers == 0, "dans le tuyau, l'ombre est un boudin (plus de flaque)")
+	var yeux := _ombre.find_child("ShadowEyes", true, false) as Node3D
+	_check(yeux.is_visible_in_tree(), "ses yeux restent visibles")
+	var rayon := (boudin.mesh as CapsuleMesh).radius
+	_check(rayon > 0.08 and rayon < 0.11, "le boudin a la section du tuyau (rayon %.3f)" % rayon)
+	_check(absf(boudin.global_basis.y.normalized().y) < 0.2, "couché dans le tuyau couché")
+	_check(not (_ombre.get_node("Silhouette") as Node3D).visible, "pas de disque de silhouette dans le tuyau")
+	await _poser(Vector3(3.55, 1.25, 0))
+	await _frames(40)
+	var pente := rad_to_deg(asin(clampf(absf(boudin.global_basis.y.normalized().y), 0.0, 1.0)))
+	_check(pente > 15.0 and pente < 35.0, "dans la montée, le boudin suit la pente (%.0f°)" % pente)
+
+	# On remonte : du tuyau du bas, par la descente, jusqu'au tuyau du haut.
+	await _poser(Vector3(0.45, 1.02, 0))
+	await _tenir([&"move_forward"], 40)
+	_check(_ombre.global_position.y > 1.3 and absf(boudin.global_basis.y.normalized().y) > 0.9,
+			"haut, au pied de la descente : on y monte, debout (%s)" % _ombre.global_position.snapped(Vector3.ONE * 0.01))
+	var y_accroche := _ombre.global_position.y
+	await _frames(40)
+	_check(absf(_ombre.global_position.y - y_accroche) < 0.02, "sans touche, l'encre reste accrochée")
+	await _tenir([&"move_forward"], 150)
+	await _tenir([&"move_forward", &"move_right"], 20)
+	await _tenir([&"move_right"], 30)
+	await _frames(30)
+	var p_haut := _ombre.global_position
+	_check(absf(p_haut.y - 2.4) < 0.05 and p_haut.x > 0.6 and _ombre.is_on_floor(),
+			"on ressort dans le tuyau du haut (%s)" % p_haut.snapped(Vector3.ONE * 0.01))
+	# La bonde est fermée par sa crépine : on ne remonte pas dans la salle de bain.
+	await _poser(Vector3(1.6, 2.42, 0))
+	await _tenir([&"move_forward"], 200)
+	_check(_ombre.global_position.y < 3.3, "en haut de l'arrivée, la crépine de la bonde arrête (%.2f)" % _ombre.global_position.y)
+	await _tenir([&"move_back"], 200)
+	await _frames(20)
+	_check(absf(_ombre.global_position.y - 2.4) < 0.05, "bas : on redescend dans le tuyau")
+
 	# Hors du tuyau vertical de l'arrivée (où l'on tient debout, sans en sortir).
 	await _poser(Vector3(2.4, 2.42, 0))
 	await _frames(10)
@@ -117,6 +156,14 @@ func _run() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Monde.chemin))
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+func _tenir(actions: Array, n: int) -> void:
+	for a in actions:
+		Input.action_press(a)
+	await _frames(n)
+	for a in actions:
+		Input.action_release(a)
 
 
 func _appui(action: StringName) -> void:

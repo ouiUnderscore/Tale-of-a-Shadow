@@ -59,6 +59,17 @@ enum Form { FLAT, HUMAN }
 ## Halo pâle autour de la tache, pour la repérer sur un sol sombre. Il vire au
 ## chaud et grésille quand l'ombre est dans la lumière.
 @export var show_halo: bool = false
+## Dans des tuyaux vus en coupe (les canalisations) : l'ombre prend la forme
+## du tuyau et monte dans les tuyaux verticaux. Voir mode_tuyau.gd.
+@export var en_tuyau: bool = false
+
+@export_group("Tuyaux")
+## Rayon intérieur des tuyaux (m) : le boudin d'encre en prend la section.
+@export var rayon_tuyau: float = 0.11
+## Longueur du boudin au repos (m) ; il s'allonge en coulant.
+@export var longueur_tuyau: float = 0.32
+## Vitesse pour monter ou descendre dans un tuyau vertical (m/s).
+@export var vitesse_tuyau: float = 0.7
 
 @export_group("Déplacement")
 ## Vitesse max au sol, en m/s, forme plate.
@@ -229,6 +240,7 @@ var _jump_buffer_left: float = 0.0
 var _action_restante: float = 0.0
 var _action_lacet: float = 0.0
 var _spawn_transform: Transform3D
+var _tuyau: ModeTuyau
 
 @onready var _visual: Node3D = $Visual
 ## Étirement de la flaque pendant un geste (largeur, longueur ; 1 au repos).
@@ -268,6 +280,11 @@ var _eyes_fear: float = 0.0
 
 func _ready() -> void:
 	_spawn_transform = global_transform
+	if en_tuyau:
+		_tuyau = ModeTuyau.new()
+		_tuyau.name = "ModeTuyau"
+		_tuyau.ombre = self
+		add_child(_tuyau)
 	add_to_group(&"shadow_player")
 	# Couche 3 « joueur » : rien ne se pose sur l'ombre (un hôte, masque 1,
 	# ne la prend pas pour une plateforme). Le masque reste celui de la scène.
@@ -384,10 +401,14 @@ func _physics_process(delta: float) -> void:
 	var input := Vector2.ZERO if en_action else \
 			Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 	_refresh_input_basis(input)
+	if _tuyau:
+		input = _tuyau.physique(delta, input)
 
-	# Gravité
+	# Gravité (aucune pour l'encre accrochée dans un tuyau vertical)
 	if is_on_floor():
 		_coyote_left = coyote_time
+	elif _tuyau and _tuyau.agrippee:
+		_coyote_left = 0.0
 	else:
 		velocity.y -= _gravity * delta
 		_coyote_left = maxf(_coyote_left - delta, 0.0)
@@ -884,6 +905,8 @@ func _process(delta: float) -> void:
 	_haze.scale = Vector3.ONE * get_blob_scale() * echelle
 	_update_halo()
 	_update_silhouette()
+	if _tuyau:
+		_tuyau.visuel(delta)
 
 
 ## Silhouette visible à travers le décor quand un meuble cache l'ombre.

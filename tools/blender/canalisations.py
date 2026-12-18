@@ -83,9 +83,12 @@ HAUT_PIECE = 3.4
 
 def materiaux():
     M = {n: bpy.data.materials[n] for n in MATERIAUX_CHAMBRE}
-    M["fonte"] = mat("M_Fonte", (0.3, 0.27, 0.24), 0.6, 0.4)
+    # Embellissement : la fonte rouillée, le béton de la gaine.
+    M["fonte"] = mat_texture("M_Fonte_Rouillee", "rusty_metal_02")
     M["fonte_coupe"] = mat("M_Fonte_Coupe", (0.42, 0.4, 0.37), 0.35, 0.8)
-    M["mur"] = mat("M_Maconnerie", (0.1, 0.09, 0.085), 0.95)
+    M["bague"] = mat("M_Fonte_Bague", (0.16, 0.14, 0.13), 0.55, 0.6)
+    M["mur"] = mat_texture("M_Gaine_Beton", "concrete_floor_02")
+    M["eau"] = mat("M_Eau_Fond", (0.02, 0.025, 0.03), 0.04)
     M["grille"] = mat("M_Grille", (0.09, 0.09, 0.09), 0.5, 0.7)
     M["ciel"] = lueur("M_Ciel_Grille", (0.45, 0.55, 0.9), 1.5)
     M["cuisine"] = lueur("M_Cuisine_Siphon", (1.0, 0.68, 0.35), 2.0)
@@ -121,14 +124,10 @@ def _demi_tube(bm, a, b, r, seg=12):
 
 
 def tuyau(nom, M, a, b, sol=True, plafond=True, trous_sol=(), trous_plafond=()):
-    """Un tuyau horizontal en coupe, de a à b (le point bas de sa section).
-    Le visuel : la moitié arrière. La collision : un sol, un plafond, un fond
+    """Un tuyau horizontal en coupe, de a à b (le point bas de sa section) :
+    sa collision (le visuel est fait d'un bloc, voir `tuyaux_visuels`). Un sol, un plafond, un fond
     et une façade invisible (la moitié avant ôtée ne retient pas la flaque
     sinon). `trous_*` : intervalles (x0, x1) où un autre tuyau s'y branche."""
-    c = V((0, 0, R))
-    bm = bmesh.new()
-    _demi_tube(bm, a + c, b + c, R)
-    objet(f"SET_{nom}", bm, [M["fonte"], M["fonte_coupe"]], sans_collision=1, lisse=True)
     x0, x1 = min(a.x, b.x), max(a.x, b.x)
     z = a.z
 
@@ -149,11 +148,8 @@ def tuyau(nom, M, a, b, sol=True, plafond=True, trous_sol=(), trous_plafond=()):
 
 
 def tuyau_vertical(nom, M, x, z0, z1):
-    """Un tuyau vertical d'axe (x, 0, z), de z0 à z1 : le visuel, ses deux
-    flancs, son fond et sa façade."""
-    bm = bmesh.new()
-    _demi_tube(bm, V((x, 0, z0)), V((x, 0, z1)), R)
-    objet(f"SET_{nom}", bm, [M["fonte"], M["fonte_coupe"]], sans_collision=1, lisse=True)
+    """Un tuyau vertical d'axe (x, 0, z), de z0 à z1 : ses deux flancs, son
+    fond et sa façade (collision)."""
     cube(f"COL_{nom}_Gauche", x - R - 0.06, x - R, -R - EP, R + EP, z0, z1, M["fonte"], fantome=1)
     cube(f"COL_{nom}_Droite", x + R, x + R + 0.06, -R - EP, R + EP, z0, z1, M["fonte"], fantome=1)
     cube(f"COL_{nom}_Fond", x - R, x + R, R, R + 0.06, z0, z1, M["fonte"], fantome=1)
@@ -164,10 +160,6 @@ def montee(M):
     """La montée vers l'évier : un tuyau en pente (environ 23°), sol en rampe."""
     a = V((BAS_X1, 0, BAS_Z))
     b = V((MONTEE_X1, 0, BAS_Z + MONTEE_H))
-    c = V((0, 0, R))
-    bm = bmesh.new()
-    _demi_tube(bm, a + c, b + c, R)
-    objet("SET_Montee", bm, [M["fonte"], M["fonte_coupe"]], sans_collision=1, lisse=True)
     d = b - a
     ang = math.atan2(d.z, d.x)
     long = d.length
@@ -188,12 +180,16 @@ def montee(M):
 def grille(nom, M, x, z):
     """Une grille d'évacuation au bout d'un tuyau qui monte vers le dehors :
     des barreaux en travers, qui découpent le filet de lune."""
-    # Décor seulement, sans ombre ni collision : l'écran et le capteur de
-    # lumière voient le même filet (la flaque ne monte pas jusque-là).
+    # Chaque barreau est un objet (sa collision est sa boîte, pas l'enveloppe
+    # de toute la grille) et assez épais pour ne pas recevoir de « dessus »
+    # plein : la lune passe entre eux, l'ombre qui monte bute dessous.
+    # Quatre barreaux : un jour au milieu, dans l'axe de la lune.
+    for k in range(4):
+        dx = -R + (k + 0.5) * 2 * R / 4
+        bm = bmesh.new()
+        boite(bm, V((x + dx, 0.0, z)), (0.012, 2 * (R + EP), 0.04))
+        objet(f"SET_{nom}_Barreau_{k}", bm, [M["grille"]])
     bm = bmesh.new()
-    for k in range(5):
-        dx = -R + (k + 0.5) * 2 * R / 5
-        boite(bm, V((x + dx, 0.0, z)), (0.012, 2 * R, 0.02))
     # Le cadre, autour (pas de plaque : la lune passe entre les barreaux).
     for (dx, dy, sx, sy) in ((0, -R - 0.01, 2 * R + 0.04, 0.02), (0, R + 0.01, 2 * R + 0.04, 0.02),
                              (-R - 0.01, 0, 0.02, 2 * R), (R + 0.01, 0, 0.02, 2 * R)):
@@ -220,6 +216,7 @@ def ouverture(nom, m, x, z0, z1):
 
 
 def reseau(M):
+    tuyaux_visuels(M)
     H = HAUT_Z
     # L'arrivée : la bonde de la salle de bain tombe dans le tuyau haut.
     tuyau_vertical("Arrivee", M, ARRIVEE_X, H + 2 * R, HAUT_PIECE)
@@ -252,13 +249,164 @@ def reseau(M):
     cube("COL_Montee_Palier_Fond", MONTEE_X1, MONTEE_X1 + 2 * R, R, R + 0.06, zs, zs + 2 * R, M["fonte"], fantome=1)
     cube("COL_Montee_Palier_Facade", MONTEE_X1, MONTEE_X1 + 2 * R, -R - 0.06, -R, zs, zs + 2 * R, M["fonte"], fantome=1)
     tuyau_vertical("Siphon_Evier", M, EVIER_X, zs + 2 * R, HAUT_PIECE - 0.6)
+    # On monte dans les tuyaux verticaux (mode_tuyau.gd) : leurs hauts sont
+    # fermés. La bonde (crépine) ; le siphon, au-dessus de sa lumière.
+    # Les grilles arrêtent l'ombre par leurs barreaux.
+    for nom, x, z in (("Bonde", ARRIVEE_X, HAUT_PIECE - 0.12), ("Siphon", EVIER_X, HAUT_PIECE - 0.58)):
+        cube(f"COL_Haut_{nom}", x - R, x + R, -R - EP, R + EP, z, z + 0.06, M["fonte"], fantome=1)
     ouverture("Cuisine_Siphon", M["cuisine"], EVIER_X, HAUT_PIECE - 0.75, HAUT_PIECE - 0.6)
 
 
 def mur(M):
-    """Derrière les tuyaux, la maçonnerie (décor pour l'instant)."""
+    """Derrière les tuyaux, le béton de la gaine (décor)."""
     cube("SET_Maconnerie", BAS_X0 - 0.5, MONTEE_X1 + 0.7, R + EP + 0.01, R + 0.3,
          BAS_Z - 0.4, HAUT_PIECE + 0.2, M["mur"], sans_collision=1)
+
+
+# --- Le visuel des tuyaux, d'un seul bloc -------------------------------------
+
+def _cyl(bm, a, b, r, seg=32):
+    d = b - a
+    rot = d.normalized().to_track_quat("Z", "Y").to_matrix().to_4x4()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r, depth=d.length,
+                          matrix=Matrix.Translation((a + b) / 2) @ rot)
+
+
+def _sphere(bm, c, r):
+    bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=16, radius=r, matrix=Matrix.Translation(c))
+
+
+def tuyaux_visuels(M):
+    """Tout le réseau en un bloc : des tubes pleins (la fonte) réunis, moins
+    leurs intérieurs, moins la moitié avant (y < 0, côté caméra). Les
+    booléens percent proprement les embouchures (tés), ferment les bouts
+    (bouchons) et arrondissent les coudes de la montée ; la coupe reçoit le
+    métal à vif (M_Fonte_Coupe)."""
+    ah, ab = HAUT_Z + R, BAS_Z + R                 # axes des tuyaux couchés
+    a_s = BAS_Z + MONTEE_H + R                     # axe du palier du siphon
+    E = EP
+    # Un peu plus fins, les tuyaux verticaux : pas de surfaces tangentes
+    # (le booléen exact s'y perd).
+    rv = R - 0.003
+    # (a, b, rayon intérieur, ouvert en haut) ; les extérieurs ont R + EP.
+    couches = [
+        (V((HAUT_X0 - R, 0, ah)), V((HAUT_X1 + R, 0, ah)), R, "bouchons"),
+        (V((BAS_X0 - R, 0, ab)), V((BAS_X1, 0, ab)), R, "bouchon_gauche"),
+    ]
+    verticaux = [                                   # (x, bas, haut, ouvert)
+        (ARRIVEE_X, ah, HAUT_PIECE, True),
+        (HAUT_X1, ah, HAUT_PIECE - 0.1, True),
+        (DESCENTE_X, ab, ah, False),
+        (BAS_X0, ab, HAUT_PIECE - 0.1, True),
+        (EVIER_X, a_s, HAUT_PIECE - 0.6, True),
+    ]
+    montee_pts = [V((BAS_X1, 0, ab)), V((MONTEE_X1, 0, a_s)), V((EVIER_X + R, 0, a_s))]
+    dehors, dedans = bmesh.new(), bmesh.new()
+    x = V((1, 0, 0))
+    a, b, _, _ = couches[0]
+    _cyl(dehors, a - x * E, b + x * E, R + E)
+    _cyl(dedans, a, b, R)
+    a, b, _, _ = couches[1]
+    _cyl(dehors, a - x * E, b, R + E)
+    _cyl(dedans, a, b, R)
+    # La montée et le palier : des tubes, des sphères aux coudes.
+    _sphere(dehors, montee_pts[0], R + E)
+    _sphere(dedans, montee_pts[0], R)
+    _sphere(dehors, montee_pts[1], R + E)
+    _sphere(dedans, montee_pts[1], R)
+    _cyl(dehors, montee_pts[0], montee_pts[1], R + E)
+    _cyl(dedans, montee_pts[0], montee_pts[1], R)
+    _cyl(dehors, montee_pts[1], montee_pts[2] + x * E, R + E)
+    _cyl(dedans, montee_pts[1], montee_pts[2], R)
+    for vx, z0, z1, ouvert in verticaux:
+        _cyl(dehors, V((vx, 0, z0)), V((vx, 0, z1)), rv + E)
+        _cyl(dedans, V((vx, 0, z0)), V((vx, 0, z1 + (0.05 if ouvert else 0.0))), rv)
+
+    def obj(nom, bm, m):
+        me = bpy.data.meshes.new(nom)
+        bm.to_mesh(me)
+        bm.free()
+        me.materials.append(m)
+        o = bpy.data.objects.new(nom, me)
+        bpy.data.collections["SET"].objects.link(o)
+        return o
+    o = obj("SET_Tuyaux", dehors, M["fonte"])
+    i = obj("TMP_Dedans", dedans, M["fonte"])
+    bm = bmesh.new()
+    boite(bm, V(((BAS_X0 + MONTEE_X1) / 2, -1.0, 2.0)), (10.0, 2.0, 8.0))
+    c = obj("TMP_Coupe", bm, M["fonte_coupe"])
+    for nom, op in (("Dedans", i), ("Coupe", c)):
+        mod = o.modifiers.new(nom, "BOOLEAN")
+        mod.operation = "DIFFERENCE"
+        mod.object = op
+        mod.solver = "EXACT"
+        mod.use_self = True
+        mod.use_hole_tolerant = True
+        mod.material_mode = "TRANSFER"
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
+    o.modifiers.clear()
+    vieux = o.data
+    o.data = me
+    bpy.data.meshes.remove(vieux)
+    for t in (i, c):
+        bpy.data.meshes.remove(t.data)
+    me.name = "SET_Tuyaux"
+    for p in me.polygons:
+        p.use_smooth = True
+    me.set_sharp_from_angle(angle=math.radians(40))
+    o["sans_collision"] = 1
+    _c["uv_boite"](o)
+    print("[canalisations] tuyaux :", len(me.polygons), "faces,", [m.name for m in me.materials])
+
+
+# --- Embellissement (décor, sans collision) ----------------------------------
+
+def bague(M, a, b):
+    """Une bague de raccord autour d'un tuyau (sa moitié arrière, d'axe a → b,
+    longue de quelques centimètres), avec un boulon en haut et en bas."""
+    bm = bmesh.new()
+    _demi_tube(bm, a, b, R + EP, seg=12)
+    d = (b - a).normalized()
+    n = V((-d.z, 0.0, d.x))
+    m = (a + b) / 2
+    for s in (-1, 1):
+        boite(bm, m + n * s * (R + 2 * EP + 0.006) + V((0, 0.02, 0)), (0.014, 0.014, 0.014))
+    objet("SET_Bague", bm, [M["bague"], M["fonte_coupe"]], sans_collision=1, sans_ombre=1, lisse=True)
+
+
+def bagues(M):
+    """Les raccords : aux jonctions et, sur les longueurs, tous les 90 cm."""
+    L = 0.025
+    c = V((0, 0, R))
+    for z, x0, x1 in ((HAUT_Z, HAUT_X0, HAUT_X1), (BAS_Z, BAS_X0, BAS_X1)):
+        xs = [x0 + 0.35 + 0.9 * k for k in range(int((x1 - x0 - 0.5) / 0.9) + 1)]
+        for x in xs:
+            if min(abs(x - t) for t in (ARRIVEE_X, DESCENTE_X, HAUT_X1, BAS_X0)) < R + 0.08:
+                continue
+            bague(M, V((x - L, 0, z)) + c, V((x + L, 0, z)) + c)
+    # Sur les tuyaux verticaux, juste au-dessus du branchement.
+    for x, z in ((ARRIVEE_X, HAUT_Z), (HAUT_X1, HAUT_Z), (DESCENTE_X, BAS_Z), (BAS_X0, BAS_Z),
+                 (EVIER_X, BAS_Z + MONTEE_H)):
+        z0 = z + 2 * R + 0.06
+        bague(M, V((x, 0, z0)), V((x, 0, z0 + 2 * L)))
+    bague(M, V((DESCENTE_X, 0, HAUT_Z - 0.08 - 2 * L)), V((DESCENTE_X, 0, HAUT_Z - 0.08)))
+    # Au milieu de la montée.
+    a = V((BAS_X1, 0, BAS_Z))
+    b = V((MONTEE_X1, 0, BAS_Z + MONTEE_H))
+    d = (b - a).normalized()
+    m = (a + b) / 2 + V((-d.z, 0, d.x)) * R
+    bague(M, m - d * L, m + d * L)
+
+
+def filets_eau(M):
+    """Un fond d'eau qui stagne dans les tuyaux couchés : il ne fait que
+    refléter les filets de lumière (aucune collision, aucun effet)."""
+    for nom, z, x0, x1 in (("Haut", HAUT_Z, HAUT_X0 - R + 0.02, HAUT_X1 + R - 0.02),
+                           ("Bas", BAS_Z, BAS_X0 - R + 0.02, BAS_X1)):
+        bm = bmesh.new()
+        boite(bm, V(((x0 + x1) / 2, 0.035, z + 0.006)), (x1 - x0, 0.07, 0.002))
+        objet(f"SET_Eau_{nom}", bm, [M["eau"]], sans_collision=1, sans_ombre=1)
 
 
 def lumieres():
@@ -268,9 +416,9 @@ def lumieres():
     lune = (0.62, 0.72, 1.0)
     for nom, x, z_sol, e in (("LUM_Lune_Grille_Haute", HAUT_X1, HAUT_Z, ENERGIE_LUNE_HAUTE),
                              ("LUM_Lune_Grille_Basse", BAS_X0, BAS_Z, ENERGIE_LUNE_BASSE)):
-        # Juste sous la grille : la lumière entre par l'ouverture, et le tuyau
-        # garde le faisceau (pas de halo autour).
-        z = HAUT_PIECE - 0.12
+        # Dehors, juste au-dessus de la grille : la lune passe entre les
+        # barreaux, et le tuyau garde le faisceau (pas de halo autour).
+        z = HAUT_PIECE + 0.08
         _lumiere(nom, "SPOT", V((x, 0.0, z)), V((0, 0, -1)), lune, 24, 0.3,
                  energie=e, portee=z - z_sol + 1.0, attenuation=0.5, brouillard=BROUILLARD)
     z = HAUT_PIECE - 0.62
@@ -316,6 +464,8 @@ def construire():
     M = materiaux()
     reseau(M)
     mur(M)
+    bagues(M)
+    filets_eau(M)
     lumieres()
     reperes()
     bpy.ops.wm.save_as_mainfile(filepath=SORTIE)

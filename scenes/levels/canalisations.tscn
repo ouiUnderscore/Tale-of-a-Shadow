@@ -21,6 +21,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 3.0, 0.0)
 collision_layer = 4
 echelle = 0.2
 show_halo = true
+en_tuyau = true
 flat_speed = 1.23
 human_speed = 1.6
 sprint_speed = 2.0
