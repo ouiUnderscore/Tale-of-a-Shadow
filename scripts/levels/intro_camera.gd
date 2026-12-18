@@ -42,7 +42,7 @@ var _haut: ColorRect
 var _bas: ColorRect
 var _titre: Label
 var _sous_titre: Label
-var _passer: Label
+var _passer: Control
 var _hud: Node
 
 
@@ -79,6 +79,33 @@ func _ready() -> void:
 	_construire_calque()
 
 
+## Zéro texte : « passer » se dit par la touche seule, dans le même style
+## que les invites du HUD, en bas à droite.
+func _touche_passer() -> Control:
+	var cap := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.85, 0.82, 0.78, 0.9)
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 10.0
+	sb.content_margin_right = 10.0
+	sb.content_margin_top = 2.0
+	sb.content_margin_bottom = 2.0
+	cap.add_theme_stylebox_override(&"panel", sb)
+	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lbl := Label.new()
+	lbl.name = "Key"
+	lbl.text = Hud.key_label(&"jump")
+	lbl.add_theme_color_override(&"font_color", Color(0.05, 0.05, 0.07))
+	lbl.add_theme_font_size_override(&"font_size", 16)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cap.add_child(lbl)
+	cap.modulate = Color(1, 1, 1, 0.0)
+	cap.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
+	cap.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	cap.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	return cap
+
+
 func _construire_calque() -> void:
 	_calque = CanvasLayer.new()
 	_calque.layer = 5
@@ -87,13 +114,7 @@ func _construire_calque() -> void:
 	_bas = _bande(false)
 	_titre = _texte(titre, 44, 0.62)
 	_sous_titre = _texte(sous_titre, 20, 0.70)
-	_passer = Label.new()
-	_passer.text = "Espace : passer"
-	_passer.add_theme_font_size_override(&"font_size", 15)
-	_passer.modulate = Color(1, 1, 1, 0.0)
-	_passer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	_passer.offset_left = -170
-	_passer.offset_top = -34
+	_passer = _touche_passer()
 	_calque.add_child(_passer)
 
 	var t := create_tween().set_parallel(true)

@@ -28,6 +28,9 @@ extends Camera3D
 @export_group("Rail")
 @export var follow_on_rail: bool = false
 @export var rail_half_length: float = 4.0
+## Sur le rail, le point visé glisse avec la caméra (un travelling) au lieu
+## de rester fixe (un panoramique).
+@export var rail_moves_aim: bool = false
 
 var _origin: Vector3
 var _rail_axis: Vector3
@@ -58,14 +61,17 @@ func _update(weight: float) -> void:
 	var target_pos := target.global_position
 
 	var wanted_pos := _origin
+	var base_aim := aim_point
 	if follow_on_rail:
 		var offset := clampf((target_pos - _origin).dot(_rail_axis), -rail_half_length, rail_half_length)
 		wanted_pos += _rail_axis * offset
-	var drift := (target_pos - aim_point) * position_follow
+		if rail_moves_aim:
+			base_aim += _rail_axis * offset
+	var drift := (target_pos - base_aim) * position_follow
 	drift.y = 0.0
 	wanted_pos += drift.limit_length(max_drift)
 
-	var wanted_aim := aim_point.lerp(target_pos, look_follow)
+	var wanted_aim := base_aim.lerp(target_pos, look_follow)
 
 	global_position = global_position.lerp(wanted_pos, weight)
 	_current_aim = _current_aim.lerp(wanted_aim, weight)

@@ -14,133 +14,33 @@ content_margin_right = 10.0
 content_margin_bottom = 2.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_panel"]
-bg_color = Color(0, 0, 0, 0.5)
+bg_color = Color(0, 0, 0, 0.4)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
-content_margin_left = 14.0
-content_margin_top = 10.0
-content_margin_right = 14.0
-content_margin_bottom = 10.0
+content_margin_left = 5.0
+content_margin_top = 5.0
+content_margin_right = 5.0
+content_margin_bottom = 5.0
 
 [node name="Hud" type="CanvasLayer"]
 script = ExtResource("1_hud")
 
 [node name="Prompt" type="PanelContainer" parent="."]
-offset_right = 160.0
+offset_right = 40.0
 offset_bottom = 40.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBox_panel")
 
-[node name="Row" type="HBoxContainer" parent="Prompt"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="KeyCap" type="PanelContainer" parent="Prompt/Row"]
+[node name="KeyCap" type="PanelContainer" parent="Prompt"]
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_styles/panel = SubResource("StyleBox_keycap")
 
-[node name="Key" type="Label" parent="Prompt/Row/KeyCap"]
+[node name="Key" type="Label" parent="Prompt/KeyCap"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.05, 0.05, 0.07, 1)
 theme_override_font_sizes/font_size = 20
 text = "E"
-horizontal_alignment = 1
-
-[node name="Text" type="Label" parent="Prompt/Row"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.85, 0.82, 0.78, 1)
-theme_override_font_sizes/font_size = 20
-text = "Interagir"
-
-[node name="Controls" type="PanelContainer" parent="."]
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = -425.0
-offset_right = 320.0
-offset_bottom = -20.0
-grow_vertical = 0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBox_panel")
-
-[node name="List" type="Label" parent="Controls"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.78, 0.76, 0.72, 1)
-theme_override_font_sizes/font_size = 16
-text = "COMMANDES
-ZQSD / flèches : se déplacer
-Espace : sauter
-E : activer / désactiver
-A : déplacer un objet (humanoïde)
-F : se transformer (pièce sans lumière)
-Maj : sprinter (humanoïde)
-R : recommencer la pièce
-1 / 2 / 3 : changer de pièce
-F1 : lumière de debug
-H : masquer les commandes
-Échap : menu (options, quitter)"
-
-[node name="ControlsHint" type="Label" parent="."]
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = -43.0
-offset_right = 260.0
-offset_bottom = -20.0
-grow_vertical = 0
-theme_override_colors/font_color = Color(0.6, 0.58, 0.55, 0.8)
-theme_override_font_sizes/font_size = 14
-text = "H : afficher les commandes"
-
-[node name="GameOver" type="Control" parent="."]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="Dim" type="ColorRect" parent="GameOver"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0, 0, 0, 0.55)
-
-[node name="Box" type="VBoxContainer" parent="GameOver"]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -300.0
-offset_top = -80.0
-offset_right = 300.0
-offset_bottom = 80.0
-grow_horizontal = 2
-grow_vertical = 2
-alignment = 1
-
-[node name="Title" type="Label" parent="GameOver/Box"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.85, 0.82, 0.78, 1)
-theme_override_font_sizes/font_size = 72
-text = "GAME OVER"
-horizontal_alignment = 1
-
-[node name="Hint" type="Label" parent="GameOver/Box"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.6, 0.58, 0.55, 1)
-theme_override_font_sizes/font_size = 22
-text = "L'ombre s'est dissoute dans la lumière.  R : recommencer"
 horizontal_alignment = 1

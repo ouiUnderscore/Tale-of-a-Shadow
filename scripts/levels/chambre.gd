@@ -1,16 +1,21 @@
 extends "res://scripts/levels/test_level.gd"
 ## Niveau « La chambre » : l'ombre de Kévin (ShadowController) à l'échelle de la
 ## pièce (tache de ~20 cm), les zones, la pile de livres et la chute de la lampe.
-## Mort, R, F1, H, pause et touches 1-5 : voir test_level.gd.
+## Mort, R, F1, H, pause et touches de pièce (1-6) : voir test_level.gd.
+## Sortie sous la porte : vers la cuisine, où l'ombre arrive par le robinet
+## (monde continu, voir Monde ; le couloir est supprimé).
 ##
 ## Solution : sauter d'îlot d'ombre en îlot d'ombre jusqu'au bureau,
 ## prendre forme humaine dessous (noir total : même la lumière renvoyée par
 ## la pièce n'y passe pas, voir `_preparer_ambiance`), grimper par les
 ## tiroirs, renverser la pile de livres sur la lampe. Lampe tombée face au
 ## mur, le chemin vers la porte est dans l'ombre.
+## Zéro texte (docs/maison_tutoriel.md) : à la porte, la forme humaine
+## trop grande se lit au son du refus ; la sortie, au fondu.
 
-const MESSAGE_TROP_GRANDE := "Trop grande pour passer sous la porte…"
-const MESSAGE_FIN := "Tu glisses sous la porte. Fin de la chambre."
+## Pièce suivante du voyage, et nœud où l'ombre y apparaît.
+const SUITE := "res://scenes/levels/hall.tscn"
+const ENTREE_SUITE := &"Entree_Chambre"   # sur le palier
 
 ## Chute de la lampe : le déclenchement est physique (un livre la percute),
 ## la trajectoire est jouée (comme dans le blockout Blender) pour que la lampe
@@ -74,9 +79,7 @@ const PHYS_LIVRE_EN_CHUTE := 32
 
 @onready var _decor: Node3D = $Decor
 @onready var _fondu: ColorRect = $Recit/Fondu
-@onready var _message: Label = $Recit/Message
 
-var _tween_message: Tween
 var _lampe: RigidBody3D
 var _spot: SpotLight3D
 var _cable: Node3D
@@ -89,6 +92,10 @@ var _pile_renversee := false
 var _interaction_pile: Interactable
 var _debut_chute_ms := 0
 var _dernier_choc_ms := 0
+
+
+func _init() -> void:
+	monde_continu = true
 
 
 func _ready() -> void:
@@ -166,8 +173,6 @@ func _lancer_intro() -> void:
 	var cibles := intro_cibles.duplicate()
 	cibles[cibles.size() - 1] = _shadow.global_position + Vector3(0, 0.02, 0)
 	intro.cibles = cibles
-	intro.titre = "La chambre"
-	intro.sous_titre = "Une ombre s'éveille…"
 	add_child(intro)
 
 
@@ -180,7 +185,7 @@ func _lancer_intro() -> void:
 ## Éclat de la vitre éclairée par la lune (émission, en part de la lune).
 @export var eclat_vitre := 0.6
 const COUCHE_FANTOMES := 4  # bit 3 de VisualInstance3D.layers
-const FANTOMES := ["SET_Plafond", "SET_Mur_Avant_Fantome", "SET_Mur_Droit_Fantome"]
+const FANTOMES := ["SET_Plafond", "SET_Mur_Avant_Fantome"]
 
 var _lune: DirectionalLight3D
 var _renvoi: DirectionalLight3D
@@ -519,7 +524,7 @@ func _sur_zone_entree(corps: Node3D, nom_zone: String) -> void:
 	# dépend de la lumière reçue, plus d'une zone.
 	if nom_zone == "ZONE_Sortie":
 		if _shadow.form == ShadowController.Form.HUMAN:
-			_afficher(MESSAGE_TROP_GRANDE)
+			Son.jouer(&"refus", _shadow.global_position, -6.0)
 		else:
 			_terminer()
 
@@ -527,17 +532,9 @@ func _sur_zone_entree(corps: Node3D, nom_zone: String) -> void:
 func _terminer() -> void:
 	_fini = true
 	_shadow.set_physics_process(false)
-	_afficher(MESSAGE_FIN, 6.0)
 	var t := create_tween()
 	t.tween_interval(1.0)
 	t.tween_property(_fondu, "color:a", 1.0, 2.5)
+	t.tween_callback(func(): Monde.passer(scene_file_path, SUITE, ENTREE_SUITE, get_tree()))
 
 
-func _afficher(texte: String, duree := 3.0) -> void:
-	_message.text = texte
-	if _tween_message:
-		_tween_message.kill()
-	_tween_message = create_tween()
-	_tween_message.tween_property(_message, "modulate:a", 1.0, 0.4)
-	_tween_message.tween_interval(duree)
-	_tween_message.tween_property(_message, "modulate:a", 0.0, 0.8)

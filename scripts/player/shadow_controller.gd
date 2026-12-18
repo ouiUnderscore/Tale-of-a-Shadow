@@ -41,6 +41,13 @@ signal jumped
 signal morph_started(new_form: Form)
 ## Émis quand l'ombre entre dans un hôte ou en sort (null).
 signal possession_changed(host: PossessableHost)
+## Émis quand la flaque se plaque à un mur ou s'en décroche.
+signal mur_change(sur_mur: bool)
+## Émis quand la flaque se fond dans une ombre portée (« s'étirer ») et quand
+## elle reprend sa forme de flaque.
+signal etirement(actif: bool)
+## Émis quand on demande à s'étirer sans toucher d'ombre portée.
+signal etirement_refuse
 
 enum Form { FLAT, HUMAN }
 
@@ -117,6 +124,24 @@ enum Form { FLAT, HUMAN }
 ## Encre restante quand l'ombre est éjectée d'un hôte, encre épuisée.
 @export_range(0.05, 1.0) var eject_ink: float = 0.2
 
+@export_group("Mur")
+## Vitesse sur un mur, en part de la vitesse de la flaque.
+@export var vitesse_mur: float = 0.8
+## Distance max d'un mur pour s'y plaquer, en rayons de flaque.
+@export var portee_mur: float = 1.6
+## Temps à pousser contre un mur (flaque, dans le noir) avant d'y monter.
+@export var delai_mur: float = 0.12
+## Après s'être décrochée, temps avant de pouvoir remonter.
+@export var repos_mur: float = 0.35
+
+@export_group("S'étirer")
+## Vitesse du glissement le long d'une ombre portée, en m/s.
+@export var vitesse_etirement: float = 6.0
+## Vitesse maximale quand l'ombre se laisse porter par une ombre qui bouge.
+@export var vitesse_portage: float = 4.0
+## Glissement plus court que ça : refusé (rien à suivre).
+@export var etirement_min: float = 0.3
+
 @export_group("Interactions")
 ## Vitesse quand l'ombre pousse ou tire un objet, en m/s.
 @export var grab_speed: float = 1.6
@@ -163,6 +188,37 @@ var focus_host: PossessableHost
 ## Hôte en cours de noircissement (entrée en possession), ou null.
 var possess_target: PossessableHost
 var _charge: float = 0.0
+## Pouvoir retrouvé (morceau de soi « mur ») : la flaque peut se plaquer aux
+## murs (en poussant contre eux, dans le noir) et s'y déplacer comme une ombre
+## portée. Posé par la pièce (Monde).
+var peut_monter_murs: bool = false
+## Vrai quand la flaque est plaquée à un mur ; `mur_normale` : sa normale.
+var sur_mur: bool = false
+var mur_normale: Vector3 = Vector3.ZERO
+var _pousse_mur: float = 0.0
+var _repos_mur: float = 0.0
+
+## Pouvoir retrouvé (morceau de soi « s'étirer ») : au bord d'une ombre
+## portée, la flaque s'y fond et glisse jusqu'à son bout (voir CheminOmbre).
+## Posé par la pièce (Monde).
+var peut_etirer: bool = false
+## Vrai quand la flaque est fondue dans une ombre portée : elle n'est plus
+## qu'un trait (mesure de la lumière en ligne), jusqu'à ce qu'on bouge.
+var etiree: bool = false
+var _chemin_ombre: CheminOmbre
+var _chemin := PackedVector3Array()
+var _chemin_i: int = 0
+var _lumiere_etirement: Light3D
+var _hauteur_sol: float = 0.0
+var _sens_etire := Vector3.FORWARD
+## Touche maintenue depuis le début du glissement : l'ombre se laisse porter.
+var _portage: bool = false
+## L'ombre portée est en cours d'exploration (avant le glissement).
+var _recherche: bool = false
+var _ici_depart := Vector3.ZERO
+## Temps d'exploration de l'ombre portée par image, en microsecondes.
+const BUDGET_RECHERCHE_US := 6000
+var _tween_etirement: Tween
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _input_basis: Basis = Basis.IDENTITY
@@ -175,6 +231,8 @@ var _action_lacet: float = 0.0
 var _spawn_transform: Transform3D
 
 @onready var _visual: Node3D = $Visual
+## Étirement de la flaque pendant un geste (largeur, longueur ; 1 au repos).
+var _etirement := Vector2.ONE
 @onready var _sensor: LightSensor = $LightSensor
 @onready var _interact_area: Area3D = $InteractArea
 @onready var _haze: MeshInstance3D = $HeatHaze
@@ -217,7 +275,12 @@ func _ready() -> void:
 	_interact_area.collision_layer = 0
 	_interact_area.collision_mask = Interactable.LAYER
 	_collision.shape = _collision.shape.duplicate()
-	_apply_scale()
+	for shape_node in _interact_area.get_children():
+		var cs := shape_node as CollisionShape3D
+		if cs and cs.shape is SphereShape3D:
+			cs.shape = cs.shape.duplicate()
+	if not is_equal_approx(echelle, 1.0):
+		_scale_by(echelle)
 	_sensor.size = min_scale * BLOB_DIAMETER * echelle
 	_flat_height = (_collision.shape as CylinderShape3D).height
 	_halo_base_position = _halo.position
@@ -230,26 +293,28 @@ func _ready() -> void:
 	add_child(sons)
 
 
-## Met le personnage à l'échelle `echelle` (une fois, au démarrage).
-func _apply_scale() -> void:
-	if is_equal_approx(echelle, 1.0):
-		return
-	var e := echelle
+## Multiplie la taille du personnage par `e` : longueurs × e, vitesses et
+## accélérations × √e (au démarrage avec e = echelle, puis à chaque morceau de
+## soi récupéré, voir `grandir`).
+func _scale_by(e: float) -> void:
 	var v := sqrt(e)
 	for prop in [&"flat_speed", &"human_speed", &"sprint_speed", &"grab_speed",
-			&"acceleration", &"deceleration", &"jump_velocity", &"human_jump_velocity"]:
+			&"acceleration", &"deceleration", &"jump_velocity", &"human_jump_velocity",
+			&"vitesse_etirement", &"vitesse_portage"]:
 		set(prop, get(prop) * v)
 	human_height *= e
 	floor_snap_length *= e
-	_flat_radius = FLAT_RADIUS * e
-	_human_radius = HUMAN_RADIUS * e
+	max_step_height *= e
+	etirement_min *= e
+	_chemin_ombre = null
+	_flat_radius *= e
+	_human_radius *= e
 	var body := _collision.shape as CylinderShape3D
 	body.height *= e
 	_collision.position *= e
 	for shape_node in _interact_area.get_children():
 		var cs := shape_node as CollisionShape3D
 		if cs and cs.shape is SphereShape3D:
-			cs.shape = cs.shape.duplicate()
 			(cs.shape as SphereShape3D).radius *= e
 			cs.position *= e
 	_haze.position *= e
@@ -258,11 +323,33 @@ func _apply_scale() -> void:
 	_sensor.sample_height *= e
 
 
+## Nouvelle taille en cours de jeu (un morceau de soi retrouvé). Le visuel
+## suit `echelle` à chaque image ; la physique est remise à l'échelle ici.
+func grandir(nouvelle_echelle: float) -> void:
+	if nouvelle_echelle <= 0.0 or is_equal_approx(nouvelle_echelle, echelle):
+		return
+	var r := nouvelle_echelle / echelle
+	echelle = nouvelle_echelle
+	_scale_by(r)
+	_flat_height *= r
+	_halo_base_position *= r
+	_silhouette_base_position *= r
+	_sensor.size = min_scale * BLOB_DIAMETER * echelle
+	_apply_morph(morph)
+	# Le corps grandit vers le haut : il ne doit pas s'enfoncer dans le sol.
+	global_position.y += 0.01 * echelle
+
+
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
 	if possessed:
 		_physics_possessed(delta)
+		return
+	# Fondue dans une ombre portée : on glisse (ou on se laisse porter) avant
+	# de mesurer la lumière, là où la flaque arrive.
+	if etiree and _physics_etirement(delta):
+		_update_light(delta)
 		return
 	_update_light(delta)
 	if is_dead:
@@ -275,16 +362,25 @@ func _physics_process(delta: float) -> void:
 	_action_restante = maxf(_action_restante - delta, 0.0)
 	var en_action := is_in_action()
 	if not en_action:
+		if Input.is_action_just_pressed(&"etirer") and essayer_etirer():
+			return
 		if Input.is_action_just_pressed(&"transform"):
 			toggle_form()
 		if focus_activate and Input.is_action_just_pressed(&"interact"):
 			focus_activate.interact(self)
 		if focus_move and Input.is_action_just_pressed(&"grab"):
 			focus_move.interact(self)
-	_update_possess_charge(delta)
+	if not sur_mur:
+		_update_possess_charge(delta)
 	if possessed:
 		return
 
+	if sur_mur:
+		var entree_mur := Vector2.ZERO if en_action else \
+				Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
+		_refresh_input_basis(entree_mur)
+		_physics_mur(delta, entree_mur, en_action)
+		return
 	var input := Vector2.ZERO if en_action else \
 			Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 	_refresh_input_basis(input)
@@ -329,9 +425,13 @@ func _physics_process(delta: float) -> void:
 	var was_on_floor := is_on_floor()
 	var wanted := Vector3(velocity.x, 0.0, velocity.z) * delta
 	move_and_slide()
+	var marche := global_position
 	if was_on_floor and is_on_wall() and wanted.length_squared() > 1e-6:
 		_try_step_up(wanted)
 	_track_landing(delta, fall_speed)
+	_repos_mur = maxf(_repos_mur - delta, 0.0)
+	if global_position.is_equal_approx(marche) and _pousser_mur(direction, delta):
+		return
 
 	# Orienter la tache dans le sens de la marche (lisible même vue de dessus).
 	if en_action:
@@ -358,6 +458,40 @@ func play_action(nom: StringName, vers: Vector3) -> float:
 	return _action_restante
 
 
+## Geste vers `cible` (appuyer sur un interrupteur...) : debout, l'esprit tend
+## le bras ; en flaque, elle tend un pseudopode. Renvoie le délai avant le
+## contact (0 si aucun geste : hôte possédé, sur un mur...).
+func geste_vers(cible: Vector3) -> float:
+	if possessed or sur_mur or is_dead:
+		return 0.0
+	if form == Form.HUMAN:
+		var duree := play_action(&"appuyer", cible)
+		return duree * 0.4 if duree > 0.0 else 0.0
+	if form == Form.FLAT:
+		return tendre_vers(cible)
+	return 0.0
+
+
+## La flaque s'allonge vers `cible` puis se rétracte ; commandes bloquées le
+## temps du geste. Renvoie l'instant du contact.
+func tendre_vers(cible: Vector3, duree := 0.55) -> float:
+	var d := cible - global_position
+	if Vector2(d.x, d.z).length_squared() > 1e-6:
+		_action_lacet = atan2(-d.x, -d.z)
+	velocity.x = 0.0
+	velocity.z = 0.0
+	_action_restante = maxf(_action_restante, duree)
+	var t := create_tween()
+	t.tween_method(_etirer, 0.0, 1.0, duree * 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_method(_etirer, 1.0, 0.0, duree * 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	return duree * 0.4
+
+
+func _etirer(x: float) -> void:
+	_etirement = Vector2(lerpf(1.0, 0.7, x), lerpf(1.0, 1.9, x))
+	_refresh_visual_scale()
+
+
 ## Replace l'ombre d'un coup (sous un plan coupé) en `position`, tournée vers `vers`.
 func placer(position: Vector3, vers: Vector3) -> void:
 	global_position = position
@@ -381,6 +515,8 @@ func is_in_action() -> bool:
 
 ## Retour au début de la pièce (GDD : la mort coûte peu).
 func respawn() -> void:
+	reformer()
+	quitter_mur()
 	_drop_possession()
 	release()
 	_action_restante = 0.0
@@ -390,6 +526,21 @@ func respawn() -> void:
 	is_dead = false
 	_set_ink(1.0)
 	_visual.visible = true
+
+
+## Pose l'ombre en `t` (arrivée dans une pièce), qui devient aussi son point
+## de retour (mort, touche R).
+func poser_depart(t: Transform3D) -> void:
+	reformer()
+	quitter_mur()
+	_spawn_transform = t
+	global_transform = t
+	velocity = Vector3.ZERO
+
+
+## Change le point de retour (mort, touche R) sans bouger l'ombre.
+func noter_depart(t: Transform3D) -> void:
+	_spawn_transform = t
 
 
 ## Taille de la tache selon l'encre restante.
@@ -421,6 +572,7 @@ func _set_ink(value: float) -> void:
 
 
 func _die() -> void:
+	reformer()
 	_drop_possession()
 	release()
 	set_form(Form.FLAT, true)
@@ -515,6 +667,8 @@ func get_transform_block_reason() -> String:
 		return "un objet est tenu"
 	if under_cover:
 		return "pas de place sous le tapis"
+	if sur_mur:
+		return "plaquée au mur"
 	if not is_on_floor():
 		return "pas au sol"
 	# Place au-dessus pour se redresser (pas sous un meuble bas).
@@ -599,7 +753,7 @@ func _refresh_visual_scale() -> void:
 	var s := get_blob_scale()
 	# La flaque se résorbe dans le corps (un peu de flaque reste aux pieds).
 	var k := lerpf(1.0, 0.45, morph)
-	_visual.scale = Vector3(s * k, 1.0, s * k) * echelle
+	_visual.scale = Vector3(s * k * _etirement.x, 1.0, s * k * _etirement.y) * echelle
 
 
 ## Choisit l'élément le plus proche pour chaque famille d'action
@@ -704,6 +858,8 @@ func _process(delta: float) -> void:
 		return
 	# Coulée : étirement selon la vitesse ; agitation et mirage selon la lumière.
 	var speed := Vector2(velocity.x, velocity.z).length()
+	if sur_mur:
+		speed = (velocity - mur_normale * velocity.dot(mur_normale)).length()
 	var k := 1.0 - exp(-8.0 * delta)
 	_stretch = lerpf(_stretch, clampf(speed / flat_speed, 0.0, 1.0), k)
 	# Agitation proportionnelle à la brûlure : la tache tremble plus fort
@@ -714,7 +870,7 @@ func _process(delta: float) -> void:
 	_ink_material.set_shader_parameter(&"agitation", _agitation)
 	# Saut : se ramasse en goutte en l'air, s'écrase à l'atterrissage.
 	# (seulement la flaque : l'esprit humanoïde saute avec son corps).
-	var airborne := not is_on_floor() and not is_dead and form == Form.FLAT and morph < 0.5
+	var airborne := not is_on_floor() and not sur_mur and not is_dead and form == Form.FLAT and morph < 0.5
 	_gather = lerpf(_gather, 1.0 if airborne else 0.0, 1.0 - exp(-(14.0 if airborne else 30.0) * delta))
 	_splat = move_toward(_splat, 0.0, delta * 3.0)
 	_ink_material.set_shader_parameter(&"gather", _gather)
@@ -791,7 +947,365 @@ func _track_landing(delta: float, fall_speed: float) -> void:
 	_air_time = 0.0
 
 
+# --- Mur (morceau de soi « mur ») --------------------------------------------
+# Une ombre, ça monte aux murs : en flaque, dans le noir, il suffit de pousser
+# contre un mur pour s'y plaquer (sans touche), et elle y glisse
+# comme une ombre portée. Le corps entier pivote (son haut = la normale du
+# mur) : collision, flaque, halo et yeux sont alors à plat sur le mur. Les
+# commandes restent celles du sol, relatives à la caméra : pousser vers le
+# mur fait monter, s'en écarter fait descendre, gauche / droite le longent.
+# Elle se décroche d'un saut, dans la lumière (comme au sol, elle y
+# brûle), en rejoignant le sol, ou en passant sur le dessus d'un meuble.
+# Surfaces interdites (vitre, rideau...) : groupe ou méta `non_adherent`.
+
+## Plaque la flaque au mur le plus proche, s'il y en a un à portée. Faux sinon.
+func essayer_mur() -> bool:
+	if sur_mur or form != Form.FLAT or is_dead or possessed:
+		return false
+	var hit := _chercher_mur()
+	if hit.is_empty():
+		return false
+	_coller_mur(hit.normal, hit.position)
+	return true
+
+
+## En flaque, poussée contre un mur adhérent dans le noir : au bout de
+## `delai_mur`, elle y monte. Vrai si elle s'est plaquée.
+func _pousser_mur(direction: Vector3, delta: float) -> bool:
+	if not peut_monter_murs or form != Form.FLAT or is_lit or held != null \
+			or under_cover or is_dead or possessed or _repos_mur > 0.0 \
+			or direction.length_squared() < 0.25 or not is_on_floor():
+		_pousse_mur = 0.0
+		return false
+	var contre: KinematicCollision3D = null
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var n := c.get_normal()
+		if absf(n.y) < 0.3 and direction.normalized().dot(-n) > 0.5 and _adherent(c.get_collider()):
+			contre = c
+			break
+	if contre == null:
+		_pousse_mur = 0.0
+		return false
+	_pousse_mur += delta
+	if _pousse_mur < delai_mur:
+		return false
+	_pousse_mur = 0.0
+	_coller_mur(contre.get_normal(), contre.get_position())
+	return true
+
+
+## Se décroche du mur (`saut` : en s'en écartant d'un bond).
+func quitter_mur(saut: bool = false) -> void:
+	if not sur_mur:
+		return
+	sur_mur = false
+	_repos_mur = repos_mur
+	var n := mur_normale
+	motion_mode = MOTION_MODE_GROUNDED
+	# Redressée, la flaque doit tenir à un rayon du mur.
+	var pos := global_position + n * (_flat_radius + 0.01 * echelle)
+	global_transform = Transform3D(Basis.IDENTITY, pos)
+	velocity = n * flat_speed * (0.6 if saut else 0.15)
+	if saut:
+		velocity.y = jump_velocity * 0.6
+		jumped.emit()
+	_visual.rotation.y = atan2(-n.x, -n.z)
+	_spirit.rotation.y = _visual.rotation.y
+	_sensor.normale = Vector3.UP
+	mur_normale = Vector3.ZERO
+	mur_change.emit(false)
+
+
+func _adherent(corps: Object) -> bool:
+	var n := corps as Node
+	return n != null and not n.is_in_group(&"non_adherent") and not n.get_meta(&"non_adherent", false)
+
+
+## Mur le plus proche autour de la flaque (rayons horizontaux).
+func _chercher_mur() -> Dictionary:
+	var space := get_world_3d().direct_space_state
+	var centre := global_position + Vector3.UP * maxf(_flat_height * 0.5, 0.005 * echelle)
+	var portee := _flat_radius * portee_mur
+	var meilleur := {}
+	var d_min := INF
+	for i in 16:
+		var dir := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 16.0)
+		var q := PhysicsRayQueryParameters3D.create(centre, centre + dir * portee,
+				collision_mask & ~human_only_layers, [get_rid()])
+		var h := space.intersect_ray(q)
+		if h.is_empty() or absf((h.normal as Vector3).y) > 0.3 or not _adherent(h.collider):
+			continue
+		var d := centre.distance_to(h.position)
+		if d < d_min:
+			d_min = d
+			meilleur = h
+	return meilleur
+
+
+## Repère du corps sur un mur : haut = normale, avant (-Z) = vers le haut du mur.
+func _base_mur(n: Vector3) -> Basis:
+	var haut := Vector3.UP - n * n.dot(Vector3.UP)
+	if haut.length_squared() < 1e-4:
+		haut = Vector3.FORWARD
+	var z := -haut.normalized()
+	var x := n.cross(z).normalized()
+	return Basis(x, n, x.cross(n).normalized())
+
+
+func _coller_mur(n: Vector3, point: Vector3) -> void:
+	release()
+	sur_mur = true
+	mur_normale = n.normalized()
+	motion_mode = MOTION_MODE_FLOATING
+	velocity = Vector3.ZERO
+	# Le disque, couché sur le mur, ne doit pas mordre le sol.
+	var pos := point + mur_normale * 0.002 * echelle
+	pos.y = maxf(pos.y, global_position.y + _flat_radius + 0.01 * echelle)
+	global_transform = Transform3D(_base_mur(mur_normale), pos)
+	_visual.rotation.y = 0.0
+	_spirit.rotation.y = 0.0
+	_sensor.normale = mur_normale
+	_splat = 0.6
+	mur_change.emit(true)
+
+
+func _physics_mur(delta: float, input: Vector2, en_action: bool) -> void:
+	if is_lit:
+		quitter_mur()   # la lumière la décroche
+		return
+	if not en_action and Input.is_action_just_pressed(&"jump"):
+		quitter_mur(true)
+		return
+	var n := mur_normale
+	var d := _input_basis * Vector3(input.x, 0.0, input.y)
+	d.y = 0.0
+	d = d.normalized() * minf(input.length(), 1.0)
+	var haut := (Vector3.UP - n * n.y).normalized()
+	# Vers le mur = monter, à l'opposé = descendre, le reste longe le mur.
+	var voulu := (d - n * d.dot(n)) + haut * (-d.dot(n))
+	voulu = voulu.limit_length(1.0) * flat_speed * vitesse_mur
+	var v := velocity - n * velocity.dot(n)
+	v = v.move_toward(voulu, (acceleration if voulu != Vector3.ZERO else deceleration) * delta)
+	# Adhérence : une légère poussée vers le mur garde le contact.
+	velocity = v - n * 0.3 * sqrt(echelle)
+	var avant := global_position
+	move_and_slide()
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var n2 := c.get_normal()
+		if n2.dot(n) > 0.9:
+			continue
+		# Rejoint le sol en descendant.
+		if n2.y > 0.7 and v.dot(Vector3.DOWN) > 0.0:
+			quitter_mur()
+			return
+		# Coin rentrant : on passe sur l'autre mur.
+		if absf(n2.y) < 0.3 and v.dot(-n2) > 0.0 and _adherent(c.get_collider()):
+			_tourner_mur(n2, c.get_position())
+			n = mur_normale
+			break
+	if not _toucher_mur():
+		# Arête : en montant, on passe sur le dessus du meuble ; sinon on reste
+		# au bord (pas de saut dans le vide).
+		if v.dot(haut) > 0.0 and _passer_dessus(avant):
+			return
+		global_position = avant
+		velocity = Vector3.ZERO
+	# La flaque regarde là où elle glisse.
+	var local := global_basis.inverse() * v
+	if Vector2(local.x, local.z).length_squared() > 1e-6:
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-local.x, -local.z), turn_speed * delta)
+	_spirit.rotation.y = _visual.rotation.y
+
+
+## Toujours plaquée ? Suit aussi les surfaces légèrement courbes.
+func _toucher_mur() -> bool:
+	var n := mur_normale
+	var marge := _flat_height + 0.02 * echelle
+	var q := PhysicsRayQueryParameters3D.create(global_position + n * marge,
+			global_position - n * marge, collision_mask & ~human_only_layers, [get_rid()])
+	var h := get_world_3d().direct_space_state.intersect_ray(q)
+	if h.is_empty() or (h.normal as Vector3).dot(n) < 0.7 or not _adherent(h.collider):
+		return false
+	if (h.normal as Vector3).dot(n) < 0.999:
+		mur_normale = (h.normal as Vector3).normalized()
+		global_basis = _base_mur(mur_normale)
+		_sensor.normale = mur_normale
+	return true
+
+
+func _tourner_mur(n2: Vector3, contact: Vector3) -> void:
+	var n := mur_normale
+	var pos := contact + n * (_flat_radius + 0.002 * echelle) + n2 * 0.002 * echelle
+	pos.y = global_position.y
+	mur_normale = n2.normalized()
+	global_transform = Transform3D(_base_mur(mur_normale), pos)
+	_sensor.normale = mur_normale
+
+
+## Au sommet d'un mur bas (dessus d'un meuble) : la flaque s'y pose.
+func _passer_dessus(avant: Vector3) -> bool:
+	var n := mur_normale
+	var p := avant + Vector3.UP * (_flat_radius * 1.2) - n * (_flat_radius * 1.3)
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * _flat_radius,
+			p - Vector3.UP * (_flat_radius * 2.5), collision_mask & ~human_only_layers, [get_rid()])
+	var h := get_world_3d().direct_space_state.intersect_ray(q)
+	# Un dessus, c'est plus haut que là où l'on était (pas le sol d'en bas).
+	if h.is_empty() or (h.normal as Vector3).y < 0.7 or (h.position as Vector3).y < avant.y:
+		return false
+	quitter_mur()
+	global_position = (h.position as Vector3) + Vector3.UP * 0.002 * echelle
+	velocity = -n * flat_speed * 0.2
+	return true
+
+
 ## Valeurs d'animation (lecture seule, pour les tests et le debug).
+## « S'étirer » : si la flaque touche l'ombre portée de la lumière qui domine,
+## elle s'y fond et glisse jusqu'à son bout. Vrai si le glissement commence.
+func essayer_etirer() -> bool:
+	if not peut_etirer:
+		return false
+	if form != Form.FLAT or sur_mur or possessed or held or is_dead \
+			or not (etiree or is_on_floor()):
+		etirement_refuse.emit()
+		return false
+	if _chemin_ombre == null:
+		_chemin_ombre = CheminOmbre.new(_sensor, seuil_brulure, collision_mask,
+				max_step_height, [get_rid()] as Array[RID], echelle)
+	var ici := _sensor.get_ground_point()
+	var lumiere := _chemin_ombre.lumiere_dominante(ici)
+	var debut: Variant = null if lumiere == null else _chemin_ombre.depart(lumiere, ici)
+	if debut == null:
+		etirement_refuse.emit()
+		return false
+	if not etiree:
+		_hauteur_sol = global_position.y - ici.y
+	_lumiere_etirement = lumiere
+	_chemin = PackedVector3Array()
+	_chemin_i = 0
+	_portage = true
+	_ici_depart = ici
+	_chemin_ombre.commencer(lumiere, debut)
+	_recherche = true
+	velocity = Vector3.ZERO
+	_sens_etire = _chemin_ombre.sens(lumiere, debut)
+	_sensor.ligne = _sens_etire
+	if not etiree:
+		etiree = true
+		etirement.emit(true)
+	_former_etirement(Vector2(0.45, 2.6))
+	_poursuivre_recherche()
+	return true
+
+
+## Explore l'ombre portée un peu à chaque image (une grande ombre coûte
+## plusieurs images) ; à la fin, lance le glissement, ou refuse s'il n'y a
+## rien à suivre.
+func _poursuivre_recherche() -> void:
+	if not _chemin_ombre.avancer(BUDGET_RECHERCHE_US):
+		return
+	_recherche = false
+	var chemin := _chemin_ombre.chemin()
+	var longueur := _ici_depart.distance_to(chemin[0]) if chemin.size() > 0 else 0.0
+	for i in range(1, chemin.size()):
+		longueur += chemin[i - 1].distance_to(chemin[i])
+	if longueur < etirement_min:
+		reformer()
+		etirement_refuse.emit()
+		return
+	_chemin = chemin
+	_chemin_i = 0
+
+
+## Reprend la forme de flaque (mesure de la lumière sur la boîte entière).
+func reformer() -> void:
+	if not etiree:
+		return
+	etiree = false
+	_portage = false
+	_recherche = false
+	_chemin = PackedVector3Array()
+	_sensor.ligne = Vector3.ZERO
+	light_level = _sensor.get_light_level()
+	_former_etirement(Vector2.ONE)
+	etirement.emit(false)
+
+
+## Vrai pendant le glissement le long d'une ombre portée.
+func glisse() -> bool:
+	return etiree and (_recherche or _chemin_i < _chemin.size())
+
+
+## Une image de la flaque fondue dans l'ombre. Vrai si l'image est prise
+## (sinon elle vient de se reformer et l'image continue normalement).
+func _physics_etirement(delta: float) -> bool:
+	velocity = Vector3.ZERO
+	var ici := global_position - Vector3.UP * _hauteur_sol
+	if not Input.is_action_pressed(&"etirer"):
+		_portage = false
+	if _recherche:
+		_poursuivre_recherche()
+		return true
+	if glisse():
+		var reste := vitesse_etirement * delta
+		while reste > 0.0 and _chemin_i < _chemin.size():
+			var cible := _chemin[_chemin_i]
+			var d := ici.distance_to(cible)
+			# L'ombre a pu bouger (une pale, un objet poussé) : le pas suivant
+			# doit encore tenir, sinon on s'arrête au dernier point sûr.
+			var sens := _chemin_ombre.sens(_lumiere_etirement, cible)
+			if sens == Vector3.ZERO or not _chemin_ombre.tient(_lumiere_etirement, cible, sens):
+				_chemin_i = _chemin.size()
+				break
+			_sens_etire = sens
+			if d <= reste:
+				ici = cible
+				reste -= d
+				_chemin_i += 1
+			else:
+				ici = ici.move_toward(cible, reste)
+				reste = 0.0
+		_aller_etiree(ici)
+		if not glisse():
+			_former_etirement(Vector2(0.55, 2.0))
+		return true
+	if _portage:
+		var porte: Variant = _chemin_ombre.porter(_lumiere_etirement, ici, vitesse_portage * delta)
+		if porte == null:
+			_portage = false
+		else:
+			_sens_etire = _chemin_ombre.sens(_lumiere_etirement, porte)
+			_aller_etiree(porte)
+		return true
+	if Input.is_action_just_pressed(&"etirer"):
+		essayer_etirer()
+		return true
+	var bouge := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back") != Vector2.ZERO
+	for action in [&"jump", &"transform", &"interact", &"grab", &"possess"]:
+		bouge = bouge or Input.is_action_just_pressed(action)
+	if bouge:
+		reformer()
+		return false
+	return true
+
+
+func _aller_etiree(sol: Vector3) -> void:
+	global_position = sol + Vector3.UP * _hauteur_sol
+	_sensor.ligne = _sens_etire
+	_visual.rotation.y = atan2(-_sens_etire.x, -_sens_etire.z)
+	_spirit.rotation.y = _visual.rotation.y
+
+
+func _former_etirement(cible: Vector2) -> void:
+	if _tween_etirement:
+		_tween_etirement.kill()
+	_tween_etirement = create_tween()
+	_tween_etirement.tween_method(func(v: Vector2) -> void:
+		_etirement = v
+		_refresh_visual_scale(), _etirement, cible, 0.18).set_trans(Tween.TRANS_SINE)
+
+
 func get_jump_gather() -> float:
 	return _gather
 
@@ -859,6 +1373,7 @@ func get_air_drop_state() -> Dictionary:
 func possess(host: PossessableHost) -> void:
 	if possessed or host == null or form != Form.FLAT or is_dead:
 		return
+	reformer()
 	release()
 	possessed = host
 	host.set_controlled(true)

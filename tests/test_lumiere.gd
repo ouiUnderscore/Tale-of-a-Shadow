@@ -146,6 +146,19 @@ func _run() -> void:
 	_check(air > _shadow.seuil_brulure and vu <= _shadow.seuil_brulure,
 		"saut devant les tiroirs : l'air est éclairé (%.3f), pas le sol sous l'ombre (%.3f)" % [air, vu])
 
+	# --- Chambre : zéro texte à la porte (refus au son, sortie au fondu) ---
+	var message := _room.get_node_or_null(^"Recit/Message") as Label
+	_shadow.form = ShadowController.Form.HUMAN
+	_room._sur_zone_entree(_shadow, "ZONE_Sortie")
+	await _frames(30)
+	_check(not _room._fini and (message == null or message.text == "" or message.modulate.a < 0.01),
+			"en forme humaine à la porte : refusée, sans texte")
+	_shadow.form = ShadowController.Form.FLAT
+	_room._sur_zone_entree(_shadow, "ZONE_Sortie")
+	await _frames(30)
+	_check(_room._fini and (message == null or message.text == "" or message.modulate.a < 0.01),
+			"en flaque à la porte : on sort, sans texte")
+
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
 	quit(1 if _failures else 0)
 
@@ -165,15 +178,23 @@ func _case(debug: DebugLumiere, pos: Vector3) -> int:
 	return iz * nx + ix
 
 
+## Distribue l'événement tout de suite : sinon il attend l'image suivante, et
+## sur une machine chargée Godot enchaîne plusieurs pas physiques avant de la
+## faire (le test vérifierait avant que la touche soit arrivée).
+func _envoyer(e: InputEvent) -> void:
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
 func _touche(code: Key) -> void:
 	var e := InputEventKey.new()
 	e.physical_keycode = code
 	e.pressed = true
-	Input.parse_input_event(e)
+	_envoyer(e)
 	await _frames(2)
 	e = e.duplicate()
 	e.pressed = false
-	Input.parse_input_event(e)
+	_envoyer(e)
 	await _frames(1)
 
 
@@ -182,7 +203,7 @@ func _action(nom: StringName) -> void:
 	var e := InputEventAction.new()
 	e.action = nom
 	e.pressed = true
-	Input.parse_input_event(e)
+	_envoyer(e)
 	await _frames(2)
 	Input.action_release(nom)
 	await _frames(1)

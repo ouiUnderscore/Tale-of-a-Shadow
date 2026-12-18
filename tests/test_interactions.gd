@@ -19,12 +19,8 @@ func _run() -> void:
 	_hud = _room.get_node("Hud")
 	await _frames(20)
 
-	# --- HUD : commandes affichables / masquables ---
-	_check(_hud.are_controls_visible(), "commandes affichées au départ")
-	await _action(&"toggle_controls")
-	_check(not _hud.are_controls_visible(), "H : commandes masquées")
-	await _action(&"toggle_controls")
-	_check(_hud.are_controls_visible(), "H : commandes réaffichées")
+	# --- HUD : zéro texte, seulement des touches ---
+	_check(_textes_visibles().is_empty(), "HUD : aucun texte à l'écran (%s)" % ", ".join(_textes_visibles()))
 	_check(not _hud.is_prompt_visible(), "pas d'icône loin du décor interactif")
 
 	# --- Interrupteur (E) ---
@@ -34,16 +30,20 @@ func _run() -> void:
 	await _action(&"transform")
 	await _frames(2)
 	_check(_shadow.form == ShadowController.Form.FLAT, "F refusé dans la lumière")
-	_check(_hud.is_form_prompt_visible() and _hud.get_form_prompt_text().begins_with("Impossible"), "HUD : raison du refus (%s)" % _hud.get_form_prompt_text())
+	# Le HUD se met à jour à l'image d'affichage, pas à l'image physique.
+	await process_frame
+	await process_frame
+	_check(_hud.is_form_prompt_visible() and _hud.is_form_prompt_dim() and _hud.get_form_prompt_key() == Hud.key_label(&"transform"), "HUD : refus = touche F grisée, sans texte")
 	_shadow.respawn()
 	await _place(Vector3(-7.0, 0.05, -1.0), 5)
 	_check(_shadow.focus_activate is LightSwitch, "près de l'interrupteur : focus E dessus")
 	await _frames(2)
-	_check(_hud.is_prompt_visible() and _hud.get_prompt_text() == "Éteindre", "HUD : icône E « Éteindre » (%s)" % _hud.get_prompt_text())
+	_check(_hud.is_prompt_visible() and _hud.get_prompt_key() == Hud.key_label(&"interact") and not _hud.is_prompt_dim(), "HUD : touche E seule, active (%s)" % _hud.get_prompt_key())
+	_check(_textes_visibles().is_empty(), "HUD : pas de verbe à côté de la touche (%s)" % ", ".join(_textes_visibles()))
 	await _action(&"interact")
 	_check(not lamp.visible, "E : la lampe s'éteint (forme flaque)")
 	await _frames(2)
-	_check(_hud.get_prompt_text() == "Allumer", "HUD : l'icône propose « Allumer »")
+	_check(_hud.is_prompt_visible() and not _hud.is_prompt_dim(), "HUD : la touche E reste pour rallumer")
 	await _place(Vector3(0, 0.05, 1.5), 3)
 	_check(not _shadow.is_lit, "lampe éteinte : le centre est sombre")
 
@@ -55,15 +55,15 @@ func _run() -> void:
 	_check(_shadow.focus_activate is LightSwitch and _shadow.focus_activate.get_parent() == proj, "projecteur : focus E sur son interrupteur")
 	_check(_shadow.focus_move is Grabbable and _shadow.focus_move.get_body() == proj, "projecteur : focus A pour le déplacer")
 	_check(_hud.is_prompt_visible() and _hud.is_move_prompt_visible(), "HUD : deux icônes, E et A")
-	_check(_hud.get_prompt_text() == "Éteindre le projecteur", "HUD : E « Éteindre le projecteur » (%s)" % _hud.get_prompt_text())
-	_check(_hud.get_move_prompt_text().contains("forme humanoïde requise"), "HUD : A grisé en flaque (%s)" % _hud.get_move_prompt_text())
+	_check(not _hud.is_prompt_dim(), "HUD : E actif sur le projecteur")
+	_check(_hud.get_move_prompt_key() == Hud.key_label(&"grab") and _hud.is_move_prompt_dim(), "HUD : A grisé en flaque")
 	await _action(&"grab")
 	_check(_shadow.held == null, "A en flaque : impossible de déplacer")
 	await _action(&"interact")
 	_check(not beam.visible, "E : le projecteur s'éteint")
 	await _frames(2)
 	_check(_shadow.is_room_dark(), "lampe, projecteur et volet coupés : pièce noire")
-	_check(_hud.is_form_prompt_visible() and _hud.get_form_prompt_text() == "Se transformer", "HUD : « F  Se transformer »")
+	_check(_hud.is_form_prompt_visible() and not _hud.is_form_prompt_dim(), "HUD : touche F active")
 
 	# --- Transformation (F) ---
 	await _action(&"transform")
@@ -72,7 +72,8 @@ func _run() -> void:
 
 	# --- Déplacer le projecteur (A) ---
 	await _frames(2)
-	_check(not _hud.get_move_prompt_text().contains("requise"), "HUD : A actif en humanoïde (%s)" % _hud.get_move_prompt_text())
+	_check(_hud.is_move_prompt_visible() and not _hud.is_move_prompt_dim(), "HUD : A actif en humanoïde")
+	_check(_textes_visibles().is_empty(), "HUD : toujours aucun texte (%s)" % ", ".join(_textes_visibles()))
 	await _action(&"grab")
 	_check(_shadow.held != null and _shadow.held.get_body() == proj, "A : projecteur saisi")
 	var b0 := beam.global_position
@@ -140,25 +141,26 @@ func _run() -> void:
 	quit(_failures)
 
 
+## Les textes visibles sous le HUD, hors libellés des touches.
+func _textes_visibles() -> PackedStringArray:
+	var out := PackedStringArray()
+	for l in _hud.find_children("*", "Label", true, false):
+		var label := l as Label
+		if label.is_visible_in_tree() and label.text != "" and label.name != "Key":
+			out.append(label.text)
+	return out
+
+
 func _action(action: StringName) -> void:
-	if action == &"toggle_controls":
-		# Géré par le niveau dans _unhandled_input : il faut un vrai événement.
-		var ev := InputEventAction.new()
-		ev.action = action
-		ev.pressed = true
-		Input.parse_input_event(ev)
-		await _frames(2)
-		ev = ev.duplicate()
-		ev.pressed = false
-		Input.parse_input_event(ev)
-		await _frames(1)
-		return
 	# action_press : pris en compte à la prochaine image physique, sans
 	# dépendre du rythme des images d'affichage (plus fiable sans fenêtre).
 	Input.action_press(action)
 	await _frames(2)
 	Input.action_release(action)
 	await _frames(1)
+	if action == &"interact":
+		# Le geste (bras ou pseudopode) précède le contact.
+		await create_timer(0.65).timeout
 
 
 func _place(pos: Vector3, frames: int) -> void:

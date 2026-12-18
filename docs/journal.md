@@ -1,0 +1,544 @@
+# Journal du projet
+
+Pour la présentation : à chaque étape notable, la demande, ce que l'IA a mal
+fait, et la correction.
+
+## 2026-12-16 : cave, le tableau et le fusible
+
+- **Demande** : le tableau électrique de la cave et son fusible (et, pour la
+  maison, ne pas hésiter à faire des pièces plus grandes et des couloirs).
+- **Ce que l'IA a relevé avant de coder** : la conception mettait le tableau
+  « en hauteur », à 1,35–1,75 m, mais dans la cave l'ombre ne mesure que
+  32 cm en forme humaine et saute 43 cm : le tableau était hors d'atteinte,
+  et la montée au mur est mise de côté pour la maison. Question posée ;
+  réponse : un escabeau.
+- **Mesures avant de construire** : le noir du coin ne tient que contre le mur
+  (40 cm de profondeur) ; devant, le faisceau du perron brûle dès 27 cm de
+  haut. D'où un marchepied compact, collé au mur, et le tableau descendu à
+  1,15–1,55 m (atteignable seulement de la dernière marche).
+- **Fait** : pictogrammes dessinés par script, voyants, fusible qui change
+  d'emplacement, état gardé par le monde ; la cuisine s'éteint quand le
+  fusible la quitte. Les tests montent vraiment le marchepied, en trois
+  sauts, puis font les trois tours du fusible.
+- **Erreur de l'IA** : sa première capture de contrôle visait le tableau à
+  travers le ballon d'eau chaude, et le panneau des commandes recouvrait les
+  vues de la pièce ; refaites depuis le mur droit, sans le HUD.
+
+## 2026-12-16 : cave, remonter l'escalier
+
+- **Demande** : pouvoir remonter l'escalier de la cave.
+- **Ce que l'IA a fait avant de toucher au jeu** : mesuré la lumière sur les
+  onze marches dans les trois états du fusible, puis essayé la montée en vrai
+  (flaque et forme humaine). Résultat : tout marchait déjà, d'un saut par
+  marche, même en flaque (saut de 0,204 m pour des contremarches de 0,2 m) ;
+  l'ampoule allumée brûle le milieu de l'escalier, comme le veut la
+  conception. Rien à construire : la montée et le passage sous la porte sont
+  entrés dans les tests.
+- **Erreur de l'IA** : sa première sonde allait droit vers le palier au ras
+  du sol : la flaque est passée sous l'escalier (ouvert de ce côté) au lieu
+  de le monter, et la sonde ne vérifiait pas qu'elle avait bien pris forme
+  humaine. Refaite marche par marche.
+
+## 2026-12-16 : cave, embellissement
+
+- **Demande** : embellir la cave.
+- **Ce que l'IA a fait** : trois textures Poly Haven CC0 (enduit écaillé sur
+  briques pour les murs, béton taché pour le sol, bois brut pour l'escalier
+  et les rangements) ; une vue peinte derrière le soupirail (dalles
+  mouillées du perron, pluie, lueur de la lampe), en deux versions : quand
+  le fusible quitte la cuisine, la vitre perd la lueur, comme celle de la
+  cuisine. Détails : tuyaux de cuivre, câble du tableau à l'ampoule, grille
+  d'évacuation, seau, balai, pots de peinture, valise. Les objets qui font
+  de l'ombre restent hors des chemins ; deux contrôles de plus dans les
+  tests (la vitre suit le fusible).
+- **Erreurs de l'IA** : le rebord du seau était couché (tore sur le mauvais
+  axe) ; dans la vue du soupirail, le sol hors de la lueur était trop clair
+  et la lueur trop faible ; après le premier passage, le bois restait uni et
+  presque beige sous la bande du perron, d'où la texture de bois brut.
+  Enfin, l'ancien matériau de mur et ses trois textures exportées étaient
+  restés dans le dépôt sans servir : retirés.
+
+## 2026-12-16 : salon, plan et lumières
+
+- **Demande** : passer au salon.
+- **Ce que l'IA a fait** : un builder Blender (`tools/blender/salon.py`) sur
+  le modèle de la cave. La disposition suit la conception : ventilateur au
+  milieu, lustre juste au-dessus des pales, télé au ras du sol, canapé entre
+  la télé et la porte du hall. Pour qu'une ombre de pale balaie toute la
+  pièce, l'IA a calculé l'agrandissement (lampe à 20 cm des pales et à
+  2,2 m du sol : onze fois). Le canapé a une jupe devant, parce que la
+  lumière rasante de la télé serait entrée dessous. La cuisine mène
+  maintenant au salon par l'arche.
+- **Erreurs de l'IA** : au premier jet, le lustre était trop fort (2,1 sous
+  le ventilateur, au-dessus de la lumière de référence) ; baissé à 1,2. Sa
+  première sonde de mesure ne mesurait rien : elle attendait (`await`) dans
+  une fonction qui ne peut pas attendre ; refaite.
+
+## 2026-12-16 : salon, la télécommande et les chaînes
+
+- **Demande** : la télécommande et les chaînes de la télé.
+- **Ce que l'IA a fait** : la flaque zappe de dessous le canapé, contre
+  l'accoudoir (un pseudopode monte jusqu'à la télécommande) : elle reste
+  dans le noir total. Quatre images de chaîne dessinées par un script, sans
+  texte, et une lumière par chaîne. L'IA a mesuré, pour chaque chaîne,
+  quelle lumière domine derrière le canapé (ce que suivra « s'étirer »).
+- **Erreurs de l'IA** : la neige était d'abord réglée trop bas (12) : la
+  télé ne dominait le lustre que d'un cheveu, et plus du tout devant la
+  porte ; montée à 18. Les images d'écran étaient brûlées puis voilées de
+  gris (l'écran reflétait la pièce) : l'écran montre maintenant l'image
+  sans ombrage. Enfin, un contrôle exigeait une énergie exacte alors que
+  l'outil de débogage des lumières l'arrondit à sa construction.
+
+## 2026-12-16 : salon, le jeu (plan refait, nouvelle règle de « s'étirer »)
+
+- **Demande** : le jeu du salon (la neige ouvre la porte du hall), puis,
+  après les simulations, refaire le plan et changer la règle de « s'étirer ».
+- **Ce que l'IA a fait** : des simulations avant de construire. Elles ont
+  montré qu'on atteignait la porte sans la neige, par l'ombre des pales.
+  L'IA a cherché pourquoi : une lumière ne fait qu'ajouter de la clarté, et
+  la glissade n'allait que sur un sol sombre ; tout chemin qu'elle prenait,
+  on pouvait donc le faire à pied. Nouvelle règle : seule la lumière qui
+  domine arrête le glissement ; on traverse les autres en brûlant, mais vite.
+  Plan refait : ventilateur entre le canapé et la porte, porte au fond d'un
+  renfoncement entre deux placards, dans le cercle que les pales n'atteignent
+  pas. Avec la neige seulement, la flaque s'étire jusque sous la porte (0,56
+  d'encre à l'arrivée) ; à pied, elle meurt. L'IA a aussi trouvé que
+  l'exploration de l'ombre s'arrêtait à 6 m² pour une petite flaque :
+  elle couvre maintenant 25,6 m² quelle que soit la taille.
+- **Erreurs de l'IA** : deux recommandations fausses avant de trouver la
+  cause (« bloquer le tour » des pales, puis « la télé remplit les
+  pales ») ; aucune ne rendait la neige obligatoire. Puis une idée de
+  couloir d'ombre très fin, abandonnée : la grille de la glissade (4 cm) est
+  plus large que le capteur de la flaque (3 cm). Au premier essai du
+  nouveau plan, la glissade arrivait presque sans encre : lustre baissé de
+  2 à 1,5, et la sortie déborde dans le renfoncement.
+
+## 2026-12-16 : salon, embellissement
+
+- **Demande** : l'embellissement du salon.
+- **Ce que l'IA a fait** : des gros plans pour trouver ce qui faisait
+  « cheap » : des bords d'ombre grenus, un canapé en pavés, des pointillés
+  au bord du tapis. Velours et plaid de laine (Poly Haven, CC0), coussins
+  arrondis ; trois images dessinées par script (le tapis, la nuit d'orage
+  par la baie, un phare sous l'orage au-dessus de la télé) ; rideaux sur
+  tringle. Rien de neuf au sol sur le chemin du jeu, et le test du salon
+  le vérifie toujours.
+- **Erreurs de l'IA** : les pointillés venaient de la tranche de 8 mm du
+  tapis (un pavé) ; c'est maintenant un simple plan. Les bords grenus
+  venaient de la taille de l'ampoule (2 cm, agrandie onze fois par les
+  pales) : ombres nettes pour le lustre. Une texture téléchargée en trop
+  (un jacquard rouge uni, inutile pour le tapis) a été supprimée. Les
+  premiers rideaux, plissés trop serré, ressemblaient à un store à lamelles.
+
+## 2026-12-16 : hall, plan et lumières
+
+- **Demande** : passer au hall (palier, escalier et hall, une seule pièce
+  sur deux niveaux), en commençant par le plan et les lumières.
+- **Ce que l'IA a fait** : le hall dans Blender, avec le palier en
+  mezzanine, l'escalier et son placard, la porte d'entrée vitrée, la lune
+  par la fenêtre du palier, le perron, la lampe de secours et les fils de
+  lumière sous les portes ; chaque lumière suit le fusible. Un test du hall
+  mesure l'éclairage aux endroits du jeu et fait passer la flaque sous les
+  deux portes.
+- **Erreurs de l'IA** :
+  - un voile gris sur toute l'image : la lune éclairait le brouillard
+    au-delà du mur fantôme ; elle n'éclaire plus le brouillard ;
+  - les barreaux de la rampe ne faisaient pas d'ombre : le flou des
+    lumières directionnelles (réglé à l'import) les effaçait ; ombres nettes
+    pour la lune, et barreaux plats, plus larges que la flaque ;
+  - la lune tombait sur le mur au lieu des marches : son trajet était
+    presque parallèle à la pente de l'escalier ; fenêtre et direction
+    déplacées ;
+  - le perron n'entrait pas par la vitre de la porte : la collision de la
+    porte avait été remplacée par une boîte pleine ; la porte est maintenant
+    percée dès Blender ;
+  - la lampe de secours, trop rasante, n'éclairait presque pas le sol :
+    visée plus bas et plus forte ; les bottes, qui étaient dans le faisceau,
+    ont été déplacées ;
+  - la flaque ne passait pas sous la porte d'entrée : le jour (5 cm) était
+    plus bas que celui des autres portes (6,2 cm), et le paillasson (6 mm)
+    la surélevait encore ; jour aligné et paillasson arrêté avant la porte ;
+  - les tests du salon restaient bloqués : maintenant que le hall existe, la
+    sortie du salon y passait pour de vrai. Les tests coupent le passage de
+    pièce et vérifient seulement que la sortie se déclenche.
+
+## 2026-12-16 : hall, le jeu (troisième passage)
+
+- **Demande** : le jeu du hall.
+- **Ce que l'IA a fait** : le passage jouable aujourd'hui, le troisième (on
+  arrive du salon, la lampe de secours allumée), avec ses trois solutions :
+  tourner la lampe, la rebrancher sur le circuit du salon, tirer une botte
+  dans le faisceau et s'étirer dans son ombre. Le test du hall joue les
+  trois avec les vraies touches (forme humaine, E, saisir, s'étirer).
+  Premier et deuxième passages laissés pour quand le palier mènera
+  quelque part.
+- **Erreurs de l'IA** :
+  - la lampe ne tuait pas : par la gauche de la porte, on la traversait avec
+    de l'encre à revendre ; plus forte, et visée plus à gauche ;
+  - la prise de l'escalier était dans une bande de lune : l'ombre debout qui
+    portait la fiche y redevenait flaque ; prise déplacée dans le noir ;
+  - la botte saisie ne bougeait pas : les deux bottes se chevauchaient, la
+    seconde la bloquait ; bottes écartées ;
+  - l'étirement depuis la botte passait sous la porte mais s'arrêtait sur le
+    perron, hors de la sortie (trop étroite) ; la sortie couvre le perron ;
+  - placée trop au milieu du hall, l'ombre de la botte longeait le mur à côté
+    de la porte : il faut la tirer jusque contre le mur du fond (calculé
+    avant d'être testé).
+
+## 2026-12-16 : hall, embellissement
+
+- **Demande** : l'embellissement du hall.
+- **Ce que l'IA a fait** : des gros plans pour trouver ce qui faisait
+  « cheap » (bottes en pavés, manteaux en ovales plats, paillasson blanc
+  uni, fenêtre noire, murs nus). Bottes de pluie, manteaux, chapeau,
+  paillasson en coco, la nuit par la fenêtre du palier, photos le long de
+  l'escalier, console et miroir ; trois images dessinées par script.
+- **Erreurs de l'IA** :
+  - les nouvelles bottes, arrondies, protégeaient moins bien celui qui les
+    tire dans le faisceau : l'ombre debout s'allumait et lâchait la botte.
+    Pied rendu plein, et le test tire en deux fois, en se replaçant
+    derrière la botte vue de la lampe (ce qu'un joueur ferait) ;
+  - une semelle d'abord faite à part serait restée sur place quand on tire
+    la botte : elle est dans le même objet ;
+  - les premiers manteaux, évasés, ressemblaient à des abat-jour, et tous
+    deux à carreaux ; ils tombent droit, et l'un est un caban uni ;
+  - le miroir en métal ne montrait que le noir de l'environnement (aucun
+    reflet n'est calculé) : un verre gris brillant ;
+  - les nuages de la fenêtre faisaient des pavés (bruit agrandi sans
+    flou), et le premier paillasson ressemblait à du cuir.
+
+## 2026-12-16 : les pièces accessibles depuis F5
+
+- **Demande** : avant le jardin, les pièces déjà faites n'étaient pas
+  accessibles depuis F5 (qui lance la chambre).
+- **Ce que l'IA a fait** : touches 1 à 7 pour aller à chaque pièce de la
+  maison, dans l'état où on y arrive en jouant (pouvoirs, fusible) ;
+  Maj + 1 à 5 pour les anciennes salles de test.
+- **Erreurs de l'IA** :
+  - les raccourcis manquaient depuis la cuisine : seules les anciennes
+    salles de test étaient sur les touches ;
+  - toutes les pièces étaient réglées et testées avec l'ombre à l'échelle
+    0,2, alors qu'en jouant d'une traite elle grandissait à chaque morceau
+    (0,25 au salon et au hall). Choix de l'utilisateur : pas de croissance
+    dans la maison, la taille revient dehors ;
+  - deux tests échouaient quand la machine était chargée (l'éditeur Godot
+    ouvert à côté), sans lien avec le changement : « s'étirer » calcule son
+    chemin sur plusieurs images et le test n'attendait pas assez ; la
+    touche F1 envoyée par le test n'arrivait qu'après la vérification.
+    Attente allongée, touche distribuée tout de suite.
+- **Suite** : « quand on exécute, faudrait que ça nettoie avant ». Compris
+  comme les tests : au début de `tools/tests/lancer_tests.sh`, on arrête les
+  tests Godot restés ouverts (pas l'éditeur), on efface les sondes
+  oubliées et les anciens journaux. Le jeu, lui, repartait déjà à neuf.
+
+## 2026-12-16 : jardin, plan et lumières
+
+- **Demande** : passer au jardin.
+- **Ce que l'IA a fait** : un nouveau jardin devant la maison, dans son
+  propre repère : perron et banc, balançoire, brouette, nain, haie,
+  clôture et portillon ; le projecteur solaire sur la façade, allumé par
+  la branche, et les éclairs, sur un cycle régulier de 9 s.
+- **Erreurs de l'IA** :
+  - la sonde mesurait l'éclair entre deux éclats et l'IA a cru l'éclair
+    cassé ;
+  - le projecteur, d'abord à 3 m, juste au-dessus de la balançoire (2,1 m) :
+    l'ombre de la barre tombait hors du jardin ; monté à 4,2 m ;
+  - l'arbre, trop près de la caméra, cachait un coin du jardin ;
+  - l'éclair, en biais, passait sous l'assise du banc, et ses patins pleins
+    (6 cm) bloquaient la flaque : banc-coffre à quatre pieds ;
+  - les raccourcis donnaient les pouvoirs sans le morceau : au jardin,
+    l'ombre aurait eu la taille du départ, et non celle qu'on a en jouant
+    (0,225) ; à cette taille, elle ne passait plus sous le portillon
+    (jour de 6,2 cm, porté à 10 cm).
+
+## 2026-12-16 : jardin, le jeu
+
+- **Demande** : le jeu du jardin ; une caméra en travelling, façon Little
+  Nightmares ; et lancer les essais sans son et sans fenêtre qui surgit.
+- **Ce que l'IA a fait** : une caméra de côté sur un rail, qui suit l'ombre
+  le long de l'allée ; un parcours brouette, balançoire, niche, portillon,
+  au rythme du projecteur et des éclairs, joué en entier par le test ; les
+  essais et captures avec le son coupé et la fenêtre hors de l'écran.
+- **Erreurs de l'IA** :
+  - le premier parcours supposait une flaque à 1,2 m/s : dehors elle va à
+    0,58 m/s ; les noirs ne laissaient que 1,6 m ; cycle porté à 14 s et
+    abris rapprochés ;
+  - l'ombre des tubes de la balançoire (8 cm) était trop fine pour s'y
+    étirer, et la flaque butait contre un pied : portique en bois, un pied
+    dans l'ombre de la brouette ;
+  - la niche fermée au fond bloquait la flaque devant l'ombre qui continuait
+    derrière : niche sur pieds ;
+  - derrière la clôture, l'ombre des piquets et de la haie couvrait toute
+    la lisière : « s'étirer » mettait 3,7 s à calculer son chemin, plus que
+    l'allumage du projecteur ; haie déplacée, fossé au bord de la forêt ;
+  - la glissade dure environ 3,5 s : le projecteur s'éteignait en route et
+    l'arrêtait ; allumage porté à 4,5 s ;
+  - la sonde abandonnait avant la fin du calcul du chemin et faisait croire
+    que la glissade ne partait pas.
+
+## 2026-12-16 : jardin, embellissement
+
+- **Demande** : l'embellissement du jardin.
+- **Ce que l'IA a fait** : des gros plans le long du travelling pour trouver
+  ce qui faisait « cheap » (pelouse verte unie, pas japonais blancs, arbres
+  en boules pastel, façade nue, toit de niche qui flotte, volumes nus).
+  Textures Poly Haven assombries, fenêtres et volets, gouttière, nain peint,
+  feuillage en plusieurs masses, vitre du projecteur qui luit, pluie
+  éclairée. Les formes qui jouent n'ont pas bougé ; le test du jardin passe.
+- **Erreurs de l'IA** :
+  - des flaques noires sur la pelouse ressemblaient à des trous, puis, sous
+    l'éclair, à des taches d'ombre : dans un jeu d'ombre, elles mentent sur
+    les abris ; retirées ;
+  - les textures prises telles quelles (pierre brune, rouille orange, sol de
+    forêt clair, façade blanche) brillaient sous l'éclair et même dans le
+    noir : copies teintées, plus sombres ;
+  - une teinte mise en cache garde l'ancienne couleur : il faut effacer la
+    copie dans `blender/textures/teintes/` quand on change la teinte.
+
+## 2026-12-16 : la démo d'une traite, sans le couloir
+
+- **Demande** : faire vraiment un monde, la démo complète et embellie ;
+  supprimer le premier couloir (celui du passage par le mur) ; trouver de
+  vrais sons, garder ceux de la chambre trouvés à la main, et pouvoir les
+  écouter avant qu'ils entrent dans le jeu (pas de sons synthétisés).
+- **Ce que l'IA a fait** : un état des lieux des pièces et des sons ; la
+  chambre mène maintenant à la cuisine, où l'on arrive par le robinet ; le
+  couloir (scènes, script, modèle, test) est retiré, le pouvoir « mur » n'est
+  plus donné nulle part dans la maison ; raccourcis 1 à 6. Pour les sons,
+  une recherche Freesound (CC0 puis CC-BY) avec trois candidats par son,
+  analysés (durée, niveau, attaques) et réunis dans une page d'écoute.
+- **À noter** : `tools/blender/couloir.py` reste, car tous les builders y
+  prennent leurs outils (boîtes, matériaux, murs percés).
+
+## 2026-12-16 : les premiers vrais sons, choisis à l'écoute
+
+- **Demande** : de vrais sons, écoutés avant d'entrer dans le jeu. Choix :
+  l'orage (Framefive), le tonnerre proche (loganzsound), le frigo de la
+  cuisine (brytonentertainment), le ventilateur du salon
+  (liferecorded_archive), tous CC0.
+- **Ce que l'IA a fait** : une clé d'API Freesound rangée hors du dépôt
+  (`~/.freesound`), les licences vérifiées par l'API, un outil
+  `tools/audio/importer_freesound.py` (télécharge, convertit en .ogg, donne
+  la ligne de CREDITS). Le frigo ne ronronne que si la cuisine a le courant,
+  le ventilateur que s'il tourne ; la cave et le hall coupent l'ambiance de
+  la pièce d'avant ; le tonnerre proche suit les éclats du jardin.
+- **Erreurs de l'IA** :
+  - la première recherche gardait des sons hors sujet (« ufo landing »,
+    coups de poing pour la lampe qui tombe, « wrestling robot ») : exclus,
+    recherche relancée ;
+  - le script lancé avec `python -I` (isolé) ne voyait plus librosa :
+    analyses vides, refaites ;
+  - l'écriture .ogg d'un coup plantait sans message et laissait des fichiers
+    vides : écriture par morceaux ;
+  - `generer_sons.py --help` a lancé le générateur (il n'a pas d'aide) ; il
+    a réécrit des fichiers identiques, rien n'a changé.
+- **Reste** : les fichiers d'origine (il faut l'autorisation OAuth de
+  Freesound, valable 24 h), et les autres sons à choisir dans la page.
+
+## 2026-12-16 : cave, les murs
+
+- **Demande** : régler la question des murs de la cave (une flaque qui tient
+  au mur pourrait-elle longer le mur droit ou la cloison de l'escalier,
+  au-dessus du faisceau ?).
+- **Ce que l'IA a fait** : constaté que monter aux murs dépend du pouvoir
+  « mur », que plus rien ne donne dans la maison depuis le retrait du
+  couloir : la question se ferme d'elle-même. Une carte de la lumière au sol
+  montre que la bande brûle d'un mur à l'autre, sauf l'ombre du ballon.
+  `test_cave` le vérifie : la bande brûle aussi près de la cloison, la
+  flaque arrive sans le pouvoir, et poussée contre le mur droit ou la
+  cloison, elle reste au sol.
+
+## 2026-12-16 : chambre, les façades
+
+- **Demande** : faire les façades de la chambre (façade avant et façade
+  droite, notées « laissées ouvertes » dans A_FAIRE).
+- **Ce que l'IA a fait** : vérifié avant de construire. Le point datait de la
+  maison en L, où l'on voyait la chambre depuis les autres pièces. Avec des
+  pièces séparées et un fondu au noir, l'extérieur n'est jamais vu : la
+  caméra de jeu, fixe devant la chambre, regarde à travers le mur avant
+  « fantôme » (il fait de l'ombre, invisible à la caméra), le mur droit est
+  revenu, et l'intro vole dans la pièce. Une capture de la vue de jeu, intro
+  coupée, le montre : rien à construire, le point est fermé.
+- **Erreur de l'IA** : la première capture tombait pendant l'intro, puis
+  pendant la cinématique ; il a fallu couper l'intro pour voir la vraie vue
+  de jeu.
+
+## 2026-12-16 : chambre, les textes
+
+- **Demande** : retirer les textes de la chambre (règle « zéro texte »).
+- **Ce que l'IA a fait** : plus de titre « La chambre » ni de sous-titre
+  « Une ombre s'éveille… » à l'intro ; à la porte, en forme humaine, le son
+  du refus remplace « Trop grande pour passer sous la porte… » ; la sortie
+  garde son fondu, sans « Tu glisses sous la porte… ». `test_lumiere` place
+  l'ombre à la porte dans les deux formes et vérifie qu'aucun texte ne
+  s'affiche. L'interface commune (invites de touche, aide, « Espace :
+  passer ») reste à décider, et le prologue n'est pas touché.
+
+## 2026-12-17 : interface, zéro texte
+
+- **Demande** : finir la règle « zéro texte » dans l'interface commune à
+  toutes les pièces. Choix de l'utilisateur : la touche seule au-dessus des
+  objets, grisée si l'action n'est pas possible ; à la mort, retour
+  automatique sans écran ; la liste des commandes dans le menu pause.
+- **Ce que l'IA a fait** : le HUD ne garde que des touches (E, A, F, P) et
+  la barre d'encre de la possession ; plus de verbes, de raisons de refus,
+  de bannières, d'aide H ni d'écran de game over. Un refus de
+  transformation grise la touche F et joue le son du refus. À la mort,
+  après l'explosion, fondu au noir et retour à l'entrée, comme la touche R.
+  « Espace : passer » de l'intro devient la touche seule. Le menu pause
+  rappelle Échap, 1 à 6 et F1. Les tests vérifient les touches et leur état
+  grisé au lieu des textes, et qu'aucun texte n'est visible sous le HUD.
+  Une sonde a fait mourir l'ombre dans la bande de la cave : fondu, puis
+  retour sur le palier 1,6 s plus tard.
+- **Erreur de l'IA** : le test du refus regardait la touche F deux images
+  physiques après l'appui, avant que le HUD ne se mette à jour (il le fait
+  à l'image d'affichage) ; il attend maintenant deux images d'affichage.
+
+## 2026-12-17 : la fin de la démo
+
+- **Demande** : continuer la démo. Choix de l'utilisateur : lui donner une
+  fin. Depuis le retrait des bannières, il ne se passait plus rien sous le
+  portillon du jardin (la forêt n'existe pas encore).
+- **Ce que l'IA a fait** : deux plans sans texte. La caméra quitte le jeu et
+  lève les yeux vers la forêt, où l'œil de la tempête luit entre les arbres ;
+  noir ; puis l'œil de face, qui se rapproche, l'orage qui s'éloigne, noir,
+  et la démo repart de la chambre, monde remis à zéro. `test_jardin` passe
+  sous le portillon et vérifie les deux plans.
+- **Erreurs de l'IA** :
+  - la caméra de fin ne bougeait pas : les zones de caméra du jardin
+    reprenaient la main à chaque image ; elles sont coupées pendant la fin ;
+  - un seul mouvement vers l'œil ne marchait pas : vue de biais, le ciel
+    (un plan) montrait son bord sous l'éclair, et la lisière, haute de
+    11 m, cache l'œil dessiné à 9 m. D'où le second plan, face au ciel, qui
+    ne dessine que les derniers mètres avant lui ;
+  - un premier réglage laissait flotter des morceaux de cimes coupées devant
+    l'œil : la profondeur dessinée est passée de 3,6 à 3 m.
+
+## 2026-12-17 : la cohérence, la chambre mène au palier
+
+- **Demande** : la cohérence du parcours : en sortant de la chambre, on
+  arrivait dans la cuisine. Choix de l'utilisateur : tout le parcours prévu,
+  pièce par pièce (palier et hall, salle de bain, canalisations).
+- **Ce que l'IA a fait** : la première étape. La chambre mène au palier du
+  hall ; on descend dans l'ombre (le long du mur du fond, puis l'escalier),
+  on découvre le perron qui brûle sous la porte d'entrée, on remonte d'un
+  saut par marche et l'on passe sous la porte de la salle de bain, percée,
+  qui mène pour l'instant à l'évier de la cuisine. Raccourcis 1 à 7, avec
+  le palier. `test_hall` joue les deux passages, `test_monde` vérifie le
+  raccord.
+- **Erreurs de l'IA** :
+  - le test butait en haut de l'escalier, puis au pied : le tapis (8 mm)
+    faisait partie de la collision des marches, d'où des marches de 0,208 m,
+    plus hautes que le saut, et un rebord en haut ; il n'a plus de
+    collision ;
+  - la flaque ne montait toujours pas : collée à la contremarche, elle se
+    cognait au nez de la marche (1,2 cm en saillie) comme à un plafond ; les
+    nez n'ont plus de collision ;
+  - dans `test_monde`, la zone de sortie était lue après avoir libéré la
+    scène ; dans `test_hall`, le premier saut partait trop loin de la
+    marche.
+- **L'interrupteur du perron** : à 1,05 m, hors de portée de l'ombre
+  (32 cm debout). Choix de l'utilisateur : la touche indique l'action. Au
+  pied du mur, la touche E s'affiche à sa hauteur ; la flaque y tend un
+  pseudopode, clic, et le perron reste allumé.
+- **Reste** : la cinématique du palier, la salle de bain, les canalisations.
+
+## 2026-12-17 : la cinématique du palier
+
+- **Demande** : reprendre le parcours : l'étape suivante, la cinématique du
+  palier (en sortant de la chambre, l'œil de la tempête, puis la porte
+  d'entrée).
+- **Ce que l'IA a fait** : la première fois qu'on arrive de la chambre, au
+  ras du palier derrière l'ombre, la fenêtre ; un éclair y révèle l'œil de la
+  tempête (le ciel du jardin remplace la vitre peinte, et la fenêtre le garde
+  ensuite) ; la caméra s'en approche, puis descend cadrer la porte d'entrée
+  et le perron qui brûle dessous. `test_hall` vérifie qu'elle ne joue
+  qu'une fois et que tout revient au jeu.
+- **Erreurs de l'IA** :
+  - la cinématique ne se voyait pas : les zones de caméra du hall
+    reprenaient la main (même cause qu'à la fin de la démo) ; `Cinematique`
+    les coupe maintenant pendant qu'elle joue ;
+  - premier essai : la tempête, posée devant la vitre, cachait les
+    croisillons ; la caméra traversait la balustrade en allant vers l'œil ;
+    le dernier plan, trop haut, cachait la porte sous le palier. Tout est
+    repris : la tempête prend la place de la vitre, la caméra reste sur le
+    palier, puis descend dans le hall ;
+  - l'ombre restait bloquée 0,2 s après la fin ; elle reprend la main
+    pendant que la caméra revient.
+- **Pas fait**, du déroulé proposé : la silhouette d'enfant dans l'œil,
+  l'ombre collée à la vitre.
+
+## 2026-12-17 : la salle de bain, plan et lumières
+
+- **Demande** : passer à la salle de bain (la buée), en commençant par le
+  plan, les caméras et les lumières.
+- **Ce que l'IA a fait** : une pièce de 4 × 3,2 m sur le palier, la porte du
+  palier à gauche, la baignoire en niche au fond derrière son rideau tiré,
+  le lavabo au fond d'une alcôve, sous un toit en rampant percé d'une
+  fenêtre de toit. La lune frappe le grand miroir ; son reflet est posé
+  comme la lune « vue dans le miroir » (le symétrique de la lune par le plan
+  du miroir), qui n'éclaire que par la tache de lune sur le miroir. La bande
+  qu'il fait ferme l'entrée de l'alcôve. Deux caméras. Le hall mène à la
+  salle de bain, la bonde à l'évier de la cuisine. `test_salle_de_bain`
+  vérifie la bande, le noir total, la pénombre et chaque hauteur du chemin.
+- **Écart à la conception, à valider** : le rectangle de lumière ne tombe
+  pas au pied du meuble mais à l'entrée de l'alcôve. Le calcul montre
+  qu'avec un miroir au-dessus du lavabo, le plan cache son propre pied.
+- **Erreurs de l'IA** :
+  - le reflet, posé derrière le mur, entrait aussi par la fenêtre de toit
+    et brûlait l'entrée de la pièce ; une boîte fantôme l'enferme
+    maintenant, il ne sort que par le miroir ;
+  - le rideau n'avait pas de collision, donc le capteur ne voyait pas son
+    ombre : la baignoire n'était pas en noir total. Nouvelle propriété
+    `traversable` : il arrête les rayons du capteur, pas l'ombre ;
+  - la première bande faisait 0,6 m, assez étroite pour être sautée ; la
+    fenêtre de toit, agrandie vers la pièce, la porte à 0,8 m ;
+  - la marche du bain faisait au sol une poche de noir total : un second
+    endroit où se transformer. Elle est collée au mur.
+
+## 2026-12-17 : la salle de bain, le jeu
+
+- **Demande** : reprendre la salle de bain, l'étape du jeu : l'eau chaude,
+  la vapeur, le miroir qui s'embue et la bande qui pâlit en continu.
+- **Ce que l'IA a fait** : le mitigeur devient une action en forme humaine,
+  depuis la baignoire. L'eau coule du pommeau, la vapeur monte (deux
+  volumes de brouillard), le miroir s'embue et le reflet baisse en 5 s, en
+  échelle logarithmique pour qu'on le voie pâlir d'un bout à l'autre. La
+  douche reste ouverte d'une visite à l'autre. `test_salle_de_bain` fait
+  toute la traversée à la manette, et vérifie qu'on ne saute pas la bande
+  en courant.
+- **Erreurs de l'IA** :
+  - réglé au plus juste, le reflet embué laissait la bande à 0,099, à un
+    centième du seuil de brûlure ; il descend plus bas (0,088 au plus) ;
+  - sa sonde cherchait la pièce sous le nom du niveau : elle a planté sans
+    rien dire et a tourné une heure avant d'être arrêtée ;
+  - la vapeur ne se voyait pas : dans la pénombre, un brouillard ne reçoit
+    presque pas de lumière. Il a fallu lui donner une faible lueur grise ;
+    puis le panache était caché derrière le rideau, il passe devant ;
+  - le miroir embué, frappé par la lune, faisait une plaque blanche
+    éblouissante ; il est terni.
+- **Les sons** : quatre candidats Freesound par son, analysés (niveau,
+  attaques, régularité pour la boucle) ; choisis à l'écoute par nous :
+  robinet n° 2, douche n° 3. Les recherches « faucet turn on » ne
+  renvoyaient rien : relancées avec des mots plus simples.
+
+## 2026-12-17 : la salle de bain, le peaufinage
+
+- **Demande** : avant de commiter la salle de bain, peaufiner le décor dans
+  Blender, surtout les toilettes (une boîte, un cylindre et un disque).
+- **Ce que l'IA a fait** : des toilettes construites par profils
+  superposés (une forme d'œuf, plus large devant, à chaque hauteur) : le
+  pied, la cuvette, la lunette et l'abattant fermé ; le réservoir arrondi,
+  son bouton, l'arrivée d'eau, le porte-rouleau et la balayette. Une
+  serviette rayée sur son porte-serviettes, un tapis de bain. Vues de contrôle rapprochées, puis les 16 suites :
+  aucun changement de lumière sur le chemin.
+- **Choix** : l'abattant reste fermé, pour que la collision n'ait pas de
+  trou ; le tapis n'a pas de collision, pour ne pas faire de marche (comme
+  le tapis de l'escalier du hall).
+- **Défaut relevé par l'IA** : la première serviette n'était qu'une plaque
+  plate ; bords arrondis et deux rayures en bas.
+- **Remarque de l'utilisateur** : la colonne du fond ressemblait à un frigo
+  (un grand bloc clair, deux portes l'une sur l'autre, des poignées en
+  barre). Refaite en bois, plus étroite, des portes à cadre et panneau à
+  petits boutons, une niche ouverte avec des serviettes roulées au milieu.
+  Puis le panier flottait au-dessus des serviettes : posé sur le dessus.
