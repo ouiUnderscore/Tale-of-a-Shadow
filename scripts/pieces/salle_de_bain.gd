@@ -18,6 +18,13 @@ extends Piece
 ##   et le chemin de la bonde s'ouvre. La douche reste ouverte (Monde :
 ##   « bain/douche »).
 ## - La bonde mène à l'évier de la cuisine (les canalisations viendront).
+## - Douche ouverte : des filets de vapeur montent au-dessus du rideau et
+##   dérivent dans la pièce ; sur le miroir embué, des gouttes glissent et
+##   essuient la buée. Des particules et un voile, sans collision ni ombre :
+##   le capteur ne les voit pas, le jeu ne change pas.
+## - Par la fenêtre de toit, la tempête : les nuages tournent autour de l'œil
+##   (le disque d'où vient la lune), la pluie coule sur la vitre, un éclair
+##   de temps en temps. Rien de cela n'éclaire la pièce : c'est la vitre seule.
 ## Aucun texte.
 
 ## Jour sous la porte du palier (la collision commence d'autant plus haut).
@@ -31,6 +38,29 @@ extends Piece
 ## Densité de la vapeur, pièce pleine, et au-dessus de la baignoire.
 @export var densite_vapeur := 0.25
 @export var densite_panache := 0.8
+
+@export_group("Tempête")
+## Vitesse de rotation des nuages, force de la lueur, pluie sur la vitre.
+@export var vitesse_nuages := 0.05
+@export var lueur_tempete := 1.0
+@export var pluie_vitre := 0.8
+## Temps entre deux éclairs (au hasard entre les deux).
+@export var eclair_min := 7.0
+@export var eclair_max := 16.0
+## Force du flash dans la vitre (1 : tout blanc).
+@export var force_eclair := 0.18
+@export_group("")
+
+const TEMPETE := preload("res://shaders/tempete_vitre.gdshader")
+const GOUTTES := preload("res://shaders/gouttes_verre.gdshader")
+## Les filets de vapeur débordent par le haut du rideau (repère de la pièce) :
+## centre et demi-taille de la boîte d'émission.
+const FILETS_CENTRE := Vector3(0.9, 1.95, -2.35)
+const FILETS_ETENDUE := Vector3(0.8, 0.12, 0.08)
+## La vitre de la fenêtre de toit (1 m le long de la pente, 0,94 m de large) ;
+## l'œil, côté haut de la pente, d'où la lune descend vers le miroir.
+const TAILLE_VELUX := Vector2(1.04, 0.94)
+const OEIL_VELUX := Vector2(0.3, 0.5)
 
 ## Où l'eau sort du pommeau, et le fond de la baignoire (repère de la pièce).
 const POMMEAU := Vector3(0.17, 1.86, -2.82)
@@ -47,6 +77,11 @@ var _vapeur: FogVolume
 var _brume: FogMaterial
 var _panache: FogMaterial
 var _tween: Tween
+var _filets: GPUParticles3D
+var _gouttes: ShaderMaterial
+var _ciel: ShaderMaterial
+var _phase := 0.0
+var _prochain_eclair := 4.0
 ## Avancée de la buée, de 0 (miroir net) à 1 (embué).
 var buee := 0.0
 
@@ -64,11 +99,49 @@ func _preparer() -> void:
 	_preparer_miroir()
 	_preparer_eau()
 	_preparer_vapeur()
+	_preparer_filets()
+	_preparer_gouttes()
 	_preparer_mitigeur()
+	_preparer_tempete()
 	var ouverte := douche_ouverte()
 	_couler(ouverte)
 	poser_buee(1.0 if ouverte else 0.0)
 	poser_vapeur(1.0 if ouverte else 0.0)
+
+
+## La tempête sur la vitre de la fenêtre de toit (à la place du ciel peint).
+func _preparer_tempete() -> void:
+	var vitre := find_child("SET_Velux_Vitre", true, false) as MeshInstance3D
+	if vitre == null:
+		return
+	_ciel = ShaderMaterial.new()
+	_ciel.shader = TEMPETE
+	_ciel.set_shader_parameter(&"par_uv", true)
+	_ciel.set_shader_parameter(&"taille", TAILLE_VELUX)
+	_ciel.set_shader_parameter(&"oeil", OEIL_VELUX)
+	_ciel.set_shader_parameter(&"intensite", lueur_tempete)
+	_ciel.set_shader_parameter(&"pluie", pluie_vitre)
+	vitre.material_override = _ciel
+
+
+func _process(delta: float) -> void:
+	if _ciel == null:
+		return
+	_phase += delta * vitesse_nuages
+	_ciel.set_shader_parameter(&"phase", _phase)
+	_prochain_eclair -= delta
+	if _prochain_eclair <= 0.0:
+		_prochain_eclair = randf_range(eclair_min, eclair_max)
+		eclair()
+
+
+## Un éclair dans la vitre : un trait de foudre, un flash qui retombe.
+func eclair() -> void:
+	_ciel.set_shader_parameter(&"graine", randf() * 10.0)
+	var t := create_tween()
+	t.tween_method(func(v: float): _ciel.set_shader_parameter(&"trait", v), 1.0, 0.0, 0.25)
+	t.parallel().tween_method(func(v: float): _ciel.set_shader_parameter(&"eclair", v), force_eclair, 0.0, 0.6) \
+			.set_ease(Tween.EASE_OUT)
 
 
 ## Vrai une fois l'eau chaude ouverte.
@@ -144,6 +217,9 @@ func poser_buee(x: float) -> void:
 		_verre.roughness = lerpf(_verre_net.roughness, 0.75, buee)
 		_verre.metallic = lerpf(_verre_net.metallic, 0.25, buee)
 		_verre.albedo_color = _verre_net.albedo_color.lerp(Color(0.35, 0.36, 0.38), buee)
+	# Les gouttes ne se forment que sur un miroir déjà bien embué.
+	if _gouttes:
+		_gouttes.set_shader_parameter(&"force", smoothstep(0.5, 1.0, buee))
 
 
 ## La vapeur, de 0 (rien) à 1 (la pièce pleine) : elle sort d'abord de la
@@ -154,6 +230,9 @@ func poser_vapeur(v: float) -> void:
 		_panache.density = densite_panache * clampf(v * 3.0, 0.0, 1.0)
 	if _brume:
 		_brume.density = densite_vapeur * v
+	if _filets:
+		_filets.emitting = v > 0.0
+		_filets.amount_ratio = v
 
 
 ## Le verre du miroir : une copie qu'on embue.
@@ -166,6 +245,106 @@ func _preparer_miroir() -> void:
 		return
 	_verre = _verre_net.duplicate() as StandardMaterial3D
 	_miroir.set_surface_override_material(0, _verre)
+
+
+## Les filets de vapeur : des volutes douces qui débordent du rideau, roulent
+## vers la pièce, s'élargissent et s'effacent.
+func _preparer_filets() -> void:
+	_filets = GPUParticles3D.new()
+	_filets.name = "FiletsVapeur"
+	_filets.amount = 60
+	_filets.lifetime = 8.0
+	_filets.preprocess = 8.0
+	_filets.emitting = false
+	_filets.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var p := ParticleProcessMaterial.new()
+	p.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	p.emission_box_extents = FILETS_ETENDUE
+	p.direction = Vector3(0.15, -0.2, 1.0)
+	p.spread = 30.0
+	p.initial_velocity_min = 0.12
+	p.initial_velocity_max = 0.24
+	p.gravity = Vector3(0.0, -0.012, 0.02)
+	p.damping_min = 0.01
+	p.damping_max = 0.03
+	p.turbulence_enabled = true
+	p.turbulence_noise_strength = 0.6
+	p.turbulence_noise_scale = 2.5
+	p.turbulence_noise_speed = Vector3(0.05, 0.1, 0.05)
+	p.turbulence_influence_min = 0.05
+	p.turbulence_influence_max = 0.12
+	p.angle_min = -180.0
+	p.angle_max = 180.0
+	p.angular_velocity_min = -8.0
+	p.angular_velocity_max = 8.0
+	p.scale_min = 0.7
+	p.scale_max = 1.2
+	var grandit := Curve.new()
+	grandit.add_point(Vector2(0.0, 0.35))
+	grandit.add_point(Vector2(1.0, 1.6))
+	var cg := CurveTexture.new()
+	cg.curve = grandit
+	p.scale_curve = cg
+	var fondu := Gradient.new()
+	fondu.set_offset(0, 0.0)
+	fondu.set_color(0, Color(1, 1, 1, 0))
+	fondu.set_offset(1, 1.0)
+	fondu.set_color(1, Color(1, 1, 1, 0))
+	fondu.add_point(0.25, Color(1, 1, 1, 1))
+	fondu.add_point(0.6, Color(1, 1, 1, 0.7))
+	var cf := GradientTexture1D.new()
+	cf.gradient = fondu
+	p.color_ramp = cf
+	_filets.process_material = p
+	# Une tache ronde et floue, à peine visible : la vapeur prend le peu de
+	# lumière de la pièce, comme le brouillard (même gris).
+	var tache := GradientTexture2D.new()
+	tache.fill = GradientTexture2D.FILL_RADIAL
+	tache.fill_from = Vector2(0.5, 0.5)
+	tache.fill_to = Vector2(1.0, 0.5)
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	g.add_point(0.4, Color(1, 1, 1, 0.45))
+	tache.gradient = g
+	tache.width = 64
+	tache.height = 64
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = tache
+	m.albedo_color = Color(0.5, 0.52, 0.56, 0.22)
+	m.disable_receive_shadows = true
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.55, 0.55)
+	quad.material = m
+	_filets.draw_pass_1 = quad
+	_filets.visibility_aabb = AABB(Vector3(-2.0, -0.5, -1.0), Vector3(4.5, 2.0, 3.5))
+	add_child(_filets)
+	_filets.position = FILETS_CENTRE
+
+
+## Les gouttes sur le miroir : un voile juste devant le verre.
+func _preparer_gouttes() -> void:
+	if _miroir == null:
+		return
+	var boite := _miroir.global_transform * _miroir.get_aabb()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(boite.size.z, boite.size.y)
+	_gouttes = ShaderMaterial.new()
+	_gouttes.shader = GOUTTES
+	_gouttes.set_shader_parameter(&"taille", quad.size)
+	var voile := MeshInstance3D.new()
+	voile.name = "GouttesMiroir"
+	voile.mesh = quad
+	voile.material_override = _gouttes
+	voile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(voile)
+	# Face au lavabo (vers -x), 3 mm devant le verre.
+	voile.global_position = Vector3(boite.position.x - 0.003, boite.get_center().y, boite.get_center().z)
+	voile.global_rotation = Vector3(0.0, -PI / 2.0, 0.0)
 
 
 ## L'eau de la douche : des filets qui tombent du pommeau au fond.

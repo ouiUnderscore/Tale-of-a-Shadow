@@ -52,11 +52,11 @@ aim_point = Vector3(2.8, 0.4, -1.9)
 max_drift = 0.3
 
 [node name="CamAlcove" type="Camera3D" parent="Cameras"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 2.3, -1.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 1.1, -0.5)
 cull_mask = 1044479
-fov = 62.0
+fov = 70.0
 script = ExtResource("5_cam")
-aim_point = Vector3(4.6, 0.8, -1.85)
+aim_point = Vector3(4.6, 1.52, -1.85)
 max_drift = 0.2
 
 [node name="CameraZones" type="Node3D" parent="."]

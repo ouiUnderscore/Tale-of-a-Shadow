@@ -91,6 +91,8 @@ MARCHEPIED_Y = (1.6, 2.1)
 # La baignoire, en niche, au fond à gauche : x1, y0 (du devant), rebord, fond.
 BAIN_X1, BAIN_Y0, REBORD, FOND_BAIN = 1.75, PROFONDEUR - 0.75, 0.55, 0.2
 ROBINET = V((0.0, PROFONDEUR - 0.38, 0.85))
+# La faïence des murs de la pièce monte jusqu'à 1,30 m (frise au-dessus).
+FAIENCE_H = 1.3
 # La lune, loin (presque parallèle), passe par la fenêtre de toit vers le
 # miroir, pente 1 ; son symétrique par rapport au miroir fait le reflet.
 DIR_LUNE = V((1.0, 0.0, -1.0)).normalized()
@@ -122,6 +124,7 @@ def materiaux():
     M["flacon"] = mat("M_Flacon", (0.35, 0.5, 0.6), 0.25)
     M["rayure"] = mat("M_Serviette_Rayure", (0.82, 0.8, 0.74), 0.95)
     M["tapis"] = mat("M_Tapis_Bain", (0.42, 0.55, 0.58), 0.95)
+    M["frise"] = mat("M_Frise_Faience", (0.2, 0.42, 0.45), 0.15)
     M["vue_velux"] = vitre_peinte("M_Vue_Velux", "vue_palier", 0.5)
     TUILES.update({"M_Faience_Bain": 0.6, "M_Sol_Bain": 0.4, "M_Rideau_Douche": 0.5})
     return M
@@ -159,9 +162,9 @@ def gros_oeuvre(M):
     r0, r1, rz0, rz1 = REFLET
     mur_perce("SET_Alcove_Fond", ("x", xf, xf + EP), a0 - EP, a1 + EP, -0.05, H,
               [(r0, r1, rz0, rz1)], M["faience"])
-    # Le toit : plafond plat (fantôme : la caméra est dessous, il fait de
-    # l'ombre), puis le rampant, qu'on voit, percé de la fenêtre de toit.
-    cube("SET_Plafond", -EP, RAMPANT, -EP, P + EP, H, H + 0.08, M["mur"], fantome=1)
+    # Le toit : plafond plat, puis le rampant, percé de la fenêtre de toit.
+    # La caméra de l'alcôve, basse, voit les deux.
+    cube("SET_Plafond", -EP, RAMPANT, -EP, P + EP, H, H + 0.08, M["mur"])
     bm = bmesh.new()
     v0, v1, w0, w1 = VELUX
     for (x0, x1, y0, y1) in [(RAMPANT, v0, -EP, P + EP), (v0, L + EP, -EP, w0), (v0, L + EP, w1, P + EP),
@@ -522,7 +525,37 @@ def accessoires(M):
     cube("SET_Tapis_Bain", 0.55, 1.45, BAIN_Y0 - 0.6, BAIN_Y0 - 0.1, 0.0, 0.006, M["tapis"], sans_collision=1)
 
 
+def faience_murs(M):
+    """La faïence à mi-hauteur sur les murs de la pièce, la peinture au-dessus,
+    et une frise émaillée au bord. Une simple peau, sans collision : le jeu ne
+    change pas. Elle s'arrête au chambranle de la porte ; la niche et l'alcôve
+    sont déjà carrelées."""
+    L, P = LARGEUR, PROFONDEUR
+    a0, a1, _ = ALCOVE
+    p0, p1 = PORTE
+    h, f, e = FAIENCE_H, 0.04, 0.012          # hauteur, frise, épaisseur
+    # (nom, x0, x1, y0, y1, sens de la frise)
+    pans = [
+        ("Gauche_Avant", 0.0, e, 0.0, p0 - 0.06, "x"),
+        ("Gauche_Fond", 0.0, e, p1 + 0.06, BAIN_Y0, "x"),
+        ("Fond", BAIN_X1 + 0.1, L, P - e, P, "y"),
+        ("Droit_Avant", L - e, L, 0.0, a0 - EP, "x"),
+        ("Droit_Fond", L - e, L, a1 + EP, P, "x"),
+    ]
+    frise = bmesh.new()
+    for nom, x0, x1, y0, y1, sens in pans:
+        cube(f"SET_Faience_{nom}", x0, x1, y0, y1, 0.0, h, M["faience"], sans_collision=1)
+        # La frise dépasse d'1 cm de la faïence, côté pièce.
+        if sens == "x":
+            xa, xb = (x1, x1 + 0.01) if x0 == 0.0 else (x0 - 0.01, x0)
+            boite(frise, V(((xa + xb) / 2, (y0 + y1) / 2, h + f / 2)), (xb - xa, y1 - y0, f))
+        else:
+            boite(frise, V(((x0 + x1) / 2, y0 - 0.005, h + f / 2)), (x1 - x0, 0.01, f))
+    objet("SET_Faience_Frise", frise, [M["frise"]], sans_collision=1)
+
+
 def mobilier(M):
+    faience_murs(M)
     toilettes(M)
     colonne(M)
     accessoires(M)

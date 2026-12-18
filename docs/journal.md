@@ -542,3 +542,30 @@ fait, et la correction.
   barre). Refaite en bois, plus étroite, des portes à cadre et panneau à
   petits boutons, une niche ouverte avec des serviettes roulées au milieu.
   Puis le panier flottait au-dessus des serviettes : posé sur le dessus.
+
+## 2026-12-18 : la salle de bain, l'embellissement fini
+
+- **Demande** : finir d'embellir la salle de bain : la faïence sur les
+  murs, la tempête dans la fenêtre de toit, des gouttes et de la vapeur
+  quand la douche coule.
+- **Ce que l'IA a fait** : la faïence à mi-hauteur (1,30 m) sur les murs de
+  la pièce, avec une frise émaillée bleu-vert, en peau sans collision ; sur
+  la vitre de la fenêtre de toit, le ciel animé du hall (nuages en spirale
+  autour de l'œil, éclairs), avec de la pluie qui coule sur la vitre ;
+  douche ouverte, des filets de vapeur et des gouttes qui glissent sur le
+  miroir embué. Tout est du décor : les 16 suites passent sans changement.
+- **Ce que l'IA a mal fait** :
+  - elle a posé la tempête sans vérifier qu'une caméra la voyait : la
+    fenêtre de toit était hors du cadre des deux caméras. Trouvé par une
+    sonde qui photographie par chaque caméra ; l'utilisateur a choisi de
+    recadrer la caméra de l'alcôve (plus basse, 70°), qui montre
+    maintenant fenêtre, miroir et sol d'un regard. La caméra plus basse
+    voyait alors un trou noir : le plafond était fantôme. Rendu visible ;
+  - les premières gouttes sur la vitre ressemblaient à des étoiles (des
+    points brillants) : plus grosses, plus sombres, presque sans éclat ;
+  - le flash de l'éclair blanchissait toute la vitre : ramené de 1 à 0,18 ;
+  - les filets de vapeur montaient au-dessus du rideau, hors du cadre :
+    ils débordent maintenant du rideau et roulent vers la pièce.
+- **Remarque de l'utilisateur** : les fenêtres font « image collée ». Le
+  ciel qui bouge et la pluie sur la vitre y répondent pour la fenêtre de
+  toit ; les autres fenêtres suivront, pièce par pièce.

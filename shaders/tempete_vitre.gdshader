@@ -3,7 +3,9 @@ render_mode unshaded, cull_disabled;
 // Tempête pas naturelle vue par la fenêtre (prologue de la chambre) : des
 // nuages qui tournent en spirale autour de la lune, une lueur violette au
 // centre du tourbillon, des éclairs. Posé sur la vitre (1,24 × 1,14 m), en
-// coordonnées locales du maillage.
+// coordonnées locales du maillage, ou par ses UV (`par_uv`) pour une vitre
+// du décor importé (la fenêtre de toit de la salle de bain). En option, la
+// pluie sur la vitre (`pluie`) : des gouttes posées et des filets qui coulent.
 
 // Rotation du tourbillon (radians), avancée par le script : la vitesse
 // peut changer sans à-coup.
@@ -19,6 +21,10 @@ uniform float graine = 1.0;
 uniform float calme = 0.0;
 uniform vec2 oeil = vec2(0.68, 0.64);
 uniform vec2 taille = vec2(1.24, 1.14);
+// Lire la position sur la vitre par ses UV (0..1) plutôt que par le maillage.
+uniform bool par_uv = false;
+// Pluie sur la vitre, de 0 (sèche) à 1.
+uniform float pluie = 0.0;
 uniform vec3 couleur_nuit : source_color = vec3(0.035, 0.04, 0.09);
 uniform vec3 couleur_lueur : source_color = vec3(0.55, 0.42, 1.0);
 uniform vec3 couleur_lune : source_color = vec3(0.86, 0.9, 1.0);
@@ -49,7 +55,7 @@ float fbm(vec2 p) {
 }
 
 void vertex() {
-	vuv = VERTEX.xy / taille + 0.5;
+	vuv = par_uv ? vec2(UV.x, 1.0 - UV.y) : VERTEX.xy / taille + 0.5;
 }
 
 void fragment() {
@@ -90,5 +96,42 @@ void fragment() {
 		col += vec3(0.95, 0.9, 1.0) * (coeur_trait * 1.5 + aura * 0.25) * trait;
 	}
 	col += vec3(0.92, 0.9, 1.0) * eclair * (0.25 + 0.3 * (1.0 - nuage));
+
+	// Pluie sur la vitre : chaque goutte assombrit le ciel derrière elle (elle
+	// le renverse) et prend un liseré clair du côté de la lueur.
+	if (pluie > 0.0) {
+		vec2 m = vuv * taille;                       // en mètres
+		float eau = 0.0;
+		float reflet = 0.0;
+		// Gouttes posées : une par case de 5 cm, de taille et de place au hasard.
+		vec2 c = m / 0.05;
+		vec2 id = floor(c);
+		vec2 f = fract(c) - 0.5;
+		float h = hash(id);
+		vec2 o = (vec2(hash(id + 3.1), hash(id + 7.7)) - 0.5) * 0.6;
+		float rg = mix(0.12, 0.34, h * h) * step(1.0 - pluie * 0.75, hash(id + 1.3));
+		float d = length(f - o);
+		float g = smoothstep(rg, rg * 0.6, d);
+		eau = max(eau, g);
+		reflet = max(reflet, g * smoothstep(rg * 0.9, rg * 0.2, length(f - o + vec2(rg * 0.4, -rg * 0.4))));
+		// Filets : des colonnes de 6 cm, une goutte qui glisse vers le bas et
+		// laisse une traînée.
+		float col_id = floor(m.x / 0.06);
+		float hc = hash(vec2(col_id, 5.0));
+		if (hc < pluie * 0.55) {
+			float x = (fract(m.x / 0.06) - 0.5 - (hash(vec2(col_id, 9.0)) - 0.5) * 0.5) * 0.06;
+			x += sin(m.y * 21.0 + hc * 40.0) * 0.003;
+			float vitesse = mix(0.05, 0.14, hash(vec2(col_id, 2.0)));
+			float tete = fract(-TIME * vitesse + hc * 7.0) * (taille.y + 0.3) - 0.15;
+			float dy = m.y - tete;
+			float goutte = smoothstep(0.011, 0.006, length(vec2(x, dy * 0.7)));
+			float trainee = smoothstep(0.0045, 0.002, abs(x)) * step(0.0, dy) * exp(-dy * 9.0);
+			eau = max(eau, max(goutte, trainee * 0.6));
+			reflet = max(reflet, goutte * 0.8);
+		}
+		vec3 derriere = couleur_nuit * 0.08 + couleur_lueur * 0.02 * intensite;
+		col = mix(col, derriere, eau * 0.8);
+		col += (couleur_lueur * 0.06 * intensite + vec3(0.5) * eclair) * reflet;
+	}
 	ALBEDO = col;
 }

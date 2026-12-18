@@ -1,6 +1,6 @@
 # Où on en est, ce qui reste à faire
 
-Mis à jour le 11 décembre 2026, branche `feat-monde`.
+Mis à jour le 18 décembre 2026, branche `feat-monde`.
 
 ## Où on en est
 
@@ -8,7 +8,7 @@ Mis à jour le 11 décembre 2026, branche `feat-monde`.
 
 On construit la maison **pièce par pièce**, chacune finie avant la suivante. L'ancienne maison d'un seul bloc, en L (`maison.tscn`), et sa coque sont supprimées.
 
-**La démo** (décidé le 16/12, raccord refait le 17/12 pour la cohérence) : chambre → palier et hall (premier et deuxième passages) → salle de bain (plan, lumières et jeu faits ; la bonde mène pour l'instant à l'évier de la cuisine) → cuisine (on arrive par le robinet) → cave → salon → hall (troisième passage) → jardin. Restent à faire, dans l'ordre : l'embellissement de la salle de bain, les canalisations. Le couloir, avec son passage par le mur, est supprimé ; `tools/blender/couloir.py` ne sert plus que de bibliothèque d'outils aux builders.
+**La démo** (décidé le 16/12, raccord refait le 17/12 pour la cohérence) : chambre → palier et hall (premier et deuxième passages) → salle de bain (plan, lumières et jeu faits ; la bonde mène pour l'instant à l'évier de la cuisine) → cuisine (on arrive par le robinet) → cave → salon → hall (troisième passage) → jardin. Reste à faire : les canalisations. Le couloir, avec son passage par le mur, est supprimé ; `tools/blender/couloir.py` ne sert plus que de bibliothèque d'outils aux builders.
 
 | Pièce | Scène | Où on en est |
 |---|---|---|
@@ -16,10 +16,11 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 | Cuisine | `scenes/levels/cuisine.tscn` | faite : plan, lumières, jeu, embellissement (voir `docs/maison_tutoriel.md`) |
 | Cave | `scenes/levels/cave.tscn` | faite : plan, lumières, tableau et fusible, remontée de l'escalier, embellissement, murs |
 | Salon | `scenes/levels/salon.tscn` | fait (plan, lumières, télécommande et chaînes, jeu, embellissement) |
+| Salle de bain | `scenes/levels/salle_de_bain.tscn` | faite : plan, lumières, jeu, embellissement (faïence, tempête, vapeur) |
 | Hall (palier, escalier, hall) | `scenes/levels/hall.tscn` | fait : plan, lumières, cinématique du palier, premier, deuxième et troisième passages, embellissement |
 | Jardin (avant) | `scenes/levels/jardin.tscn` | fait : plan, lumières, jeu (caméra en travelling), embellissement |
 
-**Salle de bain (en cours) :** plan, caméras, lumières et jeu faits (17/12). On arrive sous la porte du palier. La lune entre par une fenêtre de toit, au-dessus de l'alcôve du lavabo, et frappe le grand miroir du fond ; le reflet tombe en une bande vive (8 et plus, 0,8 m de large) en travers de toute l'entrée de l'alcôve. Le noir total est dans la baignoire, en niche, derrière le rideau tiré ; partout ailleurs, la pénombre. Le chemin est à 0,2 m par saut : la marche du bain (0,2, 0,4), le rebord (0,55), le fond (0,2) ; dans l'alcôve, le marchepied (0,2, 0,4), le tiroir ouvert (0,6), le plan (0,8), la vasque (0,68). Debout dans la baignoire, on ouvre l'eau chaude (E) : l'eau coule, la vapeur monte, le miroir s'embue et la bande pâlit en continu (5 s) jusqu'à la pénombre ; la douche reste ouverte. La bonde mène à l'évier de la cuisine ; la porte, au palier.
+**Salle de bain (faite) :** plan, caméras, lumières et jeu (17/12), embellissement (18/12). On arrive sous la porte du palier. La lune entre par une fenêtre de toit, au-dessus de l'alcôve du lavabo, et frappe le grand miroir du fond ; le reflet tombe en une bande vive (8 et plus, 0,8 m de large) en travers de toute l'entrée de l'alcôve. Le noir total est dans la baignoire, en niche, derrière le rideau tiré ; partout ailleurs, la pénombre. Le chemin est à 0,2 m par saut : la marche du bain (0,2, 0,4), le rebord (0,55), le fond (0,2) ; dans l'alcôve, le marchepied (0,2, 0,4), le tiroir ouvert (0,6), le plan (0,8), la vasque (0,68). Debout dans la baignoire, on ouvre l'eau chaude (E) : l'eau coule, la vapeur monte, le miroir s'embue et la bande pâlit en continu (5 s) jusqu'à la pénombre ; la douche reste ouverte. La bonde mène à l'évier de la cuisine ; la porte, au palier.
 
 **Cuisine (faite) :** on arrive par le robinet dans le bac de l'évier ; sur le plan, d'abri en abri, jusqu'à l'interrupteur de la hotte ; la hotte éteinte, on prend la goutte « s'étirer » derrière le faitout ; sous la table, en forme humaine, on pousse le tabouret haut entre la table et le buffet ; du bord de la table, on s'étire alors jusque sous la porte de la cave. Contourner le buffet à pied, ou passer par devant, tue : la suspension, basse et forte, et le frigo, plus fort, brûlent tout le sol découvert.
 
@@ -88,7 +89,11 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 - [x] Une forme humaine qui court et saute ne passe pas la bande : elle la touche, retombe en flaque et meurt (vérifié par le test).
 - [x] Les sons (17/12), choisis à l'écoute sur Freesound, CC0 : `effets/robinet.wav` (« bath tap on », Walter_Odington ; 3 premières secondes) et `ambiance/douche.ogg` (« shower.wav », simosco ; très régulière, en boucle). Extraits HQ pour l'instant, comme les autres sons.
 - [x] Embellir, premier passage (17/12) : de vraies toilettes (cuvette à pied en profils superposés, abattant fermé sur sa lunette, charnières, réservoir arrondi et son couvercle, bouton chromé, arrivée d'eau, porte-rouleau, balayette) ; la colonne en bois, étroite (portes à cadre et panneau, petits boutons, une niche ouverte avec des serviettes roulées, plinthe pleine ; un panier et deux flacons dessus) ; un porte-serviettes et sa serviette rayée, le tapis de bain (sans collision : pas de marche). Capture `2026-12-17_salle_de_bain_embellissement.png`.
-- [ ] Embellir, à suivre : faïence sur les murs, la tempête dans la fenêtre de toit, des gouttes et des filets de vapeur (particules) quand la douche coule.
+- [x] La faïence des murs (18/12) : le carreau blanc de la niche, à mi-hauteur (1,30 m) sur les murs gauche, du fond et droit, la peinture au-dessus, et une frise émaillée bleu-vert (`faience_murs`). Une peau sans collision : le jeu ne change pas. Capture `2026-12-18_salle_de_bain_faience.png`.
+- [x] La tempête dans la fenêtre de toit (18/12) : le ciel animé du hall (`tempete_vitre.gdshader`, lu par les UV de la vitre : `par_uv`) ; les nuages tournent autour de l'œil, le disque d'où vient la lune ; la pluie coule sur la vitre (`pluie` : gouttes posées et filets) ; un éclair dans la vitre toutes les 7 à 16 s, sans lumière réelle. La caméra de l'alcôve, recadrée plus bas (1,1 m, 70°), montre d'un regard la fenêtre, le miroir et la bande au sol ; le plafond n'est plus fantôme (on le voit d'en bas). Capture `2026-12-18_salle_de_bain_tempete.png`.
+- [ ] Les autres fenêtres font « image collée » (remarque du 18/12) : leur donner le même traitement (ciel qui bouge, pluie sur la vitre, éclairs), pièce par pièce : vitre de la cuisine, baie du salon, fenêtre du palier.
+- [x] Les gouttes et la vapeur (18/12) : douche ouverte, des filets de vapeur débordent du rideau et roulent vers la pièce (particules, `FiletsVapeur`) ; sur le miroir embué, des perles et des gouttes qui glissent par à-coups, en essuyant la buée (`gouttes_verre.gdshader`). Sans collision ni ombre : le jeu ne change pas. Captures `2026-12-18_salle_de_bain_vapeur.png`, `2026-12-18_salle_de_bain_gouttes_miroir.png`.
+- [x] **Salle de bain : embellissement fini.**
 
 **Cuisine :**
 - [x] Embellir : carreaux de ciment, crédence, façades en bois peint ; la vitre montre la nuit, la pluie et la lueur du perron ; horloge, calendrier, torchon, magnets, objets sur les placards, câble du perron jusqu'à la porte de la cave ; égouttoir, coupe de fruits, gamelle du chat. Glow de la cuisine baissé.
