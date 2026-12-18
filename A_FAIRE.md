@@ -6,7 +6,7 @@ Mis à jour le 11 décembre 2026, branche `feat-monde`.
 
 **On repart vers des pièces séparées** (voir `docs/maison_tutoriel.md`) : la scène principale est de nouveau la chambre (`scenes/levels/chambre.tscn`). Passer sous une porte charge la pièce suivante (`ExitZone` → `Monde.passer`), avec un fondu au noir à la sortie et à l'arrivée ; on n'y voit donc jamais une pièce à travers une autre.
 
-On construit la maison **pièce par pièce**, chacune finie avant la suivante. L'ancienne maison d'un seul bloc, en L (`maison.tscn`), est supprimée ; la coque (`tools/blender/coque.py`, `assets/levels/coque/`) ne sert plus.
+On construit la maison **pièce par pièce**, chacune finie avant la suivante. L'ancienne maison d'un seul bloc, en L (`maison.tscn`), et sa coque sont supprimées.
 
 **La démo** (décidé le 16/12, raccord refait le 17/12 pour la cohérence) : chambre → palier et hall (premier et deuxième passages) → salle de bain (plan, lumières et jeu faits ; la bonde mène pour l'instant à l'évier de la cuisine) → cuisine (on arrive par le robinet) → cave → salon → hall (troisième passage) → jardin. Restent à faire, dans l'ordre : l'embellissement de la salle de bain, les canalisations. Le couloir, avec son passage par le mur, est supprimé ; `tools/blender/couloir.py` ne sert plus que de bibliothèque d'outils aux builders.
 
