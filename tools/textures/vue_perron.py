@@ -10,8 +10,13 @@ est émissive sur la vitre (elle n'éclaire rien : une émission n'est pas
 une lumière dans Godot) ; ses UV couvrent toute la fenêtre.
 
 Écrit aussi la même nuit, perron éteint (le fusible n'est plus sur la
-cuisine) : assets/levels/cuisine/cuisine_vue_nuit_diff_1k.jpg, que
-scripts/pieces/cuisine.gd pose sur la vitre (même pluie, mêmes gouttes).
+cuisine) : assets/levels/cuisine/cuisine_vue_nuit_diff_1k.jpg (même pluie,
+mêmes gouttes).
+
+Et le décor seul, sans pluie ni gouttes, perron allumé et éteint
+(assets/levels/cuisine/cuisine_vue_fond*_diff_1k.jpg) : en jeu, le shader
+shaders/vue_fenetre.gdshader le pose loin derrière la vitre (il bouge avec
+la caméra) et y anime la pluie, les gouttes et les éclairs.
 """
 import os
 
@@ -27,9 +32,11 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(ICI))
 SORTIE = os.path.join(REPO, "blender", "textures", "vue_perron_diff_1k.jpg")
 SORTIE_ETEINT = os.path.join(REPO, "assets", "levels", "cuisine", "cuisine_vue_nuit_diff_1k.jpg")
+FOND = os.path.join(REPO, "assets", "levels", "cuisine", "cuisine_vue_fond_diff_1k.jpg")
+FOND_ETEINT = os.path.join(REPO, "assets", "levels", "cuisine", "cuisine_vue_fond_nuit_diff_1k.jpg")
 
 
-def main(allumee=True, sortie=SORTIE):
+def main(allumee=True, sortie=SORTIE, pluie_peinte=True):
     rng = np.random.default_rng(GRAINE)
     y, x = np.mgrid[0:H, 0:L] / np.array([H, L])[:, None, None]
     # La nuit : ciel d'orage un peu moins noir en haut, jardin noir en bas.
@@ -46,6 +53,11 @@ def main(allumee=True, sortie=SORTIE):
     poteau = (np.abs(x - 0.86) < 0.018) & (y > 0.2)
     img[poteau] *= 0.2
 
+    if not pluie_peinte:
+        img = np.clip(img, 0, 1) ** (1 / 2.2)
+        Image.fromarray((img * 255).astype(np.uint8)).save(sortie, quality=92)
+        print(sortie)
+        return
     # La pluie : des traits fins, inclinés, éclairés près de la lampe.
     pluie = Image.new("L", (L, H), 0)
     dr = ImageDraw.Draw(pluie)
@@ -82,3 +94,5 @@ def main(allumee=True, sortie=SORTIE):
 if __name__ == "__main__":
     main()
     main(allumee=False, sortie=SORTIE_ETEINT)
+    main(sortie=FOND, pluie_peinte=False)
+    main(allumee=False, sortie=FOND_ETEINT, pluie_peinte=False)

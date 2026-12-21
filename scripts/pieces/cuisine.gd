@@ -3,7 +3,10 @@ extends Piece
 ## Conception : docs/maison_tutoriel.md.
 ##
 ## Décor : `assets/levels/cuisine/cuisine.glb` (Blender, `tools/blender/cuisine.py`).
-## On arrive par le robinet, dans le bac de l'évier (Entree_Evier).
+## On arrive des canalisations par le robinet de l'évier (Entree_Evier). La
+## première fois, une cinématique : un bras d'encre sort du bec, ouvre le
+## mitigeur (scripts/pieces/bras_robinet.gd), et l'eau chasse le reste de
+## l'ombre dans le bac. L'eau coule ensuite pour de bon.
 ##
 ## - Sur le plan, les ombres des objets posés côté pièce mènent à
 ##   l'interrupteur de la crédence : il éteint la hotte, sous laquelle brille
@@ -21,6 +24,10 @@ extends Piece
 ## Rayon de la prise du tabouret (où l'on peut le saisir).
 @export var prise_tabouret := 0.35
 
+## Attente avant l'arrivée par le robinet (s) : le fondu d'arrivée (0,8 s)
+## s'est en partie levé. L'ombre reste cachée dans le robinet jusque-là.
+@export var delai_jaillissement := 0.5
+
 @export_group("Éclairs")
 ## Les éclairs par la fenêtre : une lumière comme les autres, mais un éclat
 ## est trop bref pour brûler vraiment.
@@ -33,16 +40,144 @@ extends Piece
 ## Sur le circuit de la cuisine (tableau de la cave).
 const LUMIERES_COURANT := ["LUM_Suspension", "LUM_Frigo", "LUM_Hotte", "LUM_Renvoi_Piece"]
 const OBJETS_ALLUMES := ["SET_Suspension_Ampoule", "SET_Hotte_Ampoule", "SET_Frigo_Interieur", "OBJ_Four_Horloge"]
-## La vitre, perron éteint (tools/textures/vue_perron.py).
-const VUE_SANS_PERRON := preload("res://assets/levels/cuisine/cuisine_vue_nuit_diff_1k.jpg")
+## Le dehors, par la vitre : le décor sans pluie (tools/textures/vue_perron.py),
+## perron allumé et éteint ; shaders/vue_fenetre.gdshader le pose loin
+## derrière la vitre et y anime la pluie, les gouttes et les éclairs.
+const VUE := preload("res://shaders/vue_fenetre.gdshader")
+const BRAS := preload("res://scripts/pieces/bras_robinet.gd")
+const FOND_PERRON := preload("res://assets/levels/cuisine/cuisine_vue_fond_diff_1k.jpg")
+const FOND_NUIT := preload("res://assets/levels/cuisine/cuisine_vue_fond_nuit_diff_1k.jpg")
+## La fenêtre (tools/blender/cuisine.py, FENETRE) : largeur, hauteur (m).
+const TAILLE_FENETRE := Vector2(1.0, 0.95)
 
 var _eclair: Light3D
 var _t_eclair := 0.0
+var _vue: ShaderMaterial
+var _poignee: Node3D
+var _env_cinematique: Environment
+var _halo_avant := false
+var _eau: GPUParticles3D
+
 
 
 ## Le frigo et le néon ronronnent tant que la cuisine a le courant.
 func _entrer() -> void:
 	Son.ambiance(&"cuisine" if Monde.courant(&"cuisine") else &"", 0.0, 1.5)
+	if Monde.entree == &"Entree_Evier":
+		arriver_par_le_robinet.call_deferred()
+
+
+## L'arrivée des canalisations : l'ombre est remontée dans le robinet. La
+## première fois, cinématique : un bras d'encre sort du bec, ouvre le
+## mitigeur, rentre ; le bec se gorge et l'eau chasse le reste de l'ombre dans
+## le bac. Robinet déjà ouvert (on revient), elle sort tout de suite avec l'eau.
+func arriver_par_le_robinet() -> void:
+	var bec := find_child("Bec_Robinet", true, false) as Node3D
+	if ombre == null or bec == null or _poignee == null:
+		return
+	var b := bec.global_position
+	var premiere := not robinet_ouvert()
+	ombre.visible = false
+	if premiere:
+		Monde.noter("cuisine/robinet", true)
+		ombre.bloquer_commandes(delai_jaillissement + BRAS.DUREE + 2.2)
+	await get_tree().create_timer(delai_jaillissement, false, true).timeout
+	if ombre == null or Monde.entree != &"Entree_Evier":
+		return
+	var cin: Cinematique = null
+	if premiere:
+		cin = _cinematique_robinet(b)
+		var bras := BRAS.new()
+		bras.name = "BrasRobinet"
+		bras.poignee = _poignee
+		bras.base = b
+		add_child(bras)
+		await bras.tourne
+		Son.jouer(&"robinet", b, -4.0)
+		# On recule pendant que le bras rentre : le bec et le bac dans le cadre,
+		# la caméra posée avant que l'ombre ne tombe devant elle.
+		if cin:
+			var bonde := centre(find_child("SET_Evier_Bonde", true, false) as MeshInstance3D)
+			cin.plan(bonde + Vector3(-0.36, 0.6, 0.7), bonde + Vector3(0.0, 0.27, 0.0), 0.6, 50.0)
+		await bras.jaillit
+		_eau.emitting = true
+	_cracher(b)
+	if cin:
+		await get_tree().create_timer(1.3, false, true).timeout
+		await cin.terminer(0.9)
+		_halo_cinematique(true)
+
+
+## Plans rapprochés sur le robinet : le bec et la poignée, la caméra
+## s'approche doucement pendant que le bras travaille.
+func _cinematique_robinet(bec: Vector3) -> Cinematique:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return null
+	var cin := Cinematique.new()
+	cin.name = "CinematiqueRobinet"
+	add_child(cin)
+	cin.demarrer(cam)
+	_env_cinematique = cam.environment if cam.environment else get_world_3d().environment
+	_halo_cinematique(false)
+	var vise := bec + Vector3(0.0, -0.07, 0.0)
+	cin.couper(vise + Vector3(-0.4, 0.1, 0.55), vise)
+	cin.plan(vise + Vector3(-0.3, 0.06, 0.42), vise + Vector3(0.0, -0.02, 0.0), 2.4, 40.0)
+	return cin
+
+
+## Le bloom de la cuisine blanchit le bras devant le mur éclairé, en plan
+## rapproché : coupé le temps de la cinématique, rendu ensuite.
+func _halo_cinematique(rendre: bool) -> void:
+	if _env_cinematique == null:
+		return
+	if not rendre:
+		_halo_avant = _env_cinematique.glow_enabled
+		_env_cinematique.glow_enabled = false
+	else:
+		_env_cinematique.glow_enabled = _halo_avant
+
+
+## Le reste de l'ombre sort du bec avec l'eau et tombe dans le bac, avec des
+## gouttes d'encre.
+func _cracher(bec: Vector3) -> void:
+	ombre.placer(bec + Vector3.DOWN * 0.03, bec + Vector3.BACK)
+	ombre.velocity = Vector3(0.0, -0.6, 0.0)
+	_montrer_en_vol.call_deferred()
+	var gouttes := GPUParticles3D.new()
+	gouttes.name = "GiclureBec"
+	# Pas d'émission avant d'être en place : sinon, la première image, une
+	# goutte peut se dessiner géante devant la caméra.
+	gouttes.emitting = false
+	gouttes.interpolate = false
+	gouttes.one_shot = true
+	gouttes.explosiveness = 0.85
+	gouttes.amount = 14
+	gouttes.lifetime = 0.6
+	gouttes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := ParticleProcessMaterial.new()
+	m.direction = Vector3.DOWN
+	m.spread = 35.0
+	m.initial_velocity_min = 0.4
+	m.initial_velocity_max = 1.1
+	m.gravity = Vector3(0.0, -9.8, 0.0)
+	m.scale_min = 0.6
+	m.scale_max = 1.2
+	gouttes.process_material = m
+	var forme := SphereMesh.new()
+	forme.radius = 0.008
+	forme.height = 0.016
+	forme.radial_segments = 8
+	forme.rings = 4
+	var encre := StandardMaterial3D.new()
+	encre.albedo_color = Color(0.01, 0.01, 0.015)
+	encre.roughness = 0.2
+	forme.material = encre
+	gouttes.draw_pass_1 = forme
+	add_child(gouttes)
+	gouttes.global_position = bec
+	gouttes.restart()
+	gouttes.finished.connect(gouttes.queue_free)
 
 
 func _preparer() -> void:
@@ -58,6 +193,8 @@ func _preparer() -> void:
 	_eclair = find_child("LUM_Eclair", true, false) as Light3D
 	if _eclair:
 		_eclair.visible = false
+	_preparer_vue()
+	_preparer_robinet()
 	if not Monde.courant(&"cuisine"):
 		_couper_courant()
 
@@ -72,14 +209,95 @@ func _couper_courant() -> void:
 			l.visible = false
 	for nom in OBJETS_ALLUMES:
 		eteindre_emission(find_child(nom, true, false) as MeshInstance3D)
+	if _vue:
+		_vue.set_shader_parameter(&"perron", 0.0)
+
+
+## La vitre : le dehors en profondeur, la pluie qui tombe et qui coule.
+func _preparer_vue() -> void:
 	var vitre := find_child("SET_Fenetre_Vitre", true, false) as MeshInstance3D
-	if vitre and vitre.mesh:
-		var m := vitre.mesh.surface_get_material(0) as StandardMaterial3D
-		if m:
-			var nuit := m.duplicate() as StandardMaterial3D
-			nuit.emission_texture = VUE_SANS_PERRON
-			nuit.albedo_texture = VUE_SANS_PERRON if m.albedo_texture else null
-			vitre.set_surface_override_material(0, nuit)
+	if vitre == null:
+		return
+	_vue = ShaderMaterial.new()
+	_vue.shader = VUE
+	_vue.set_shader_parameter(&"fond", FOND_PERRON)
+	_vue.set_shader_parameter(&"fond_eteint", FOND_NUIT)
+	_vue.set_shader_parameter(&"perron", 1.0)
+	_vue.set_shader_parameter(&"eclair", 0.0)
+	_vue.set_shader_parameter(&"taille", TAILLE_FENETRE)
+	var b := vitre.global_basis.orthonormalized()
+	_vue.set_shader_parameter(&"axe_droite", b.x)
+	_vue.set_shader_parameter(&"axe_haut", b.y)
+	# Vers la pièce (la vitre est dans le mur du fond).
+	_vue.set_shader_parameter(&"normale", b.z)
+	_vue.set_shader_parameter(&"centre_monde", centre(vitre))
+	vitre.material_override = _vue
+
+
+static func robinet_ouvert() -> bool:
+	return bool(Monde.lire("cuisine/robinet", false))
+
+
+## L'ombre se montre deux images après être partie du bec : le temps que sa
+## goutte de vol (shadow_controller) prenne sa taille ; puis l'interpolation
+## physique repart de là. Sinon elle part de la goutte à sa taille d'origine,
+## et l'ombre se dessine géante une image, devant la caméra.
+func _montrer_en_vol() -> void:
+	for i in 2:
+		await get_tree().process_frame
+	if ombre:
+		ombre.visible = true
+		ombre.reset_physics_interpolation()
+
+
+## Le robinet : la poignée et l'eau prête sous le bec. Déjà ouvert (on
+## revient), la poignée reste tournée et l'eau coule.
+func _preparer_robinet() -> void:
+	_poignee = find_child("OBJ_Robinet_Poignee", true, false) as Node3D
+	var bonde := find_child("SET_Evier_Bonde", true, false) as MeshInstance3D
+	var bec := find_child("Bec_Robinet", true, false) as Node3D
+	if _poignee == null or bonde == null or bec == null:
+		return
+	_preparer_eau(bec.global_position, centre(bonde).y)
+	if robinet_ouvert():
+		_poignee.rotation.y += PI / 2.0
+		_eau.emitting = true
+
+
+## Le filet d'eau, du bec au fond du bac.
+func _preparer_eau(bec: Vector3, fond: float) -> void:
+	_eau = GPUParticles3D.new()
+	_eau.name = "EauRobinet"
+	_eau.amount = 90
+	_eau.lifetime = 0.35
+	_eau.emitting = false
+	_eau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var p := ParticleProcessMaterial.new()
+	p.direction = Vector3.DOWN
+	p.spread = 2.0
+	p.initial_velocity_min = 0.9
+	p.initial_velocity_max = 1.1
+	p.gravity = Vector3(0.0, -9.8, 0.0)
+	p.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.004
+	_eau.process_material = p
+	var goutte := QuadMesh.new()
+	goutte.size = Vector2(0.007, 0.06)
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.85, 0.9, 1.0, 0.45)
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	m.billboard_keep_scale = true
+	goutte.material = m
+	_eau.draw_pass_1 = goutte
+	var h := bec.y - fond
+	_eau.visibility_aabb = AABB(Vector3(-0.1, -h - 0.1, -0.1), Vector3(0.2, h + 0.2, 0.2))
+	# Les gouttes s'arrêtent au fond du bac (durée de chute).
+	p.lifetime_randomness = 0.0
+	_eau.lifetime = (sqrt(1.0 + 2.0 * 9.8 * h) - 1.0) / 9.8
+	add_child(_eau)
+	_eau.global_position = bec
 
 
 func _sortir() -> void:
@@ -95,6 +313,8 @@ func _process(delta: float) -> void:
 		return
 	_t_eclair = fmod(_t_eclair + delta, periode_eclair)
 	_eclair.visible = eclair_allume(_t_eclair)
+	if _vue:
+		_vue.set_shader_parameter(&"eclair", 1.0 if _eclair.visible else 0.0)
 
 
 ## Vrai si, `t` secondes après le début d'un cycle, l'éclair est allumé.

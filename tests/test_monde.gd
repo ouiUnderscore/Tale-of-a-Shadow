@@ -87,7 +87,9 @@ func _run() -> void:
 			"un morceau récupéré : dans la maison, l'ombre garde sa taille (%.3f)" % ombre.echelle)
 	_check(is_equal_approx(Monde.facteur_taille("res://scenes/levels/jardin.tscn"), 1.0 + Monde.GAIN_PAR_MORCEAU),
 			"dehors, elle sera plus grande (×%.3f)" % Monde.facteur_taille("res://scenes/levels/jardin.tscn"))
-	_check(ombre.global_position.distance_to(entree) < 0.1,
+	# Elle arrive par le robinet (Entree_Evier, à la verticale du bec), cachée d'abord.
+	var d := ombre.global_position - entree
+	_check(Vector2(d.x, d.z).length() < 0.1 and d.y > -0.02,
 			"l'ombre apparaît sur l'entrée (%s)" % ombre.global_position)
 	var arrivee := piece.get_node_or_null(^"Arrivee") as CanvasLayer
 	_check(arrivee != null, "arrivée par un passage : la pièce apparaît depuis le noir")

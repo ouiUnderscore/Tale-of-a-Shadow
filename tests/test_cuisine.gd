@@ -28,6 +28,8 @@ func _initialize() -> void:
 func _run() -> void:
 	Monde.chemin = "user://test_cuisine.cfg"
 	Monde.reinitialiser()
+	# On arrive des canalisations, par le robinet de l'évier.
+	Monde.passer("res://scenes/levels/canalisations.tscn", CUISINE, &"Entree_Evier")
 	_niveau = (load(CUISINE) as PackedScene).instantiate()
 	_piece = _niveau.get_node("Piece")
 	_piece.set(&"eclairs_actifs", false)
@@ -38,14 +40,41 @@ func _run() -> void:
 	_capteur = _ombre.get_node("LightSensor")
 	_ombre.died.connect(func(): _morte = true)
 
-	# --- L'arrivée : du robinet, dans le bac de l'évier ---
-	await _frames(80)
+	# --- L'arrivée : cinématique, un bras d'encre sort du bec et ouvre le
+	# mitigeur, l'eau chasse le reste de l'ombre dans le bac ---
+	var poignee := _niveau.find_child("OBJ_Robinet_Poignee", true, false) as Node3D
+	var eau := _niveau.find_child("EauRobinet", true, false) as GPUParticles3D
+	var a0 := poignee.rotation.y
+	_check(not eau.emitting and not _ombre.visible, "à l'arrivée, robinet fermé, l'ombre est dans le robinet")
+	var vu_cin := false
+	var vu_bras := false
+	var haut := 0.0
+	for i in 600:
+		await physics_frame
+		vu_cin = vu_cin or _niveau.find_child("CinematiqueRobinet", true, false) != null
+		vu_bras = vu_bras or _niveau.find_child("BrasRobinet", true, false) != null
+		if _ombre.visible:
+			haut = maxf(haut, _ombre.global_position.y)
+		if i > 60 and _ombre.visible and not _ombre.is_in_action() and _niveau.find_child("CinematiqueRobinet", true, false) == null:
+			break
+	_check(vu_cin and vu_bras, "une cinématique : le bras d'encre sort du bec")
+	_check(absf(poignee.rotation.y - a0 - PI / 2.0) < 0.01, "il tourne la poignée d'un quart de tour")
+	_check(eau.emitting and bool(Monde.lire("cuisine/robinet", false)), "l'eau coule et le robinet reste ouvert")
+	_check(_niveau.find_child("BrasRobinet", true, false) == null and not _ombre.is_in_action()
+			and _ombre.form == ShadowController.Form.FLAT,
+			"le bras est rentré, l'ombre reprend la main")
 	var p := _ombre.global_position
+	_check(haut > 1.0, "l'eau chasse le reste de l'ombre par le bec (%.2f)" % haut)
 	_check(p.y > 0.6 and p.y < 0.75 and p.x > 2.1 and p.x < 2.8 and p.z < -3.5,
-			"la flaque tombe du robinet dans le bac de l'évier (%s)" % p.snapped(Vector3.ONE * 0.01))
+			"et retombe dans le bac de l'évier (%s)" % p.snapped(Vector3.ONE * 0.01))
 	_check(not _ombre.is_lit and not _morte, "dans le bac, à l'abri (%.3f)" % _ombre.light_level)
 	_check(_niveau.find_children("*", "Label", true, false).all(func(l): return not (l as Label).is_visible_in_tree() or (l as Label).text == "" or l.name == "Key"),
 			"aucun bandeau de texte à l'arrivée")
+	# La vitre : le dehors en profondeur, la pluie animée, le perron allumé.
+	var vue0 := (_niveau.find_child("SET_Fenetre_Vitre", true, false) as MeshInstance3D).material_override as ShaderMaterial
+	_check(vue0 != null and vue0.shader.resource_path.ends_with("vue_fenetre.gdshader")
+			and is_equal_approx(float(vue0.get_shader_parameter(&"perron")), 1.0),
+			"la vitre montre le dehors (pluie animée, perron allumé)")
 
 	# --- Les lumières ---
 	_check(_niveau.get_tree().get_nodes_in_group(&"shadow_light").size() >= 5, "suspension, hotte, frigo, renvoi, éclair comptent")
@@ -152,9 +181,12 @@ func _run() -> void:
 	inter._interact(_ombre)
 	_check(not inter.courant and not hotte_off.visible, "sans courant, l'interrupteur de la hotte n'allume rien")
 	var vitre := _niveau.find_child("SET_Fenetre_Vitre", true, false) as MeshInstance3D
-	var nuit := vitre.get_surface_override_material(0) as StandardMaterial3D
-	_check(nuit != null and nuit.emission_texture.resource_path.ends_with("cuisine_vue_nuit_diff_1k.jpg"),
+	var vue := vitre.material_override as ShaderMaterial
+	_check(vue != null and is_zero_approx(float(vue.get_shader_parameter(&"perron"))),
 			"la vitre ne montre plus la lueur du perron")
+	var p2 := _niveau.find_child("OBJ_Robinet_Poignee", true, false) as Node3D
+	_check(p2.rotation.y > 1.0 and (_niveau.find_child("EauRobinet", true, false) as GPUParticles3D).emitting
+			, "au retour, le robinet est resté ouvert")
 	var ampoule := _niveau.find_child("SET_Suspension_Ampoule", true, false) as MeshInstance3D
 	var froid := ampoule.get_surface_override_material(0) as StandardMaterial3D
 	_check(froid != null and not froid.emission_enabled, "l'ampoule de la suspension est froide")

@@ -20,7 +20,8 @@ PROFONDEUR (mur avant de la maison, la fenêtre), sol à z = 0.
       mur côté salon (fantôme : ombres seulement)
 
 Ce qu'on y joue (scripts/pieces/cuisine.gd) :
-- on arrive par le robinet, dans le bac de l'évier, profond et noir ;
+- on arrive des canalisations par le robinet de l'évier (un bras d'encre
+  ouvre le mitigeur, l'eau chasse l'ombre), dans le bac, profond et noir ;
 - sur le plan, la suspension projette les ombres des objets posés côté
   pièce (boîte à pain, bocaux, planche) vers la crédence : une suite
   d'ombres mène à l'interrupteur de la hotte, puis à la plaque, où la goutte
@@ -344,15 +345,36 @@ def plan_de_travail(M):
     bm = bmesh.new()
     cylindre(bm, V(((ex0 + ex1) / 2, (ey0 + ey1) / 2, zf + 0.002)), 0.035, 0.035, 0.004, seg=16)
     objet("SET_Evier_Bonde", bm, [M["noir"]], sans_collision=1)
+    # Sa crépine d'inox : l'anneau et la croix.
+    bm = bmesh.new()
+    cb = V(((ex0 + ex1) / 2, (ey0 + ey1) / 2, zf + 0.004))
+    for k in range(16):
+        a = 2 * math.pi * k / 16
+        boite(bm, cb + V((math.cos(a) * 0.04, math.sin(a) * 0.04, 0)), (0.018, 0.008, 0.004),
+              rot=Matrix.Rotation(a + math.pi / 2, 4, "Z"))
+    boite(bm, cb, (0.07, 0.006, 0.003))
+    boite(bm, cb, (0.006, 0.07, 0.003))
+    objet("SET_Evier_Crepine", bm, [M["inox"]], sans_collision=1, lisse=True)
     # Robinet col de cygne, derrière le bac.
     bm = bmesh.new()
     xr = (ex0 + ex1) / 2
     cylindre(bm, V((xr, yf - 0.08, h + 0.17)), 0.014, 0.014, 0.34, seg=10)
-    # Le bec arrive au-dessus du milieu du bac (l'arrivée de la flaque).
+    # Le bec arrive au-dessus du milieu du bac.
     yb = (ey0 + ey1) / 2
     boite(bm, V((xr, (yf - 0.08 + yb) / 2, h + 0.33)), (0.025, yf - 0.08 - yb, 0.025))
     cylindre(bm, V((xr, yb, h + 0.3)), 0.012, 0.012, 0.06, seg=10)
     objet("SET_Robinet", bm, [M["inox"]], lisse=True)
+    # La poignée du mitigeur, sur le côté droit du col : un objet à part,
+    # son origine au pivot (scripts/pieces/cuisine.gd la tourne d'un quart de
+    # tour, quand le bras d'ombre ouvre le robinet). Le levier pointe vers la
+    # pièce, fermé.
+    pivot = V((xr + 0.032, yf - 0.08, h + 0.07))
+    bm = bmesh.new()
+    cylindre(bm, V((0, 0, 0)), 0.017, 0.017, 0.03, seg=12)
+    boite(bm, V((0, -0.045, 0.022)), (0.012, 0.075, 0.01), rot=Matrix.Rotation(math.radians(-18), 4, "X"))
+    cylindre(bm, V((0, -0.08, 0.034)), 0.009, 0.009, 0.012, seg=10)
+    poignee = objet("OBJ_Robinet_Poignee", bm, [M["inox"]], lisse=True, sans_collision=1)
+    poignee.location = pivot
     # Crédence (faïence) entre le plan et les placards hauts.
     cube("SET_Credence", x0, x1, yf - 0.008, yf, h, PLACARDS_Z[0], M["faience"], sans_collision=1)
     # Plaque, four et son horloge.
@@ -649,9 +671,12 @@ def reperes():
         o.empty_display_size = 0.2
         o.location = p
         bpy.data.collections["MARK"].objects.link(o)
-    # Sous le bec du robinet : la flaque en jaillit et tombe dans le bac.
-    empty("Entree_Evier", ((EVIER[0] + EVIER[1]) / 2, (EVIER[2] + EVIER[3]) / 2, PLAN[4] + 0.2))
+    # Sur la bonde, au fond du bac, sous le bec : l'ombre arrive par le
+    # robinet et tombe là (scripts/pieces/cuisine.gd).
+    empty("Entree_Evier", ((EVIER[0] + EVIER[1]) / 2, (EVIER[2] + EVIER[3]) / 2, PLAN[4] - EVIER[4] + 0.01))
     empty("Entree_Arche", (0.25, sum(ARCHE[:2]) / 2, 0.0))
+    # Le bout du bec du robinet : d'où coule l'eau (cuisine.gd).
+    empty("Bec_Robinet", ((EVIER[0] + EVIER[1]) / 2, (EVIER[2] + EVIER[3]) / 2, PLAN[4] + 0.27))
     # Par l'arche : vers le salon.
     a, b, _h = ARCHE
     bm = bmesh.new()

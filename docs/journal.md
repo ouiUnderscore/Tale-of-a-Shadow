@@ -639,3 +639,71 @@ fait, et la correction.
   l'échelle selon les axes du monde, il fallait `scaled_local`) ; le disque
   de silhouette, vu par la tranche, faisait un trait clair : masqué dans les
   tuyaux.
+
+## 2026-12-18 : la cuisine, l'arrivée par la bonde et la fenêtre vivante
+
+- **Demande** : reprendre la cuisine : arriver par la bonde (raccord avec
+  les canalisations), une fenêtre qui ne fasse plus « image collée », et
+  l'utilisateur rappelle qu'il y avait une animation de sortie de l'évier.
+- **Ce que l'IA a fait** : l'animation n'existait pas dans le code (la
+  conception prévoyait « un petit jaillissement », jamais fait : l'IA avait
+  écrit que le passage de pièce habituel en tenait lieu). La flaque jaillit
+  maintenant de la bonde, avec des gouttelettes d'encre, et retombe dans le
+  bac ; une crépine d'inox sur la bonde. La vitre : le décor peint sans pluie
+  posé derrière la vitre (parallaxe), la pluie animée en trois plans dans la
+  lueur du perron, gouttes et filets, éclairs.
+- **Ce que l'IA a mal fait** :
+  - le jet partait pendant le fondu d'arrivée (0,8 s) : invisible. Il attend
+    0,5 s, l'ombre cachée dans la bonde ;
+  - la première parallaxe, mesurée en absolu, faisait glisser le décor de
+    plus d'une fenêtre (caméra haute et de biais) : tout était chaud,
+    l'image paraissait retournée. Mesurée par rapport au centre de la vitre ;
+  - un paramètre de shader jamais réglé se lit `null` : le test plantait
+    (sans se terminer) en le convertissant.
+- **Le retour par l'arche** : la conception l'a tranché (la fausse piste du
+  salon) : l'arche doit tuer tant que la cuisine est allumée ; après la
+  cave, elle est noire et se passe.
+
+## 2026-12-18 : la cuisine, le bras d'ombre qui ouvre le robinet
+
+- **Demande** : une animation cartoon : un bras d'ombre sort de l'évier,
+  attrape la poignée du robinet, la tourne, l'eau coule, le bras claque en
+  arrière et disparaît. Encre noire, élastique, mouvement secondaire ; ne
+  toucher à aucune autre mécanique du personnage, pas de système de
+  tentacules global. Proposition d'abord, validée : E en flaque dans le bac.
+- **Ce que l'IA a fait** : une poignée de mitigeur à part dans Blender (son
+  origine au pivot), un repère au bout du bec ; un script propre à cette
+  animation (`scripts/pieces/bras_robinet.gd`) : un tube refait à chaque
+  image sur une courbe de Bézier, plus épais à la base, une onde qui le
+  parcourt, une gorgée d'encre qui monte, un ressort amorti pour le
+  jaillissement, une main à trois doigts qui s'enroulent sur le levier, un
+  quart de tour qui résiste puis cède. L'eau part quand la poignée a tourné.
+- **Ce que l'IA a mal fait** :
+  - le tube était trop fin pour la caméra de la pièce : épaissi ;
+  - l'encre éclairée blanchissait sous la suspension (même presque noire) :
+    passée en non éclairée, avec un liseré bleu ;
+  - le haut du bras restait blanc : c'est le bloom de la cuisine, devant le
+    mur très éclairé (vérifié en le coupant). Laissé tel quel, c'est un
+    réglage de toute la pièce : à décider par l'utilisateur.
+
+## 2026-12-18 : le robinet, en cinématique d'arrivée
+
+- **Demande** : une cinématique « comme la lampe », et le bras doit sortir
+  du robinet : il ouvre le mitigeur, et c'est l'eau qui fait sortir le reste
+  de l'ombre.
+- **Ce que l'IA a fait** : l'arrivée par l'évier devient cette cinématique
+  (la classe `Cinematique` de la chambre et du palier : bandes noires, plans
+  rapprochés). Une goutte gonfle au bout du bec, le bras en sort, tourne la
+  poignée, rentre ; la caméra recule, le bec se gorge, l'eau chasse l'ombre
+  dans le bac. La touche E et le jaillissement par la bonde sont retirés.
+  Aux arrivées suivantes, robinet ouvert, l'ombre sort tout de suite.
+- **Ce que l'IA a mal fait** :
+  - elle avait compris « le bras sort de la flaque, dans le bac » ;
+  - à sa sortie du bec, pendant une image, l'ombre se dessinait géante devant la
+    caméra. L'IA a d'abord soupçonné les gouttelettes, le halo, la coupure du
+    bloom. C'était l'interpolation physique : la goutte de vol de l'ombre
+    garde sa taille d'origine tant qu'elle n'a pas volé, et l'interpolation
+    partait de là. L'ombre se montre maintenant deux images après sa sortie
+    du bec, puis l'interpolation repart de zéro ;
+  - le bloom blanchissait le bras en plan rapproché : coupé le temps de la
+    cinématique.

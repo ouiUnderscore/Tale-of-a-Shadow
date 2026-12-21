@@ -2,8 +2,8 @@ extends "res://scripts/levels/test_level.gd"
 ## Niveau « La chambre » : l'ombre de Kévin (ShadowController) à l'échelle de la
 ## pièce (tache de ~20 cm), les zones, la pile de livres et la chute de la lampe.
 ## Mort, R, F1, H, pause et touches de pièce (1-6) : voir test_level.gd.
-## Sortie sous la porte : vers la cuisine, où l'ombre arrive par le robinet
-## (monde continu, voir Monde ; le couloir est supprimé).
+## Sortie sous la porte : vers le palier du hall (Entree_Chambre ; monde
+## continu, voir Monde ; le couloir est supprimé).
 ##
 ## Solution : sauter d'îlot d'ombre en îlot d'ombre jusqu'au bureau,
 ## prendre forme humaine dessous (noir total : même la lumière renvoyée par
