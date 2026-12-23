@@ -1,48 +1,18 @@
 extends SceneTree
-## La traversée complète de la démo, pièce après pièce, dans l'ordre du jeu
-## (A_FAIRE.md, « La démo ») : chambre, palier, salon (fausse piste), palier,
-## salle de bain, canalisations, cuisine, cave, cuisine, salon, hall, jardin.
-##
-## Chaque pièce a déjà sa suite, qui joue sa solution. Celle-ci vérifie les
-## raccords : on arrive par l'entrée prévue, avec l'état du monde qu'aurait le
-## joueur (pouvoirs, fusible, ce qu'il a ouvert) ; l'ombre est posée sur
-## l'entrée, y survit sans bouger, les cinématiques se jouent une seule fois ;
-## et la sortie qu'on prend ensuite existe et mène bien à la pièce suivante,
-## dont l'entrée existe.
-##
-##     godot --headless --path . -s res://tests/test_demo.gd
-## Avec un dossier, une capture à chaque arrivée (sans --headless) :
-##     godot --path . -s res://tests/test_demo.gd -- <dossier>
+## La traversée complète de la démo, dans l'ordre du jeu : chambre, maison
+## (étage, hall, salle de bain), tuyau, cuisine, maison (cave, salon, hall),
+## jardin. Chaque pièce a sa suite, qui joue sa solution ; celle-ci vérifie les
+## raccords, en changeant vraiment de scène : on arrive au bon endroit, vivant,
+## à l'abri, avec les bons pouvoirs, et R y ramène.
+##     godot --headless --fixed-fps 60 --path . -s res://tests/test_demo.gd
 
-const L := "res://scenes/levels/"
-
-## Les étapes : la pièce, l'entrée par laquelle on y arrive, ce que le joueur
-## a fait juste avant d'y entrer (`avant`), et la sortie qu'il prend ensuite
-## (pièce et entrée suivantes).
-const ETAPES := [
-	{"piece": "chambre", "entree": "", "vers": "hall", "par": "Entree_Chambre"},
-	{"piece": "hall", "entree": "Entree_Chambre", "vers": "salon", "par": "Entree_Hall", "cinematique": "CinematiquePalier"},
-	{"piece": "salon", "entree": "Entree_Hall", "vers": "hall", "par": "Entree_Salon", "cinematique": "arche"},
-	{"piece": "hall", "entree": "Entree_Salon", "vers": "salle_de_bain", "par": "Entree_Palier"},
-	{"piece": "salle_de_bain", "entree": "Entree_Palier", "vers": "descente", "par": "Entree_Bonde"},
-	# La descente par la bonde : une cinématique en vue subjective, sans ombre
-	# à jouer (22/12, à la place du niveau des canalisations).
-	{"piece": "descente", "entree": "Entree_Bonde", "vers": "cuisine", "par": "Entree_Evier", "avant": "douche",
-		"cinematique_seule": true},
-	{"piece": "cuisine", "entree": "Entree_Evier", "vers": "cave", "par": "Entree_Cuisine", "cinematique": "CinematiqueRobinet"},
-	{"piece": "cave", "entree": "Entree_Cuisine", "vers": "cuisine", "par": "Entree_Cave", "avant": "etirer"},
-	# Le seul raccord qu'aucune suite ne joue : de la porte de la cave à
-	# l'arche, à travers la cuisine éteinte (on y marche pour de bon).
-	{"piece": "cuisine", "entree": "Entree_Cave", "vers": "salon", "par": "Entree_Cuisine", "avant": "fusible",
-		"chemin": [Vector3(3.0, 0.0, -0.5), Vector3(0.6, 0.0, -0.85), Vector3(-0.5, 0.0, -0.85)]},
-	{"piece": "salon", "entree": "Entree_Cuisine", "vers": "hall", "par": "Entree_Salon"},
-	# La lampe de secours brille : un plan la montre, avec ses prises (23/12).
-	{"piece": "hall", "entree": "Entree_Salon", "vers": "jardin", "par": "Entree_Hall", "cinematique": "lampe"},
-	{"piece": "jardin", "entree": "Entree_Hall", "vers": "foret", "par": "Entree_Jardin"},
-]
+const CHAMBRE := "res://scenes/levels/chambre.tscn"
+const MAISON := "res://scenes/prototypes/salon_refonte.tscn"
+const TUYAU := "res://scenes/prototypes/tuyau_refonte.tscn"
+const CUISINE := "res://scenes/prototypes/cuisine_refonte.tscn"
+const JARDIN := "res://scenes/levels/jardin.tscn"
 
 var _failures := 0
-var _dossier := ""
 
 
 func _initialize() -> void:
@@ -50,162 +20,109 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var args := OS.get_cmdline_user_args()
-	if args.size() > 0:
-		_dossier = args[0]
-		DirAccess.make_dir_recursive_absolute(_dossier)
 	Monde.chemin = "user://test_demo.cfg"
 	Monde.reinitialiser()
-	var precedente := ""
-	var vues := {}
-	for k in ETAPES.size():
-		var e: Dictionary = ETAPES[k]
-		var scene: String = L + e["piece"] + ".tscn"
-		var nom := "%d. %s" % [k + 1, e["piece"] + ("" if e["entree"] == "" else " par " + e["entree"])]
-		print("--- ", nom)
-		_avant(String(e.get("avant", "")))
-		if e["entree"] != "":
-			Monde.passer(precedente, scene, StringName(e["entree"]))
-		var niveau := (load(scene) as PackedScene).instantiate()
-		var piece := niveau.get_node_or_null("Piece")
-		if piece and &"eclairs_actifs" in piece:
-			piece.set(&"eclairs_actifs", false)
-		root.add_child(niveau)
-		current_scene = niveau
-		await _frames(3)
-		if e.get("cinematique_seule", false):
-			var c: Dictionary = (niveau.get_script() as GDScript).get_script_constant_map()
-			_check(c.get("SUIVANTE") == L + e["vers"] + ".tscn" and c.get("ENTREE") == StringName(e["par"]),
-					"%s : la descente mène à %s, %s" % [nom, e["vers"], e["par"]])
-			_check(root.get_viewport().get_camera_3d() != null and niveau.is_processing(),
-					"%s : la vue subjective joue" % nom)
-			# Elle s'arrête d'elle-même : on ne laisse pas la scène changer.
-			niveau.set_process(false)
-			precedente = scene
-			niveau.queue_free()
-			await _frames(3)
-			continue
-		var ombre := niveau.get_node("Shadow") as ShadowController
-		var morte := [false]
-		ombre.died.connect(func(): morte[0] = true)
+	change_scene_to_file(CHAMBRE)
+	await _frames(20)
+	print("--- 1. De la chambre à l'étage")
+	current_scene._terminer()
+	if not await _attendre(MAISON):
+		return _fin()
+	await _arrivee("Entree_Chambre", false)
+	await _recommencer("Entree_Chambre", false)
 
-		# Posée sur l'entrée prévue.
-		if e["entree"] != "":
-			var repere := niveau.find_child(String(e["entree"]), true, false) as Node3D
-			_check(repere != null, "%s : l'entrée existe" % nom)
-			if repere:
-				var d := ombre.global_position - repere.global_position
-				_check(Vector2(d.x, d.z).length() < 0.15, "%s : l'ombre arrive sur l'entrée (écart %.2f m)" % [nom, Vector2(d.x, d.z).length()])
+	print("--- 2. De la bonde au tuyau, du tuyau à la cuisine")
+	current_scene.get_node("Piece")._plonger()
+	if not await _attendre(TUYAU):
+		return _fin()
+	_check(root.get_viewport().get_camera_3d() != null, "la vue subjective joue")
+	if not await _attendre(CUISINE):
+		return _fin()
+	await _frames(5)
+	_check(not (current_scene.get_node("Shadow") as Node3D).visible, "l'ombre est encore dans le robinet")
+	await _arrivee("Entree_Bonde", false)
+	await _recommencer("Entree_Bonde", false)
 
-		# Les cinématiques : une seule fois, la première arrivée.
-		var vu_cin := false
-		var ink0 := ombre.ink
-		for i in 900:
-			await physics_frame
-			vu_cin = vu_cin or niveau.find_child("Cinematique*", true, false) != null
-			if i > 90 and not ombre.is_in_action() and niveau.find_child("Cinematique*", true, false) == null:
-				break
-		var cin := String(e.get("cinematique", ""))
-		if cin != "":
-			var deja: bool = vues.get(cin, false)
-			_check(vu_cin != deja, "%s : %s" % [nom, "cinématique jouée une fois" if not deja else "pas de cinématique la seconde fois"])
-			vues[cin] = true
-		elif e["piece"] in ["hall", "cuisine"]:
-			_check(not vu_cin, "%s : pas de cinématique rejouée" % nom)
+	print("--- 3. De la cuisine au palier de la cave")
+	current_scene.get_node("Piece")._arrivee()
+	if not await _attendre(MAISON):
+		return _fin()
+	await _arrivee("Entree_Cuisine", true)
+	await _recommencer("Entree_Cuisine", true)
 
-		# Elle survit sans bouger : l'arrivée est un abri.
-		ink0 = minf(ink0, ombre.ink)
-		await _frames(180)
-		_check(not morte[0] and not ombre.is_dead, "%s : on survit à l'arrivée" % nom)
-		_check(ombre.ink >= ink0 - 0.02,
-				"%s : l'arrivée est à l'abri (encre %.2f → %.2f, lumière %.3f)" % [nom, ink0, ombre.ink, ombre.light_level])
-		_check(not ombre.is_in_action(), "%s : on reprend la main" % nom)
+	print("--- 4. De la porte d'entrée au jardin")
+	current_scene.get_node("Piece")._arrivee()
+	if not await _attendre(JARDIN):
+		return _fin()
+	await _arrivee("Entree_Hall", true)
+	var ombre := current_scene.get_node("Shadow") as ShadowController
+	_check(is_equal_approx(ombre.echelle, 0.225), "dehors, un peu de la taille revient (%.3f)" % ombre.echelle)
+	var foret := false
+	for z in current_scene.find_children("*", "ExitZone", true, false):
+		foret = foret or String(z.scene_suivante).ends_with("foret.tscn")
+	_check(foret, "le portillon mène à la forêt (fin de la démo)")
+	for s in [CHAMBRE, MAISON, TUYAU, CUISINE]:
+		_check(s in Monde.pieces_faites, "%s est notée faite" % s.get_file())
+	_fin()
 
-		if _dossier != "":
-			await process_frame
-			root.get_viewport().get_texture().get_image().save_png(_dossier.path_join("%02d_%s.png" % [k + 1, e["piece"]]))
 
-		# La sortie suivante.
-		var vers: String = L + e["vers"] + ".tscn"
-		var par := StringName(e["par"])
-		if e.has("chemin"):
-			var sortie: ExitZone = null
-			for z in niveau.find_children("*", "ExitZone", true, false):
-				if (z as ExitZone).scene_suivante == vers and (z as ExitZone).entree_suivante == par:
-					sortie = z
-			for c in e["chemin"]:
-				await _aller(niveau, ombre, c, 400, morte, sortie)
-			_check(sortie != null and sortie.done and not morte[0],
-					"%s : on va jusqu'à la sortie vers %s sans mourir (%s, encre %.2f)"
-					% [nom, e["vers"], ombre.global_position.snapped(Vector3.ONE * 0.01), ombre.ink])
-			# La pièce passe ensuite à la suivante (fondu) : on ne l'attend pas.
-			ombre.set_physics_process(false)
-		if e["piece"] == "chambre":
-			var constantes: Dictionary = (load("res://scripts/levels/chambre.gd") as GDScript).get_script_constant_map()
-			_check(constantes.get("SUITE") == vers and constantes.get("ENTREE_SUITE") == par,
-					"%s : la sortie mène à %s, %s" % [nom, e["vers"], par])
-		else:
-			var trouvee := false
-			for z in niveau.find_children("*", "ExitZone", true, false):
-				if (z as ExitZone).scene_suivante == vers and (z as ExitZone).entree_suivante == par:
-					trouvee = true
-			_check(trouvee, "%s : une sortie mène à %s, %s" % [nom, e["vers"], par])
-		if ResourceLoader.exists(vers):
-			var suivante := (load(vers) as PackedScene).instantiate()
-			# La descente n'a pas de points d'entrée : c'est un film.
-			if e["vers"] != "descente":
-				_check(suivante.find_child(String(par), true, false) != null, "%s : %s existe dans %s" % [nom, par, e["vers"]])
-			suivante.free()
-		else:
-			_check(e["vers"] == "foret", "%s : seule la forêt manque (fin de la démo)" % nom)
-
-		precedente = scene
-		if is_instance_valid(niveau):
-			niveau.queue_free()
-		await _frames(3)
-
+func _fin() -> void:
 	Monde.reinitialiser()
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures > 0 else 0)
 
 
-## Ce que le joueur a fait juste avant d'entrer : l'eau chaude ouverte dans
-## la salle de bain, la goutte « s'étirer » prise dans la cuisine, le fusible
-## posé sur le salon dans la cave.
-func _avant(quoi: String) -> void:
-	match quoi:
-		"douche":
-			Monde.noter("bain/douche", true)
-		"etirer":
-			Monde.recuperer(&"goutte_hotte", &"etirer")
-		"fusible":
-			Monde.poser_fusible(&"salon")
-
-
-## Pousse le stick vers `cible` (selon la caméra) jusqu'à y être.
-func _aller(niveau: Node, ombre: ShadowController, cible: Vector3, n: int, morte: Array, sortie: ExitZone) -> void:
-	var cam := niveau.get_viewport().get_camera_3d()
-	var droite := cam.global_basis.x
-	var avant := -cam.global_basis.z
-	droite.y = 0.0
-	avant.y = 0.0
-	var actions := [&"move_right", &"move_left", &"move_back", &"move_forward"]
-	for i in n:
-		var d := cible - ombre.global_position
-		d.y = 0.0
-		if d.length() < 0.06 or morte[0] or (sortie and sortie.done):
-			break
-		d = d.normalized()
-		var v := Vector2(d.dot(droite.normalized()), -d.dot(avant.normalized())).normalized()
-		var forces := [maxf(v.x, 0.0), maxf(-v.x, 0.0), maxf(v.y, 0.0), maxf(-v.y, 0.0)]
-		for k in 4:
-			Input.action_release(actions[k])
-			if forces[k] > 0.0:
-				Input.action_press(actions[k], forces[k])
+## La scène suivante arrive (à la montre : elle se charge en temps réel).
+func _attendre(scene: String) -> bool:
+	var limite := Time.get_ticks_msec() + 30000
+	while Time.get_ticks_msec() < limite:
 		await physics_frame
-	for a in actions:
-		Input.action_release(a)
-	await _frames(2)
+		if current_scene and current_scene.scene_file_path == scene:
+			_check(true, "on passe à %s" % scene.get_file())
+			return true
+	_check(false, "on passe à %s" % scene.get_file())
+	return false
+
+
+## Posée sur l'entrée, à l'abri, avec les bons pouvoirs, et sans texte.
+func _arrivee(entree: String, etirer: bool) -> void:
+	await _frames(5)
+	var niveau := current_scene
+	var ombre := niveau.get_node("Shadow") as ShadowController
+	var mort := [false]
+	ombre.died.connect(func(): mort[0] = true)
+	for i in 1800:
+		if ombre.visible and not ombre.is_in_action() and niveau.find_child("Cinematique*", true, false) == null:
+			break
+		await physics_frame
+	var encre := ombre.ink
+	await _frames(240)
+	var repere := niveau.find_child(entree, true, false) as Node3D
+	_check(repere != null, "%s existe" % entree)
+	if repere:
+		var d := ombre.global_position - repere.global_position
+		_check(Vector2(d.x, d.z).length() < 0.15 and absf(d.y) < 0.15, "l'ombre y est (%s)" % d.snapped(Vector3.ONE * 0.01))
+	_check(not mort[0] and ombre.ink >= encre - 0.02, "elle y est à l'abri (encre %.2f → %.2f, lumière %.3f)" % [encre, ombre.ink, ombre.light_level])
+	_check(not ombre.is_in_action() and ombre.is_physics_processing(), "on a la main")
+	_check(ombre.peut_etirer == etirer, "s'étirer : %s" % ("acquis" if etirer else "pas encore"))
+	var textes := niveau.find_children("*", "Label", true, false).filter(
+			func(l: Label) -> bool: return "recommencer" in l.text and l.is_visible_in_tree())
+	_check(textes.is_empty(), "pas de texte de prototype")
+
+
+## R : la pièce repart de la même entrée, avec les mêmes pouvoirs.
+func _recommencer(entree: String, etirer: bool) -> void:
+	var avant := current_scene.get_instance_id()
+	var touche := InputEventAction.new()
+	touche.action = &"reset_room"
+	touche.pressed = true
+	Input.parse_input_event(touche)
+	for i in 120:
+		await physics_frame
+		if current_scene and current_scene.get_instance_id() != avant:
+			break
+	_check(current_scene and current_scene.get_instance_id() != avant, "R recommence la pièce")
+	await _arrivee(entree, etirer)
 
 
 func _frames(n: int) -> void:

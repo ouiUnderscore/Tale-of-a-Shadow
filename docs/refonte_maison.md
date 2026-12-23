@@ -1,6 +1,8 @@
 # Refonte du level design de la maison
 
-*Plan du 23/12. Rien n'est codé avant validation. Ce document remplacera, une fois validé, le parcours de `docs/maison_tutoriel.md`.*
+*Plan du 23/12. Les nouvelles pièces sont dans le jeu depuis le 23/12 ; ce document remplace le parcours de la maison de `docs/maison_tutoriel.md`. Les anciennes pièces restent dans le dépôt jusqu'à l'essai complet.*
+
+**Le parcours** : chambre → étage, hall, salle de bain → tuyau → cuisine → cave, salon, hall → jardin. Les passages, les entrées et les pouvoirs passent par `Monde`, comme dans le reste du jeu. « S'étirer » n'est acquis qu'une fois la cuisine finie. Vérifié par `tests/test_demo.gd`.
 
 ## Pourquoi tout reprendre
 
@@ -99,7 +101,7 @@ Avec un seul fusible, l'enlever du circuit du perron l'éteint tout de suite. Si
 
 ## Le hall refait (23/12)
 
-Même scène que le salon (Maj+7). Décor : `tools/blender/hall_refonte.py`.
+Même scène que le salon (touche 2). Décor : `tools/blender/hall_refonte.py`.
 - **La porte d'entrée** : sa vitre luit quand le perron est allumé, on le voit de tout le hall. Son jour fait 1,5 cm.
 - **Le portemanteau** : la télé rase le sol, donc seuls ses 20 premiers centimètres font l'ombre qui mène à la porte. Son pied est un porte-parapluies rond de 22 cm de rayon. Ne pas l'affiner.
 - **La porte de la cave**, sous le palier. Le câble du perron et la fuite passent dessous tous les deux.
@@ -146,7 +148,7 @@ Même scène que le salon (Maj+7). Décor : `tools/blender/hall_refonte.py`.
 - On ne s'étire que dans une ombre qui **se découpe**, avec de la lumière des deux côtés à moins de 70 cm. L'ombre d'un objet, oui ; le noir d'une pièce, non. Sans cette règle, la télé allumée faisait de tout le hall une ombre portée, et l'on sortait sans résoudre l'énigme.
 - « Au bout », c'est quand il n'y a plus d'ombre devant soi, ou dès que l'on a passé un jour trop fin. Le passage est alors automatique.
 
-**La cuisine refaite (23/12, à essayer).** `scenes/prototypes/cuisine_refonte.tscn`, ou Maj+6 en jeu. Décor : `tools/blender/cuisine_refonte.py` ; vérifié par `tests/test_cuisine_refonte.gd`.
+**La cuisine refaite (23/12, à essayer).** `scenes/prototypes/cuisine_refonte.tscn`, ou la touche 5 en jeu. Décor : `tools/blender/cuisine_refonte.py` ; vérifié par `tests/test_cuisine_refonte.gd`.
 - Mêmes cotes et même énigme que le prototype. Ce qui fait une ombre utile n'a pas bougé.
 - On arrive dans le bac de l'évier, et l'on en sort d'un saut.
 - Le tabouret est un petit tonneau plein. Une bouteille, une cagette et un seau sont dans le faisceau ; leurs ombres vont ailleurs que vers la porte.
@@ -185,7 +187,7 @@ Même scène que le salon (Maj+7). Décor : `tools/blender/hall_refonte.py`.
 
 Le ventilateur quitte le parcours. La tirette de l'ampoule, déjà faite, est gardée. Au salon, une mort ramène sous le canapé, dans le noir.
 
-**Le salon refait (23/12, validé).** `scenes/prototypes/salon_refonte.tscn`, ou Maj+7 en jeu : le salon et le hall avec leur décor (`tools/blender/salon_refonte.py`, `hall_refonte.py`) (depuis, la cave aussi). Les trois passages sont joués en entier par `tests/test_salon_refonte.gd`, essais de triche compris. L'ancien salon reste dans la démo tant que la maison n'est pas toute refaite.
+**Le salon refait (23/12, validé).** `scenes/prototypes/salon_refonte.tscn`, ou les touches 2, 3, 6 et 7 en jeu : le salon et le hall avec leur décor (`tools/blender/salon_refonte.py`, `hall_refonte.py`) (depuis, la cave aussi). Les trois passages sont joués en entier par `tests/test_salon_refonte.gd`, essais de triche compris. L'ancien salon reste dans la démo tant que la maison n'est pas toute refaite.
 
 **Ce que le salon a changé**
 - Le pouf fait 38 cm, pas 50 : l'ombre debout saute 43 cm.
@@ -196,7 +198,7 @@ Le ventilateur quitte le parcours. La tirette de l'ampoule, déjà faite, est ga
 - Au salon, l'image s'adapte à la télé, comme un œil : sinon la neige brûle tout l'écran. La mesure de lumière n'en dépend pas.
 
 ## La salle de bain refaite (23/12)
-Même scène (Maj+7) : on part maintenant de l'étage, devant la chambre. Décor : `tools/blender/bain_refonte.py` ; jeu : `scripts/prototypes/bain_refonte.gd` ; vérifié par `tests/test_bain_refonte.gd`.
+Même scène (touche 3) : on part maintenant de l'étage, devant la chambre. Décor : `tools/blender/bain_refonte.py` ; jeu : `scripts/prototypes/bain_refonte.gd` ; vérifié par `tests/test_bain_refonte.gd`.
 
 **Le déroulé**
 1. On remonte la fuite jusque sous la porte. Un plan montre la douche qui goutte et fume ; une bouffée part vers le miroir, le reflet au sol baisse, puis revient.
@@ -212,7 +214,7 @@ Même scène (Maj+7) : on part maintenant de l'étage, devant la chambre. Décor
 **La maison se joue à la suite** : la bonde mène à la cuisine, et la porte de la cave de la cuisine ramène au palier de la cave.
 
 ## Du lavabo à l'évier : le tuyau et le robinet (23/12)
-Une seule séquence, sans écran de chargement (Maj+7, par la bonde du lavabo). Code : `scripts/prototypes/tuyau_refonte.gd` (la descente) et `scripts/prototypes/robinet.gd` (la sortie). Vérifié par `tests/test_bain_refonte.gd`.
+Une seule séquence, sans écran de chargement (touche 3, par la bonde du lavabo). Code : `scripts/prototypes/tuyau_refonte.gd` (la descente) et `scripts/prototypes/robinet.gd` (la sortie). Vérifié par `tests/test_bain_refonte.gd`.
 
 1. **La bonde.** L'ombre coule dedans, la caméra la suit dans le trou.
 2. **Le tuyau**, en vue subjective, 17 s. La cuisine se charge pendant ce temps. Le saut abrège.
@@ -224,7 +226,7 @@ Capture : `docs/screens/2026-12-23_tuyau_robinet.png`.
 R recommence la cuisine depuis le bac, sans rejouer le robinet. La séquence sert à n'importe quel évier : `Tuyau.partir(arbre, scène, provenance)` d'un côté, un `Robinet` posé sur le bec de l'autre.
 
 ## La cave refaite (23/12, validée)
-Même scène (Maj+7) : on y arrive de la cuisine, sur le palier. Décor : `tools/blender/cave_refonte.py`. Vérifié par `tests/test_cave_refonte.gd`.
+Même scène (touche 6) : on y arrive de la cuisine, sur le palier. Décor : `tools/blender/cave_refonte.py`. Vérifié par `tests/test_cave_refonte.gd`.
 
 **Le déroulé**
 1. **Le palier**, toujours noir. Trois choses à voir : le verrou de la porte du hall, la cordelette de l'ampoule, l'eau qui descend.

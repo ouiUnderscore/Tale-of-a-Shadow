@@ -13,6 +13,8 @@ extends PieceGrise
 ## Les cotes sont dans le repère de la carte (x vers la droite, y vers la
 ## façade, en mètres) ; `_m` les passe dans celui de la pièce.
 
+## Où mène la porte de la cave.
+const MAISON := "res://scenes/prototypes/salon_refonte.tscn"
 const ORIGINE := Vector2(6.4, 2.0)
 const TAILLE := Vector2(4.6, 4.0)
 const HAUTEUR := 2.5
@@ -62,7 +64,6 @@ func _preparer() -> void:
 func _entrer() -> void:
 	ombre.peut_etirer = false
 	ombre.sonder_etirement = false
-	_message("Prototype gris de la cuisine.  R : tout recommencer", Control.PRESET_TOP_RIGHT, 16)
 
 
 # --- Le frigo ---------------------------------------------------------------------
@@ -138,11 +139,10 @@ func _arrivee() -> void:
 	if ombre.etiree:
 		await ombre.etirement_fini
 	reussi = true
-	if arrivee == &"bonde":           # on joue la refonte à la suite
-		_changer_de_scene("res://scenes/prototypes/salon_refonte.tscn", &"cuisine")
-		return
-	ombre.bloquer_commandes(3600.0)
-	_message("La cave est derrière : le prototype s'arrête ici.\nR pour recommencer", Control.PRESET_CENTER, 30)
+	if niveau.monde_continu:
+		# Appris ici : le pouvoir reste acquis une fois la cuisine finie.
+		Monde.recuperer(&"etirer", &"etirer")
+		niveau.passer(MAISON, &"Entree_Cuisine")
 
 
 # --- Les blocs -----------------------------------------------------------------------

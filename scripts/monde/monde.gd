@@ -19,12 +19,9 @@ const SECTION := "monde"
 ## Les pièces du voyage, dans l'ordre (sert à la progression de la tempête).
 const PIECES := [
 	"res://scenes/levels/chambre.tscn",
-	"res://scenes/levels/salle_de_bain.tscn",
-	"res://scenes/levels/descente.tscn",
-	"res://scenes/levels/cuisine.tscn",
-	"res://scenes/levels/cave.tscn",
-	"res://scenes/levels/salon.tscn",
-	"res://scenes/levels/hall.tscn",
+	"res://scenes/prototypes/salon_refonte.tscn",   # la maison : hall, étage, salle de bain, cave, salon
+	"res://scenes/prototypes/tuyau_refonte.tscn",
+	"res://scenes/prototypes/cuisine_refonte.tscn",
 	"res://scenes/levels/jardin.tscn",
 ]
 ## Les pièces de la maison : leurs portes, abris et sauts sont réglés pour la
@@ -32,6 +29,10 @@ const PIECES := [
 ## retrouvée ne revient qu'une fois dehors (jardin, forêt).
 const MAISON := [
 	"res://scenes/levels/chambre.tscn",
+	"res://scenes/prototypes/salon_refonte.tscn",
+	"res://scenes/prototypes/tuyau_refonte.tscn",
+	"res://scenes/prototypes/cuisine_refonte.tscn",
+	# Les anciennes pièces, hors du parcours, gardées en attendant l'essai.
 	"res://scenes/levels/salle_de_bain.tscn",
 	"res://scenes/levels/descente.tscn",
 	"res://scenes/levels/cuisine.tscn",

@@ -1036,3 +1036,14 @@ fait, et la correction.
 - Recommencer la cuisine (R) rejouait toute la cinématique : vu en relisant le code.
 - Aux premières images, l'ombre disparaissait avant que la caméra arrive, l'eau brillait comme un néon et le halo du joueur dessinait une assiette sur le meuble. Rien de cela ne se voyait dans les tests.
 - Ses essais ont écrasé leurs propres chronos : la première prise de vue n'a rien prouvé sur la fluidité, il a fallu la refaire.
+
+
+## 23/12 : les nouvelles pièces entrent dans le jeu
+
+**La demande.** Remplacer les anciennes pièces par les nouvelles, sans rien supprimer pour l'instant.
+
+**Ce qui est fait.** On joue de la chambre au jardin par la maison refaite. Un test traverse tout le parcours en changeant vraiment de scène, et appuie sur R à chaque étape de la maison.
+
+**Ce que l'IA a mal fait.**
+- « S'étirer » était actif dès la sortie de la chambre, alors qu'on l'apprend dans la cuisine : un reste des essais de la maison seule, resté invisible tant que les pièces n'étaient pas dans le vrai parcours.
+- Elle avait inventé pour les prototypes un passage de pièce à part, en double de celui du jeu : il a fallu le retirer.

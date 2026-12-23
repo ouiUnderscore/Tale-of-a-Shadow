@@ -34,7 +34,6 @@ volumetric_fog_length = 16.0
 
 [node name="SalonRefonte" type="Node3D"]
 script = ExtResource("1_niveau")
-monde_continu = false
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Env_salon")

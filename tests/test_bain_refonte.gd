@@ -189,7 +189,7 @@ func _run() -> void:
 		var cuisine := current_scene.get_node("Piece")
 		var jet := current_scene.get_node("Shadow") as ShadowController
 		await _frames(10)
-		_check(cuisine.arrivee == &"bonde" and not jet.visible, "l'ombre est encore dans le robinet")
+		_check(cuisine.arrivee == &"Entree_Bonde" and not jet.visible, "l'ombre est encore dans le robinet")
 		for i in 1500:
 			await physics_frame
 			if jet.visible and not jet.is_in_action():
@@ -199,16 +199,15 @@ func _run() -> void:
 		_check(jet.visible and not jet.is_dead and absf(jet.global_position.y - 0.75) < 0.06, "elle tombe dans le bac (%s)" % jet.global_position)
 		_check(root.get_node_or_null("EclatTuyau") == null, "le blanc est levé")
 		# R : on repart du bac, sans revoir le robinet.
-		cuisine.venue = cuisine.arrivee
 		reload_current_scene()
 		await _frames(60)
 		cuisine = current_scene.get_node("Piece")
 		jet = current_scene.get_node("Shadow") as ShadowController
-		_check(cuisine.arrivee == &"bonde" and jet.visible and not jet.is_in_action(), "R : elle repart du bac, libre")
+		_check(cuisine.arrivee == &"Entree_Bonde" and jet.visible and not jet.is_in_action(), "R : elle repart du bac, libre")
 		_check(cuisine.robinet.eau.emitting and cuisine.robinet.get_node_or_null("CinematiqueRobinet") == null, "l'eau coule déjà, sans la cinématique")
 		await _frames(30)
 		current_scene.get_node("Piece")._arrivee()
-		await _frames(90)
+		await _frames(200)
 		_check(current_scene != null and current_scene.scene_file_path == SCENE and current_scene.get_node("Piece").lieu == &"palier",
 				"et la cuisine finie ramène au palier de la cave")
 

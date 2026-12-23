@@ -1,9 +1,15 @@
 # Où on en est, ce qui reste à faire
 
-Mis à jour le 18 décembre 2026, branche `feat-monde`.
+Mis à jour le 23 décembre 2026, branche `feat-monde`.
 
 ## Refonte du level design (23/12)
-Seule la chambre tient : le parcours de la maison est repris de zéro. Plan et questions ouvertes : `docs/refonte_maison.md` (et `docs/refonte_maison.html`). La carte est validée ; la cuisine refaite, avec son décor, est à essayer (Maj+6). Le salon, le hall et la cave refaits sont validés ; la salle de bain refaite est commitée (Maj+7 : on joue maintenant toute la maison à la suite, de la chambre à la porte d'entrée, en passant par la cuisine). Du lavabo à l'évier, le tuyau et le robinet s'enchaînent sans chargement (à essayer, Maj+7). Ensuite : remplacer les anciennes pièces.
+Le parcours de la maison est repris de zéro (`docs/refonte_maison.md`), et **les nouvelles pièces sont dans le jeu** : chambre → maison refaite (étage, hall, salle de bain) → tuyau → cuisine → maison refaite (cave, salon, hall) → jardin. F5 joue ce parcours d'un bout à l'autre.
+
+- [ ] Le jouer en entier, à la main, et dire ce qui ne va pas.
+- [ ] Ensuite seulement, supprimer les anciennes pièces (encore dans le dépôt, sous Maj+6 à 0) : scènes, scripts, tests, assets ; déménager d'abord ce que les nouvelles en reprennent (`salle_de_bain.gd`, `descente.gd`, `bras_robinet.gd`, builders, vues des fenêtres, chaînes de la télé) ; sortir les nouvelles de `prototypes/`.
+- [ ] Revenir à la cuisine par la bonde après la cave remet la maison à son état d'arrivée (fusible, verrou) : à garder ou à noter dans `Monde`.
+
+Tout ce qui suit décrit l'ancien parcours, sauf la chambre et le jardin.
 
 ## Où on en est
 
@@ -35,7 +41,7 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 **Socle technique (fait) :**
 - **L'état de la maison** se garde d'une pièce à l'autre : `Monde.noter("piece/chose", valeur)` et `Monde.lire("piece/chose", défaut)`, sauvegardés avec le reste dans `user://monde.cfg` (fusible, lampes, portes…).
 - **Fondu d'arrivée** dans chaque pièce (`test_level.duree_arrivee`, 0,8 s).
-- **Aller à une pièce** (pour tester, depuis F5) : touches 1 à 9, chambre, palier (le hall, arrivée par la porte de la chambre, perron allumé), salle de bain, canalisations, cuisine, cave, salon, hall, jardin ; Maj + 1 à 5 pour les anciennes salles de test. La pièce démarre dans l'état où on y arrive en jouant (`test_level.ARRIVEE` : pouvoirs gagnés, fusible), à la taille de la maison.
+- **Aller à une pièce** (pour tester, depuis F5) : 1 la chambre, 2 la maison par la chambre, 3 la salle de bain, 4 le tuyau, 5 la cuisine, 6 la cave, 7 le hall de retour de la cave (verrou tiré, fusible sur le salon), 9 le jardin ; Maj + 1 à 5 les salles de test, Maj + 6 à 0 les anciennes pièces. On y arrive avec les pouvoirs qu'on aurait en jouant (`test_level.ARRIVEE`).
 - **Pas de croissance dans la maison** (décidé le 16/12) : un morceau donne son pouvoir tout de suite, mais la taille ne revient qu'une fois sorti (`Monde.MAISON`, `Monde.facteur_taille`). Toutes les pièces de la maison sont réglées pour la flaque à l'échelle 0,2 ; avant, en jouant d'une traite, elle arrivait à 0,25 au salon et au hall.
 - **« S'étirer »** (touche C, bouton RB ; pouvoir `etirer` du Monde, `ShadowController.peut_etirer`) :
   - au bord de l'ombre portée de la lumière qui domine (la plus forte là où est la flaque, obstacles ignorés), la flaque s'y fond et glisse jusqu'au point de l'ombre le plus loin de la lumière ;

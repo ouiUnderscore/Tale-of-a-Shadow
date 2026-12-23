@@ -29,6 +29,7 @@ func _preparer() -> void:
 	super()
 	_env = (niveau.get_node("WorldEnvironment") as WorldEnvironment).environment
 	_regler_oeil(1.0)
+	_poser_entree(&"Entree_Bonde", _m(EVIER.x, EVIER.y, EVIER.z))
 	ombre.poser_depart(Transform3D(Basis.IDENTITY, _m(EVIER.x, EVIER.y, EVIER.z)))
 	robinet = Robinet.new()
 	robinet.name = "Robinet"
@@ -39,11 +40,10 @@ func _preparer() -> void:
 
 
 func _entrer() -> void:
-	ombre.peut_etirer = false
+	ombre.peut_etirer = Monde.a(&"etirer")   # appris ici, au frigo
 	ombre.sonder_etirement = false
 	Son.ambiance(&"cuisine", 0.0, 1.5)
-	_message("La cuisine refaite.  R : tout recommencer", Control.PRESET_TOP_RIGHT, 16)
-	if arrivee == &"bonde":
+	if arrivee == &"Entree_Bonde":
 		if Tuyau.sortie():
 			_jaillir.call_deferred()
 		else:
@@ -52,6 +52,10 @@ func _entrer() -> void:
 
 func _jaillir() -> void:
 	_jaillit = true
+	# On sort du blanc du tuyau, pas du noir d'une porte.
+	var fondu := niveau.get_node_or_null(^"Arrivee") as CanvasLayer
+	if fondu:
+		fondu.visible = false
 	_regler_oeil(1.0)
 	robinet.chassee.connect(func(): _jaillit = false)
 	robinet.jaillir(ombre)

@@ -4,12 +4,12 @@ extends "res://scripts/levels/descente.gd"
 ## qu'on rampe ; au flash blanc de la sortie on bascule sur elle, et le blanc
 ## ne se lève que quand elle a dessiné ses premières images. Elle nous
 ## fait alors jaillir de son robinet (robinet.gd).
-## Pour n'importe quelle bonde : Tuyau.partir(arbre, scène, d'où l'on vient).
+## Pour n'importe quelle bonde : Tuyau.partir(arbre, scène, son nœud d'entrée).
 
 const SCENE := "res://scenes/prototypes/tuyau_refonte.tscn"
 
 static var suivante := "res://scenes/prototypes/cuisine_refonte.tscn"
-static var par: StringName = &"bonde"
+static var par: StringName = &"Entree_Bonde"
 ## On en sort à l'instant : la pièce d'arrivée joue son robinet (`sortie()`).
 static var _sort := false
 
@@ -21,10 +21,10 @@ static func sortie() -> bool:
 	return s
 
 
-static func partir(arbre: SceneTree, scene: String, venue: StringName) -> void:
+static func partir(arbre: SceneTree, scene: String, entree: StringName) -> void:
 	suivante = scene
-	par = venue
-	arbre.change_scene_to_file(SCENE)
+	par = entree
+	Monde.passer(arbre.current_scene.scene_file_path, SCENE, &"", arbre)
 
 
 ## Le blanc de la sortie, posé à la racine : il survit au changement de pièce.
@@ -80,7 +80,7 @@ func _finir() -> void:
 	while ResourceLoader.load_threaded_get_status(suivante) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		await arbre.process_frame
 	var piece := ResourceLoader.load_threaded_get(suivante) as PackedScene
-	PieceGrise.venue = par
+	Monde.passer(SCENE, suivante, par)
 	_sort = true
 	eclat.lever()
 	arbre.change_scene_to_packed(piece)

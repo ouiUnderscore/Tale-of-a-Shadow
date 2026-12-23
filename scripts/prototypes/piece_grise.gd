@@ -1,65 +1,38 @@
 class_name PieceGrise
 extends Piece
 ## Outils communs aux prototypes gris de la refonte (23/12) : des blocs pleins,
-## posés aux cotes de la carte (tools/plans/carte_maison.py), et un message.
+## posés aux cotes de la carte (tools/plans/carte_maison.py).
 ## Repère de la carte : x vers la droite, y vers la façade, en mètres ; `_m`
 ## le passe dans celui de la pièce (`origine` : le point de la carte où elle est).
 
 var origine := Vector2.ZERO
-## Par où l'on arrive dans la scène suivante de la refonte ; lu une fois.
-static var venue: StringName = &""
+## Par où l'on arrive (le nœud d'entrée, noté par Monde ; vide : lancée seule).
 var arrivee: StringName = &""
 
 
 func _enter_tree() -> void:
 	super()
-	arrivee = venue
-	venue = &""
+	Monde.charger()
+	arrivee = Monde.entree if Monde.piece == get_parent().scene_file_path else &""
 
 
-## R recommence vraiment tout, d'où l'on est arrivé.
+## R recommence vraiment tout, d'où l'on est arrivé (Monde s'en souvient).
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"reset_room"):
 		get_viewport().set_input_as_handled()
-		venue = arrivee
 		get_tree().reload_current_scene()
 
 
-## Passe à une autre scène de la refonte : un fondu, sans toucher à la partie.
-func _changer_de_scene(scene: String, par: StringName) -> void:
-	ombre.bloquer_commandes(3600.0)
-	var calque := CanvasLayer.new()
-	calque.layer = 50
-	var noir := ColorRect.new()
-	noir.color = Color(0, 0, 0, 0)
-	noir.set_anchors_preset(Control.PRESET_FULL_RECT)
-	calque.add_child(noir)
-	add_child(calque)
-	var t := create_tween()
-	t.tween_property(noir, "color:a", 1.0, 0.7)
-	await t.finished
-	venue = par
-	get_tree().change_scene_to_file(scene)
+## Un point d'arrivée, pour le passage d'une pièce à l'autre (Monde, test_level).
+func _poser_entree(nom: StringName, point: Vector3) -> void:
+	var m := Marker3D.new()
+	m.name = nom
+	add_child(m)
+	m.position = point
 
 
 func _m(x: float, y: float, h := 0.0) -> Vector3:
 	return Vector3(x - origine.x, h, -(y - origine.y))
-
-
-func _message(texte: String, ancrage: Control.LayoutPreset, taille: int) -> Label:
-	var calque := CanvasLayer.new()
-	calque.layer = 6
-	var l := Label.new()
-	l.text = texte
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override(&"font_size", taille)
-	l.add_theme_color_override(&"font_color", Color(0.85, 0.87, 0.92))
-	l.add_theme_color_override(&"font_outline_color", Color(0.02, 0.02, 0.04))
-	l.add_theme_constant_override(&"outline_size", taille / 2)
-	calque.add_child(l)
-	add_child(calque)
-	l.set_anchors_and_offsets_preset(ancrage, Control.PRESET_MODE_MINSIZE, 20)
-	return l
 
 
 ## Un bloc plein entre deux coins (repère de la carte), de `h0` à `h1`.

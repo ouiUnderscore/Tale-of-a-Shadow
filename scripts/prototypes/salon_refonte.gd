@@ -40,6 +40,7 @@ class Verrou extends Interactable:
 const CIRCUITS: Array[StringName] = [&"entree", &"cave", &"salon"]
 ## Les emplacements du tableau, de gauche à droite (l'étiquette).
 const CUISINE := "res://scenes/prototypes/cuisine_refonte.tscn"
+const JARDIN := "res://scenes/levels/jardin.tscn"
 const EMPLACEMENTS: Array[StringName] = [&"entree", &"salon", &"cave"]
 const VOYANTS := {&"entree": "OBJ_Voyant_Entree", &"salon": "OBJ_Voyant_Salon", &"cave": "OBJ_Voyant_Cave"}
 const PAS_EMPLACEMENT := 0.35 / 3.0
@@ -176,17 +177,25 @@ func _preparer() -> void:
 	_cameras()
 	bain.preparer(niveau, ombre)
 	_bonde()
-	ombre.poser_depart(Transform3D(Basis.IDENTITY, PALIER_CAVE if arrivee == &"cuisine" else ETAGE))
+	_poser_entree(&"Entree_Chambre", ETAGE)
+	_poser_entree(&"Entree_Cuisine", PALIER_CAVE)
+	# Pour tester (touches 3 et 7) : sous la porte du bain, et de retour de la cave.
+	_poser_entree(&"Entree_Bain", _m(6.85, 5.45, 2.82))
+	_poser_entree(&"Entree_Cave", _m(4.9, 5.2, 0.02))
+	ombre.poser_depart(Transform3D(Basis.IDENTITY, PALIER_CAVE if arrivee == &"Entree_Cuisine" else ETAGE))
 	ombre.etirement_fini.connect(func(passe: bool):
 		if passe:
 			ombre.sonder_etirement = false)
+	if arrivee == &"Entree_Cave":
+		fusible = &"salon"
+		cave_ouverte = true
+		_verrou.monitorable = false
 	appliquer()
 
 
 func _entrer() -> void:
-	ombre.peut_etirer = true        # appris dans la cuisine
-	ombre.sonder_etirement = true
-	_message("La maison refaite.  R : tout recommencer", Control.PRESET_TOP_RIGHT, 16)
+	ombre.peut_etirer = Monde.a(&"etirer")      # appris dans la cuisine
+	ombre.sonder_etirement = ombre.peut_etirer
 
 
 # --- Le courant et la télé --------------------------------------------------------
@@ -769,7 +778,7 @@ func _hall() -> void:
 		_fuites.append(f)
 	_fuites[1].sur_carrelage()
 	# Venu de la cuisine, on a déjà tout vu.
-	fuite_venue = arrivee == &"cuisine"
+	fuite_venue = arrivee in [&"Entree_Cuisine", &"Entree_Cave"]
 	_poser_fuite(Fuite.PLEINE if fuite_venue else -1.0)
 	# La sortie, sur le perron.
 	var zone := ExitZone.new()
@@ -832,15 +841,15 @@ func _plonger() -> void:
 		ombre.visible = false
 		cin.plan(trou + Vector3(-0.004, 0.012, 0.0), trou + Vector3.DOWN * 0.3, 0.55, 70.0)
 		await get_tree().create_timer(0.5).timeout
-	Tuyau.partir(get_tree(), CUISINE, &"bonde")
+	Tuyau.partir(get_tree(), CUISINE, &"Entree_Bonde")
 
 
 func _arrivee() -> void:
 	if ombre.etiree:
 		await ombre.etirement_fini
 	reussi = true
-	ombre.bloquer_commandes(3600.0)
-	_message("Dehors : l'énigme est résolue.\nR pour recommencer", Control.PRESET_CENTER, 30)
+	if niveau.monde_continu:
+		niveau.passer(JARDIN, &"Entree_Hall")
 
 
 # --- Les caméras -----------------------------------------------------------------------

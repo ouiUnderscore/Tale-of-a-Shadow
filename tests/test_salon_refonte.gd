@@ -22,7 +22,9 @@ func _initialize() -> void:
 func _run() -> void:
 	Monde.chemin = "user://test_salon_refonte.cfg"
 	Monde.reinitialiser()
+	Monde.recuperer(&"etirer", &"etirer")       # appris dans la cuisine
 	_niveau = (load(SCENE) as PackedScene).instantiate()
+	_niveau.monde_continu = false            # la pièce seule : on ne la quitte pas
 	root.add_child(_niveau)
 	current_scene = _niveau
 	_piece = _niveau.get_node("Piece")

@@ -5,6 +5,7 @@ extends SceneTree
 const CUISINE := "res://scenes/levels/cuisine.tscn"
 const CHAMBRE := "res://scenes/levels/chambre.tscn"
 const HALL := "res://scenes/levels/hall.tscn"
+const MAISON := "res://scenes/prototypes/salon_refonte.tscn"
 const BAIN := "res://scenes/levels/salle_de_bain.tscn"
 
 var _failures := 0
@@ -42,13 +43,15 @@ func _run() -> void:
 	_check(Monde.piece == CUISINE and Monde.entree == &"Entree_Evier", "on reprend à la cuisine, par l'évier")
 	_check(Monde.lire("cave/fusible") == "salon" and Monde.lire("hall/lampe_tournee") == true,
 			"état de la maison relu du fichier")
+	Monde.piece = "res://scenes/prototypes/cuisine_refonte.tscn"
 	_check(Monde.avancee() > 0.0, "la tempête s'éloigne (avancée %.2f)" % Monde.avancee())
+	Monde.piece = CUISINE
 
-	# --- La chambre mène au palier, le palier à la salle de bain, la bonde à l'évier ---
+	# --- La chambre mène à la nouvelle maison ; les anciennes pièces, entre elles ---
 	var chambre_gd: GDScript = load("res://scripts/levels/chambre.gd")
 	var suite: Dictionary = chambre_gd.get_script_constant_map()
-	_check(suite.get("SUITE") == HALL and suite.get("ENTREE_SUITE") == &"Entree_Chambre",
-			"la sortie de la chambre mène au palier du hall")
+	_check(suite.get("SUITE") == MAISON and suite.get("ENTREE_SUITE") == &"Entree_Chambre",
+			"la sortie de la chambre mène à l'étage de la maison")
 	var hall: Node3D = (load(HALL) as PackedScene).instantiate()
 	var palier_ok := hall.find_child("Entree_Chambre", true, false) != null
 	var bain: ExitZone = hall.find_child("ZONE_Sortie_Bain", true, false)
@@ -116,24 +119,31 @@ func _run() -> void:
 	_check(Monde.etat.is_empty(), "nouvelle partie : l'état de la maison est vide")
 	_check(ProjectSettings.get_setting("application/run/main_scene") == CHAMBRE, "le jeu commence dans la chambre")
 
-	# --- Les raccourcis 1-8 : chaque pièce de la maison, dans l'état d'arrivée ---
+	# --- Les raccourcis 1-9 : chaque étape du voyage, dans l'état d'arrivée ---
 	var tl := load("res://scripts/levels/test_level.gd")
+	var buts: Array = tl.ROOMS.values()
 	for scene in Monde.PIECES:
-		_check(scene in tl.ROOMS.values(), "un raccourci mène à %s" % scene.get_file())
-	_check(tl.ROOMS.values().has(HALL + "#Entree_Chambre"), "un raccourci mène au palier")
-	tl.preparer_arrivee(HALL + "#Entree_Chambre")
-	_check(Monde.capacites.is_empty() and Monde.fusible() == &"cuisine" and Monde.piece == HALL and Monde.entree == &"Entree_Chambre",
-			"raccourci du palier : rien de retrouvé, perron allumé, arrivée par la porte de la chambre")
-	tl.preparer_arrivee("res://scenes/levels/hall.tscn")
-	_check(Monde.a(&"etirer") and not Monde.a(&"mur") and Monde.fusible() == &"salon" and Monde.morceaux == [&"goutte_hotte"]
-			and is_equal_approx(Monde.facteur_taille("res://scenes/levels/hall.tscn"), 1.0),
-			"raccourci du hall : s'étirer (pas de mur dans la maison), la goutte de la cuisine, fusible sur le salon, taille du départ")
+		_check(buts.any(func(b: String) -> bool: return b.get_slice("#", 0) == scene), "un raccourci mène à %s" % scene.get_file())
+	for but: String in buts:
+		if not "#" in but:
+			continue
+		var nom := but.get_file()
+		var sait: bool = nom in ["salon_refonte.tscn#Entree_Cuisine", "salon_refonte.tscn#Entree_Cave"]
+		tl.preparer_arrivee(but)
+		change_scene_to_file(but.get_slice("#", 0))
+		await _frames(20)
+		var ou := current_scene.find_child(but.get_slice("#", 1), true, false) as Node3D
+		var qui := current_scene.get_node("Shadow") as ShadowController
+		_check(ou != null and qui.global_position.distance_to(ou.global_position) < 0.2 and qui.peut_etirer == sait,
+				"%s : sur l'entrée, s'étirer %s" % [nom, "acquis" if sait else "pas encore"])
+		if nom.ends_with("Entree_Bain"):
+			_check(current_scene.get_node("Piece").lieu == &"bain", "%s : dans la salle de bain" % nom)
+		if nom.ends_with("Entree_Cave"):
+			var maison := current_scene.get_node("Piece")
+			_check(maison.cave_ouverte and maison.fusible == &"salon", "%s : verrou tiré, fusible sur le salon" % nom)
 	tl.preparer_arrivee("res://scenes/levels/jardin.tscn")
 	_check(is_equal_approx(Monde.facteur_taille("res://scenes/levels/jardin.tscn"), 1.0 + Monde.GAIN_PAR_MORCEAU),
-			"raccourci du jardin : dehors, la taille du morceau de la cuisine revient")
-	tl.preparer_arrivee("res://scenes/levels/cuisine.tscn")
-	_check(Monde.capacites.is_empty() and Monde.fusible() == &"cuisine",
-			"raccourci de la cuisine : aucun pouvoir encore (la goutte est dans la cuisine)")
+			"raccourci du jardin : dehors, la taille retrouvée dans la cuisine revient")
 	Monde.reinitialiser()
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
 	quit(1 if _failures > 0 else 0)
