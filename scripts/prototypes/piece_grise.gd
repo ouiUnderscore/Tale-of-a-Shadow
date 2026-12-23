@@ -6,13 +6,40 @@ extends Piece
 ## le passe dans celui de la pièce (`origine` : le point de la carte où elle est).
 
 var origine := Vector2.ZERO
+## Par où l'on arrive dans la scène suivante de la refonte ; lu une fois.
+static var venue: StringName = &""
+var arrivee: StringName = &""
 
 
-## R recommence vraiment tout.
+func _enter_tree() -> void:
+	super()
+	arrivee = venue
+	venue = &""
+
+
+## R recommence vraiment tout, d'où l'on est arrivé.
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"reset_room"):
 		get_viewport().set_input_as_handled()
+		venue = arrivee
 		get_tree().reload_current_scene()
+
+
+## Passe à une autre scène de la refonte : un fondu, sans toucher à la partie.
+func _changer_de_scene(scene: String, par: StringName) -> void:
+	ombre.bloquer_commandes(3600.0)
+	var calque := CanvasLayer.new()
+	calque.layer = 50
+	var noir := ColorRect.new()
+	noir.color = Color(0, 0, 0, 0)
+	noir.set_anchors_preset(Control.PRESET_FULL_RECT)
+	calque.add_child(noir)
+	add_child(calque)
+	var t := create_tween()
+	t.tween_property(noir, "color:a", 1.0, 0.7)
+	await t.finished
+	venue = par
+	get_tree().change_scene_to_file(scene)
 
 
 func _m(x: float, y: float, h := 0.0) -> Vector3:

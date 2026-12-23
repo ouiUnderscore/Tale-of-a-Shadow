@@ -82,7 +82,7 @@ def materiaux():
     M = S["materiaux"]()
     M["lambris"] = mat("M_Lambris", (0.3, 0.36, 0.33), 0.6)
     M["bordure"] = mat("M_Bordure_Tapis", (0.5, 0.4, 0.22), 0.95)
-    M["eau"] = mat("M_Eau_Filet", (0.1, 0.13, 0.16), 0.08)
+    M["eau"] = mat("M_Eau", (0.1, 0.13, 0.16), 0.08)
     M["cadran"] = mat("M_Cadran", (0.75, 0.72, 0.62), 0.5)
     M["cartable"] = mat("M_Cartable", (0.42, 0.1, 0.07), 0.6)
     M["parapluie"] = mat("M_Parapluie", (0.3, 0.05, 0.07), 0.7)
@@ -563,76 +563,34 @@ def tapis(M):
         o.data.uv_layers.active.data[lp.index].uv = ((q.x - a0) / (a1 - a0), (q.y - b0) / (b1 - b0))
 
 
-def filet_eau(M):
-    """Le filet d'eau : de sous la porte de la salle de bain, marche après
-    marche, jusque sous la porte de la cave. UV.x : la largeur ; UV.y : la
-    longueur, en mètres (shaders/filet_eau.gdshader)."""
-    e, xs = 0.003, L - 0.14                         # sur le bois nu, entre tapis et mur
-    c0, c1 = S["PORTE_BAIN"]
-    z = Z_PALIER + e
-    pts = [(V((L + 0.06, c0 + 0.25, z)), 0.05), (V((L - 0.1, c0 + 0.2, z)), 0.05), (V((xs - 0.05, c0 - 0.02, z)), 0.06),
-           (V((xs, Y_PALIER - 0.05, z)), 0.045)]
-    for i in range(MARCHES - 1, -1, -1):
-        y0, z = Y_ESC + MARCHE_L * i, MARCHE_H * (i + 1) + e
-        dx = 0.018 * math.sin(i * 1.9)
-        if i < MARCHES - 1:
-            pts.append((V((xs + dx, y0 + MARCHE_L - 0.035, z)), 0.055))
-        pts.append((V((xs + dx * 0.5, y0 + 0.08, z)), 0.042))
-        pts.append((V((xs + dx * 0.4, y0 - 0.028, z)), 0.036))
-        pts.append((V((xs + dx * 0.4, y0 - 0.032, z - MARCHE_H + 0.004)), 0.03))
-    for x, y, l in [(xs, Y_ESC - 0.1, 0.1), (xs - 0.06, Y_ESC - 0.26, 0.13), (xs - 0.3, Y_ESC - 0.38, 0.08), (xs - 0.6, Y_ESC - 0.36, 0.1),
-                    (XE + 0.05, Y_ESC - 0.33, 0.07), (XE - 0.1, Y_ESC - 0.2, 0.09), (XE - 0.17, Y_ESC + 0.02, 0.07),
-                    (XE - 0.16, 1.3, 0.055), (XE - 0.12, 1.9, 0.065), (XE - 0.17, 2.5, 0.05), (XE - 0.13, 3.1, 0.07),
-                    (XE - 0.18, 3.7, 0.05), (XE - 0.14, 4.3, 0.06), (XE - 0.17, 4.8, 0.05), (XE - 0.12, 5.15, 0.06),
-                    (XE - 0.05, 5.36, 0.075), (XE + 0.1, 5.44, 0.07)]:
-        pts.append((V((x, y, e)), l))
-    ruban(pts, M["eau"])
-
-
-def ruban(pts, matiere):
-    """Le maillage du filet : `pts` = [(point, largeur)], dans le sens du courant."""
-    # Adoucir au sol et sur le palier (Catmull-Rom), garder les chutes droites.
-    fin = []
-    for i in range(len(pts) - 1):
-        (p, l), (q, m) = pts[i], pts[i + 1]
-        plat = abs(p.z - q.z) < 0.01
-        n = max(1, int((q - p).length / 0.03)) if plat else 2
-        a = pts[i - 1][0] if i and abs(pts[i - 1][0].z - p.z) < 0.01 else p
-        b = pts[i + 2][0] if i + 2 < len(pts) and abs(pts[i + 2][0].z - q.z) < 0.01 else q
-        for k in range(n):
-            t = k / n
-            c = p.lerp(q, t) if not plat else 0.5 * (2 * p + (q - a) * t + (2 * a - 5 * p + 4 * q - b) * t * t + (3 * p - a - 3 * q + b) * t ** 3)
-            fin.append((c, l + (m - l) * t))
-    fin.append(pts[-1])
-    bm = bmesh.new()
-    uv = bm.loops.layers.uv.new("UVMap")
-    v, prec, cote = 0.0, None, V((1, 0, 0))
-    for i, (c, l) in enumerate(fin):
-        d = fin[min(i + 1, len(fin) - 1)][0] - fin[max(i - 1, 0)][0]
-        d.z = 0
-        if d.length > 0.012:
-            cote = V((-d.y, d.x, 0)).normalized()
-        l *= 1.35 + 0.18 * math.sin(v * 13) + 0.1 * math.sin(v * 31 + 1)
-        r = (bm.verts.new(c - cote * l / 2), bm.verts.new(c + cote * l / 2), v)
-        if prec:
-            f = bm.faces.new([prec[0], prec[1], r[1], r[0]])
-            for lp, w in zip(f.loops, ((0, prec[2]), (1, prec[2]), (1, v), (0, v))):
-                lp[uv].uv = w
-        prec = r
-        if i + 1 < len(fin):
-            v += (fin[i + 1][0] - c).length
-    bm.verts.index_update()
-    for f in bm.faces:
-        f.normal_update()
-        if f.normal.z < -0.01 or (abs(f.normal.z) < 0.3 and f.normal.y > 0):
-            f.normal_flip()
-    longs = {}
-    for f in bm.faces:
-        for lp in f.loops:
-            longs[lp.vert.index] = lp[uv].uv.copy()
-    o = objet("SET_Filet_Eau", bm, [matiere], lisse=True, sans_collision=1, sans_ombre=1)
-    for lp in o.data.loops:                             # objet() pose des UV de caisse
-        o.data.uv_layers.active.data[lp.index].uv = longs[lp.vertex_index]
+def fuite(M):
+    """L'eau de la salle de bain : elle passe sous sa porte, tombe de marche en
+    marche entre le tapis et le mur, suit une lame du parquet le long du flanc de
+    l'escalier et se glisse sous la porte de la cave. Le jeu la fait venir."""
+    f = _lib("fuite.py")["Fuite"]("SET_Fuite", objet)
+    xs, c0 = L - 0.13, S["PORTE_BAIN"][0]
+    bord = Y_ESC + MARCHE_L * (MARCHES - 1) - 0.024
+    f.nappe((L - 0.42, L + 0.03, bord, c0 + 0.6), Z_PALIER,
+            [(L + 0.04, c0 + 0.25, 0.014), (L - 0.06, c0 + 0.25, 0.018), (xs, c0 + 0.17, 0.014), (xs, bord - 0.01, 0.013)],
+            [(L - 0.05, c0 + 0.24, 0.05), (xs + 0.01, bord + 0.05, 0.035)])
+    f.goutte(xs, bord - 0.004, Z_PALIER, MARCHE_H)
+    for i in range(MARCHES - 2, -1, -1):
+        y0, z = Y_ESC + MARCHE_L * i, MARCHE_H * (i + 1)
+        y1, av = y0 + MARCHE_L - 0.028, y0 - 0.024
+        x = xs + 0.03 * math.sin(i * 2.3)               # la goutte ne retombe pas au même endroit
+        n = xs + 0.03 * math.sin((i - 1) * 2.3)
+        f.nappe((L - 0.24, L - 0.005, av, y0 + MARCHE_L), z,
+                [(x, y1, 0.014), (x, y1 - 0.09, 0.011), (n, av + 0.07, 0.01), (n, av - 0.01, 0.012)],
+                [(x, y1 - 0.02, 0.034 + 0.012 * math.sin(i * 1.7)), (n, av + 0.03, 0.026)])
+        f.goutte(n, av - 0.004, z, MARCHE_H)
+    xb, y, xl = xs + 0.03 * math.sin(-2.3), Y_ESC - 0.03, XE - 0.13
+    f.nappe((xl - 0.2, L - 0.005, Y_ESC - 0.45, PORTE_CAVE[1]), 0.0,
+            [(xb, y, 0.02), (xb, y - 0.12, 0.02), (XE + 0.3, y - 0.15, 0.014), (xl, y - 0.15, 0.016), (xl, 2.2, 0.011),
+             (xl + 0.03, 2.26, 0.012), (xl + 0.03, 3.7, 0.012), (xl, 3.76, 0.012), (xl, PORTE_CAVE[0] + 0.02, 0.013),
+             (XE - 0.02, PORTE_CAVE[0] + 0.12, 0.018), (XE + 0.06, PORTE_CAVE[0] + 0.14, 0.018)],
+            [(xb, y - 0.05, 0.09), (xb - 0.12, y - 0.13, 0.06), (xl + 0.02, y - 0.13, 0.06), (xl, 1.75, 0.035), (xl + 0.03, 3.0, 0.045),
+             (xl + 0.01, 4.45, 0.04), (xl + 0.05, PORTE_CAVE[0] + 0.05, 0.075)])
+    f.finir(M["eau"])
 
 
 def lumieres():
@@ -661,6 +619,7 @@ def construire():
     S["balustrade"](M)
     S["fenetre_palier"](M)
     S["portes_palier"](M)
+    bpy.data.objects.remove(bpy.data.objects["SET_Bain_Sol"])       # bain_refonte.py est là
     S["photos"](M)
     S["console"](M)
     for debut in ("SET_Porte_Chambre", "SET_Console", "SET_Vide_Poche", "SET_Cles", "SET_Miroir"):
@@ -671,7 +630,7 @@ def construire():
     horloge(M)
     banc(M)
     tapis(M)
-    filet_eau(M)
+    fuite(M)
     lumieres()
     bpy.ops.wm.save_as_mainfile(filepath=SORTIE)
     bpy.ops.file.make_paths_relative()

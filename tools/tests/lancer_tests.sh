@@ -2,9 +2,9 @@
 # Lance toutes les suites tests/test_*.gd sans fenêtre et fait le bilan.
 # Usage : bash tools/tests/lancer_tests.sh [nom ...]
 #   sans argument : toutes les suites ; avec : test_<nom>.gd seulement.
-# Les suites tournent en parallèle (JOBS à la fois, 6 par défaut), chacune dans
-# son processus, à temps fixe (--fixed-fps) : plus vite que le temps réel, et
-# sans dépendre de la charge de la machine. TEMPS_REEL=1 pour l'ancien mode.
+# Une seule suite à la fois : le PC a planté le 23/12 avec plusieurs Godot
+# ouverts. JOBS=n en lance n ensemble (à éviter sur cette machine). Temps fixe
+# (--fixed-fps) : plus vite que le temps réel, sans dépendre de la charge. TEMPS_REEL=1 pour l'ancien mode.
 # Godot : variable GODOT, sinon `godot` dans le PATH, sinon l'exe de ProjetJeux.
 
 cd "$(dirname "$0")/../.." || exit 1
@@ -47,7 +47,7 @@ temps=(--fixed-fps 60)
 export OMBRE_CASES="${OMBRE_CASES:-40}"
 [ -n "$TEMPS_REEL" ] && temps=() && export OMBRE_CASES=0
 for suite in "${suites[@]}"; do
-	while [ "$(jobs -rp | wc -l)" -ge "${JOBS:-6}" ]; do sleep 0.2; done
+	while [ "$(jobs -rp | wc -l)" -ge "${JOBS:-1}" ]; do sleep 0.2; done
 	"$GODOT" --headless "${temps[@]}" --audio-driver Dummy --path . -s "res://$suite" \
 		>"$journaux/$(basename "$suite" .gd).log" 2>&1 &
 done

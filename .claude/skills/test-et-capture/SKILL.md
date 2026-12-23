@@ -14,17 +14,19 @@ Godot n'est pas dans le PATH. L'exe console :
 Avec l'outil Bash, depuis la racine du projet :
 
 ```bash
-bash tools/tests/lancer_tests.sh            # toutes les suites, environ 45 secondes
+bash tools/tests/lancer_tests.sh            # toutes les suites, une par une : plusieurs minutes
 bash tools/tests/lancer_tests.sh cave etirer   # seulement test_cave.gd et test_etirer.gd
 ```
 
 - Une ligne `OK` ou `ÉCHEC` par suite, puis `BILAN : …`. Code de sortie 0 si tout passe.
 - En cas d'échec, les premières lignes d'erreur s'affichent ; le journal complet est dans le dossier donné à la fin.
-- Les suites tournent en parallèle (6 à la fois, `JOBS=n` pour changer) et à temps fixe, plus vite que le temps réel. `TEMPS_REEL=1` revient au temps réel, si un échec semble venir de là (prévoir alors un `timeout` plus long).
+- **Un seul Godot à la fois** : le PC a planté le 23/12 avec plusieurs Godot ouverts. Les suites passent donc une par une (ne pas monter `JOBS`), à temps fixe, plus vite que le temps réel. Pour ne pas dépasser le `timeout`, lancer les suites par petits groupes, l'un après l'autre. `TEMPS_REEL=1` revient au temps réel, si un échec semble venir de là (prévoir alors un `timeout` plus long).
 - Pendant le travail, lancer seulement la suite de la pièce touchée ; avant de dire que c'est fini, lancer tout (règle de `CLAUDE.md`).
 - Ne jamais dire qu'un changement est fini si le bilan n'est pas « toutes OK » ; rapporter les suites en échec telles quelles.
 
 ## Faire une capture
+
+**Une seule prise de vue à la fois, jamais en même temps que des tests**, avec `--max-fps 30` et un `timeout` : sans limite, le rendu pousse la carte graphique à fond. Demander avant, tant que la cause du plantage du 23/12 n'est pas trouvée.
 
 Toujours sans son (`--audio-driver Dummy`) et la fenêtre hors de l'écran (`--position -6000,-6000`) : l'utilisateur travaille à côté, rien ne doit surgir ni faire de bruit. Le rendu se fait quand même. Pareil pour toute sonde lancée avec une fenêtre ; sans besoin de rendu, `--headless`.
 
@@ -32,7 +34,7 @@ Avec une fenêtre (pas `--headless` : sans rendu, pas de lumière) :
 
 ```bash
 G="C:/Users/cleme/Documents/ProjetJeux/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
-"$G" --path . --audio-driver Dummy --position -6000,-6000 --resolution 1920x1080 -s res://scripts/debug/capture.gd -- cave docs/screens/2026-12-16_cave_lumieres.png 3
+timeout 60 "$G" --path . --max-fps 30 --audio-driver Dummy --position -6000,-6000 --resolution 1920x1080 -s res://scripts/debug/capture.gd -- cave docs/screens/2026-12-16_cave_lumieres.png 3
 ```
 
 - Scène : nom court (`chambre`, `cuisine`, `cave`… dans `scenes/levels/`) ou chemin `res://`.

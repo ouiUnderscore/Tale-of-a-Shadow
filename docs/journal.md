@@ -986,3 +986,29 @@ fait, et la correction.
 - La flaque glissait sous l'escalier ajouré. Avec des contremarches un peu en retrait, elle se cognait ensuite au rebord des marches.
 - Le palier était d'abord filmé dans l'axe : la porte du hall et son verrou se voyaient par la tranche. Même erreur que dans la cuisine grise.
 - Le verrou, en métal sombre, ne se voyait pas dans le noir ; il est posé sur une plaque claire.
+
+
+## 23/12 : la salle de bain refaite, et la maison jouable à la suite
+
+**La demande.** La cave convient. Passer à la salle de bain.
+
+**Ce qui est fait.** La salle de bain à sa place, à l'étage, avec le filet d'eau qui mène du hall à la bonde. La maison refaite se joue maintenant à la suite, de la chambre à la porte d'entrée ; seule la cuisine est encore en blocs gris.
+
+**Ce que l'IA a mal fait.**
+- Sur la carte, la pièce tenait dans 4 m. En la construisant, la baignoire et le reflet se touchaient : le lavabo dépasse d'un mètre.
+- Le siphon qui fuit, d'où part toute l'idée, était caché derrière un angle de mur. Il est passé de l'autre côté du meuble.
+- Le coin de la porte était aussi noir que la baignoire : on pouvait s'y redresser tout de suite. Une lampe déplacée d'un mètre a suffi, au deuxième essai.
+- Les lampes du dehors passaient sous les murs, en liserés orange.
+
+
+## 23/12 : la fuite et la douche, reprises après l'essai
+
+**La demande.** « Le filet a une physique bizarre » ; « pas à un moment on se dit qu'il faut allumer l'eau ». Une vraie fuite, qui n'apparaît pas tout de suite pour laisser analyser le hall ; et tout doit venir de la douche.
+
+**Ce qui est fait.** L'eau ne vient qu'une fois les deux portes du hall vues. Elle suit les joints et les lames, goutte de marche en marche. Dans la salle de bain, on voit la douche dès l'entrée, et une bouffée de vapeur montre la solution en petit.
+
+**Ce que l'IA a mal fait.**
+- La première fuite ressemblait à une corde, et le robinet était caché derrière le rideau. Le premier plan montrait le but, jamais le moyen.
+- Elle a fait geler puis redémarrer le PC : plusieurs Godot à la fois, sans limite d'images. Elle a d'abord dit l'eau « peu suspecte », en ne regardant que son poids. Des essais courts, un par un, ont désigné les gouttes ; refaites en simples billes, plus de blocage. La cause exacte reste inconnue.
+- Elle avait promis d'arrêter les prises de vue au moindre ralentissement, puis en avait enchaîné trois dans une même commande : deux sont parties après l'alerte.
+- Une bouffée trop forte laissait traverser le reflet : le test l'a vu.

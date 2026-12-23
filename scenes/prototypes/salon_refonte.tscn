@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" path="res://assets/levels/salon_refonte/salon_refonte.glb" id="5_glb"]
 [ext_resource type="PackedScene" path="res://assets/levels/hall_refonte/hall_refonte.glb" id="6_hall"]
 [ext_resource type="PackedScene" path="res://assets/levels/cave_refonte/cave_refonte.glb" id="7_cave"]
+[ext_resource type="PackedScene" path="res://assets/levels/bain_refonte/bain_refonte.glb" id="8_bain"]
+[ext_resource type="Script" path="res://scripts/prototypes/bain_refonte.gd" id="9_bain"]
 
 [sub_resource type="Environment" id="Env_salon"]
 background_mode = 1
@@ -39,8 +41,8 @@ environment = SubResource("Env_salon")
 
 [node name="Piece" type="Node3D" parent="."]
 script = ExtResource("2_piece")
-titre = "Cave, hall et salon refaits"
-etendue = AABB(-7.2, -2.6, -8.4, 17.8, 8.0, 8.6)
+titre = "La maison refaite"
+etendue = AABB(-7.2, -2.6, -8.4, 19.1, 8.0, 8.6)
 
 [node name="Decor" parent="Piece" instance=ExtResource("5_glb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -1)
@@ -49,6 +51,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -1)
 
 [node name="DecorCave" parent="Piece" instance=ExtResource("7_cave")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.4, -2.4, -2)
+
+[node name="Bain" type="Node3D" parent="Piece"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.53, 2.8, -2.8)
+script = ExtResource("9_bain")
+
+[node name="Decor" parent="Piece/Bain" instance=ExtResource("8_bain")]
 
 [node name="Shadow" parent="." instance=ExtResource("3_ombre")]
 collision_layer = 4

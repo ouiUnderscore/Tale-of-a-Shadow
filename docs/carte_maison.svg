@@ -86,9 +86,11 @@
 <text x="136" y="623" fill="#e6e8ec" font-size="12" text-anchor="middle">palier, en balcon sur le hall</text>
 <rect x="202" y="636" width="30" height="114" fill="#242b36" stroke="#c9d1de" stroke-width="2"/>
 <text x="217" y="698" fill="#e6e8ec" font-size="12" text-anchor="middle">esc.</text>
-<rect x="232" y="600" width="120" height="96" fill="#16283a" stroke="#c9d1de" stroke-width="2"/>
-<text x="292" y="646" fill="#e6e8ec" font-size="12" text-anchor="middle">salle de bain</text>
-<text x="292" y="660" fill="#e6e8ec" font-size="12" text-anchor="middle">(sur la cuisine)</text>
+<rect x="232" y="600" width="123" height="96" fill="#16283a" stroke="#c9d1de" stroke-width="2"/>
+<text x="294" y="646" fill="#e6e8ec" font-size="12" text-anchor="middle">salle de bain</text>
+<text x="294" y="660" fill="#e6e8ec" font-size="12" text-anchor="middle">(sur la cuisine)</text>
+<rect x="355" y="624" width="36" height="33" fill="#16283a" stroke="#c9d1de" stroke-width="2"/>
+<text x="373" y="646" fill="#e6e8ec" font-size="12" text-anchor="middle">lav.</text>
 <rect x="40" y="636" width="162" height="117" fill="#101318" stroke="#c9d1de" stroke-width="2"/>
 <text x="121" y="700" fill="#e6e8ec" font-size="12" text-anchor="middle">vide du hall</text>
 <text x="40" y="804.0" fill="#9aa3b2" font-size="12">La fuite part du siphon du lavabo, sort sous la porte</text>

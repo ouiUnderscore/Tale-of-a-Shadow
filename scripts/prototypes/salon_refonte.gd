@@ -1,10 +1,15 @@
 extends PieceGrise
-## La cave, le hall et le salon refaits (refonte du 23/12), d'un seul tenant :
-## la seconde moitié de la maison, de la porte de la cuisine à la porte
-## d'entrée. Décor : tools/blender/{cave,hall,salon}_refonte.py. Cotes :
+## La maison refaite (refonte du 23/12), d'un seul tenant, sauf la cuisine :
+## le hall et son étage, la salle de bain, la cave et le salon. Décor :
+## tools/blender/{hall,bain,cave,salon}_refonte.py. Cotes :
 ## tools/plans/carte_maison.py ; conception : docs/refonte_maison.md.
 ##
-## On arrive de la cuisine, étiré sous sa porte, sur le palier de la cave. Le
+## On sort de la chambre, à l'étage, et l'on fait le tour du hall. Quand on a vu
+## que l'entrée et la cave sont fermées, une fuite descend l'escalier et passe
+## sous la porte de la cave (fuite.gd) ; on la remonte jusqu'à la salle de bain
+## (bain_refonte.gd). Par la bonde, on coule dans la cuisine
+## (cuisine_grise.tscn), et l'on revient ici, étiré sous sa porte, sur le
+## palier de la cave. Le
 ## fusible du tableau alimente un seul circuit :
 ##     entrée : tout ce qui éclaire dehors. La lampe de l'allée barre la cave ;
 ##              le perron, la porte d'entrée ; la lanterne de la terrasse, par
@@ -34,9 +39,13 @@ class Verrou extends Interactable:
 ## le joueur, à l'abri dans le coin, et montre la règle (audit du 22/12).
 const CIRCUITS: Array[StringName] = [&"entree", &"cave", &"salon"]
 ## Les emplacements du tableau, de gauche à droite (l'étiquette).
+const CUISINE := "res://scenes/prototypes/cuisine_grise.tscn"
 const EMPLACEMENTS: Array[StringName] = [&"entree", &"salon", &"cave"]
 const VOYANTS := {&"entree": "OBJ_Voyant_Entree", &"salon": "OBJ_Voyant_Salon", &"cave": "OBJ_Voyant_Cave"}
 const PAS_EMPLACEMENT := 0.35 / 3.0
+## Où l'on arrive : de la chambre, de la cuisine.
+const ETAGE := Vector3(0.6, 2.82, -5.4)
+const PALIER_CAVE := Vector3(6.12, 0.02, -5.6)
 const FOND_SOUPIRAIL := preload("res://assets/levels/cave/cave_vue_soupirail_fond_diff_1k.jpg")
 const FOND_SOUPIRAIL_NUIT := preload("res://assets/levels/cave/cave_vue_soupirail_fond_nuit_diff_1k.jpg")
 ## La caméra du palier regarde du côté de la cuisine, au travers de ce mur, et
@@ -44,8 +53,9 @@ const FOND_SOUPIRAIL_NUIT := preload("res://assets/levels/cave/cave_vue_soupirai
 const TRAVERSE_AU_PALIER := ["SET_Mur_Droit", "OBJ_Porte_Cuisine", "SET_Porte_Cuisine", "SET_Battue_Cuisine",
 		"SET_Perron", "SET_Allee", "SET_Parement_D"]
 const CAVE_VUE_DU_PALIER := ["SET_Palier", "SET_Marches", "SET_Contremarches", "SET_Limons", "SET_Rampe", "SET_Mur_Gauche",
-		"SET_Filet_Eau_Cave", "SET_Cable_Perron", "SET_Cable_Tirette", "OBJ_Tirette", "SET_Tirette_Boitier"]
-const CAVE_VUE_DU_HALL := ["SET_Palier", "SET_Marches", "SET_Contremarches", "SET_Limons", "SET_Filet_Eau_Cave", "SET_Cable_Perron"]
+		"SET_Fuite_Cave", "SET_Cable_Perron", "SET_Cable_Tirette", "OBJ_Tirette", "SET_Tirette_Boitier"]
+const CAVE_VUE_DU_HALL := ["SET_Palier", "SET_Marches", "SET_Contremarches", "SET_Limons", "SET_Fuite_Cave", "SET_Cable_Perron"]
+const Fuite := preload("res://scripts/prototypes/fuite.gd")
 const CHAINES: Array[StringName] = [&"film", &"meteo", &"dessin", &"neige"]
 const DOSSIER := "res://assets/levels/salon/salon_chaine_%s_diff.jpg"
 ## La lumière de la télé, par chaîne ; `exposition` : l'œil s'y habitue quand on
@@ -73,6 +83,11 @@ const RAYON_POUF := 0.25
 
 ## L'œil, dans la cave (part de l'exposition de la maison).
 @export var exposition_cave: float = 1.2
+## L'œil, dans la salle de bain.
+@export var exposition_bain: float = 0.75
+## Sans avoir trouvé les deux portes, on voit quand même venir l'eau après ce
+## temps passé au rez-de-chaussée (s).
+@export var delai_fuite: float = 60.0
 ## La lueur de la vitre d'entrée, perron allumé.
 @export var lueur_vitre: float = 0.8
 
@@ -109,15 +124,26 @@ var _tableau: Interactable
 var _tirette: Interactable
 var _cordelette: Node3D
 var _verrou: Verrou
+var _lune: DirectionalLight3D
+@onready var bain := $Bain as Piece
+## Dans le hall : à l'étage ?
+var _en_haut := false
 var _pivot_cave: Node3D
 var _corps_porte_cave: Array[CollisionObject3D] = []
 ## maillage → [son décor, son ombre d'origine, vu du hall, vu du palier]
 var _maillages := {}
 var _plan_ampoule_vu := false
 var _plan_perron_vu := false
+## L'eau du hall, celle de la salle de bain et celle de la cave.
+var _fuites: Array[Fuite] = []
+## L'eau est-elle venue ? Et ce qu'on a vu avant : l'entrée, la cave, le temps.
+var fuite_venue := false
+var _vu_entree := false
+var _vu_cave := false
+var _temps_hall := 0.0
 var _en_geste := false
 var _plan_vu := false
-## Où est l'ombre : &"salon", &"hall", &"palier" (de la cave) ou &"cave".
+## Où est l'ombre : &"salon", &"hall", &"bain", &"palier" (de la cave) ou &"cave".
 var lieu: StringName = &""
 ## L'ampoule est coupée à sa tirette.
 var tirette_coupee := false
@@ -146,7 +172,9 @@ func _preparer() -> void:
 	_cave()
 	_hall()
 	_cameras()
-	ombre.poser_depart(Transform3D(Basis.IDENTITY, _m(6.12, 5.6, 0.02)))
+	bain.preparer(niveau, ombre)
+	_bonde()
+	ombre.poser_depart(Transform3D(Basis.IDENTITY, PALIER_CAVE if arrivee == &"cuisine" else ETAGE))
 	ombre.etirement_fini.connect(func(passe: bool):
 		if passe:
 			ombre.sonder_etirement = false)
@@ -156,7 +184,7 @@ func _preparer() -> void:
 func _entrer() -> void:
 	ombre.peut_etirer = true        # appris dans la cuisine
 	ombre.sonder_etirement = true
-	_message("Cave, hall et salon refaits.  R : tout recommencer", Control.PRESET_TOP_RIGHT, 16)
+	_message("La maison refaite.  R : tout recommencer", Control.PRESET_TOP_RIGHT, 16)
 
 
 # --- Le courant et la télé --------------------------------------------------------
@@ -168,7 +196,9 @@ func poser_fusible(circuit: StringName) -> void:
 
 func appliquer() -> void:
 	var r: Dictionary = REGLAGES[chaine]
-	_tele.visible = fusible == &"salon"
+	# De la salle de bain on ne voit rien de tout ça : autant ne pas l'éclairer.
+	var vu := lieu != &"bain"
+	_tele.visible = vu and fusible == &"salon"
 	_tele.light_energy = r.energie
 	_tele.light_color = r.couleur
 	_mat_ecran.albedo_texture = load(DOSSIER % chaine)
@@ -176,14 +206,14 @@ func appliquer() -> void:
 	_mat_ecran.uv1_offset = Vector3.ZERO
 	_ecran.set_surface_override_material(0, _mat_ecran)
 	var entree := fusible == &"entree"
-	_terrasse.visible = entree
-	_perron.visible = entree
+	_terrasse.visible = vu and entree
+	_perron.visible = vu and entree
 	_mat_vitre.emission_enabled = entree
 	_vue.set_shader_parameter(&"proche", LANTERNE[entree])
-	_allee.visible = entree
-	_renvoi.visible = entree
+	_allee.visible = vu and entree
+	_renvoi.visible = vu and entree
 	_vue_soupirail.set_shader_parameter(&"perron", 1.0 if entree else 0.0)
-	_ampoule.visible = fusible == &"cave" and not tirette_coupee
+	_ampoule.visible = vu and fusible == &"cave" and not tirette_coupee
 	_verre_ampoule.set_surface_override_material(0, _verres[0 if _ampoule.visible else 1])
 	for c in VOYANTS:
 		(find_child(VOYANTS[c], true, false) as MeshInstance3D).set_surface_override_material(0, _voyants[1 if c == fusible else 0])
@@ -213,6 +243,8 @@ func _regler_exposition(delta: float) -> void:
 		part = REGLAGES[chaine].exposition
 	elif lieu == &"cave" or lieu == &"palier":
 		part = exposition_cave
+	elif lieu == &"bain":
+		part = exposition_bain
 	env.tonemap_exposure = lerpf(env.tonemap_exposure, _exposition * part, 1.0 - exp(-7.0 * delta))
 
 
@@ -286,7 +318,13 @@ func _physics_process(delta: float) -> void:
 		for c in _corps_porte_cave:
 			c.collision_layer = PHYS_OCCULTEUR | (PHYS_MONDE if angle_cave >= 90.0 else 0)
 	_changer_de_lieu(_ou(ombre.global_position))
+	if lieu == &"hall" and _en_haut != (ombre.global_position.y > 2.4):
+		_en_haut = not _en_haut
+		ombre.noter_depart(Transform3D(Basis.IDENTITY, ETAGE if _en_haut else _m(4.9, 5.2, 0.02)))
 	if lieu != &"hall" or ombre.is_in_action():
+		return
+	if not fuite_venue:
+		_guetter_fuite(delta)
 		return
 	if not _plan_vu and porte_ouverte and _tele.visible and chaine == &"neige":
 		_plan_vu = true
@@ -296,9 +334,67 @@ func _physics_process(delta: float) -> void:
 		_plan_perron()
 
 
+## Le joueur fait d'abord le tour du hall : l'eau ne vient qu'une fois les deux
+## portes vues de près.
+func _guetter_fuite(delta: float) -> void:
+	if _en_haut:
+		return
+	var p := Vector2(ombre.global_position.x, -ombre.global_position.z)
+	_vu_entree = _vu_entree or p.distance_to(Vector2(4.05, 6.0)) < 1.2
+	_vu_cave = _vu_cave or p.distance_to(Vector2(5.4, 5.55)) < 0.9
+	_temps_hall += delta
+	if (_vu_entree and _vu_cave) or _temps_hall > delai_fuite:
+		_plan_fuite()
+
+
+## Jusqu'où l'eau est arrivée dans le hall ; la salle de bain est déjà pleine,
+## la cave ne l'est qu'à la fin.
+func _poser_fuite(front: float) -> void:
+	_fuites[0].front = front
+	_fuites[1].front = Fuite.PLEINE
+	_fuites[2].front = Fuite.PLEINE if front >= Fuite.PLEINE else -1.0
+
+
+## L'eau descend l'escalier, marche après marche, puis se glisse sous la porte
+## de la cave.
+func _plan_fuite() -> void:
+	fuite_venue = true
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		_poser_fuite(Fuite.PLEINE)
+		return
+	ombre.bloquer_commandes(25.0)
+	var cin := Cinematique.new()
+	cin.name = "CinematiqueFuite"
+	niveau.add_child(cin)
+	cin.demarrer(cam)
+	# Par-dessus la rampe, au ras des marches : on descend avec l'eau.
+	var pied := _fuites[0].chemin_au_pied
+	_poser_fuite(1.6)
+	cin.plan(_m(5.65, 2.75, 2.15), _m(6.25, 3.35, 1.6), 1.3, 46.0)
+	await get_tree().create_timer(1.2).timeout
+	create_tween().tween_method(_poser_fuite, 2.4, pied - 0.3, 3.7)
+	await get_tree().create_timer(0.4).timeout
+	cin.plan(_m(5.6, 1.35, 1.2), _m(6.25, 2.05, 0.55), 3.2, 46.0)
+	await get_tree().create_timer(3.4).timeout
+	cin.plan(_m(4.5, -0.5, 1.0), _m(6.2, 1.5, 0.25), 1.3, 46.0)
+	create_tween().tween_method(_poser_fuite, pied - 0.3, pied + 2.4, 2.0)
+	await get_tree().create_timer(2.2).timeout
+	cin.couper(_m(4.35, 3.9, 0.55), _m(5.35, 5.2, 0.05))
+	var bout := _fuites[0].bout
+	create_tween().tween_method(_poser_fuite, bout - 2.4, bout + 0.2, 2.6)
+	cin.plan(_m(4.45, 4.3, 0.42), _m(5.4, 5.45, 0.03), 2.6, 42.0)
+	await get_tree().create_timer(3.2).timeout
+	_poser_fuite(Fuite.PLEINE)
+	await cin.terminer(1.0)
+	ombre.debloquer_commandes()
+
+
 func _ou(p: Vector3) -> StringName:
 	if p.y < -0.5:
 		return &"cave"
+	if p.y > 2.4 and p.x > 6.42:
+		return &"bain" if p.x > 6.55 else lieu      # sous sa porte, on y est encore
 	if p.x > 5.45 and p.y < 1.0 and p.z < -3.9:
 		return &"palier"
 	if p.x < -0.3:
@@ -314,14 +410,33 @@ func _changer_de_lieu(nouveau: StringName) -> void:
 	if nouveau == lieu or nouveau == &"":
 		return
 	lieu = nouveau
-	var depart := _m(4.9, 5.2, 0.02)
+	_en_haut = ombre.global_position.y > 2.4
+	var depart := ETAGE if _en_haut else _m(4.9, 5.2, 0.02)
 	match lieu:
+		&"bain":
+			depart = repere(&"Entree_Bain_Dedans").global_position + Vector3.UP * 0.02
 		&"salon":
 			depart = repere(&"Sous_Canape").global_position + Vector3.UP * 0.01
 		&"palier", &"cave":
-			depart = _m(6.12, 5.6, 0.02)
+			depart = PALIER_CAVE
 	ombre.noter_depart(Transform3D(Basis.IDENTITY, depart))
 	_montrer_lieu(lieu)
+	_fuites[0].visible = lieu == &"hall" or lieu == &"salon"
+	_fuites[2].visible = lieu == &"cave" or lieu == &"palier"
+	# La lune du hall n'entre pas par le toit de la salle de bain, qui a la
+	# sienne ; le miroir y demande des reflets.
+	_lune.visible = lieu != &"bain"
+	appliquer()
+	var env := (niveau.get_node("WorldEnvironment") as WorldEnvironment).environment
+	env.ssr_enabled = lieu == &"bain"
+	env.volumetric_fog_density = 0.035 if lieu == &"bain" else 0.02
+	if (lieu == &"bain") != bain.active:
+		if bain.active:
+			bain.sortir()
+		else:
+			fuite_venue = true
+			_poser_fuite(Fuite.PLEINE)
+			bain.entrer()
 
 
 ## `vu` : un lieu, ou &"plan" (l'ampoule et sa tirette dans le même plan).
@@ -332,6 +447,8 @@ func _montrer_lieu(vu: StringName) -> void:
 		match vu:
 			&"cave":
 				montre = etat[0] == &"cave"
+			&"bain":
+				montre = etat[0] == &"bain" or String(m.name).contains("Porte_Bain")
 			&"palier":
 				montre = etat[3]
 			&"plan":
@@ -348,12 +465,13 @@ func _montrer(m: MeshInstance3D, visible_: bool, ombre_portee: GeometryInstance3
 
 
 func _recenser() -> void:
-	for d in [["Decor", &"salon"], ["DecorHall", &"hall"], ["DecorCave", &"cave"]]:
+	for d in [["Decor", &"salon"], ["DecorHall", &"hall"], ["DecorCave", &"cave"], ["Bain/Decor", &"bain"]]:
 		for m: MeshInstance3D in get_node(d[0]).find_children("*", "MeshInstance3D", true, false):
 			var commence := func(debut: String) -> bool: return String(m.name).begins_with(debut)
 			var cave: bool = d[1] == &"cave"
-			_maillages[m] = [d[1], m.cast_shadow, not cave or CAVE_VUE_DU_HALL.any(commence),
-					CAVE_VUE_DU_PALIER.any(commence) if cave else not TRAVERSE_AU_PALIER.any(commence)]
+			var ailleurs: bool = cave or d[1] == &"bain"
+			_maillages[m] = [d[1], m.cast_shadow, not ailleurs or (cave and CAVE_VUE_DU_HALL.any(commence)),
+					cave and CAVE_VUE_DU_PALIER.any(commence) if ailleurs else not TRAVERSE_AU_PALIER.any(commence)]
 
 
 ## La première fois qu'on revient dans le hall sans le courant de l'entrée : la
@@ -626,10 +744,10 @@ func _hall() -> void:
 	vue.positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1
 	vue.positional_shadow_atlas_quad_1 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1
 	# La lune : des ombres nettes, comme le capteur les voit.
-	var lune := find_child("LUM_Lune", true, false) as DirectionalLight3D
-	lune.light_angular_distance = 0.0
-	lune.shadow_bias = 0.03          # sinon elle perce la façade, en points blancs
-	lune.shadow_normal_bias = 1.0
+	_lune = find_child("LUM_Lune", true, false) as DirectionalLight3D
+	_lune.light_angular_distance = 0.0
+	_lune.shadow_bias = 0.03          # sinon elle perce la façade, en points blancs
+	_lune.shadow_normal_bias = 1.0
 	# La vitre givrée de l'entrée luit quand le perron est allumé : de tout le
 	# hall, on lit s'il brûle encore.
 	var vitre := find_child("SET_Porte_Entree_Vitre", true, false) as MeshInstance3D
@@ -641,21 +759,16 @@ func _hall() -> void:
 	vitre.material_override = _mat_vitre
 	var palier := find_child("SET_Fenetre_Palier_Vitre", true, false) as MeshInstance3D
 	poser_vue(palier, FOND_PALIER, null, 0.5).set_shader_parameter(&"profondeur", 6.0)
-	var eau := ShaderMaterial.new()
-	eau.shader = preload("res://shaders/filet_eau.gdshader")
-	for nom in ["SET_Filet_Eau", "SET_Filet_Eau_Cave"]:
-		(find_child(nom, true, false) as MeshInstance3D).material_override = eau
-	# La salle de bain n'est pas encore refaite : sa porte arrête l'ombre.
-	var bouchon := StaticBody3D.new()
-	bouchon.name = "Bouchon_Bain"
-	bouchon.collision_layer = PHYS_MONDE
-	var plein := CollisionShape3D.new()
-	var bloc := BoxShape3D.new()
-	bloc.size = Vector3(0.1, 0.4, 0.9)
-	plein.shape = bloc
-	bouchon.add_child(plein)
-	add_child(bouchon)
-	bouchon.position = _m(6.46, 5.45, 3.0)
+	for d in [["SET_Fuite", "DecorHall"], ["SET_Fuite_Bain", "Bain/Decor"], ["SET_Fuite_Cave", "DecorCave"]]:
+		var f := Fuite.new()
+		f.name = String(d[0]).trim_prefix("SET_")
+		add_child(f)
+		f.poser(find_child(d[0], true, false) as MeshInstance3D, get_node(d[1]))
+		_fuites.append(f)
+	_fuites[1].sur_carrelage()
+	# Venu de la cuisine, on a déjà tout vu.
+	fuite_venue = arrivee == &"cuisine"
+	_poser_fuite(Fuite.PLEINE if fuite_venue else -1.0)
 	# La sortie, sur le perron.
 	var zone := ExitZone.new()
 	zone.name = "Sortie_Perron"
@@ -668,6 +781,24 @@ func _hall() -> void:
 	add_child(zone)
 	zone.position = _m(4.05, 6.58, 0.4)
 	zone.reached.connect(_arrivee)
+
+
+## La salle de bain : sa porte laisse passer la flaque ; la bonde mène à la
+## cuisine.
+func _bonde() -> void:
+	degager_dessous(find_child("OBJ_Porte_Bain", true, false) as MeshInstance3D, 0.05)
+	var zone := ExitZone.new()
+	zone.name = "Sortie_Bonde"
+	zone.flaque_seulement = true
+	var forme := CollisionShape3D.new()
+	forme.name = "Shape"
+	var boite := BoxShape3D.new()
+	boite.size = Vector3(0.2, 0.2, 0.36)
+	forme.shape = boite
+	zone.add_child(forme)
+	add_child(zone)
+	zone.global_position = repere(&"Bonde").global_position
+	zone.reached.connect(func(): _changer_de_scene(CUISINE, &"bonde"))
 
 
 func _arrivee() -> void:
@@ -683,8 +814,11 @@ func _arrivee() -> void:
 func _cameras() -> void:
 	_camera("Salon", _m(-4.2, -1.75, 4.6), _m(-3.45, 3.3, 0.2), Vector3(-3.6, 1.2, -3.0), Vector3(6.9, 3.2, 6.0))
 	_camera("Hall", _m(2.5, -1.7, 4.4), _m(3.0, 3.9, 0.2), Vector3(2.85, 0.3, -3.5), Vector3(5.2, 1.4, 9.0))
-	_camera("Etage", _m(3.2, -1.9, 4.9), _m(3.4, 4.6, 2.1), Vector3(3.45, 2.7, -3.5), Vector3(6.4, 3.4, 9.0))
+	_camera("Etage", _m(3.2, -1.9, 4.9), _m(3.4, 4.6, 2.1), Vector3(3.365, 2.7, -3.5), Vector3(6.23, 3.4, 9.0))
 	_zone("Hall", "Pied_Escalier", Vector3(6.05, 0.3, -1.4), Vector3(1.2, 1.4, 4.8))
+	var b := bain.position
+	_camera("Bain", b + Vector3(1.45, 2.4, 0.75), b + Vector3(2.55, 0.35, -1.9), b + Vector3(1.985, 1.3, -1.6), Vector3(4.03, 3.0, 3.8), 62.0)
+	_camera("Alcove", b + Vector3(2.0, 1.1, -0.5), b + Vector3(4.6, 1.52, -1.85), b + Vector3(4.8, 1.3, -1.6), Vector3(1.6, 3.0, 3.8), 70.0, 0.2)
 	# Le palier de la cave, vu de sous l'escalier du hall : ses deux portes.
 	_camera("Palier", _m(7.4, 5.36, 1.5), _m(5.66, 5.24, 0.2), Vector3(5.98, 0.24, -5.0), Vector3(1.06, 1.48, 2.2), 56.0, 0.1)
 	_camera("Cave", _m(9.9, 0.5, 1.1), _m(7.8, 4.0, -1.8), Vector3(7.93, -1.6, -3.5), Vector3(5.2, 2.2, 3.4), 60.0)

@@ -77,32 +77,34 @@ Avec un seul fusible, l'enlever du circuit du perron l'éteint tout de suite. Si
 - **Chaque pièce a besoin d'un circuit précis** (allumé ou éteint) pour être jouée. On revient donc au tableau entre deux pièces, et l'ordre vient de ce qu'une pièce a ouvert l'accès à la suivante.
 - **Le fusible ne casse jamais le jeu** : chaque position est réversible, et le coin du tableau reste toujours dans le noir.
 
-## Le filet d'eau : du hall à la salle de bain (décidé le 23/12)
+## La fuite d'eau : du hall à la salle de bain (décidé le 23/12)
 
 **Le désir.** Dans le hall, le câble du perron file sous la porte de la cave. Elle est verrouillée, et son jour est trop fin pour la flaque.
 
-**L'idée.** Un filet d'eau descend l'escalier et se glisse sous cette même porte : l'eau passe là où l'ombre ne passe pas. On le remonte, marche après marche, jusqu'à la salle de bain. Aucun texte.
+**L'idée.** L'eau d'une fuite descend l'escalier et se glisse sous cette même porte : elle passe là où l'ombre ne passe pas. On la remonte, marche après marche, jusqu'à la salle de bain. Aucun texte.
 
-**La suite, dans la salle de bain (validé).** Le filet vient du siphon du lavabo, qui fuit. Il mène donc droit à la bonde, et traverse la bande de lumière du miroir : le joueur voit d'un coup le but et ce qui le barre. Le robinet qui goutte est chaud et fume : la vapeur et la buée sont annoncées par la même eau.
+**Pas tout de suite (décidé après l'essai du 23/12).** Le joueur découvre d'abord le hall. L'eau ne vient qu'une fois l'entrée et la porte de la cave vues de près, ou après une minute au rez-de-chaussée. Un plan la montre alors qui descend, puis passe sous la porte.
+
+**La suite, dans la salle de bain (décidé après le même essai).** Tout vient de la douche. Son rideau n'est tiré qu'à moitié : on la voit goutter et fumer, et la fuite sort de dessous la baignoire. Par moments, une bouffée de vapeur touche le miroir : le reflet baisse, puis revient. C'est la solution, en petit. Avant, l'eau venait du siphon du lavabo, et rien ne faisait penser à la douche.
 
 | Recette | Dans la salle de bain |
 |---|---|
-| Sortie visible | la bonde, au bout du filet d'eau |
-| Lumière | la lune, renvoyée par le miroir en travers du filet |
-| Noir total | la baignoire, derrière le rideau |
+| Sortie visible | la bonde du lavabo, qui luit |
+| Lumière | la lune, renvoyée par le miroir en travers de l'alcôve |
+| Noir total | la moitié de la baignoire derrière le rideau |
 | Forme humaine | ouvrir l'eau chaude de la douche |
 | Action sur la lumière | la buée couvre le miroir, la bande pâlit |
 
-**Dans le hall refait (23/12).** Le filet est là, de la porte de la salle de bain à celle de la cave (`shaders/filet_eau.gdshader`). Il descend côté mur : côté rampe, on ne le voyait pas. Il n'a aucune lueur propre : ses veines pâles renvoient la nuit de la pièce, la lune en bas des marches et le perron le long de l'escalier.
+**Comment elle est faite.** `tools/blender/fuite.py` pose des nappes minces, avec des flaques irrégulières, le long des joints du carrelage et des lames du parquet. Entre deux marches, l'eau goutte (`scripts/prototypes/fuite.gd`, `shaders/fuite_eau.gdshader`). Aucune lueur propre. Les gouttes sont de simples billes : une première version, avec un shader à part, accompagnait un blocage de la carte graphique.
 
 ## Le hall refait (23/12, à essayer)
 
 Même scène que le salon (Maj+7). Décor : `tools/blender/hall_refonte.py`.
 - **La porte d'entrée** : sa vitre luit quand le perron est allumé, on le voit de tout le hall. Son jour fait 1,5 cm.
 - **Le portemanteau** : la télé rase le sol, donc seuls ses 20 premiers centimètres font l'ombre qui mène à la porte. Son pied est un porte-parapluies rond de 22 cm de rayon. Ne pas l'affiner.
-- **La porte de la cave**, sous le palier. Le câble du perron et le filet d'eau passent dessous tous les deux.
+- **La porte de la cave**, sous le palier. Le câble du perron et la fuite passent dessous tous les deux.
 - **La lune** tombe en bandes sur le bas de l'escalier. Elle entrait aussi au salon, par la baie : un toit de terrasse et un auvent l'arrêtent.
-- **L'escalier** se monte et se descend. La porte de la salle de bain arrête l'ombre tant que la pièce n'est pas refaite.
+- **L'escalier** se monte et se descend. En haut, on passe en flaque sous la porte de la salle de bain.
 - **Le perron éteint** : la première fois qu'on revient sans le courant de l'entrée, un plan court montre la vitre noire de la porte, puis son jour, encore trop fin.
 - **Pas encore là** : l'œil de la tempête par la fenêtre du palier.
 
@@ -186,11 +188,27 @@ Le ventilateur quitte le parcours. La tirette de l'ampoule, déjà faite, est ga
 - La lanterne de la terrasse se voit par la baie, et s'éteint avec le circuit de l'entrée.
 - Au salon, l'image s'adapte à la télé, comme un œil : sinon la neige brûle tout l'écran. La mesure de lumière n'en dépend pas.
 
-## La cave refaite (23/12, à essayer)
-Même scène (Maj+7) : on y arrive de la cuisine, sur le palier, et l'on joue d'un trait jusqu'à la porte d'entrée. Décor : `tools/blender/cave_refonte.py`. Vérifié par `tests/test_cave_refonte.gd`.
+## La salle de bain refaite (23/12, à essayer)
+Même scène (Maj+7) : on part maintenant de l'étage, devant la chambre. Décor : `tools/blender/bain_refonte.py` ; jeu : `scripts/prototypes/bain_refonte.gd` ; vérifié par `tests/test_bain_refonte.gd`.
 
 **Le déroulé**
-1. **Le palier**, toujours noir. Trois choses à voir : le verrou de la porte du hall, la cordelette de l'ampoule, le filet d'eau qui descend.
+1. On remonte la fuite jusque sous la porte. Un plan montre la douche qui goutte et fume ; une bouffée part vers le miroir, le reflet au sol baisse, puis revient.
+2. En jeu, les bouffées continuent, plus faibles. Le reflet tue toujours qui le traverse, même à ce moment-là.
+3. Derrière la moitié tirée du rideau, c'est le seul noir total de la pièce. On s'y redresse, puis on marche jusqu'au robinet rouge et on ouvre l'eau chaude.
+4. Le miroir s'embue, le reflet s'éteint ; le plan finit sur la bonde du lavabo, où luit la cuisine. On traverse et l'on y coule.
+
+**Les choix**
+- La buée, la lune et la hauteur des marches sont celles de l'ancienne pièce : ça marchait. Ce qui change, c'est le plan (porte au fond à gauche, baignoire au milieu) et la douche visible dès l'entrée.
+- L'alcôve du lavabo dépasse de la cuisine de 1 m environ : dans les 4 m de la carte, la baignoire et le reflet se touchaient.
+- La lune entre ici par le toit, pas du même côté que dans le hall. On ne voit jamais les deux ensemble, et chacune n'éclaire que sa pièce.
+
+**La maison se joue à la suite** : la bonde mène à la cuisine grise, et la porte de la cave de la cuisine ramène au palier de la cave. Entre les deux, un simple fondu, en attendant la séquence du tuyau et du robinet.
+
+## La cave refaite (23/12, validée)
+Même scène (Maj+7) : on y arrive de la cuisine, sur le palier. Décor : `tools/blender/cave_refonte.py`. Vérifié par `tests/test_cave_refonte.gd`.
+
+**Le déroulé**
+1. **Le palier**, toujours noir. Trois choses à voir : le verrou de la porte du hall, la cordelette de l'ampoule, l'eau qui descend.
 2. **La cave.** La lampe de l'allée entre par le soupirail et barre le sol ; l'ombre du ballon d'eau chaude mène au tableau.
 3. **Le tableau**, en haut d'un marchepied, debout. Un appui déplace le fusible : entrée, puis cave, puis salon.
 4. **La remontée**, puis le verrou : la porte s'ouvre et reste ouverte.
@@ -240,8 +258,8 @@ Dessinée et calculée par `tools/plans/carte_maison.py`, avec la formule du cap
 ## Le parcours
 
 1. **Prologue, chambre** : inchangés.
-2. **Hall, premier passage** : la porte d'entrée et ses obstacles. Le câble du perron et un filet d'eau passent sous la porte de la cave ; elle est verrouillée de l'autre côté.
-3. **Salle de bain** : on remonte le filet d'eau jusqu'à elle. La buée, puis la bonde.
+2. **Hall, premier passage** : la porte d'entrée et ses obstacles. Le câble du perron passe sous la porte de la cave, verrouillée de l'autre côté. Quand on a vu les deux portes, l'eau descend l'escalier et passe dessous.
+3. **Salle de bain** : on remonte la fuite jusqu'à elle. La douche, la buée, puis la bonde.
 4. **Tuyau puis robinet**, d'un seul tenant : on jaillit dans la cuisine.
 5. **Cuisine** : le frigo, « s'étirer », la porte de la cave.
 6. **Cave, premier passage** : le fusible va sur le salon, le perron et le frigo s'éteignent. On ouvre le verrou vers le hall.
@@ -267,7 +285,7 @@ Dessinée et calculée par `tools/plans/carte_maison.py`, avec la formule du cap
 **Les pièces**
 6. *(réglé)* La cuisine : le frigo seul, la ligne droite jusqu'à la porte de la cave.
 7. *(réglé)* Le salon : les chaînes et la porte à ouvrir. Le ventilateur part.
-8. *(réglé)* Les tuyaux relient la salle de bain à la cuisine, en une séquence vue. L'idée vient du filet d'eau.
+8. *(réglé)* Les tuyaux relient la salle de bain à la cuisine, en une séquence vue. L'idée vient de la fuite d'eau.
 9. Faut-il de nouvelles pièces (bureau, cellier, grenier, chambre des parents) si une idée de lumière le mérite ?
 
 **Le pouvoir**

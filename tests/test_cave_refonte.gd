@@ -23,6 +23,7 @@ func _initialize() -> void:
 func _run() -> void:
 	Monde.chemin = "user://test_cave_refonte.cfg"
 	Monde.reinitialiser()
+	PieceGrise.venue = &"cuisine"
 	_niveau = (load(SCENE) as PackedScene).instantiate()
 	root.add_child(_niveau)
 	current_scene = _niveau

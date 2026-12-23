@@ -62,6 +62,8 @@ extends Piece
 
 const TEMPETE := preload("res://shaders/tempete_vitre.gdshader")
 const GOUTTES := preload("res://shaders/gouttes_verre.gdshader")
+## Où est la baignoire, dans la longueur (la refonte la décale).
+var baignoire_x := 0.0
 ## Les filets de vapeur débordent par le haut du rideau (repère de la pièce) :
 ## centre et demi-taille de la boîte d'émission.
 const FILETS_CENTRE := Vector3(0.9, 1.95, -2.35)
@@ -96,8 +98,8 @@ var buee := 0.0
 
 
 func _entrer() -> void:
-	Son.ambiance(&"douche" if douche_ouverte() else &"", 0.0, 1.5)
-	if not douche_ouverte() and not Monde.lire("bain/plan_entree", false):
+	Son.ambiance(&"douche" if _ouverte() else &"", 0.0, 1.5)
+	if not _ouverte() and not _lire("bain/plan_entree"):
 		_plan_entree.call_deferred()
 
 
@@ -108,7 +110,7 @@ func _plan_entree() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null or ombre == null:
 		return
-	Monde.noter("bain/plan_entree", true)
+	_noter("bain/plan_entree")
 	ombre.bloquer_commandes(duree_plan_entree)
 	var cin := Cinematique.new()
 	cin.name = "CinematiqueBain"
@@ -118,15 +120,16 @@ func _plan_entree() -> void:
 	cin.demarrer(cam)
 	# Le miroir est sur le mur droit ; le reflet tombe à 45° sur le sol, à
 	# l'entrée de l'alcôve : on cadre les deux.
-	var miroir := centre(_miroir) if _miroir else Vector3(5.19, 1.43, -1.85)
+	var ici := global_transform
+	var miroir: Vector3 = ici.affine_inverse() * centre(_miroir) if _miroir else Vector3(5.19, 1.43, -1.85)
 	var tache := Vector3(miroir.x - miroir.y, 0.0, miroir.z)
 	var entre := (miroir + tache) * 0.5
 	# Depuis l'axe de l'alcôve (comme sa caméra de jeu) : le miroir au fond,
 	# la bande de lumière au sol devant.
-	cin.couper(Vector3(2.2, 1.2, -0.6), entre + Vector3(0.3, 0.2, 0.0))
-	cin.plan(Vector3(2.6, 1.05, -0.9), entre + Vector3(0.4, 0.25, 0.0), 2.4, 58.0)
+	cin.couper(ici * Vector3(2.2, 1.2, -0.6), ici * (entre + Vector3(0.3, 0.2, 0.0)))
+	cin.plan(ici * Vector3(2.6, 1.05, -0.9), ici * (entre + Vector3(0.4, 0.25, 0.0)), 2.4, 58.0)
 	await attendre.call(2.6)
-	cin.plan(Vector3(2.4, 1.75, -0.4), Vector3(0.7, 1.2, -2.5), 2.4, 48.0)
+	cin.plan(ici * Vector3(2.4, 1.75, -0.4), ici * Vector3(0.7 + baignoire_x, 1.2, -2.5), 2.4, 48.0)
 	await attendre.call(3.2)
 	await cin.terminer(1.2)
 	if is_instance_valid(ombre):
@@ -146,7 +149,7 @@ func _preparer() -> void:
 	_preparer_gouttes()
 	_preparer_mitigeur()
 	_preparer_tempete()
-	var ouverte := douche_ouverte()
+	var ouverte := _ouverte()
 	_couler(ouverte)
 	poser_buee(1.0 if ouverte else 0.0)
 	poser_vapeur(1.0 if ouverte else 0.0)
@@ -192,8 +195,18 @@ func eclair() -> void:
 
 
 ## Vrai une fois l'eau chaude ouverte.
-static func douche_ouverte() -> bool:
-	return bool(Monde.lire("bain/douche", false))
+func _ouverte() -> bool:
+	return bool(_lire("bain/douche"))
+
+
+## Ce que le monde retient de la pièce (le prototype de la refonte garde le
+## sien : il ne touche pas à la partie du joueur).
+func _lire(cle: String) -> Variant:
+	return Monde.lire(cle, false)
+
+
+func _noter(cle: String) -> void:
+	Monde.noter(cle, true)
 
 
 ## Le mitigeur : on l'atteint debout, du fond de la baignoire (la zone tient
@@ -216,7 +229,7 @@ func _preparer_mitigeur() -> void:
 	add_child(zone)
 	zone.global_position = centre(objet)
 	zone.interacted.connect(_sur_mitigeur)
-	_activer_mitigeur(not douche_ouverte())
+	_activer_mitigeur(not _ouverte())
 
 
 func _activer_mitigeur(oui: bool) -> void:
@@ -226,7 +239,7 @@ func _activer_mitigeur(oui: bool) -> void:
 
 
 func _sur_mitigeur(shadow: ShadowController) -> void:
-	if douche_ouverte():
+	if _ouverte():
 		return
 	var cible := centre(find_child("OBJ_Mitigeur", true, false) as MeshInstance3D)
 	var contact := shadow.geste_vers(cible) if shadow else 0.0
@@ -238,9 +251,9 @@ func _sur_mitigeur(shadow: ShadowController) -> void:
 ## Ouvre l'eau chaude : l'eau coule, la vapeur monte, puis le miroir
 ## s'embue et le reflet pâlit.
 func ouvrir_douche() -> void:
-	if douche_ouverte():
+	if _ouverte():
 		return
-	Monde.noter("bain/douche", true)
+	_noter("bain/douche")
 	_activer_mitigeur(false)
 	Son.jouer(&"robinet", centre(find_child("OBJ_Mitigeur", true, false) as MeshInstance3D), -4.0)
 	Son.ambiance(&"douche", 0.0, 1.0)
@@ -372,7 +385,7 @@ func _preparer_filets() -> void:
 	_filets.draw_pass_1 = quad
 	_filets.visibility_aabb = AABB(Vector3(-2.0, -0.5, -1.0), Vector3(4.5, 2.0, 3.5))
 	add_child(_filets)
-	_filets.position = FILETS_CENTRE
+	_filets.position = FILETS_CENTRE + Vector3.RIGHT * baignoire_x
 
 
 ## Les gouttes sur le miroir : un voile juste devant le verre.
@@ -426,7 +439,7 @@ func _preparer_eau() -> void:
 	var t := (POMMEAU.y - FOND) / 1.0
 	_eau.visibility_aabb = AABB(Vector3(-0.3, -t - 0.2, -0.3), Vector3(0.9, t + 0.4, 0.6))
 	add_child(_eau)
-	_eau.global_position = global_transform * POMMEAU
+	_eau.position = POMMEAU + Vector3.RIGHT * baignoire_x
 
 
 ## La vapeur : un volume de brouillard qui tient toute la pièce, plus dense
@@ -458,7 +471,7 @@ func _preparer_vapeur() -> void:
 	_panache.height_falloff = 0.0
 	panache.material = _panache
 	add_child(panache)
-	panache.position = Vector3(0.9, 1.6, -2.3)
+	panache.position = Vector3(0.9 + baignoire_x, 1.6, -2.3)
 
 
 func _couler(oui: bool) -> void:

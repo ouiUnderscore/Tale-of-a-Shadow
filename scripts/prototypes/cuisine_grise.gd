@@ -138,6 +138,9 @@ func _arrivee() -> void:
 	if ombre.etiree:
 		await ombre.etirement_fini
 	reussi = true
+	if arrivee == &"bonde":           # on joue la refonte à la suite
+		_changer_de_scene("res://scenes/prototypes/salon_refonte.tscn", &"cuisine")
+		return
 	ombre.bloquer_commandes(3600.0)
 	_message("La cave est derrière : le prototype s'arrête ici.\nR pour recommencer", Control.PRESET_CENTER, 30)
 

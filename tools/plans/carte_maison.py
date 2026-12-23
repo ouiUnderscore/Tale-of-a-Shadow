@@ -271,7 +271,7 @@ def dessiner(chemin):
         for i, l in enumerate(sous):
             o.append(f'<text x="{gx}" y="{gy + 222 + i * 17}" fill="{C["doux"]}" font-size="12">{l}</text>')
     vignette(40, "Étage", [(0, 6.4, 4.8, 6, "palier, en balcon sur le hall", C["sol"]), (5.4, 6.4, 1, 4.8, "esc.", "#242b36"),
-                           (6.4, 10.4, 2.8, 6, "salle de bain|(sur la cuisine)", "#16283a"),
+                           (6.4, 10.5, 2.8, 6, "salle de bain|(sur la cuisine)", "#16283a"), (10.5, 11.7, 4.1, 5.2, "lav.", "#16283a"),
                            (0, 5.4, 0.9, 4.8, "vide du hall", C["fond"])],
              ["La fuite part du siphon du lavabo, sort sous la porte", "de la salle de bain et descend l'escalier.", "La chambre donne sur le palier."])
     vignette(480, "Cave", [(0, 1, 2, 5.15, "esc.", "#242b36"), (0, 1, 5.15, 6, "palier", "#2c2418"),

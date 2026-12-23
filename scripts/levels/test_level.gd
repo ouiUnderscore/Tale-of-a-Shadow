@@ -30,7 +30,7 @@ const SALLES_TEST := {
 	KEY_4: "res://scenes/levels/test_room_4.tscn",
 	KEY_5: "res://scenes/levels/test_lumiere.tscn",
 	KEY_6: "res://scenes/prototypes/cuisine_grise.tscn",   # refonte du 23/12, en blocs
-	KEY_7: "res://scenes/prototypes/salon_refonte.tscn",   # refonte : le salon et le hall gris
+	KEY_7: "res://scenes/prototypes/salon_refonte.tscn",   # refonte : la maison, sauf la cuisine
 }
 ## L'état du monde quand on arrive en jouant dans chaque pièce (raccourcis
 ## 1-9) : les pouvoirs et les morceaux déjà retrouvés, et où est le fusible.

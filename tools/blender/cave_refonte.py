@@ -7,7 +7,7 @@ On garde de l'ancienne cave (cave.py) ce qui marche : la bande de lumière du
 soupirail, l'ombre du ballon qui mène au tableau, le marchepied, la tirette de
 l'ampoule. Ce qui change : elle est à sa vraie place, sous la cuisine, son
 escalier sous celui du hall ; son palier a deux portes face à face (le hall et
-la cuisine), qui sont dans hall_refonte.py ; le filet d'eau du hall y finit.
+la cuisine), qui sont dans hall_refonte.py ; la fuite d'eau du hall y finit.
 
 Repère : celui de cave.py. Dans la carte (tools/plans/carte_maison.py) :
 x_carte = x + 5,4 ; y_carte = y + 2 ; z_carte = z - 2,4.
@@ -47,7 +47,6 @@ def _lib(nom):
 
 
 C = _lib("cave.py")
-ruban = _lib("hall_refonte.py")["ruban"]
 boite, cylindre, ellipsoide, orienter = C["boite"], C["cylindre"], C["ellipsoide"], C["orienter"]
 objet, cube, mur_perce, mat, _lumiere = C["objet"], C["cube"], C["mur_perce"], C["mat"], C["_lumiere"]
 SORTIE = os.path.join(os.path.dirname(C["SORTIE"]), "Shadow_Cave_Refonte.blend")
@@ -65,7 +64,7 @@ ALLEE = C["PERRON"]
 def materiaux():
     M = C["materiaux"]()
     M["pictos"] = C["mat_image"]("M_Circuits_Pictos", "pictos_circuits", 0.75)
-    M["eau"] = mat("M_Eau_Filet", (0.1, 0.13, 0.16), 0.08)
+    M["eau"] = mat("M_Eau", (0.1, 0.13, 0.16), 0.08)
     return M
 
 
@@ -135,23 +134,28 @@ def lampe_allee(M):
     objet("SET_Lampe_Allee", bm, [M["metal_sombre"]], sans_ombre=1, sans_collision=1)
 
 
-def filet_eau(M):
-    """La suite du filet du hall : sous la porte, le palier, les marches, et la
-    grille au sol."""
-    e, x = 0.003, 0.2
-    z = H + e
-    pts = [(V((XM - 0.02, 3.44, z)), 0.07), (V((x - 0.03, 3.38, z)), 0.06), (V((x, PALIER + 0.08, z)), 0.05), (V((x, PALIER - 0.006, z)), 0.04)]
+def fuite(M):
+    """La suite de la fuite du hall : sous la porte, le palier, les marches,
+    jusqu'à la grille au sol."""
+    f = _lib("fuite.py")["Fuite"]("SET_Fuite_Cave", objet, 20.0)
+    x = 0.2
+    bord = PALIER - 0.008
+    f.nappe((XM - 0.0, 0.5, bord, 3.7), H, [(XM, 3.44, 0.018), (x, 3.42, 0.014), (x, bord - 0.01, 0.013)],
+            [(XM + 0.08, 3.44, 0.05), (x, bord + 0.05, 0.03)])
+    f.goutte(x, bord - 0.004, H, CONTRE)
     for k in range(1, MARCHES):
-        z = H - CONTRE * k + e
-        ya, yb = PALIER - GIRON * (k - 1), PALIER - GIRON * k
-        dx = 0.02 * math.sin(k * 2.1)
-        pts += [(V((x + dx * 0.4, ya - 0.012, z)), 0.035), (V((x + dx, (ya + yb) / 2, z)), 0.05), (V((x + dx * 0.4, yb - 0.008, z)), 0.036)]
-    g = V((C["AMPOULE"].x - 0.3, C["AMPOULE"].y - 0.1, e + 0.003))
-    pts += [(V((px, py, e)), l) for px, py, l in ((x, 0.25, 0.09), (x + 0.12, 0.15, 0.12), (0.7, 0.13, 0.07), (1.15, 0.32, 0.08),
-                                                (1.45, 0.75, 0.055), (1.95, 0.98, 0.07), (2.25, 1.3, 0.05))]
-    pts.append((g, 0.07))
-    ruban(pts, M["eau"])
-    bpy.data.objects["SET_Filet_Eau"].name = "SET_Filet_Eau_Cave"
+        z, y1, av = H - CONTRE * k, PALIER - GIRON * (k - 1) - 0.016, PALIER - GIRON * k - 0.008
+        a, b = x + 0.03 * math.sin(k * 2.1), x + 0.03 * math.sin((k + 1) * 2.1)
+        f.nappe((XM + 0.02, 0.42, av, y1 + 0.004), z,
+                [(a, y1, 0.014), (a, y1 - 0.09, 0.011), (b, av + 0.07, 0.01), (b, av - 0.01, 0.012)],
+                [(a, y1 - 0.02, 0.036 + 0.01 * math.sin(k * 1.7)), (b, av + 0.03, 0.026)])
+        f.goutte(b, av - 0.004, z, CONTRE)
+    a, y = x + 0.03 * math.sin(MARCHES * 2.1), PALIER - GIRON * (MARCHES - 1) - 0.02
+    g = V((C["AMPOULE"].x - 0.3, C["AMPOULE"].y - 0.1, 0))
+    f.nappe((XM + 0.02, g.x + 0.12, 0.01, g.y + 0.12), 0.0,
+            [(a, y, 0.02), (a + 0.04, 0.14, 0.02), (0.72, 0.13, 0.016), (1.2, 0.34, 0.016), (1.95, 0.98, 0.014), (g.x, g.y, 0.02)],
+            [(a, y - 0.05, 0.08), (a + 0.12, 0.15, 0.06), (1.2, 0.35, 0.06), (1.62, 0.7, 0.045), (g.x - 0.05, g.y - 0.04, 0.07)])
+    f.finir(M["eau"])
 
 
 def lumieres():
@@ -178,7 +182,7 @@ def construire():
     C["rangement"](M)
     C["details"](M)
     lampe_allee(M)
-    filet_eau(M)
+    fuite(M)
     lumieres()
     for nom, p in (("Pied_Escalier", (CAGE / 2, 0.2, 0.0)), ("Coin_Tableau", (4.8, 3.44, 0.0))):
         o = bpy.data.objects.new(nom, None)

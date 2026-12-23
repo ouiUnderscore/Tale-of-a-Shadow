@@ -3,7 +3,7 @@
 Mis à jour le 18 décembre 2026, branche `feat-monde`.
 
 ## Refonte du level design (23/12)
-Seule la chambre tient : le parcours de la maison est repris de zéro. Plan et questions ouvertes : `docs/refonte_maison.md` (et `docs/refonte_maison.html`). La carte et le prototype gris de la cuisine sont validés (Maj+6 ; son décor reste à faire). Le salon et le hall refaits sont validés ; la cave refaite, avec son décor, est à essayer (Maj+7, la même scène : on joue de la cave à la porte d'entrée). Ensuite : la salle de bain et le décor de la cuisine, puis remplacer les anciennes pièces.
+Seule la chambre tient : le parcours de la maison est repris de zéro. Plan et questions ouvertes : `docs/refonte_maison.md` (et `docs/refonte_maison.html`). La carte et le prototype gris de la cuisine sont validés (Maj+6 ; son décor reste à faire). Le salon, le hall et la cave refaits sont validés ; la salle de bain refaite est à essayer (Maj+7 : on joue maintenant toute la maison à la suite, de la chambre à la porte d'entrée, en passant par la cuisine grise). Ensuite : le décor de la cuisine, la séquence du tuyau et du robinet, puis remplacer les anciennes pièces.
 
 ## Où on en est
 

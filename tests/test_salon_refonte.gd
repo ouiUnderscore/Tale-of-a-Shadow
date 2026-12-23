@@ -30,6 +30,7 @@ func _run() -> void:
 	_capteur = _ombre.get_node("LightSensor")
 	_ombre.etirement_fini.connect(func(passe: bool): _fins.append(passe))
 	_piece._plan_perron_vu = true       # vu dans test_cave_refonte
+	_piece.fuite_venue = true          # vue dans test_bain_refonte
 	_poser(4.9, 5.2)
 	await _frames(40)
 
@@ -45,7 +46,12 @@ func _run() -> void:
 		bas = minf(bas, await _grimper(but))
 	_check(_ombre.global_position.y > 2.75 and not _ombre.is_dead, "on monte jusqu'au palier (hauteur %.2f, encre au plus bas %.2f)" % [_ombre.global_position.y, bas])
 	await _aller(6.7, 5.45, 150)
-	_check(_x() < 6.45, "la porte de la salle de bain arrête l'ombre, en attendant la pièce (x %.2f)" % _x())
+	_check(_x() > 6.55 and _piece.lieu == &"bain", "on passe sous la porte de la salle de bain (x %.2f)" % _x())
+	for i in 900:                       # le plan du miroir
+		await physics_frame
+		if not _ombre.is_in_action():
+			break
+	await _aller(6.2, 5.45, 150)
 	for but in [Vector2(5.95, 5.1), Vector2(5.95, 0.6)]:
 		await _aller(but.x, but.y, 700)
 	_check(_ombre.global_position.y < 0.05 and not _ombre.is_dead, "et l'on redescend (encre %.2f)" % _ombre.ink)
