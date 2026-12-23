@@ -339,6 +339,14 @@ def egouttoir(M):
         bpy.data.objects.remove(bpy.data.objects[nom])
 
 
+def reperes():
+    """Le bout du bec : d'où sort l'ombre (scripts/prototypes/robinet.gd)."""
+    x0, x1, y0, y1, _ = B["EVIER"]
+    o = bpy.data.objects.new("Bec_Robinet", None)
+    o.location = ((x0 + x1) / 2, (y0 + y1) / 2, PLAN[4] + 0.27)
+    bpy.data.collections["MARK"].objects.link(o)
+
+
 def construire():
     B["nouveau_fichier"]()
     M = materiaux()
@@ -352,6 +360,7 @@ def construire():
     dans_le_faisceau(M)
     buffet(M)
     murs_habites(M)
+    reperes()
     bpy.ops.wm.save_as_mainfile(filepath=SORTIE)
     bpy.ops.file.make_paths_relative()
     bpy.ops.wm.save_mainfile()

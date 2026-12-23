@@ -55,6 +55,7 @@ const TRAVERSE_AU_PALIER := ["SET_Mur_Droit", "OBJ_Porte_Cuisine", "SET_Porte_Cu
 const CAVE_VUE_DU_PALIER := ["SET_Palier", "SET_Marches", "SET_Contremarches", "SET_Limons", "SET_Rampe", "SET_Mur_Gauche",
 		"SET_Fuite_Cave", "SET_Cable_Perron", "SET_Cable_Tirette", "OBJ_Tirette", "SET_Tirette_Boitier"]
 const CAVE_VUE_DU_HALL := ["SET_Palier", "SET_Marches", "SET_Contremarches", "SET_Limons", "SET_Fuite_Cave", "SET_Cable_Perron"]
+const Tuyau := preload("res://scripts/prototypes/tuyau_refonte.gd")
 const Fuite := preload("res://scripts/prototypes/fuite.gd")
 const CHAINES: Array[StringName] = [&"film", &"meteo", &"dessin", &"neige"]
 const DOSSIER := "res://assets/levels/salon/salon_chaine_%s_diff.jpg"
@@ -134,6 +135,7 @@ var _corps_porte_cave: Array[CollisionObject3D] = []
 var _maillages := {}
 var _plan_ampoule_vu := false
 var _plan_perron_vu := false
+var _plonge := false
 ## L'eau du hall, celle de la salle de bain et celle de la cave.
 var _fuites: Array[Fuite] = []
 ## L'eau est-elle venue ? Et ce qu'on a vu avant : l'entrée, la cave, le temps.
@@ -798,7 +800,39 @@ func _bonde() -> void:
 	zone.add_child(forme)
 	add_child(zone)
 	zone.global_position = repere(&"Bonde").global_position
-	zone.reached.connect(func(): _changer_de_scene(CUISINE, &"bonde"))
+	zone.reached.connect(_plonger)
+
+
+## La caméra suit l'ombre dans le trou, et l'on est dans le tuyau
+## (tuyau_refonte.gd) : ni fondu, ni chargement.
+func _plonger() -> void:
+	if _plonge:
+		return
+	_plonge = true
+	ombre.bloquer_commandes(3600.0)
+	var trou := repere(&"Bonde").global_position
+	Son.jouer(&"glisse_flaque", trou, -6.0, 0.1)
+	bain.get_node("LueurBonde").visible = false
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		var cin := Cinematique.new()
+		cin.name = "CinematiqueBonde"
+		niveau.add_child(cin)
+		cin.demarrer(cam)
+		cin.plan(trou + Vector3(-0.12, 0.3, 0.02), trou, 0.5, 50.0)
+		# Elle s'enfonce dans le trou sous nos yeux.
+		ombre.set_physics_process(false)
+		for nom in ["Halo", "Silhouette"]:
+			(ombre.get_node(nom) as VisualInstance3D).layers = 0
+		var t := create_tween()
+		t.tween_property(ombre, "global_position", trou, 0.4)
+		t.tween_interval(0.25)
+		t.tween_property(ombre, "global_position", trou + Vector3.DOWN * 0.1, 0.5).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		await t.finished
+		ombre.visible = false
+		cin.plan(trou + Vector3(-0.004, 0.012, 0.0), trou + Vector3.DOWN * 0.3, 0.55, 70.0)
+		await get_tree().create_timer(0.5).timeout
+	Tuyau.partir(get_tree(), CUISINE, &"bonde")
 
 
 func _arrivee() -> void:

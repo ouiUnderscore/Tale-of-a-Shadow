@@ -175,10 +175,37 @@ func _run() -> void:
 	await _appui(&"transform")
 	await _frames(25)
 	await _vers(_b(Vector3(4.96, 0.0, -1.85)), 120)
-	await _frames(90)
-	_check(current_scene != null and current_scene.scene_file_path.ends_with("cuisine_refonte.tscn"), "en flaque, on coule dans la bonde : la cuisine")
-	if current_scene:
-		_check(current_scene.get_node("Piece").arrivee == &"bonde", "elle sait d'où l'on vient")
+	await _frames(140)
+	_check(current_scene != null and current_scene.scene_file_path.ends_with("tuyau_refonte.tscn"), "en flaque, on coule dans la bonde : le tuyau")
+	# La cuisine se charge en temps réel, l'horloge du test va bien plus vite :
+	# on borne l'attente à la montre.
+	var limite := Time.get_ticks_msec() + 30000
+	while Time.get_ticks_msec() < limite:
+		await physics_frame
+		if current_scene and current_scene.scene_file_path.ends_with("cuisine_refonte.tscn"):
+			break
+	_check(current_scene != null and current_scene.scene_file_path.ends_with("cuisine_refonte.tscn"), "au bout du tuyau, la cuisine")
+	if current_scene and current_scene.has_node("Piece"):
+		var cuisine := current_scene.get_node("Piece")
+		var jet := current_scene.get_node("Shadow") as ShadowController
+		await _frames(10)
+		_check(cuisine.arrivee == &"bonde" and not jet.visible, "l'ombre est encore dans le robinet")
+		for i in 1500:
+			await physics_frame
+			if jet.visible and not jet.is_in_action():
+				break
+		await _frames(30)
+		_check(cuisine.robinet.ouvert and cuisine.robinet.eau.emitting, "le bras a ouvert l'eau")
+		_check(jet.visible and not jet.is_dead and absf(jet.global_position.y - 0.75) < 0.06, "elle tombe dans le bac (%s)" % jet.global_position)
+		_check(root.get_node_or_null("EclatTuyau") == null, "le blanc est levé")
+		# R : on repart du bac, sans revoir le robinet.
+		cuisine.venue = cuisine.arrivee
+		reload_current_scene()
+		await _frames(60)
+		cuisine = current_scene.get_node("Piece")
+		jet = current_scene.get_node("Shadow") as ShadowController
+		_check(cuisine.arrivee == &"bonde" and jet.visible and not jet.is_in_action(), "R : elle repart du bac, libre")
+		_check(cuisine.robinet.eau.emitting and cuisine.robinet.get_node_or_null("CinematiqueRobinet") == null, "l'eau coule déjà, sans la cinématique")
 		await _frames(30)
 		current_scene.get_node("Piece")._arrivee()
 		await _frames(90)

@@ -260,7 +260,11 @@ func _process(delta: float) -> void:
 	_appliquer(_t)
 	if _t >= duree:
 		_fini = true
-		Monde.passer(scene_file_path, SUIVANTE, ENTREE, get_tree())
+		_finir()
+
+
+func _finir() -> void:
+	Monde.passer(scene_file_path, SUIVANTE, ENTREE, get_tree())
 
 
 ## Place la vue au temps `t` : l'avance par poussées, la tête qui se tend et

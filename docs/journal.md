@@ -1024,3 +1024,15 @@ fait, et la correction.
 - Le frigo, blanc à 60 cm de sa lampe, brûlait toute l'image. Il est plus sombre, et l'image s'adapte à l'ouverture.
 - En réutilisant l'ancienne cuisine, elle avait laissé une corbeille flotter dans le vide, là où le plan de travail s'arrête désormais.
 - De petits objets portaient la texture du carrelage mural.
+
+
+## 23/12 : du lavabo à l'évier, sans chargement
+
+**La demande.** Fusionner l'animation du robinet, qui plaît, avec celle du tuyau, sans écran de chargement.
+
+**Ce qui est fait.** L'ombre coule dans la bonde, la caméra la suit, on rampe dans le tuyau, et le flash de la sortie s'ouvre sur le robinet de la cuisine. La cuisine se charge pendant qu'on rampe ; la bascule, 0,4 s sur ce PC, est cachée par le flash.
+
+**Ce que l'IA a mal fait.**
+- Recommencer la cuisine (R) rejouait toute la cinématique : vu en relisant le code.
+- Aux premières images, l'ombre disparaissait avant que la caméra arrive, l'eau brillait comme un néon et le halo du joueur dessinait une assiette sur le meuble. Rien de cela ne se voyait dans les tests.
+- Ses essais ont écrasé leurs propres chronos : la première prise de vue n'a rien prouvé sur la fluidité, il a fallu la refaire.

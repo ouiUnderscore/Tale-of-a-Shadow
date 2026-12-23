@@ -2,8 +2,11 @@ extends "res://scripts/prototypes/cuisine_grise.gd"
 ## La cuisine refaite (refonte du 23/12), avec son décor
 ## (tools/blender/cuisine_refonte.py). Le jeu est celui du prototype gris,
 ## validé : la lampe, le battant, le tabouret et leurs collisions en viennent.
-## Ici on ne fait qu'habiller, et arriver dans le bac de l'évier.
+## Ici on ne fait qu'habiller, et arriver dans le bac de l'évier. Venu de la
+## salle de bain par le tuyau, on jaillit du robinet (robinet.gd).
 
+const Robinet := preload("res://scripts/prototypes/robinet.gd")
+const Tuyau := preload("res://scripts/prototypes/tuyau_refonte.gd")
 const FOND_PERRON := preload("res://assets/levels/cuisine/cuisine_vue_fond_diff_1k.jpg")
 const FOND_NUIT := preload("res://assets/levels/cuisine/cuisine_vue_fond_nuit_diff_1k.jpg")
 ## Au fond du bac, sous le robinet.
@@ -14,7 +17,12 @@ const EVIER := Vector3(8.85, 5.67, 0.76)
 @export var oeil_entrouvert := Vector2(1.7, 0.16)
 @export var oeil_ouvert := Vector2(0.85, 0.24)
 
+## Sur le robinet, au sortir du tuyau : assez clair pour lire l'encre du bras.
+@export var oeil_robinet := Vector2(3.2, 0.3)
+
+var robinet: Robinet
 var _env: Environment
+var _jaillit := false
 
 
 func _preparer() -> void:
@@ -22,6 +30,11 @@ func _preparer() -> void:
 	_env = (niveau.get_node("WorldEnvironment") as WorldEnvironment).environment
 	_regler_oeil(1.0)
 	ombre.poser_depart(Transform3D(Basis.IDENTITY, _m(EVIER.x, EVIER.y, EVIER.z)))
+	robinet = Robinet.new()
+	robinet.name = "Robinet"
+	add_child(robinet)
+	robinet.poser(find_child("Bec_Robinet", true, false), find_child("OBJ_Robinet_Poignee", true, false),
+			find_child("SET_Evier_Bonde", true, false))
 	poser_vue(find_child("SET_Fenetre_Vitre", true, false) as MeshInstance3D, FOND_PERRON, FOND_NUIT)
 
 
@@ -30,6 +43,18 @@ func _entrer() -> void:
 	ombre.sonder_etirement = false
 	Son.ambiance(&"cuisine", 0.0, 1.5)
 	_message("La cuisine refaite.  R : tout recommencer", Control.PRESET_TOP_RIGHT, 16)
+	if arrivee == &"bonde":
+		if Tuyau.sortie():
+			_jaillir.call_deferred()
+		else:
+			robinet.ouvrir()
+
+
+func _jaillir() -> void:
+	_jaillit = true
+	_regler_oeil(1.0)
+	robinet.chassee.connect(func(): _jaillit = false)
+	robinet.jaillir(ombre)
 
 
 ## Les murs et les meubles sont dans le décor.
@@ -69,6 +94,8 @@ func _habiller(porteur: Node3D, noms: Array) -> void:
 func _regler_oeil(part: float) -> void:
 	var x := smoothstep(angle_entrouvert, angle_ouvert, angle_battant())
 	var vise := oeil_entrouvert.lerp(oeil_ouvert, x)
+	if _jaillit:
+		vise = oeil_robinet
 	_env.tonemap_exposure = lerpf(_env.tonemap_exposure, vise.x, part)
 	_env.ambient_light_energy = lerpf(_env.ambient_light_energy, vise.y, part)
 

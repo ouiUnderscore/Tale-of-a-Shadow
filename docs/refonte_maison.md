@@ -97,7 +97,7 @@ Avec un seul fusible, l'enlever du circuit du perron l'éteint tout de suite. Si
 
 **Comment elle est faite.** `tools/blender/fuite.py` pose des nappes minces, avec des flaques irrégulières, le long des joints du carrelage et des lames du parquet. Entre deux marches, l'eau goutte (`scripts/prototypes/fuite.gd`, `shaders/fuite_eau.gdshader`). Aucune lueur propre. Les gouttes sont de simples billes : une première version, avec un shader à part, accompagnait un blocage de la carte graphique.
 
-## Le hall refait (23/12, à essayer)
+## Le hall refait (23/12)
 
 Même scène que le salon (Maj+7). Décor : `tools/blender/hall_refonte.py`.
 - **La porte d'entrée** : sa vitre luit quand le perron est allumé, on le voit de tout le hall. Son jour fait 1,5 cm.
@@ -195,7 +195,7 @@ Le ventilateur quitte le parcours. La tirette de l'ampoule, déjà faite, est ga
 - La lanterne de la terrasse se voit par la baie, et s'éteint avec le circuit de l'entrée.
 - Au salon, l'image s'adapte à la télé, comme un œil : sinon la neige brûle tout l'écran. La mesure de lumière n'en dépend pas.
 
-## La salle de bain refaite (23/12, à essayer)
+## La salle de bain refaite (23/12)
 Même scène (Maj+7) : on part maintenant de l'étage, devant la chambre. Décor : `tools/blender/bain_refonte.py` ; jeu : `scripts/prototypes/bain_refonte.gd` ; vérifié par `tests/test_bain_refonte.gd`.
 
 **Le déroulé**
@@ -209,7 +209,19 @@ Même scène (Maj+7) : on part maintenant de l'étage, devant la chambre. Décor
 - L'alcôve du lavabo dépasse de la cuisine de 1 m environ : dans les 4 m de la carte, la baignoire et le reflet se touchaient.
 - La lune entre ici par le toit, pas du même côté que dans le hall. On ne voit jamais les deux ensemble, et chacune n'éclaire que sa pièce.
 
-**La maison se joue à la suite** : la bonde mène à la cuisine, et la porte de la cave de la cuisine ramène au palier de la cave. Entre les deux, un simple fondu, en attendant la séquence du tuyau et du robinet.
+**La maison se joue à la suite** : la bonde mène à la cuisine, et la porte de la cave de la cuisine ramène au palier de la cave.
+
+## Du lavabo à l'évier : le tuyau et le robinet (23/12)
+Une seule séquence, sans écran de chargement (Maj+7, par la bonde du lavabo). Code : `scripts/prototypes/tuyau_refonte.gd` (la descente) et `scripts/prototypes/robinet.gd` (la sortie). Vérifié par `tests/test_bain_refonte.gd`.
+
+1. **La bonde.** L'ombre coule dedans, la caméra la suit dans le trou.
+2. **Le tuyau**, en vue subjective, 17 s. La cuisine se charge pendant ce temps. Le saut abrège.
+3. **Le flash blanc.** On bascule sur la cuisine derrière le blanc ; il se lève quand elle est affichée. Si elle n'est pas prête (saut trop tôt), le blanc tient jusque-là.
+4. **Le robinet.** Le bras d'encre sort du bec, ouvre l'eau, et l'eau chasse l'ombre dans le bac. L'eau reste ouverte.
+
+Capture : `docs/screens/2026-12-23_tuyau_robinet.png`.
+
+R recommence la cuisine depuis le bac, sans rejouer le robinet. La séquence sert à n'importe quel évier : `Tuyau.partir(arbre, scène, provenance)` d'un côté, un `Robinet` posé sur le bec de l'autre.
 
 ## La cave refaite (23/12, validée)
 Même scène (Maj+7) : on y arrive de la cuisine, sur le palier. Décor : `tools/blender/cave_refonte.py`. Vérifié par `tests/test_cave_refonte.gd`.
