@@ -1,10 +1,10 @@
 extends SceneTree
-## Prototype gris de la cuisine (refonte du 23/12), joué en entier :
-##   godot --headless --path . -s res://tests/test_cuisine_grise.gd
+## La cuisine refaite (refonte du 23/12), jouée en entier :
+##   godot --headless --path . -s res://tests/test_cuisine_refonte.gd
 ## Le robinet, le frigo ouvert debout sans brûler, le tabouret poussé comme un
 ## bouclier, puis « s'étirer » (maintenir et diriger) sous la porte de la cave.
 
-const SCENE := "res://scenes/prototypes/cuisine_grise.tscn"
+const SCENE := "res://scenes/prototypes/cuisine_refonte.tscn"
 
 var _failures := 0
 var _niveau: Node
@@ -20,7 +20,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	Monde.chemin = "user://test_cuisine_grise.cfg"
+	Monde.chemin = "user://test_cuisine_refonte.cfg"
 	Monde.reinitialiser()
 	_niveau = (load(SCENE) as PackedScene).instantiate()
 	root.add_child(_niveau)
@@ -33,11 +33,16 @@ func _run() -> void:
 	await _frames(40)
 
 	print("== À l'arrivée, frigo entrouvert")
-	_check(_ombre.global_position.y > 0.85, "on arrive sur le plan de travail, au robinet")
-	_check(_ombre.light_level < 0.02, "le robinet est dans le noir (%.3f)" % _ombre.light_level)
+	_check(_ombre.global_position.y > 0.7, "on arrive dans le bac de l'évier")
+	_check(_ombre.light_level < 0.02, "le bac est dans le noir (%.3f)" % _ombre.light_level)
 	var seuil := _seuil()
 	_check(seuil.max() < 0.001, "la porte de la cave n'est pas éclairée (%.3f)" % seuil.max())
 	_check(_lumiere(9.6, 2.6) > 0.1, "le faisceau du frigo se voit au sol (%.2f)" % _lumiere(9.6, 2.6))
+	Input.action_press(&"jump")
+	await _aller(8.85, 5.42, 60)
+	Input.action_release(&"jump")
+	await _frames(20)
+	_check(_ombre.global_position.y > 0.85, "on sort du bac d'un saut (%.2f)" % _ombre.global_position.y)
 	await _aller(8.55, 5.15)   # à côté du tabouret, qui sert aussi de marche
 	await _frames(40)
 	_check(_ombre.global_position.y < 0.1 and not _ombre.is_dead, "on descend du plan de travail")
@@ -185,7 +190,7 @@ func _run() -> void:
 		images += 1
 	_check(_ombre.is_dead, "en plein faisceau, on fond en %.1f s" % (images / 60.0))
 	await _frames(200)
-	_check(not _ombre.is_dead and _ombre.global_position.y > 0.85, "on revient au robinet")
+	_check(not _ombre.is_dead and _ombre.global_position.y > 0.7, "on revient dans l'évier")
 	_check(absf(_ty() - 5.0) < 0.05 and _piece.frigo_ouvert, "le tabouret reprend sa place, le frigo reste ouvert")
 
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])

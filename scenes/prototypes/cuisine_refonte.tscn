@@ -1,9 +1,11 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/levels/niveau_piece.gd" id="1_niveau"]
-[ext_resource type="Script" path="res://scripts/prototypes/cuisine_grise.gd" id="2_piece"]
+[ext_resource type="Script" path="res://scripts/prototypes/cuisine_refonte.gd" id="2_piece"]
 [ext_resource type="PackedScene" path="res://scenes/player/shadow.tscn" id="3_ombre"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="4_hud"]
+
+[ext_resource type="PackedScene" path="res://assets/levels/cuisine_refonte/cuisine_refonte.glb" id="5_glb"]
 
 [sub_resource type="Environment" id="Env_grise"]
 background_mode = 1
@@ -19,7 +21,7 @@ glow_intensity = 0.25
 glow_bloom = 0.0
 glow_hdr_threshold = 2.5
 
-[node name="CuisineGrise" type="Node3D"]
+[node name="CuisineRefonte" type="Node3D"]
 script = ExtResource("1_niveau")
 monde_continu = false
 
@@ -28,8 +30,10 @@ environment = SubResource("Env_grise")
 
 [node name="Piece" type="Node3D" parent="."]
 script = ExtResource("2_piece")
-titre = "Cuisine (prototype gris)"
+titre = "Cuisine refaite"
 etendue = AABB(-1.2, -0.1, -4.1, 5.9, 2.7, 4.3)
+
+[node name="Decor" parent="Piece" instance=ExtResource("5_glb")]
 
 [node name="Shadow" parent="." instance=ExtResource("3_ombre")]
 collision_layer = 4

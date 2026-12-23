@@ -134,7 +134,7 @@ Même scène que le salon (Maj+7). Décor : `tools/blender/hall_refonte.py`.
 
 **La cave a deux portes.** Celle de la cuisine, et une autre sous l'escalier du hall, verrouillée côté cave. On ouvre le verrou de l'intérieur, et le raccourci reste ouvert : revenir au tableau devient rapide. Le courant sur le salon éteint le frigo, donc on ne repasse pas par la cuisine, et l'on n'est pas coincé.
 
-**Le prototype gris (23/12, à essayer).** `scenes/prototypes/cuisine_grise.tscn`, ou Maj+6 en jeu. Des blocs, la vraie lumière, le nouveau « s'étirer ». Vérifié par `tests/test_cuisine_grise.gd` :
+**Le prototype gris (23/12, validé).** Des blocs, la vraie lumière, le nouveau « s'étirer ». Son jeu (`scripts/prototypes/cuisine_grise.gd`) sert de base à la pièce finie :
 - on ouvre le frigo sans brûler : l'ombre recule avec la porte, qui la cache tout du long ;
 - on garde le noir total en poussant le tabouret : il sert de bouclier ;
 - la flaque bute sur le jour de la porte de la cave (1,5 cm), l'ombre étirée y passe (8 mm) ;
@@ -145,6 +145,13 @@ Même scène que le salon (Maj+7). Décor : `tools/blender/hall_refonte.py`.
 - Il doit être plein (coffre, pouf) : entre des pieds, la lumière passerait et couperait l'ombre.
 - On ne s'étire que dans une ombre qui **se découpe**, avec de la lumière des deux côtés à moins de 70 cm. L'ombre d'un objet, oui ; le noir d'une pièce, non. Sans cette règle, la télé allumée faisait de tout le hall une ombre portée, et l'on sortait sans résoudre l'énigme.
 - « Au bout », c'est quand il n'y a plus d'ombre devant soi, ou dès que l'on a passé un jour trop fin. Le passage est alors automatique.
+
+**La cuisine refaite (23/12, à essayer).** `scenes/prototypes/cuisine_refonte.tscn`, ou Maj+6 en jeu. Décor : `tools/blender/cuisine_refonte.py` ; vérifié par `tests/test_cuisine_refonte.gd`.
+- Mêmes cotes et même énigme que le prototype. Ce qui fait une ombre utile n'a pas bougé.
+- On arrive dans le bac de l'évier, et l'on en sort d'un saut.
+- Le tabouret est un petit tonneau plein. Une bouteille, une cagette et un seau sont dans le faisceau ; leurs ombres vont ailleurs que vers la porte.
+- Une seule lumière, le frigo. La fenêtre montre la nuit et le perron, sans rien éclairer.
+- L'image s'adapte quand le frigo s'ouvre, comme un œil. La mesure de lumière n'en dépend pas.
 
 *Reste à faire :* fermer l'arche entre le salon et la cuisine, sinon on évite les tuyaux.
 
@@ -202,7 +209,7 @@ Même scène (Maj+7) : on part maintenant de l'étage, devant la chambre. Décor
 - L'alcôve du lavabo dépasse de la cuisine de 1 m environ : dans les 4 m de la carte, la baignoire et le reflet se touchaient.
 - La lune entre ici par le toit, pas du même côté que dans le hall. On ne voit jamais les deux ensemble, et chacune n'éclaire que sa pièce.
 
-**La maison se joue à la suite** : la bonde mène à la cuisine grise, et la porte de la cave de la cuisine ramène au palier de la cave. Entre les deux, un simple fondu, en attendant la séquence du tuyau et du robinet.
+**La maison se joue à la suite** : la bonde mène à la cuisine, et la porte de la cave de la cuisine ramène au palier de la cave. Entre les deux, un simple fondu, en attendant la séquence du tuyau et du robinet.
 
 ## La cave refaite (23/12, validée)
 Même scène (Maj+7) : on y arrive de la cuisine, sur le palier. Décor : `tools/blender/cave_refonte.py`. Vérifié par `tests/test_cave_refonte.gd`.

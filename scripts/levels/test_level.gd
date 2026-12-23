@@ -29,7 +29,7 @@ const SALLES_TEST := {
 	KEY_3: "res://scenes/levels/test_room_3.tscn",
 	KEY_4: "res://scenes/levels/test_room_4.tscn",
 	KEY_5: "res://scenes/levels/test_lumiere.tscn",
-	KEY_6: "res://scenes/prototypes/cuisine_grise.tscn",   # refonte du 23/12, en blocs
+	KEY_6: "res://scenes/prototypes/cuisine_refonte.tscn",   # refonte du 23/12
 	KEY_7: "res://scenes/prototypes/salon_refonte.tscn",   # refonte : la maison, sauf la cuisine
 }
 ## L'état du monde quand on arrive en jouant dans chaque pièce (raccourcis

@@ -8,7 +8,7 @@ extends PieceGrise
 ## que l'entrée et la cave sont fermées, une fuite descend l'escalier et passe
 ## sous la porte de la cave (fuite.gd) ; on la remonte jusqu'à la salle de bain
 ## (bain_refonte.gd). Par la bonde, on coule dans la cuisine
-## (cuisine_grise.tscn), et l'on revient ici, étiré sous sa porte, sur le
+## (cuisine_refonte.tscn), et l'on revient ici, étiré sous sa porte, sur le
 ## palier de la cave. Le
 ## fusible du tableau alimente un seul circuit :
 ##     entrée : tout ce qui éclaire dehors. La lampe de l'allée barre la cave ;
@@ -39,7 +39,7 @@ class Verrou extends Interactable:
 ## le joueur, à l'abri dans le coin, et montre la règle (audit du 22/12).
 const CIRCUITS: Array[StringName] = [&"entree", &"cave", &"salon"]
 ## Les emplacements du tableau, de gauche à droite (l'étiquette).
-const CUISINE := "res://scenes/prototypes/cuisine_grise.tscn"
+const CUISINE := "res://scenes/prototypes/cuisine_refonte.tscn"
 const EMPLACEMENTS: Array[StringName] = [&"entree", &"salon", &"cave"]
 const VOYANTS := {&"entree": "OBJ_Voyant_Entree", &"salon": "OBJ_Voyant_Salon", &"cave": "OBJ_Voyant_Cave"}
 const PAS_EMPLACEMENT := 0.35 / 3.0

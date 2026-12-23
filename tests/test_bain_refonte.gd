@@ -176,7 +176,7 @@ func _run() -> void:
 	await _frames(25)
 	await _vers(_b(Vector3(4.96, 0.0, -1.85)), 120)
 	await _frames(90)
-	_check(current_scene != null and current_scene.scene_file_path.ends_with("cuisine_grise.tscn"), "en flaque, on coule dans la bonde : la cuisine")
+	_check(current_scene != null and current_scene.scene_file_path.ends_with("cuisine_refonte.tscn"), "en flaque, on coule dans la bonde : la cuisine")
 	if current_scene:
 		_check(current_scene.get_node("Piece").arrivee == &"bonde", "elle sait d'où l'on vient")
 		await _frames(30)

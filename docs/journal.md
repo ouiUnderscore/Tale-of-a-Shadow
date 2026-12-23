@@ -1012,3 +1012,15 @@ fait, et la correction.
 - Elle a fait geler puis redémarrer le PC : plusieurs Godot à la fois, sans limite d'images. Elle a d'abord dit l'eau « peu suspecte », en ne regardant que son poids. Des essais courts, un par un, ont désigné les gouttes ; refaites en simples billes, plus de blocage. La cause exacte reste inconnue.
 - Elle avait promis d'arrêter les prises de vue au moindre ralentissement, puis en avait enchaîné trois dans une même commande : deux sont parties après l'alerte.
 - Une bouffée trop forte laissait traverser le reflet : le test l'a vu.
+
+
+## 23/12 : la cuisine refaite, avec son décor
+
+**La demande.** Passer au décor de la cuisine.
+
+**Ce qui est fait.** Les blocs gris du prototype sont remplacés par une vraie cuisine : évier sous la fenêtre, frigo, tonneau-tabouret, buffet. Le jeu, validé en gris, n'a pas changé d'un centimètre. Toute la maison refaite a maintenant son décor.
+
+**Ce que l'IA a mal fait.**
+- Le frigo, blanc à 60 cm de sa lampe, brûlait toute l'image. Il est plus sombre, et l'image s'adapte à l'ouverture.
+- En réutilisant l'ancienne cuisine, elle avait laissé une corbeille flotter dans le vide, là où le plan de travail s'arrête désormais.
+- De petits objets portaient la texture du carrelage mural.
