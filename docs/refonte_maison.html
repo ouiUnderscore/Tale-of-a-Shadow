@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Tale of a Shadow : refonte de la maison</title>
+<style>
+  :root { --fond:#101318; --carte:#191e26; --texte:#e6e8ec; --doux:#9aa3b2; --encre:#0a0c10; --lune:#9fb4d8; --chaud:#f2b45a; --ok:#7fd1a0; --non:#e07a6a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--fond); color:var(--texte); font:16px/1.55 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:1000px; margin:0 auto; padding:40px 24px 80px; }
+  h1 { font-size:2rem; margin:0 0 4px; }
+  h2 { font-size:1.3rem; margin:44px 0 12px; color:var(--lune); }
+  p.sous { color:var(--doux); margin:0 0 28px; }
+  .grille { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
+  .carte { background:var(--carte); border-radius:10px; padding:16px 18px; }
+  .carte h3 { margin:0 0 6px; font-size:1rem; }
+  .carte p { margin:0; color:var(--doux); font-size:.93rem; }
+  ol.recette { counter-reset:n; list-style:none; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:10px; }
+  ol.recette li { counter-increment:n; background:var(--carte); border-radius:10px; padding:12px 14px 12px 50px; position:relative; }
+  ol.recette li::before { content:counter(n); position:absolute; left:14px; top:10px; width:26px; height:26px; border-radius:50%; background:var(--lune); color:var(--encre); font-weight:700; display:flex; align-items:center; justify-content:center; }
+  table { width:100%; border-collapse:collapse; font-size:.93rem; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid #2a313c; vertical-align:top; }
+  th { color:var(--doux); font-weight:600; }
+  .ok { color:var(--ok); } .non { color:var(--non); }
+  svg { width:100%; height:auto; background:var(--carte); border-radius:10px; }
+  .legende { color:var(--doux); font-size:.88rem; margin-top:8px; }
+  .q { background:var(--carte); border-radius:10px; padding:12px 16px; margin:8px 0; }
+  .q b { color:var(--chaud); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Refonte de la maison</h1>
+  <p class="sous">Plan du 23/12 : un hub, une porte, un fusible. Rien n'est codé avant validation. Référence : <code>docs/refonte_maison.md</code>.</p>
+
+  <h2>La recette de la chambre</h2>
+  <ol class="recette">
+    <li><b>Le but est donné</b> : le corps emporté, la lumière qui brûle.</li>
+    <li><b>La sortie se voit</b> dès l'arrivée : la porte et le jour dessous.</li>
+    <li><b>Le chemin est fait d'ombres</b> d'objets éclairés.</li>
+    <li><b>Un coin de noir total</b> pour se redresser.</li>
+    <li><b>La forme humaine sert</b> : atteindre la pile de livres.</li>
+    <li><b>L'action change la lumière</b> à l'écran : la lampe tombe.</li>
+  </ol>
+
+  <h2>Le hub : tout part du hall et y revient</h2>
+  <svg viewBox="0 0 900 520" role="img" aria-label="Schéma du hub : le hall au centre, la porte d'entrée et ses serrures, les pièces autour, la cave et le fusible">
+    <defs>
+      <marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9aa3b2"/></marker>
+      <marker id="fc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f2b45a"/></marker>
+    </defs>
+    <!-- porte d'entrée -->
+    <rect x="370" y="20" width="160" height="70" rx="8" fill="#0a0c10" stroke="#f2b45a" stroke-width="2"/>
+    <text x="450" y="50" fill="#e6e8ec" font-size="15" text-anchor="middle" font-weight="700">Porte d'entrée</text>
+    <text x="450" y="72" fill="#f2b45a" font-size="12" text-anchor="middle">le perron + d'autres serrures</text>
+    <!-- hall -->
+    <circle cx="450" cy="250" r="78" fill="#232a35" stroke="#9fb4d8" stroke-width="2"/>
+    <text x="450" y="245" fill="#e6e8ec" font-size="18" text-anchor="middle" font-weight="700">Hall</text>
+    <text x="450" y="266" fill="#9aa3b2" font-size="12" text-anchor="middle">le hub</text>
+    <line x1="450" y1="172" x2="450" y2="94" stroke="#9aa3b2" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#fl)"/>
+    <text x="462" y="140" fill="#9aa3b2" font-size="12">à la fin</text>
+    <!-- chambre -->
+    <rect x="80" y="40" width="150" height="56" rx="8" fill="#1f3a2b" stroke="#7fd1a0"/>
+    <text x="155" y="74" fill="#e6e8ec" font-size="14" text-anchor="middle">Chambre (garde)</text>
+    <line x1="230" y1="80" x2="385" y2="205" stroke="#9aa3b2" stroke-width="2" marker-end="url(#fl)"/>
+    <!-- pièces -->
+    <g font-size="14" text-anchor="middle">
+      <rect x="60" y="210" width="170" height="56" rx="8" fill="#191e26" stroke="#9fb4d8"/>
+      <text x="145" y="236" fill="#e6e8ec">Salle de bain</text><text x="145" y="255" fill="#9aa3b2" font-size="11">la buée → la bonde</text>
+      <rect x="670" y="160" width="170" height="56" rx="8" fill="#191e26" stroke="#9fb4d8"/>
+      <text x="755" y="186" fill="#e6e8ec">Cuisine ?</text><text x="755" y="205" fill="#9aa3b2" font-size="11">un accès à trouver</text>
+      <rect x="670" y="290" width="170" height="56" rx="8" fill="#191e26" stroke="#9fb4d8"/>
+      <text x="755" y="316" fill="#e6e8ec">Salon</text><text x="755" y="335" fill="#9aa3b2" font-size="11">chaînes ou ventilateur</text>
+      <rect x="370" y="420" width="160" height="70" rx="8" fill="#191e26" stroke="#f2b45a" stroke-width="2"/>
+      <text x="450" y="450" fill="#e6e8ec" font-weight="700">Cave</text><text x="450" y="471" fill="#f2b45a" font-size="12">le fusible unique</text>
+    </g>
+    <!-- liens hall <-> pièces -->
+    <line x1="374" y1="240" x2="234" y2="238" stroke="#9aa3b2" stroke-width="2" marker-end="url(#fl)"/>
+    <line x1="526" y1="230" x2="666" y2="192" stroke="#9aa3b2" stroke-width="2" marker-end="url(#fl)"/>
+    <line x1="526" y1="270" x2="666" y2="312" stroke="#9aa3b2" stroke-width="2" marker-end="url(#fl)"/>
+    <!-- tuyaux -->
+    <path d="M145,268 C145,380 260,455 366,455" fill="none" stroke="#6ea0c8" stroke-width="4" stroke-dasharray="2 7" stroke-linecap="round" marker-end="url(#fl)"/>
+    <text x="190" y="410" fill="#6ea0c8" font-size="12">tuyaux : la voie vers la cave ?</text>
+    <!-- circuits -->
+    <path d="M530,440 C640,430 720,380 745,350" fill="none" stroke="#f2b45a" stroke-width="2" marker-end="url(#fc)"/>
+    <path d="M530,430 C660,400 760,270 760,220" fill="none" stroke="#f2b45a" stroke-width="2" marker-end="url(#fc)"/>
+    <path d="M450,418 C450,380 450,360 450,332" fill="none" stroke="#f2b45a" stroke-width="2" marker-end="url(#fc)"/>
+    <text x="600" y="470" fill="#f2b45a" font-size="12">chaque position du fusible allume une partie de la maison</text>
+  </svg>
+  <p class="legende">En gris : les portes. En pointillé bleu : les tuyaux. En orange : les circuits du fusible. Hypothèse de travail, pas une décision.</p>
+
+  <h2>Ce qui marche, ce qui ne va pas</h2>
+  <table>
+    <tr><th>Pièce</th><th>Garde</th><th>À reprendre</th></tr>
+    <tr><td>Chambre</td><td class="ok">tout</td><td>—</td></tr>
+    <tr><td>Hall</td><td>—</td><td class="non">vide ; bottes inutiles ; lampe de secours inexpliquée. Doit devenir le hub.</td></tr>
+    <tr><td>Salle de bain</td><td class="ok">la buée</td><td class="non">mal amenée ; le joueur doit vouloir les tuyaux dès le début</td></tr>
+    <tr><td>Cuisine</td><td>—</td><td class="non">pouvoir bancal, trop de lumière, pas de ligne droite</td></tr>
+    <tr><td>Cave</td><td class="ok">le disjoncteur</td><td class="non">pas assez utilisé</td></tr>
+    <tr><td>Salon</td><td class="ok">chaînes, ventilateur</td><td class="non">sans but ; les deux, peut-être trop</td></tr>
+  </table>
+
+  <h2>Les règles du nouveau parcours</h2>
+  <div class="grille">
+    <div class="carte"><h3>Une porte, plusieurs serrures</h3><p>Le perron, plus d'autres problèmes visibles dès la première visite. Chaque pièce en lève un.</p></div>
+    <div class="carte"><h3>Le fusible change la maison</h3><p>Atteint tôt, utilisé souvent. Chaque position allume une partie de la maison, en éteint une autre.</p></div>
+    <div class="carte"><h3>Pas de raccourci</h3><p>Le perron éteint ne suffit jamais : les autres serrures demandent ce que les pièces ont ouvert.</p></div>
+    <div class="carte"><h3>Tuyau puis robinet, d'un seul tenant</h3><p>La descente en vue subjective enchaîne sur le jaillissement par le robinet, sans chargement : la pièce d'arrivée se charge pendant le tuyau.</p></div>
+    <div class="carte"><h3>Expliquer</h3><p>Le décor d'abord ; des cinématiques pour ce qui change ailleurs ; des pensées pour poser le but.</p></div>
+  </div>
+
+  <h2>Questions ouvertes</h2>
+  <div class="q"><b>Porte</b> : quelles serrures en plus du perron (boudin de porte, jour trop fin, lustre du hall, lampe de secours expliquée, objet à déplacer) ? Combien ?</div>
+  <div class="q"><b>Cave</b> : sa porte dans le hall, sous l'escalier, plutôt que dans la cuisine ?</div>
+  <div class="q"><b>Fusible</b> : combien de circuits, que allume chacun, et comment voir depuis la cave ce qui a changé ailleurs ?</div>
+  <div class="q"><b>Pièces</b> : garder la cuisine ? Les chaînes ou le ventilateur au salon ? De nouvelles pièces ?</div>
+  <div class="q"><b>Tuyaux</b> : accès à la cave, réseau entre pièces, ou pièce fermée ? Joués ou vus ?</div>
+  <div class="q"><b>S'étirer</b> : à refaire ensemble, dans une séance à part.</div>
+</main>
+</body>
+</html>
