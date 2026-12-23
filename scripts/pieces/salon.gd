@@ -19,7 +19,7 @@ extends Piece
 ##   flaque y passe en brûlant (le lustre), mais vite ; à pied, elle meurt.
 ## - La télécommande est sur l'accoudoir : de dessous le canapé, la flaque
 ##   tend un pseudopode et appuie (E). Chaque appui passe à la chaîne
-##   suivante (film de nuit → dessin animé → neige → météo) ; chacune a son
+##   suivante (film de nuit → météo → dessin animé → neige) ; chacune a son
 ##   image et sa lumière. La chaîne est notée dans le monde (salon/chaine).
 ## - Le fusible (Monde.fusible()) :
 ##     salon   : le lustre, le ventilateur et la télé marchent ;
@@ -29,12 +29,20 @@ extends Piece
 
 ## Jour sous la porte du hall (la collision commence d'autant plus haut).
 @export var jour_porte := 0.05
+## Force de l'image de la baie (la pièce est exposée : le dehors reste sombre).
+@export var force_baie := 0.45
 ## Vitesse du ventilateur, en tours par seconde.
 @export var tours_par_seconde := 0.25
+## Durée du plan de l'arche, la première fois qu'on entre du hall.
+@export var duree_plan_arche := 10.0
 
+const FOND_BAIE := preload("res://assets/levels/salon/salon_vue_baie_fond_diff_1k.jpg")
+const PROCHE_BAIE := preload("res://assets/levels/salon/salon_vue_baie_proche_1k.png")
 const LUMIERES_SALON := ["LUM_Lustre", "LUM_Tele"]
 ## Les chaînes, dans l'ordre du zapping ; la première est celle du départ.
-const CHAINES: Array[StringName] = [&"film", &"dessin", &"neige", &"meteo"]
+## La météo (l'œil de la tempête) avant la neige, la solution : on la voit
+## forcément en zappant (audit du 22/12 : elle venait après, jamais vue).
+const CHAINES: Array[StringName] = [&"film", &"meteo", &"dessin", &"neige"]
 ## Pour chaque chaîne : l'énergie et la couleur de la lumière de la télé,
 ## la luminosité de l'écran, son image (tools/textures/chaines_tele.py).
 const REGLAGES := {
@@ -63,6 +71,42 @@ var _temps := 0.0
 ## Le ventilateur ne tourne (et ne s'entend) que si le salon a le courant.
 func _entrer() -> void:
 	Son.ambiance(&"ventilateur" if Monde.courant(&"salon") else &"", 0.0, 1.5)
+	if Monde.entree == &"Entree_Hall" and Monde.courant(&"cuisine") and not Monde.lire("salon/plan_arche", false):
+		_plan_arche.call_deferred()
+
+
+## La fausse piste, la première fois (23/12 : le joueur doit vouloir la
+## cuisine, ne pas pouvoir y entrer, et penser lui-même aux tuyaux) : la
+## caméra glisse vers l'arche, la cuisine allumée derrière, sa lumière qui
+## barre le passage. Une pensée de l'ombre, qui ne dit pas où aller.
+func _plan_arche() -> void:
+	var cam := get_viewport().get_camera_3d()
+	var arche := find_child("LUM_Cuisine_Arche", true, false) as Node3D
+	var entree := find_child("Entree_Cuisine", true, false) as Node3D
+	if cam == null or ombre == null or arche == null or entree == null:
+		return
+	Monde.noter("salon/plan_arche", true)
+	ombre.bloquer_commandes(duree_plan_arche)
+	var cin := Cinematique.new()
+	cin.name = "CinematiqueArche"
+	niveau.add_child(cin)
+	var attendre := func(d: float): return get_tree().create_timer(d).timeout
+	await attendre.call(0.6)
+	cin.demarrer(cam)
+	var e := entree.global_position
+	var depuis := (ombre.global_position - e)
+	depuis.y = 0.0
+	depuis = depuis.normalized()
+	# Haut, au-dessus du fauteuil qui cache l'arche à hauteur d'ombre.
+	cin.plan(e + depuis * 2.2 + Vector3(0.0, 2.0, 0.0), e + Vector3(0.3, 0.3, 0.0), 2.4, 50.0)
+	await attendre.call(2.0)
+	cin.texte("La cuisine est juste là… mais sa lumière barre l'arche.", 2.8)
+	await attendre.call(3.0)
+	cin.texte("L'eau, elle, arrive bien jusqu'à l'évier.", 2.8)
+	await attendre.call(3.0)
+	await cin.terminer(1.0)
+	if is_instance_valid(ombre):
+		ombre.debloquer_commandes()
 
 
 func _preparer() -> void:
@@ -76,6 +120,13 @@ func _preparer() -> void:
 	_materiau_ecran.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_preparer_telecommande()
 	_regler_ombre_lustre()
+	# La baie : le ciel et les arbres lointains au fond, les grands arbres et
+	# la haie plus près (ils se balancent), la pluie entre les deux.
+	var baie := find_child("SET_Baie_Vitre", true, false) as MeshInstance3D
+	if baie:
+		var vue := poser_vue(baie, FOND_BAIE, null, force_baie, PROCHE_BAIE)
+		vue.set_shader_parameter(&"profondeur", 4.0)
+		vue.set_shader_parameter(&"profondeur_proche", 1.5)
 	appliquer_fusible()
 
 
@@ -153,8 +204,22 @@ func _sur_telecommande(shadow: ShadowController) -> void:
 	if contact > 0.0:
 		await get_tree().create_timer(contact).timeout
 	zapper()
+	noter_reprise()
 	Son.jouer(&"action_cle", cible, -8.0, 0.1)
 	_en_geste = false
+
+
+## Une fois la chaîne changée, une mort ne renvoie plus à l'arche : avec la
+## neige, la télé brûle toute la bande entre l'arche et le canapé, on ne
+## pourrait plus revenir à la télécommande (blocage relevé le 22/12). On
+## reprend sous le canapé, dans le noir quelle que soit la chaîne.
+func noter_reprise() -> void:
+	var repere := find_child("Sous_Canape", true, false) as Node3D
+	if ombre == null or repere == null:
+		return
+	var t := ombre.global_transform
+	t.origin = Vector3(repere.global_position.x, 0.05, repere.global_position.z)
+	ombre.noter_depart(t)
 
 
 ## Passe à la chaîne suivante (même sans courant : la télécommande ne sait

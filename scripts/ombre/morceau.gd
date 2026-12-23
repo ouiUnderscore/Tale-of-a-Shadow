@@ -10,7 +10,9 @@ extends CharacterBody3D
 ## - Libre : dans le noir, elle fuit l'ombre, un peu plus vite qu'elle, en
 ##   évitant la lumière et les murs ; elle tourne lentement. Il faut l'acculer.
 ## - Récupérée : l'ombre la touche dans le noir. Elle est aspirée, l'ombre
-##   grandit un peu et retrouve un pouvoir (Monde.recuperer).
+##   grandit un peu et retrouve un pouvoir (Monde.recuperer), avec une courte
+##   cinématique (Absorption) : la touche du pouvoir va se ranger en haut à
+##   gauche, parmi les morceaux à retrouver.
 
 signal recupere(morceau: Morceau)
 
@@ -177,6 +179,15 @@ func _recuperer(joueur: ShadowController) -> void:
 	_depart = global_position
 	_facteur_avant = ancien
 	Son.jouer(&"saut_flaque", global_position, -6.0, 0.1)
+	# La cinématique du retour (et la touche du pouvoir qui va se ranger).
+	var niveau := get_tree().current_scene
+	if niveau:
+		var absorption := Absorption.new()
+		absorption.name = "Absorption"
+		absorption.ombre = joueur
+		absorption.capacite = capacite
+		niveau.add_child(absorption)
+		absorption.jouer()
 	var t := create_tween()
 	t.tween_method(_aspirer, 0.0, 1.0, 0.7)
 	t.tween_callback(_fondre_dans_l_ombre)

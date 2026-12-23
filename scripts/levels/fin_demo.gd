@@ -31,7 +31,9 @@ signal fini
 @export var profondeur_visible := 3.0
 ## Fondu au noir final, puis noir tenu avant de repartir.
 @export var duree_fondu := 2.5
-@export var noir_tenu := 1.5
+## Tenu longtemps : la démo est finie, ce n'est pas une coupure (audit du
+## 22/12 : le retour au prologue faisait croire à un bug).
+@export var noir_tenu := 4.5
 ## Scène où repart la démo ("" : rester sur le noir, pour les tests).
 @export_file("*.tscn") var scene_retour := ""
 
@@ -110,6 +112,9 @@ func _regarder(k: float) -> void:
 func _plan_oeil() -> void:
 	plan = 2
 	_approcher(0.0)
+	# Le point d'orgue : un coup de tonnerre sur l'œil, puis l'orage s'éloigne
+	# et le silence tient pendant le noir.
+	Son.jouer(&"tonnerre", null, 0.0, 0.0)
 
 
 ## Plan 2 (0 : l'œil de loin, 1 : plus proche). Face au ciel : de biais, on

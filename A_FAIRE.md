@@ -2,6 +2,9 @@
 
 Mis à jour le 18 décembre 2026, branche `feat-monde`.
 
+## Refonte du level design (23/12)
+Seule la chambre tient : le parcours de la maison est repris de zéro. Plan et questions ouvertes : `docs/refonte_maison.md` (et `docs/refonte_maison.html`). Rien n'est codé avant validation.
+
 ## Où on en est
 
 **On repart vers des pièces séparées** (voir `docs/maison_tutoriel.md`) : la scène principale est de nouveau la chambre (`scenes/levels/chambre.tscn`). Passer sous une porte charge la pièce suivante (`ExitZone` → `Monde.passer`), avec un fondu au noir à la sortie et à l'arrivée ; on n'y voit donc jamais une pièce à travers une autre.
@@ -55,11 +58,17 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 - « pousser » (porte du frigo) ;
 - « appuyer » sur un interrupteur : debout, l'esprit tend le bras ; en flaque, elle tend un pseudopode. La lumière bascule au contact.
 
-**Tests :** les 16 suites de `tests/` passent (`test_salle_de_bain` est la nouvelle).
+**Tests :** les 18 suites de `tests/` passent (`test_demo` est la nouvelle).
 
 ## Ce qui reste à faire
 
 ### Suite du socle
+- [x] La traversée complète de la démo (22/12, `test_demo`) : les douze arrivées dans l'ordre du jeu (chambre, palier, salon, palier, salle de bain, canalisations, cuisine, cave, cuisine, salon, hall, jardin), avec l'état qu'aurait le joueur (douche ouverte, « s'étirer », fusible sur le salon). À chaque arrivée : l'ombre est sur l'entrée, y survit sans perdre d'encre, les cinématiques du palier et du robinet ne se jouent qu'une fois, la sortie suivante existe et mène à une entrée qui existe ; seule la forêt manque (fin de la démo). Le seul raccord qu'aucune suite ne jouait, de la porte de la cave à l'arche par la cuisine éteinte, est marché pour de bon. Tout passait du premier coup. Capture des douze arrivées `2026-12-22_demo_traversee.png`.
+- [ ] Jouer la démo à la main d'un bout à l'autre : le rythme, la lisibilité, ce que le test ne voit pas.
+- [x] La cuisine se joue sans téléportation (22/12) : le pilote de la vidéo (`tools/video/`) a montré qu'on ne pouvait pas descendre du plan de travail sans brûler (la suspension éclaire le sol au pied des meubles, 2,2 à 2,75 ; `test_cuisine` téléportait l'ombre de la plaque à la table). Une seconde chaise, repoussée contre le plan et tournée vers lui (son dossier cache l'assise de la suspension), fait la descente : plan, assise, dessous, puis sous la table, sans perdre d'encre.
+- [ ] `test_cuisine` téléporte encore le tabouret à sa bonne place : la poussée elle-même n'est jouée que par le pilote. Elle passe debout, tout droit le long de la table (pénombre 0,047, sous le seuil de brûlure) ; un détour par le milieu de la pièce fait retomber l'ombre à plat. L'éclair de la fenêtre (toutes les 7 s) remet aussi à plat l'ombre debout, qui lâche le tabouret : à décider si c'est voulu (une contrainte de rythme) ou si l'éclat, trop bref pour brûler, ne devrait pas non plus défaire la forme humaine.
+- [x] La vidéo de la démo jouée par le pilote (22/12) : `docs/video/2026-12-22_demo_complete.mp4`, 6 min 42, une vraie partie aux touches, sans coupe, 0 mort, avec le son. Hors du dépôt (trop lourde). Pour la refaire : `godot --path . --write-movie docs/video/demo.ogv --fixed-fps 30 --position -6000,-6000 -s res://tools/video/pilote_demo.gd` (en `.ogv` : un `.avi` dépasse 4 Go), puis ffmpeg (paquet Python `imageio-ffmpeg`) pour le `.mp4`. Un passage seul : `-- cuisine#Entree_Evier`.
+- [ ] **Bug : Godot plante (signal 11)** quand le pilote enchaîne une action aussitôt après un trajet : deux fois sur trois au salon allumé, en se glissant sous le canapé par le côté ; à la cuisine, en s'étirant aussitôt après avoir lâché le tabouret. Avec une pause d'une demi-seconde, ou des traces dans la console, plus rien : c'est une question de minutage. Pas reproduit hors du pilote (l'ombre posée à côté du canapé et poussée, 40 s d'essais) ni lié à l'extension godot_ai (plante aussi sans elle). Un joueur rapide pourrait le rencontrer : à trouver (un Godot avec symboles de débogage donnerait la pile).
 - [x] Zéro texte dans la chambre (16/12) : plus de titre ni de sous-titre à l'intro ; en forme humaine à la porte, le son du refus remplace « Trop grande pour passer sous la porte… » ; la sortie n'a plus que son fondu (« Tu glisses sous la porte… » retiré). Vérifié par `test_lumiere`.
 - [x] Zéro texte dans l'interface commune (17/12) : au-dessus des objets, la touche seule (grisée si l'action n'est pas possible) ; F refusé : touche grisée et son du refus ; plus de bannière (titre de pièce, morceau, « Sortie atteinte ! ») ; à la mort, plus d'écran de game over : fondu au noir et retour à l'entrée (R recommence toujours) ; la liste des commandes n'est plus que dans le menu pause (H retiré) ; « Espace : passer » de l'intro devient la touche seule. Le menu pause et le debug F1 gardent leur texte (hors du jeu) ; le prologue (en pause) n'est pas touché. Vérifié par `test_interactions`, `test_light`, `test_possession`, `test_morceau`, `test_cuisine`. Capture `2026-12-17_interface_zero_texte.png`.
 - [ ] L'ombre qui se penche vers la suite (l'aide au joueur, voir `docs/maison_tutoriel.md`), et vers une ombre portée qu'on peut suivre.
@@ -72,13 +81,18 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 **Animations encore à faire (prévues avec l'ancien couloir) :**
 - [x] Animation « appuyer » (interrupteur, debout et en flaque).
 - [ ] Animation pour glisser sous une porte : la flaque s'aplatit et s'étire, avec un son.
-- [ ] Absorption d'un morceau : la flaque qui pulse ou grandit, un son, un court arrêt sur image.
+- [x] Absorption d'un morceau (22/12, `scripts/ombre/absorption.gd`) : courte cinématique (rapproché, arrêt sur image, la flaque bat trois fois), puis la touche du pouvoir vole se ranger en haut à gauche, parmi des emplacements en creux (`scripts/ui/capacites.gd`) : sans texte, un morceau rend un pouvoir, et il en reste d'autres. Vérifié par `test_cuisine`.
+- [ ] Le son du retour d'un morceau, à choisir à l'écoute (provisoirement `action_cle`).
+- [x] Le tuyau du hall se voit (22/12) : il suit l'escalier jusqu'à la porte de la salle de bain (`hall.py`). Le glouglou est branché au pied du tuyau et dans les canalisations (`Son.poser_boucle`, fichier attendu `assets/audio/ambiance/glouglou`).
+- [ ] Le son du glouglou, à choisir à l'écoute (huit candidats Freesound analysés le 22/12).
+- [ ] L'ombre qui se penche vers le but (guidage), toujours pas faite.
+- [x] Apprendre « s'étirer » (22/12) : la touche C paraît au-dessus de l'ombre quand un étirement depuis sa place mène à une sortie, jusqu'au premier qui y mène. À la cuisine, au bord de la table, elle paraît dès que le tabouret est bien placé (premier usage obligatoire : celui du tabouret ; le premier usage « sans risque » est abandonné, voir la conception). La goutte prise, on reprend au pied de la chaise du plan.
 
 **Escalier / hall :**
 - [x] Plan, caméra, lumières : une pièce sur deux niveaux, 6,4 × 6 m, palier en mezzanine à 2,8 m. On arrive du salon par sa porte (mur gauche), dans l'ombre. Au fond, la porte d'entrée, vitre givrée en haut et jour de 6 cm dessous ; l'escalier (quatorze marches de 0,2 m) contre le mur droit, le placard dessous (porte entrouverte, noir total). La lune, par la fenêtre du palier, passe entre les barreaux plats de la balustrade : des bandes sur le sol au pied de l'escalier et sur les premières marches. Fusible sur la cuisine : le perron brûle très fort par la vitre devant la porte (14), et des fils de lumière passent sous les portes du salon et d'entrée. Ailleurs : la lampe de secours, posée au sol près de la porte, éclaire le seuil (0,8) ; derrière elle et aux deux prises, l'ombre. Décor déjà posé : interrupteur et câble, tuyau, bottes, portemanteau, paillasson ; portes du palier en décor seulement.
 - [x] Le jeu, troisième passage (on arrive du salon, fusible sur le salon) : la lampe de secours, plus forte (60) et visant le côté gauche de la porte, tue à pied d'où qu'on vienne. Trois solutions, en forme humaine : la tourner vers le mur (E, depuis son arrière, dans son ombre) ; la débrancher (E à la prise près de la porte) et la rebrancher sur le flanc de l'escalier (circuit du salon) : elle charge et s'éteint ; tirer une botte (A) jusqu'entre la lampe et la porte, contre le mur du fond, puis s'étirer dans son ombre jusque sous la porte. La sortie couvre toute la dalle du perron.
 - [x] Premier et deuxième passages (17/12) : la chambre mène au palier (`Entree_Chambre`, devant sa porte) ; le long du mur du fond, le palier est à l'ombre, la lune n'en touche que le milieu et le pied de l'escalier ; on descend, on découvre en bas le perron qui brûle sous la porte d'entrée et le fil de lumière sous celle du salon ; on remonte d'un saut par marche ; la porte de la salle de bain, percée avec un jour dessous, mène pour l'instant à l'évier de la cuisine. Les nez de marche et le tapis de l'escalier n'ont plus de collision (avec eux, une marche faisait 0,208 m, plus que le saut de la flaque, et la flaque se cognait au nez en sautant). Vérifié par `test_hall` et `test_monde`. Capture `2026-12-17_hall_premier_passage.png`.
-- [x] La cinématique du palier (17/12) : la première fois qu'on arrive de la chambre (`hall.gd`, `_cinematique_palier`). Au ras du palier, derrière l'ombre, la fenêtre ; un éclair révèle l'œil de la tempête (le ciel du jardin, `tempete_vitre.gdshader`, prend la place de la vitre peinte, et la fenêtre le garde ensuite) ; la caméra s'en approche ; puis elle descend cadrer la porte d'entrée et le perron qui brûle dessous ; retour au jeu. 8,8 s, l'ombre attend. `Cinematique` coupe désormais les zones de caméra du niveau pendant qu'elle joue. Pas fait : la silhouette d'enfant dans l'œil et l'ombre collée à la vitre (la fenêtre est à 50 cm au-dessus du palier). Vérifié par `test_hall`. Capture `2026-12-17_hall_cinematique_palier.png`.
+- [x] La cinématique du palier (17/12) : la première fois qu'on arrive de la chambre (`hall.gd`, `_cinematique_palier`). Au ras du palier, derrière l'ombre, la fenêtre ; un éclair révèle l'œil de la tempête (le ciel du jardin, `tempete_vitre.gdshader`, prend la place de la vitre peinte, et la fenêtre le garde ensuite) ; la caméra s'en approche ; puis elle descend cadrer la porte d'entrée et le perron qui brûle dessous ; retour au jeu. 8,8 s, l'ombre attend. `Cinematique` coupe désormais les zones de caméra du niveau pendant qu'elle joue. Pas fait : l'ombre collée à la vitre (la fenêtre est à 50 cm au-dessus du palier). La silhouette d'enfant dans l'œil est abandonnée (17/12) : l'œil reste ambigu. Vérifié par `test_hall`. Capture `2026-12-17_hall_cinematique_palier.png`.
 - [x] L'interrupteur du perron (17/12, choix de l'utilisateur : la touche indique l'action) : au pied du mur, la touche E s'affiche à sa hauteur (1,05 m) ; la flaque y tend un pseudopode, clic, et le perron reste allumé. Le pied du mur ne brûle pas. Vérifié par `test_hall`.
 - [ ] Lampe tournée vers le mur : la tache de lumière, à 65 cm, éblouit un peu à l'écran.
 - [ ] Le piège « prendre la lampe pour la porter » n'est pas fait (la lampe ne se déplace pas).
@@ -94,7 +108,7 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 - [x] Embellir, premier passage (17/12) : de vraies toilettes (cuvette à pied en profils superposés, abattant fermé sur sa lunette, charnières, réservoir arrondi et son couvercle, bouton chromé, arrivée d'eau, porte-rouleau, balayette) ; la colonne en bois, étroite (portes à cadre et panneau, petits boutons, une niche ouverte avec des serviettes roulées, plinthe pleine ; un panier et deux flacons dessus) ; un porte-serviettes et sa serviette rayée, le tapis de bain (sans collision : pas de marche). Capture `2026-12-17_salle_de_bain_embellissement.png`.
 - [x] La faïence des murs (18/12) : le carreau blanc de la niche, à mi-hauteur (1,30 m) sur les murs gauche, du fond et droit, la peinture au-dessus, et une frise émaillée bleu-vert (`faience_murs`). Une peau sans collision : le jeu ne change pas. Capture `2026-12-18_salle_de_bain_faience.png`.
 - [x] La tempête dans la fenêtre de toit (18/12) : le ciel animé du hall (`tempete_vitre.gdshader`, lu par les UV de la vitre : `par_uv`) ; les nuages tournent autour de l'œil, le disque d'où vient la lune ; la pluie coule sur la vitre (`pluie` : gouttes posées et filets) ; un éclair dans la vitre toutes les 7 à 16 s, sans lumière réelle. La caméra de l'alcôve, recadrée plus bas (1,1 m, 70°), montre d'un regard la fenêtre, le miroir et la bande au sol ; le plafond n'est plus fantôme (on le voit d'en bas). Capture `2026-12-18_salle_de_bain_tempete.png`.
-- [ ] Les autres fenêtres font « image collée » (remarque du 18/12) : leur donner le même traitement, pièce par pièce. Cuisine faite (18/12, `shaders/vue_fenetre.gdshader`, réutilisable) ; restent la baie du salon, la fenêtre du palier, le soupirail de la cave.
+- [x] Les autres fenêtres font « image collée » (remarque du 18/12). Cuisine faite le 18/12 ; baie du salon (deux plans, les arbres proches se balancent), fenêtre du palier et soupirail faits le 22/12 (`Piece.poser_vue`).
 - [x] Les gouttes et la vapeur (18/12) : douche ouverte, des filets de vapeur débordent du rideau et roulent vers la pièce (particules, `FiletsVapeur`) ; sur le miroir embué, des perles et des gouttes qui glissent par à-coups, en essuyant la buée (`gouttes_verre.gdshader`). Sans collision ni ombre : le jeu ne change pas. Captures `2026-12-18_salle_de_bain_vapeur.png`, `2026-12-18_salle_de_bain_gouttes_miroir.png`.
 - [x] **Salle de bain : embellissement fini.**
 
@@ -119,6 +133,7 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 **Salon :**
 - [x] Plan, caméra, lumières : 7 × 5 m ; on arrive par l'arche (mur droit), à l'ombre du fauteuil ; la porte du hall est dans le mur gauche, derrière le canapé. Le lustre pend 20 cm au-dessus des cinq pales du ventilateur (0,25 tour/s) : leurs ombres, onze fois plus grandes, balaient la pièce (refait pour le jeu, voir plus bas). La télé éclaire au ras du sol depuis le mur droit. Sous le canapé (jupe devant, jour de 8 cm derrière), le noir total. Fusible ailleurs : tout s'éteint et le ventilateur s'arrête ; sur la cuisine, sa lumière entre par l'arche (l'entrée brûle).
 - [x] La cuisine mène au salon par l'arche (`ZONE_Sortie_Salon`).
+- [x] Fausse piste au premier passage (17/12) : du hall, fusible sur la cuisine, on entre dans le salon noir (le fil sous la porte passe de 1,5 à 0,15 : pénombre, sans perte d'encre) ; la lumière de l'arche (4 → 10) tue avant la cuisine, en flaque comme debout. À 4, la flaque traversait l'arche avec la moitié de son encre et atteignait la cuisine allumée sans passer par la cave : trouvé par le nouveau test. Vérifié par `test_hall` et `test_salon`.
 - [x] La télécommande sur l'accoudoir : de dessous le canapé, au bout, la flaque y tend un pseudopode (E), dans le noir total. Quatre chaînes, dans l'ordre : film de nuit (au départ, 0,6), dessin animé (3, couleurs qui changent), neige (18, la lumière tremble, les parasites grouillent), météo (3, l'œil de la tempête au-dessus de la forêt). Images dessinées par `tools/textures/chaines_tele.py`. Avec la neige, la télé domine le lustre sous le canapé ; avec les autres, le lustre domine. Chaîne notée dans le monde (`salon/chaine`).
 - [x] Le jeu (plan refait le 16/12) : le ventilateur est entre le canapé et la porte du hall, qui est au fond d'un renfoncement entre deux placards. Autour du lustre (2,6 m, sous les pieds des pales), aucune pale ne fait d'ombre : du canapé à la porte, le sol reçoit 0,7 à 0,9 sans relâche, et à pied on meurt. Sous le canapé, le lustre domine (son ombre part vers la télé) avec le film, le dessin animé et la météo ; avec la neige, la télé domine, et « s'étirer » suit l'ombre du canapé jusque sous la porte (on arrive avec 0,56 d'encre). Lustre baissé à 1,5. L'étape « se laisser porter par une pale » a disparu : de l'arche au canapé, l'est de la pièce est sombre.
 - [x] Embellir : canapé en velours (Poly Haven), coussins arrondis, plaid de laine à carreaux ; tapis à médaillon (un simple plan : sa tranche scintillait) ; par la baie, la nuit d'orage, les arbres couchés par le vent et la pluie ; rideaux sur tringle ; au-dessus de la télé, un phare sous l'orage. Les ombres du lustre sont nettes (une ampoule de 2 cm, onze fois agrandie, donnait des bords larges et grenus). Images dessinées par `tools/textures/tapis_salon.py`, `vue_baie.py`, `tableau_phare.py`.
@@ -164,3 +179,40 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
   - `scenes/levels/chambre.tscn` (réglage local) ;
   - les `.import` des sons ;
   - les `.import` existants modifiés par la réimportation.
+
+## Corrections de l'audit de la vidéo (22/12, `docs/audit_demo.md`)
+- [x] Prologue : plus de titre ni de sous-titre, la touche du saut pour passer.
+- [x] Fusible : ordre cuisine → cave → salon (on voit la cave s'allumer avant le salon) ; plan rapproché sur le tableau en haut du marchepied (`CamTableau`).
+- [x] Télé : la météo (l'œil) avant la neige, la solution.
+- [x] Menu : la ligne de la possession retirée.
+- [x] Éclair : la forme humaine ne retombe à plat qu'après 0,35 s éclairée (`delai_retombee`).
+- [x] La musique s'arrête en changeant de pièce.
+- [x] R remet le tabouret et les bottes à leur place (`Piece.retenir_depart`).
+- [x] La touche F s'efface après 3 s sans changement.
+- [x] Fin : le tonnerre sur l'œil, un noir plus long avant la boucle.
+- [x] Exposition par pièce : cuisine 2,3, salon 2,6, hall 3,4, cave 3,5, canalisations 3,8 ; brume réduite dans le faisceau de la lampe de secours et du projecteur.
+- [x] L'œil de la tempête : désaturé, deux couches de nuages, bord irrégulier, éclairs internes.
+- [x] Le vélo de la cave refait (`velo()` dans `cave.py`) : cadre en losange, fourche cintrée, 32 rayons croisés, garde-boue, porte-bagages, pédalier et chaîne, selle en cuir, penché sur sa béquille.
+- [x] La salle de bain a son propre sol (octogones et cabochons).
+- [x] Pluie du jardin fine et inclinée ; anticrénelage MSAA 2× et ombres plus douces ; occlusion ambiante au salon.
+- [ ] La flaque trop petite dans les grandes pièces (caméra plus proche, yeux visibles) : à décider ensemble (le liseré, la taille).
+- [ ] Le hall : un second cadrage pour l'escalier, de la lune sur les murs, un meuble.
+- [ ] Meubles-boîtes (salon, cuisine) : chanfreins, poignées, sans changer les silhouettes.
+- [ ] Jardin : arbres et haie CC0, herbe en touffes.
+- [ ] Murs de la cave : salissure et humidité en bas ; pénombre plus douce au soupirail (à vérifier avec `test_cave`).
+- [ ] Triangles noirs des murs coupés.
+- [ ] Animations manquantes : sous une porte, onde de l'étirement, geste de saisie, montée des marches.
+- [ ] La tache rouge de la cave à 3:35 : sans doute le pot de peinture rouge, à confirmer.
+
+## Progression après les retours du 22/12 (fait le 22-23/12)
+- [x] Salon : après le zapping, une mort ramène sous le canapé (en neige, la télé brûlait l'arrivée : blocage).
+- [x] « S'étirer » : démonstration à l'absorption (un fantôme glisse le long d'une traînée bleue), puis aperçu en jeu de l'ombre portée où l'on irait.
+- [x] Hall : une ligne de sous-titre à la fin de la cinématique du palier (le mur du perron) ; la première fois à l'interrupteur, la caméra suit le câble puis le tuyau (en PVC clair) jusqu'à la salle de bain.
+- [x] Salle de bain : un plan d'entrée (miroir, reflet, vapeur de la baignoire), un filet de vapeur et un peu de buée dès le départ, le glouglou de la bonde.
+- [x] La descente par la bonde : une cinématique en vue subjective remplace le niveau des canalisations (gardé hors du parcours).
+- [x] Fusible en deux allers-retours : la prise de l'escalier du hall sur le circuit de la cave (pictogramme au-dessus) ; la tirette de l'ampoule en haut de l'escalier de la cave, montrée par un plan la première fois que l'ampoule s'allume.
+- [ ] À décider : retirer « tourner la lampe » et « la botte » pour rendre le deuxième aller-retour obligatoire ?
+- [ ] Le pilote de la vidéo (`tools/video/pilote_demo.gd`) passe encore par « tourner la lampe » : à mettre sur le deuxième aller-retour si on le rend obligatoire.
+- [ ] Le glouglou : son à choisir à l'écoute (la descente et la bonde en ont besoin).
+- [x] 23/12 : le son de glisse qui bouclait sans fin après la descente (boucle sur une copie).
+- [x] 23/12 : le hall sans tuyau ; pensées de l'ombre (palier, interrupteur, arche du salon) ; plan de la lampe de secours ; le circuit dit dans la touche des prises.

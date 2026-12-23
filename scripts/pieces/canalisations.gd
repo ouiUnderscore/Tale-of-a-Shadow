@@ -17,6 +17,8 @@ extends Piece
 
 ## Volume du ronron de la cuisine, entendu par le siphon.
 @export var volume_cuisine_db := -10.0
+## Volume du glouglou de l'eau qui court dans le réseau.
+@export var volume_glouglou_db := -8.0
 
 ## Gouttes de pluie qui tombent par chaque grille (il pleut dehors), par
 ## seconde. Décor : le capteur de lumière ignore les particules.
@@ -33,6 +35,7 @@ func _entrer() -> void:
 
 
 func _preparer() -> void:
+	_preparer_glouglou()
 	var courant := Monde.fusible() == &"cuisine"
 	var lum := find_child("LUM_Cuisine_Evier", true, false) as Light3D
 	if lum:
@@ -81,6 +84,14 @@ func _preparer_gouttes(repere: String, haut: float) -> void:
 	p.draw_pass_1 = forme
 	add_child(p)
 	p.global_position = Vector3(sol.global_position.x, haut, sol.global_position.z)
+
+
+## Le glouglou de l'eau dans le réseau, au milieu des tuyaux.
+func _preparer_glouglou() -> void:
+	var tuyaux := find_child("SET_Tuyaux", true, false) as MeshInstance3D
+	if tuyaux:
+		Son.poser_boucle("ambiance/glouglou", self, (tuyaux.global_transform * tuyaux.get_aabb()).get_center(),
+				volume_glouglou_db, 2.5)
 
 
 ## Le ronron du frigo et le bourdonnement de la cuisine, en haut du siphon.

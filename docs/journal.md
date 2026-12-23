@@ -3,6 +3,76 @@
 Pour la présentation : à chaque étape notable, la demande, ce que l'IA a mal
 fait, et la correction.
 
+## 2026-12-16 : prologue, améliorations 1 et 2
+
+### Amélioration 1 : faire comprendre que la créature est l'ombre du garçon
+
+- **Demande** : avant l'éclair, l'ombre portée du garçon est visible sur le
+  mur ; au flash, elle disparaît pendant que la créature se dresse.
+- **Erreur de l'IA** : dans son analyse, elle avait affirmé que la masse sombre
+  sur le mur était l'ombre « du lapin et de l'enfant ». En coupant l'ombre de
+  chaque objet un à un, il s'est avéré que l'enfant n'en projette qu'une
+  petite bosse (sa tête) ; le reste vient de la couverture et du lapin.
+  Elle a aussi vérifié que, dans les plans d'origine, cette bosse n'était
+  jamais à l'image au moment du flash : couper l'ombre seule n'aurait rien
+  montré.
+- **Correction** : `cast_shadow` du garçon coupé au flash et rendu à la fin,
+  plus deux cadrages revus (fin du vol sur le mur, plan large après le flash).
+  Le premier plan large coupait la tête de la créature quand elle se dressait ;
+  il a été reculé et relevé après captures.
+
+### Amélioration 2, étape 1 : les filaments relient la créature au garçon
+
+- **Demande** : les filaments doivent aller de la créature au garçon, pas vers
+  la fenêtre.
+- **Constat** : les attaches côté garçon glissaient vers la fenêtre (jusqu'à
+  passer derrière la créature), et la créature était tournée vers la fenêtre
+  alors que sa pose `arrache` est écrite pour tendre les bras vers le corps.
+- **Correction** : créature tournée vers le corps, attaches fixes sur le
+  garçon. Simulé hors du projet avant d'être appliqué.
+- **Défaut relevé** : le lapin est dans la zone d'attache ; une fois le garçon
+  dissous, les filaments semblent finir sur lui (étape suivante).
+
+### Amélioration 2, étape 2 : lisibilité des filaments
+
+- **Demande** : un cœur noir avec un liseré lavande, lisible sans faire câble.
+- **Erreur de l'IA** : les valeurs qu'elle avait proposées dans son analyse
+  (`rim_power` 1,5, encre brillante) donnaient en réalité des fils blancs :
+  sur un tube si fin, l'effet de bord couvre toute la largeur.
+- **Correction** : six réglages comparés par captures ; retenu v4 (rayon 0,03,
+  milieu 0,45, liseré lavande, `rim_power` 3, encre mate).
+
+### Amélioration 2, étape 3 : le lapin dans la zone d'attache
+
+- **Demande** : que les filaments ne semblent plus s'accrocher au lapin en
+  peluche, sans le supprimer.
+- **Erreur de l'IA** : sa première mesure reconstruisait la caméra à la main
+  et donnait des distances fausses (aucun chevauchement). Refaite avec la vraie
+  caméra du prologue et le contour réel du lapin : trois attaches tombaient
+  pile dessus (0 px), dont celle de la dernière rupture.
+- **Constat** : le lapin ne touche pas les attaches dans l'espace ; il est
+  juste derrière elles dans l'axe de la caméra. Le déplacer (simulé) ne
+  servait à rien, voire empirait.
+- **Correction** : quatre attaches déplacées de 5 à 15 cm vers le corps
+  (deux sur le flanc côté pièce) ; toutes à 17 px ou plus du lapin.
+
+### Amélioration 3 : la créature découvre le lit vide (en pause)
+
+- **Demande** : après la chute, la créature cherche le garçon (pied du lit,
+  puis oreiller) et constate qu'il a disparu ; plan de dos qui révèle le lit
+  vide, l'oreiller et le lapin, sans texte.
+- **Constat de l'IA** : `_lacher` la tournait déjà vers le lit, mais aucun plan
+  ne le montrait ; elle semblait juste s'éloigner.
+- **Fait** : deux plans insérés dans le temps 4 (coupe de dos en hauteur, puis
+  avancée lente), deux regards ; +2,2 s ; cadrages choisis par captures sur le
+  vrai prologue, simulés hors du projet avant d'être appliqués. Raccord final,
+  passage avec Espace et 14 suites : OK.
+- **Erreur de l'IA** : le cadrage validé sur une seule simulation supposait un
+  point d'atterrissage fixe ; il varie de 6 cm d'une exécution à l'autre, et
+  la tête cache alors la moitié de l'oreiller à la fin du plan.
+- **Piste, non appliquée** : placer les caméras par rapport au point
+  d'atterrissage réel. Prologue mis en pause à ce stade.
+
 ## 2026-12-16 : cave, le tableau et le fusible
 
 - **Demande** : le tableau électrique de la cave et son fusible (et, pour la
@@ -543,6 +613,39 @@ fait, et la correction.
   petits boutons, une niche ouverte avec des serviettes roulées au milieu.
   Puis le panier flottait au-dessus des serviettes : posé sur le dessus.
 
+## 2026-12-17 : le storyboard
+
+- **Demande** : l'utilisateur a écrit un storyboard de la démo avec
+  ChatGPT (du prologue aux canalisations) et doutait de sa logique et de
+  ce que le joueur pouvait comprendre. Comparaison avec ce qui est
+  construit, puis quatre décisions :
+  - le salon devient une fausse piste au premier passage : on y entre, on
+    voit la cuisine allumée derrière l'arche, et sa lumière barre le
+    passage ;
+  - l'œil de la tempête reste ambigu (monstre ou phare) : plus de
+    silhouette d'enfant dedans, le but vient de la poussière du corps
+    aspirée vers la tempête, au prologue ;
+  - dans les canalisations, la bonne sortie a la lumière chaude de la
+    cuisine, les culs-de-sac la lune froide, en filets faibles ;
+  - le storyboard va dans `docs/maison_tutoriel.md`, une étape par pièce
+    (ce que le joueur voit, comprend, ce qui le pousse à la suite).
+- **Réponses aux questions ouvertes du storyboard** : au palier, pas
+  d'indice à inventer (la seule porte nouvelle est celle de la salle de
+  bain) ; le « feu » du porche est retiré, faute de source expliquée : le
+  perron est une lampe.
+- **Premier plan refusé** : il manquait le déroulé complet, du prologue au
+  jardin. Ajouté avant d'écrire quoi que ce soit.
+- **Ce que l'IA a corrigé en route** :
+  - le fil sous la porte du salon brûlait (1,5) : baissé à 0,25, il
+    faisait encore perdre de l'encre ; à 0,15, pénombre (0,066 au plus) ;
+  - le test perdait de l'encre en marchant au-delà de la sortie, vers la
+    lampe derrière la porte : l'encre est lue avant que la sortie se
+    déclenche ;
+  - **un vrai raccourci trouvé par le test** : avec la lumière de l'arche
+    à 4, la flaque traversait avec la moitié de son encre et arrivait
+    dans la cuisine allumée sans passer par la cave. À 10, elle meurt
+    avant, en flaque comme debout, par le fond comme le long du mur.
+
 ## 2026-12-18 : la salle de bain, l'embellissement fini
 
 - **Demande** : finir d'embellir la salle de bain : la faïence sur les
@@ -707,3 +810,127 @@ fait, et la correction.
     du bec, puis l'interpolation repart de zéro ;
   - le bloom blanchissait le bras en plan rapproché : coupé le temps de la
     cinématique.
+
+## 2026-12-22 : la traversée complète de la démo
+
+- **Demande** : passer à la traversée complète de la démo, les raccords
+  entre les pièces, que personne n'avait encore enchaînés.
+- **Ce que l'IA a fait** : relevé toutes les sorties des builders (le graphe
+  des passages), puis une suite, `test_demo`, qui enchaîne les douze
+  arrivées dans l'ordre du jeu, avec l'état qu'aurait le joueur. Elle
+  vérifie l'arrivée sur l'entrée, l'abri, les cinématiques jouées une seule
+  fois, et que chaque sortie mène à une entrée qui existe. Le seul raccord
+  qu'aucune suite ne jouait (de la cave à l'arche, cuisine éteinte) y est
+  marché. Une capture de chaque arrivée, regardée une à une.
+- **Résultat** : tout passait du premier coup ; aucun raccord cassé.
+- **Ce que l'IA a mal fait** : la marche continuait après la sortie franchie,
+  et la pièce, passée à la suivante, était libérée sous le test. La marche
+  s'arrête à la sortie.
+- **Ce qui reste** : jouer la démo à la main, pour le rythme et la
+  lisibilité, que le test ne mesure pas.
+
+## 2026-12-22 : la vidéo de la démo, jouée par l'IA
+
+- **Demande** : enregistrer une vidéo complète de l'IA qui joue la démo,
+  une vraie partie sans coupe (seulement des touches, aucune téléportation),
+  avec le son.
+- **Ce que l'IA a fait** : un pilote (`tools/video/pilote_demo.gd`) qui
+  appuie sur les touches comme un joueur, avec un plan par passage, et un
+  planificateur (`tools/video/navigation.gd`) qui lit la pièce à la grille :
+  marches, sauts, chutes, et la lumière reçue en chaque point, pour passer
+  à l'ombre. Movie Maker de Godot filme la partie, son compris.
+- **Ce que le pilote a trouvé** : à la cuisine, on ne pouvait pas descendre
+  du plan de travail sans brûler : la suspension éclaire le sol au pied des
+  meubles. `test_cuisine` ne l'avait pas vu, il téléportait l'ombre de la
+  plaque à la table. Correction choisie par l'utilisateur : une seconde
+  chaise contre le plan, dont le dossier fait l'ombre de la descente.
+- **Ce que l'IA a mal fait** :
+  - le planificateur passait par-dessus la rambarde du palier (un seul
+    rayon passait entre les barreaux) : on lance maintenant tout le corps ;
+  - il voyait des sols fantômes à l'intérieur des meubles creux (les rayons
+    touchent l'envers des faces) : un point doit être vu d'en haut ;
+  - il ignorait les livres tombés (autre couche de collision) et restait
+    bloqué derrière dans la chambre : il prend le masque de l'ombre.
+  - il validait la partie sans rendu ; filmée, elle mourait à la cuisine.
+    Toutes les 7 s, un éclair passe par la fenêtre : trop bref pour brûler,
+    il suffit à remettre à plat l'ombre debout, qui lâche le tabouret.
+    Le pilote se lève juste après un éclair ;
+  - le premier enregistrement, en `.avi`, dépassait 4 Go à mi-partie :
+    on filme en `.ogv`.
+- **Bug trouvé** : Godot plante (signal 11) quand une action suit de trop
+  près un trajet. Contourné par une courte pause, noté dans `A_FAIRE.md`.
+
+## 2026-12-22 : apprendre « s'étirer » et obtenir un pouvoir
+
+**La demande.** Après l'audit de la démo, commencer par l'apprentissage de l'étirement. La partie de la cuisine doit apprendre deux choses : se servir de « s'étirer » en vraies conditions, sans autre choix, et qu'un morceau de soi rend un pouvoir, et qu'il y en aura d'autres.
+
+**Ce que l'IA a mal fait.**
+- Elle a proposé de « régler la chaise ou la suspension » pour rendre obligatoire un premier étirement avant le tabouret, sans avoir mesuré. La mesure a montré que la bande entre le plan et la table est dans l'ombre de la table elle-même, et que sous la suspension l'étirement part toujours loin de la lampe : impossible sans une nouvelle lumière.
+- Elle a alors proposé un four allumé sous la plaque, accepté, puis l'a essayé dans une sonde avant de le construire : à l'est de la table, il projetait l'ombre de la chaise le long du plan et éclairait le dessous de la table. Elle l'a dit avant de toucher à la pièce, et proposé de garder le tabouret comme premier usage.
+- Dans le code : une zone de sortie n'a pas de couche de collision, donc une requête physique ne la voit pas ; le point de reprise, posé au centre de la chaise, tombait dans la lumière qui passe au ras du dossier ; la touche restait affichée après le glissement, parce que l'ombre reste étirée au bout. Trois échecs du test, corrigés.
+
+**La correction.**
+- Le premier étirement est celui du tabouret. La touche C paraît au bord de la table dès que l'étirement depuis là mène à la porte de la cave : la leçon, et le signal que le tabouret est bien placé. Critère commun à toutes les pièces : un étirement qui mène à une sortie.
+- Une courte cinématique au retour du morceau, puis sa touche vole se ranger en haut à gauche, parmi des emplacements en creux.
+- La goutte prise, on reprend au pied de la chaise.
+
+
+## 2026-12-22 : la remontée vers la salle de bain
+
+**La demande.** Après l'étirement, le point suivant de l'audit : rien ne poussait à remonter à l'étage après la fausse piste du salon.
+
+**Ce que l'IA a constaté.** Le tuyau apparent, censé guider, sortait du mur côté caméra et montait droit, au bord du cadre : sur la capture, une ligne noire à peine visible. Le glouglou n'existait pas.
+
+**La correction.**
+- Le tuyau suit la montée de l'escalier, contre le mur, du pied jusqu'à la porte de la salle de bain, plus épais. Sans collision ni ombre : le jeu ne change pas.
+- Une boucle sonore positionnée (`Son.poser_boucle`) au pied du tuyau et dans les canalisations, muette tant qu'il n'y a pas de fichier.
+- Huit candidats Freesound analysés avec librosa, à faire écouter : le son se choisit à l'oreille, jamais généré.
+
+**À surveiller.** Parallèle à l'escalier, le tuyau pourrait passer pour une rampe ; le glouglou doit lever le doute.
+
+## 22/12 : appliquer le reste de l'audit de la vidéo
+
+**La demande.** Appliquer toutes les corrections issues de l'analyse de la vidéo, les tests après.
+
+**Ce qui a été fait.**
+- Progression : ordre du fusible (cuisine → cave → salon) et plan rapproché sur le tableau ; la météo avant la neige à la télé ; un délai avant que l'éclair défasse la forme humaine ; R remet les objets poussés ; la musique s'arrête entre deux pièces.
+- Lisibilité : exposition réglée pièce par pièce (rendu seulement, le capteur est analytique) ; touche F qui s'efface ; prologue sans texte.
+- Visuel : œil de la tempête désaturé et en couches ; fenêtres du salon, du palier et du soupirail avec parallaxe et pluie (`Piece.poser_vue`) ; vélo refait ; sol propre à la salle de bain ; pluie du jardin inclinée ; anticrénelage.
+
+**Ce que l'IA a mal fait.** La première caméra du tableau, collée au mur droit, montrait surtout le mur ; la seconde, en hauteur, passait à travers le ballon. Placée entre le ballon et le mur, à hauteur d'épaule, elle cadre enfin les trois pictogrammes. La première sonde des fenêtres a aussi raté : les zones de caméra reprenaient la main à chaque image.
+
+**Laissé pour plus tard.** La taille de la flaque à l'écran, le hall, les meubles, le jardin, les animations manquantes : soit à décider ensemble, soit trop gros pour ce passage.
+
+
+## 22-23/12 : les retours sur la progression
+
+**La demande.** Six problèmes relevés en jouant : un blocage au salon après une mort, un « s'étirer » dont on ne comprend ni l'effet ni l'usage, aucune raison donnée pour éteindre le perron, un fusible qui ne sert qu'une fois, des canalisations à un seul chemin, et aucune piste vers l'eau chaude de la salle de bain. « Pas de traîneur, mais une suite logique : que la situation nous fasse réfléchir. »
+
+**Ce qui a été fait.**
+- Salon : la carte des lumières a montré qu'en neige la télé brûle toute la bande entre l'arche et le canapé ; après le zapping, la reprise se fait sous le canapé.
+- S'étirer : une démonstration à l'absorption, puis une traînée bleue au sol qui montre en jeu où mène l'ombre portée.
+- Le but : un sous-titre à la fin du palier (le mur, pas la solution) ; une cinématique qui suit le câble puis le tuyau la première fois qu'on actionne l'interrupteur.
+- Salle de bain : un plan d'entrée (miroir, reflet, vapeur), de la vapeur et un peu de buée dès le départ.
+- Canalisations : remplacées par une cinématique en vue subjective, la flaque qui se faufile (tête qui bouge, vision déformée, à-coups).
+- Fusible : la prise de l'escalier du hall passe sur le circuit de la cave ; pour remonter de la cave fusible sur la cave, une tirette coupe l'ampoule, en haut de l'escalier, montrée par un plan la première fois que l'ampoule s'allume.
+
+**Ce que l'IA a mal fait.**
+- La traînée de la démonstration était presque invisible : couleur et force relevées, caméra rapprochée.
+- Le tuyau du hall, en cuivre, restait noir : il est passé en PVC clair.
+- Le premier plan de la salle de bain cadrait un mur nu : elle avait deviné les positions au lieu de lire celles du miroir et du reflet.
+- La descente était noire : le tube était culé de l'intérieur et ses faces tournées vers l'extérieur.
+- Les cinématiques bloquaient les commandes plus longtemps qu'elles ne duraient (11 s pour 10,5) : les commandes sont maintenant rendues à leur fin.
+- La tirette, d'abord haut sur le mur et en bois, était invisible : descendue et en porcelaine claire.
+
+**Laissé à décider.** Tourner la lampe ou la botte évitent encore le deuxième aller-retour.
+
+
+## 23/12 : le hall, encore pas clair ; le son qui ne s'arrêtait pas
+
+**La demande.** Le hall reste confus (la cinématique de l'interrupteur, la lampe de secours, le sous-titre « hors contexte »). Le tuyau le long de l'escalier n'est pas crédible dans une maison : « il faut que le joueur veuille accéder à la cuisine, ne puisse pas, et se dise qu'il peut utiliser le tuyau ». Un son de la descente ne s'arrête jamais.
+
+**Le son.** `Son._en_boucle` mettait en boucle la ressource partagée elle-même. « glisse_flaque », bouclé pour la flaque qui glisse, devenait une boucle infinie à chaque à-coup de la descente, et la suivait dans les pièces suivantes. La boucle se fait maintenant sur une copie.
+
+**Le hall.** Le tuyau est retiré. Les sous-titres deviennent des pensées de l'ombre, liées au but. L'interrupteur mène à la cuisine, puis au salon. Au salon, une pensée fait penser à l'eau. Un plan montre la lampe de secours et ses deux prises, et chaque prise dit son circuit.
+
+**Ce que l'IA a mal fait.** Le premier plan de l'arche était caché par le fauteuil. Le pictogramme de la cave, posé dans le noir, ne pouvait pas se lire : il a fallu le dire dans la touche. Une sonde coupait le placement à l'arrivée et faisait croire à un bug du salon.

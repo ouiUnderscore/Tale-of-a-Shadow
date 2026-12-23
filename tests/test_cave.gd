@@ -121,41 +121,54 @@ func _run() -> void:
 			"trois sauts : en haut du marchepied, en forme humaine (%s)" % p.snapped(Vector3.ONE * 0.01))
 	_check(_ombre.focus_activate == tableau, "d'en haut, le tableau est à portée")
 
-	# Cuisine → salon : le perron s'éteint, toute la cave est noire.
+	# Ordre des appuis (audit du 22/12) : cuisine → cave → salon → cuisine. Le
+	# premier appui allume la cave sur le joueur : l'erreur sans danger, qui
+	# montre la règle avant la solution.
 	var perron_l := _niveau.find_child("LUM_Perron", true, false) as Light3D
 	_check(Monde.fusible() == &"cuisine" and perron_l.visible, "au départ, le fusible est sur la cuisine")
 	_check(_voyant("Cuisine") and not _voyant("Salon") and not _voyant("Cave"), "seul le voyant de la cuisine brille")
-	await _appui(&"interact")
-	await _frames(60)
-	_check(Monde.fusible() == &"salon", "le fusible passe sur le salon")
-	_check(not perron_l.visible and not ampoule.visible, "fusible sur le salon : perron et ampoule éteints")
-	_check(capteur.measure_at(Vector3(3.0, 0.0, -2.9)) < _ombre.seuil_ombre_totale,
-			"fusible sur le salon : la bande du perron a disparu (%.3f)" % capteur.measure_at(Vector3(3.0, 0.0, -2.9)))
-	_check(_voyant("Salon") and not _voyant("Cuisine"), "le voyant du salon brille")
-	var vitre := _niveau.find_child("SET_Soupirail_Vitre", true, false) as MeshInstance3D
-	var nuit := vitre.get_surface_override_material(0) as StandardMaterial3D
-	_check(nuit != null and nuit.emission_texture.resource_path.ends_with("cave_vue_soupirail_nuit_diff_1k.jpg"),
-			"le soupirail ne montre plus la lueur du perron")
 	var fus := _niveau.find_child("OBJ_Fusible", true, false) as Node3D
-	var x_salon := fus.global_position.x
+	var x_cuisine := fus.global_position.x
 
-	# Salon → cave : l'ampoule brûle toute la cave, sauf le coin et le marchepied.
+	# Cuisine → cave : l'ampoule brûle toute la cave, sauf le coin et le marchepied.
+	# La première fois, un plan suit son câble jusqu'à la tirette (22/12).
 	await _appui(&"interact")
-	await _frames(60)
-	_check(Monde.fusible() == &"cave" and ampoule.visible, "le fusible passe sur la cave : l'ampoule s'allume")
+	var vu := false
+	for i in 900:
+		await physics_frame
+		var cin := _niveau.find_child("CinematiqueAmpoule", true, false)
+		vu = vu or cin != null
+		if vu and cin == null:
+			break
+	await _frames(10)
+	_check(vu and not _ombre.is_in_action(), "la première fois, la caméra suit le câble de l'ampoule jusqu'à sa tirette, puis la main revient")
+	_check(Monde.fusible() == &"cave" and ampoule.visible, "le premier appui passe sur la cave : l'ampoule s'allume")
 	var l_cave := capteur.measure_at(Vector3(3.0, 0.0, -1.5))
 	_check(l_cave > 0.5, "ampoule allumée : la cave brûle (%.2f)" % l_cave)
 	_check(capteur.measure_at(COIN) < _ombre.seuil_ombre_totale, "le coin reste noir (%.3f)" % capteur.measure_at(COIN))
 	_check(not _ombre.is_lit and _ombre.form == ShadowController.Form.HUMAN and not _morte,
 			"en haut du marchepied, l'ampoule ne l'atteint pas (%.3f)" % _ombre.light_level)
-	_check(fus.global_position.x > x_salon + 0.1, "le fusible a changé d'emplacement")
+	_check(absf(fus.global_position.x - x_cuisine) > 0.05, "le fusible a changé d'emplacement")
+
+	# Cave → salon : le perron et l'ampoule éteints, toute la cave est noire.
+	await _appui(&"interact")
+	await _frames(60)
+	_check(Monde.fusible() == &"salon", "le deuxième appui passe sur le salon")
+	_check(not perron_l.visible and not ampoule.visible, "fusible sur le salon : perron et ampoule éteints")
+	_check(capteur.measure_at(Vector3(3.0, 0.0, -2.9)) < _ombre.seuil_ombre_totale,
+			"fusible sur le salon : la bande du perron a disparu (%.3f)" % capteur.measure_at(Vector3(3.0, 0.0, -2.9)))
+	_check(_voyant("Salon") and not _voyant("Cuisine"), "le voyant du salon brille")
+	var vitre := _niveau.find_child("SET_Soupirail_Vitre", true, false) as MeshInstance3D
+	var vue := vitre.material_override as ShaderMaterial
+	_check(vue != null and float(vue.get_shader_parameter(&"perron")) == 0.0,
+			"le soupirail ne montre plus la lueur du perron")
 
 	# Cave → cuisine : retour à l'état de départ.
 	await _appui(&"interact")
 	await _frames(60)
 	_check(Monde.fusible() == &"cuisine" and perron_l.visible and not ampoule.visible,
 			"remis sur la cuisine : on revient au départ")
-	_check(vitre.get_surface_override_material(0) == null, "le soupirail retrouve la lueur du perron")
+	_check(float(vue.get_shader_parameter(&"perron")) == 1.0, "le soupirail retrouve la lueur du perron")
 
 	# L'état survit au changement de pièce : la cave relit le tableau.
 	Monde.poser_fusible(&"salon")
@@ -190,6 +203,44 @@ func _run() -> void:
 		await _frames(15)
 	p = _ombre.global_position
 	_check(p.y > 2.35 and p.z < -3.2 and not _morte, "en flaque, d'un saut par marche, on remonte au palier (%s)" % p.snapped(Vector3.ONE * 0.01))
+
+	# --- La tirette, en haut de l'escalier (22/12, deuxième aller-retour) ---
+	# Fusible sur le salon (la cave est noire), on prend forme humaine sur le
+	# palier et l'on tire la cordelette ; puis fusible sur la cave : l'ampoule
+	# reste éteinte, l'escalier aussi, on remonte.
+	var tirette := _niveau.find_child("Tirette", true, false) as Interactable
+	_check(tirette != null and tirette.requires_human_form, "la tirette de l'ampoule demande la forme humaine")
+	if tirette:
+		Monde.poser_fusible(&"salon")
+		piece.appliquer_fusible()
+		var pied_t := Vector3(tirette.global_position.x, 2.4, tirette.global_position.z + 0.12)
+		await _poser(pied_t)
+		await _frames(5)
+		_check(_ombre.can_transform(), "fusible sur le salon, sous la tirette, le noir total (%.3f)" % _ombre.light_level)
+		await _appui(&"transform")
+		await _frames(40)
+		_check(_ombre.form == ShadowController.Form.HUMAN and _ombre.focus_activate == tirette,
+				"debout sur le palier, la tirette est à portée (%s)" % _ombre.global_position.snapped(Vector3.ONE * 0.01))
+		await _appui(&"interact")
+		await _frames(60)
+		_check(Monde.lire("cave/tirette", false), "on tire la cordelette : la tirette est coupée")
+		Monde.poser_fusible(&"cave")
+		piece.appliquer_fusible()
+		await _frames(3)
+		var ampoule_t := _niveau.find_child("LUM_Ampoule_Cave", true, false) as Light3D
+		var l_t := 0.0
+		for k in range(1, 12):
+			l_t = maxf(l_t, capteur.measure_at(_marche(k)))
+		_check(not ampoule_t.visible and l_t < _ombre.seuil_brulure,
+				"tirette coupée, fusible sur la cave : l'ampoule reste éteinte, l'escalier à l'abri (%.3f)" % l_t)
+		await _appui(&"interact")
+		await _frames(60)
+		_check(not Monde.lire("cave/tirette", true) and ampoule_t.visible, "on la retire : l'ampoule se rallume")
+		Monde.poser_fusible(&"cuisine")
+		piece.appliquer_fusible()
+		await _appui(&"transform")
+		await _frames(40)
+		await _poser(Vector3(0.475, 2.4, -3.5))
 
 	# --- La sortie : sous la porte, vers la cuisine ---
 	var sortie: ExitZone = null

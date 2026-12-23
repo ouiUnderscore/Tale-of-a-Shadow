@@ -58,7 +58,17 @@ func _run() -> void:
 	_piece = _niveau.get_node("Piece")
 
 	# --- L'arrivée : sous la porte du salon, dans l'ombre ---
-	await _frames(60)
+	# La lampe brille : la première fois, un plan la montre, avec ses deux
+	# prises (23/12).
+	var vu_lampe := false
+	for i in 1200:
+		await physics_frame
+		var cin := _niveau.find_child("CinematiqueLampe", true, false)
+		vu_lampe = vu_lampe or cin != null
+		if vu_lampe and cin == null:
+			break
+	await _frames(10)
+	_check(vu_lampe and not _ombre.is_in_action(), "la première fois, un plan montre la lampe de secours et ses deux prises, puis la main revient")
 	var p := _ombre.global_position
 	_check(p.x < 0.6 and p.z < -1.0 and p.z > -1.8, "on arrive par la porte du salon (%s)" % p.snapped(Vector3.ONE * 0.01))
 	_check(not _morte and _ombre.ink > 0.95, "on y arrive vivant, dans l'ombre (encre %.2f)" % _ombre.ink)
@@ -71,9 +81,11 @@ func _run() -> void:
 	for nom in ["SET_Mur_Gauche", "SET_Mur_Droit", "SET_Mur_Fond", "SET_Palier", "SET_Escalier", "SET_Balustrade",
 			"SET_Rampe", "OBJ_Porte_Salon", "OBJ_Porte_Entree", "OBJ_Porte_Placard", "OBJ_Lampe_Secours",
 			"OBJ_Socle_Secours", "OBJ_Fil_Secours", "OBJ_Botte_1", "OBJ_Botte_2", "SET_Portemanteau",
-			"OBJ_Prise_Porte", "OBJ_Prise_Escalier", "OBJ_Interrupteur_Perron", "SET_Cable_Perron", "SET_Tuyau",
+			"OBJ_Prise_Porte", "OBJ_Prise_Escalier", "OBJ_Interrupteur_Perron", "SET_Cable_Perron",
 			"SET_Fenetre_Palier_Vitre", "SET_Porte_Chambre", "SET_Porte_Parents", "OBJ_Porte_Bain"]:
 		_check(_niveau.find_child(nom, true, false) != null, "%s est là" % nom)
+	# Le tuyau apparent est retiré (23/12) : pas crédible dans une maison.
+	_check(_niveau.find_child("SET_Tuyau", true, false) == null, "plus de tuyau apparent dans le hall")
 	var haut := _sol_sous(Vector3(3.0, 4.0, -5.4))
 	_check(absf(haut - 2.8) < 0.02, "le palier est à 2,8 m (%.2f)" % haut)
 	var marches_ok := true
@@ -126,8 +138,34 @@ func _run() -> void:
 	_check(not _emissif("OBJ_Verre_Secours") and _emissif("OBJ_Diode_Secours"), "la lampe de secours charge (diode verte)")
 	var l_perron := capteur.measure_at(DEVANT_PORTE)
 	_check(l_perron > _ombre.lumiere_reference, "par la vitre de la porte, le perron brûle très fort (%.2f)" % l_perron)
-	var l_fil := capteur.measure_at(SOUS_PORTE_SALON)
-	_check(l_fil > _ombre.seuil_brulure, "un fil de lumière sous la porte du salon (%.2f)" % l_fil)
+	# Sous la porte du salon, un fil faible : on le voit, il ne brûle pas
+	# (le salon est une fausse piste au premier passage).
+	var l_fil := 0.0
+	for i in 10:
+		for dz in [-0.3, 0.0, 0.3]:
+			l_fil = maxf(l_fil, capteur.measure_at(Vector3(0.02 + i * 0.05, 0.0, -1.4 + dz)))
+	_check(l_fil >= _ombre.seuil_ombre_totale and l_fil < _ombre.seuil_brulure,
+			"un fil de lumière sous la porte du salon, faible : il ne brûle pas (%.3f au plus)" % l_fil)
+	var vers_salon_1: ExitZone
+	for z in _niveau.find_children("*", "Area3D", true, false):
+		if z is ExitZone and (z as ExitZone).scene_suivante.ends_with("salon.tscn"):
+			vers_salon_1 = z
+	var au_salon := [false]
+	vers_salon_1.done = false
+	vers_salon_1.reached.connect(func(): au_salon[0] = true)
+	await _poser(Vector3(0.6, 0.0, -1.4))
+	_morte = false
+	_ombre.ink = 1.0
+	# (Au-delà de la sortie, on change de pièce : l'encre se lit là.)
+	var encre := 0.0
+	for i in 600:
+		if au_salon[0] or _morte:
+			break
+		encre = _ombre.ink
+		await _aller(Vector3(-0.45, 0.0, -1.4), 4)
+	_check(au_salon[0] and not _morte and encre > 0.9,
+			"fusible sur la cuisine, la flaque entre au salon, intacte (encre %.2f)" % encre)
+	vers_salon_1.done = false
 	_check(capteur.measure_at(Vector3(3.0, 0.0, -3.0)) < _ombre.seuil_brulure, "le milieu du hall est dans l'ombre")
 	Monde.poser_fusible(&"cave")
 	_piece.appliquer_fusible()
@@ -171,7 +209,8 @@ func _run() -> void:
 	await _passer_la_porte(GAUCHE_PORTE, dehors, vers_porte, "lampe tournée")
 	_piece.tourner_lampe(false)
 
-	# 2. La rebrancher sur le circuit du salon, au pied de l'escalier.
+	# 2. La rebrancher au pied de l'escalier, sur le circuit de la cave (22/12 :
+	# le deuxième aller-retour au tableau).
 	await _humain(DEVANT_PRISE_PORTE)
 	var prise_porte := _niveau.find_child("Prise_Porte", true, false) as Interactable
 	var prise_escalier := _niveau.find_child("Prise_Escalier", true, false) as Interactable
@@ -187,13 +226,18 @@ func _run() -> void:
 	_check(_ombre.focus_activate == prise_escalier, "devant la prise de l'escalier, on peut brancher la lampe")
 	await _appui(&"interact")
 	await _frames(60)
-	_check(_piece.prise_lampe() == &"escalier" and not _piece.lampe_allumee(),
-			"branchée sur le circuit du salon, la lampe charge et s'éteint")
-	_check(_emissif("OBJ_Diode_Secours") and not _emissif("OBJ_Verre_Secours"), "sa diode verte se rallume")
-	await _passer_la_porte(GAUCHE_PORTE, dehors, vers_porte, "lampe rebranchée")
+	_check(_piece.prise_lampe() == &"escalier" and _piece.lampe_allumee(),
+			"fusible sur le salon, la prise de l'escalier n'a pas de courant : la lampe brille toujours")
+	var etiquette := _niveau.find_child("SET_Etiquette_Prise_Cave", true, false) as MeshInstance3D
+	_check(etiquette != null and (etiquette.global_transform * etiquette.get_aabb()).get_center()
+			.distance_to(prise_escalier.global_position) < 0.4,
+			"au-dessus de la prise de l'escalier, le pictogramme de la cave")
+	# On redescend mettre le fusible sur la cave.
 	Monde.poser_fusible(&"cave")
 	_piece.appliquer_fusible()
-	_check(_piece.lampe_allumee(), "fusible sur la cave : la prise de l'escalier n'a plus de courant, la lampe se rallume")
+	_check(not _piece.lampe_allumee(), "fusible sur la cave : la lampe charge et s'éteint")
+	_check(_emissif("OBJ_Diode_Secours") and not _emissif("OBJ_Verre_Secours"), "sa diode verte se rallume")
+	await _passer_la_porte(GAUCHE_PORTE, dehors, vers_porte, "lampe rebranchée")
 	Monde.poser_fusible(&"salon")
 	_piece.brancher(&"porte")
 
@@ -336,9 +380,19 @@ func _premier_passage() -> void:
 		_check(absf(inter.get_prompt_position().y - 1.05) < 0.15, "la touche est à la hauteur de l'interrupteur (%.2f)" % inter.get_prompt_position().y)
 		var perron := _niveau.find_child("LUM_Perron", true, false) as Light3D
 		await _appui(&"interact")
-		await _frames(40)
+		# La première fois, une cinématique : le perron vacille, la caméra
+		# suit le câble jusqu'au mur de la cuisine, puis le tuyau (22/12).
+		var vue := false
+		for i in 1200:
+			await physics_frame
+			var cin := _niveau.find_child("CinematiqueInterrupteur", true, false)
+			vue = vue or cin != null
+			if vue and cin == null:
+				break
+		await _frames(10)
+		_check(vue and not _ombre.is_in_action(), "la première fois, la cinématique du câble et du tuyau, puis la main revient")
 		_check(_piece.essais_interrupteur == 1 and perron.visible and Monde.fusible() == &"cuisine",
-				"E : clic, et le perron reste allumé")
+				"E : clic, le perron vacille et reste allumé")
 
 	# Remonter : un saut par marche.
 	await _poser(Vector3(5.9, 0.0, -0.87))   # au pied de la première marche

@@ -14,9 +14,11 @@ On écrit en français : code, commentaires, documents, messages de commit.
 - Les états (pénombre, noir total) se lisent par le vrai éclairage, pas par des marqueurs peints.
 
 ## Assets : licences et crédits
-- N'utiliser que des assets **CC0** ou **CC-BY**. Refuser toute autre licence (CC-BY-NC, CC-BY-SA, « usage personnel », etc.).
-- Chaque asset externe (son, musique, modèle, texture) est noté dans `CREDITS.md` au moment où il entre dans le dépôt : fichier, auteur, lien, licence. Pas d'asset sans ligne dans `CREDITS.md`.
-- Poly Haven est CC0. Sur Sketchfab et Freesound, la licence change d'un asset à l'autre : la vérifier à chaque fois.
+- Projet scolaire, non commercial : tout asset **gratuit** est accepté (CC0, CC-BY, CC-BY-NC, CC-BY-SA, licence Pixabay, « usage personnel », modèles générés par IA sur une offre gratuite : Meshy, Tripo, `generate_3d` du MCP Blender…). Refuser seulement ce qui est payant.
+- Préférer CC0 ou CC-BY quand on a le choix : ce sont les seules licences qui resteraient valables si le jeu était un jour diffusé.
+- Chaque asset externe (son, musique, modèle, texture) est noté dans `CREDITS.md` au moment où il entre dans le dépôt : fichier, auteur (ou service pour une génération IA), lien, licence exacte. Pas d'asset sans ligne dans `CREDITS.md`.
+- Poly Haven, Kenney, Quaternius, ambientCG sont CC0. Sur Sketchfab, Freesound, OpenGameArt et itch.io, la licence change d'un asset à l'autre : la vérifier et la noter à chaque fois.
+- Textures en 1K ou 2K, pas plus.
 - Les clés d'API (Freesound, Sketchfab…) ne sont jamais commitées.
 
 ## Sons
@@ -33,9 +35,14 @@ On écrit en français : code, commentaires, documents, messages de commit.
 
 ## Tests
 - Lancer une suite : `godot --headless --path . -s res://tests/test_<nom>.gd`. Elle se termine par `RESULT: OK (0 échec(s))`.
-- Lancer toutes les suites avant de dire qu'un changement est fini.
+- Lancer toutes les suites avant de dire qu'un changement est fini : `bash tools/tests/lancer_tests.sh` (skill `test-et-capture`, qui fait aussi les captures d'écran).
+
+## Documentation
+- Quand une pièce ou une mécanique est finie : une capture dans `docs/screens/AAAA-MM-JJ_<piece>_<sujet>.png`.
+- `docs/journal.md` : à chaque étape notable, noter la demande, ce que l'IA a mal fait et la correction. Sert à la présentation.
 
 ## Git
+- Un commit par fonctionnalité ou par étape de pièce (plan, lumières, jeu, embellissement).
 - Ne jamais commiter :
   - `scenes/levels/chambre.tscn` (réglage local) ;
   - les `.import` des sons ;

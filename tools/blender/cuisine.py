@@ -74,6 +74,7 @@ PLACARDS_Y = 3.65                          # façade des placards hauts
 INTERRUPTEUR = 3.25                        # x, sur la crédence
 TABLE = (2.05, 3.15, 1.9, 2.7, 0.75)       # x0, x1, y0, y1, hauteur
 CHAISE = V((1.55, 2.66, 0.0))
+CHAISE_PLAN = V((3.3, 3.17, 0.0))          # repoussée contre le plan, tournée vers lui
 TABOURET = V((3.5, 1.95, 0.0))
 BUFFET = (3.85, LARGEUR, 1.05, 1.95, 0.95)  # x0, x1, y0, y1, hauteur
 SUSPENSION = V((2.6, 2.3, 1.4))            # ampoule, basse : 65 cm au-dessus de la table
@@ -434,6 +435,18 @@ def table(M):
             boite(bm, c + V((dx, dy, 0.21)), (0.035, 0.035, 0.42))
     boite(bm, c + V((0, 0.18, 0.7)), (0.4, 0.035, 0.5))
     objet("SET_Chaise", bm, [M["M_Bois_Meuble"]])
+    # La seconde chaise, repoussée contre le plan, tournée vers lui : son
+    # dossier, côté pièce, cache l'assise de la suspension. C'est la descente
+    # du plan : on se laisse tomber sur l'assise, puis dessous, à l'ombre,
+    # par-dessus la bande que la suspension éclaire au pied des meubles.
+    bm = bmesh.new()
+    c = CHAISE_PLAN
+    boite(bm, c + V((0, 0, 0.44)), (0.4, 0.4, 0.04))
+    for dx in (-0.17, 0.17):
+        for dy in (-0.17, 0.17):
+            boite(bm, c + V((dx, dy, 0.21)), (0.035, 0.035, 0.42))
+    boite(bm, c + V((0, -0.18, 0.7)), (0.4, 0.035, 0.5))
+    objet("SET_Chaise_Plan", bm, [M["M_Bois_Meuble"]])
     # Sur la table : la tasse et le journal de la veille (décor).
     bm = bmesh.new()
     cylindre(bm, V((2.35, 2.4, h + 0.045)), 0.04, 0.035, 0.09, seg=14)

@@ -21,6 +21,11 @@ GRAINE = 11
 ICI = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(ICI))
 SORTIE = os.path.join(REPO, "blender", "textures", "vue_baie_diff_1k.jpg")
+# Pour shaders/vue_fenetre.gdshader (scripts/pieces/salon.gd) : deux plans
+# sans pluie (le shader la fait tomber) : le fond (ciel, arbres lointains
+# dans la brume) et le plan proche (arbres, haie, pelouse) avec alpha.
+FOND = os.path.join(REPO, "assets", "levels", "salon", "salon_vue_baie_fond_diff_1k.jpg")
+PROCHE = os.path.join(REPO, "assets", "levels", "salon", "salon_vue_baie_proche_1k.png")
 
 
 def bruit(rng, n, taille, flou):
@@ -85,5 +90,66 @@ def main():
     print("écrit :", SORTIE)
 
 
+def arbre(d, rng, cx, haut, base, echelle):
+    """Une silhouette d'arbre couchée par le vent (vers la droite)."""
+    tronc = rng.uniform(5, 10) * echelle
+    penche = rng.uniform(25, 60) * echelle
+    d.polygon([(cx - tronc, base), (cx + tronc, base), (cx + penche + tronc * 0.4, haut + 40 * echelle),
+               (cx + penche - tronc * 0.4, haut + 40 * echelle)], fill=255)
+    for k in range(40):
+        a = rng.uniform(0, 2 * np.pi)
+        r = rng.uniform(0.1, 1.0) ** 0.7
+        px = cx + penche + (np.cos(a) * r * 85 + r * 35) * echelle
+        py = haut + (55 + np.sin(a) * r * 60) * echelle
+        rr = rng.uniform(10, 32) * echelle
+        d.ellipse([px - rr * 1.5, py - rr, px + rr * 1.5, py + rr], fill=255)
+
+
+def ton(img):
+    return np.clip(img * 2.2, 0, 1) ** (1 / 1.4)
+
+
+def couches():
+    rng = np.random.default_rng(GRAINE + 1)
+    y, x = np.mgrid[0:H, 0:L] / np.array([H, L])[:, None, None]
+    nuages = 0.6 * bruit(rng, 64, (L, H), 18) + 0.4 * bruit(rng, 16, (L, H), 4)
+    horizon = np.exp(-((y - 0.62) / 0.22) ** 2)
+    ciel = np.array([0.03, 0.04, 0.06]) + np.array([0.05, 0.06, 0.08]) * horizon[..., None]
+    ciel = ciel * (0.6 + 0.8 * nuages[..., None])
+    # Le fond : des arbres lointains, petits, noyés dans la brume (à peine
+    # plus sombres que le ciel), puis la lisière.
+    loin = Image.new("L", (L, H), 0)
+    d = ImageDraw.Draw(loin)
+    for i in range(9):
+        arbre(d, rng, rng.uniform(-0.05, 1.05) * L, rng.uniform(0.4, 0.52) * H, 0.66 * H, 0.45)
+    d.rectangle([0, 0.64 * H, L, H], fill=255)
+    m = np.array(loin.filter(ImageFilter.GaussianBlur(2.5))) / 255.0
+    brume = ciel * 0.55 + np.array([0.01, 0.012, 0.016])
+    fond = ciel * (1 - m[..., None]) + brume * m[..., None]
+    Image.fromarray((ton(fond) * 255).astype(np.uint8)).save(FOND, quality=92)
+    print("écrit :", FOND)
+    # Le plan proche : trois grands arbres, la haie, la pelouse et ses flaques.
+    pres = Image.new("L", (L, H), 0)
+    d = ImageDraw.Draw(pres)
+    for cx in (0.08, 0.55, 0.92):
+        arbre(d, rng, (cx + rng.uniform(-0.05, 0.05)) * L, rng.uniform(0.12, 0.25) * H, 0.66 * H, 1.15)
+    for k in range(90):
+        px = k / 89 * L
+        hy = 0.63 + 0.025 * np.sin(k * 0.7) + rng.uniform(-0.015, 0.015)
+        d.ellipse([px - 28, hy * H, px + 28, 0.73 * H], fill=255)
+    d.rectangle([0, 0.68 * H, L, H], fill=255)
+    a = np.array(pres.filter(ImageFilter.GaussianBlur(1.2))) / 255.0
+    sol = np.array([0.008, 0.012, 0.01]) + np.array([0.01, 0.014, 0.012]) * bruit(rng, 8, (L, H), 2)[..., None]
+    # Un liseré du ciel sur le bord des feuillages (le contre-jour).
+    bord = np.clip(a * (1 - a) * 4, 0, 1) * (y < 0.66)
+    sol = sol + ciel * 0.6 * bord[..., None]
+    flaque = (bruit(rng, 24, (L, H), 6) > 0.7) & (y > 0.8)
+    sol[flaque] = sol[flaque] * 0.4 + ciel[flaque] * 0.5
+    rgba = np.dstack([ton(sol), a])
+    Image.fromarray((rgba * 255).astype(np.uint8), "RGBA").save(PROCHE)
+    print("écrit :", PROCHE)
+
+
 if __name__ == "__main__":
     main()
+    couches()

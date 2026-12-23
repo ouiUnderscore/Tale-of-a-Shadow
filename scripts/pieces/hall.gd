@@ -22,18 +22,23 @@ extends Piece
 ##   vise le bas de la porte d'entrée : à pied, on y meurt. Trois solutions
 ##   (troisième passage), toutes en forme humaine :
 ##     tourner la lampe vers le mur (depuis son arrière, dans son ombre) ;
-##     la rebrancher au pied de l'escalier (circuit du salon) : elle charge,
-##               donc s'éteint, si le fusible est sur le salon ;
+##     la rebrancher au pied de l'escalier (circuit de la cave, son
+##               pictogramme au-dessus) : elle charge, donc s'éteint, quand
+##               le fusible est sur la cave (deuxième aller-retour) ;
 ##     pousser une botte dans le faisceau : son ombre géante couvre la porte,
 ##               on s'y étire jusque dessous.
 ## - La cinématique du palier (la première fois qu'on arrive de la chambre) :
 ##   par la fenêtre, un éclair révèle l'œil de la tempête, au-dessus de la
 ##   forêt ; la fenêtre le montre ensuite toujours ; puis la caméra recule et
-##   cadre, en bas, la porte d'entrée et le perron qui brûle dessous.
-## Aucun texte.
+##   cadre, en bas, la porte d'entrée et le perron qui brûle dessous ; une
+##   pensée de l'ombre (23/12).
 
 ## Jour sous la porte du salon (la collision commence d'autant plus haut). La
 ## porte d'entrée a son jour dans le décor (hall.py), à cause de sa vitre.
+## Part du faisceau de la lampe de secours dans la brume (1 = réglage de Godot).
+@export var brume_secours := 0.35
+## Force de l'image de la fenêtre du palier (la pièce est exposée).
+@export var force_palier := 0.5
 @export var jour_porte := 0.05
 ## Rayon des zones où l'on agit sur la lampe, les prises et les bottes.
 @export var rayon_lampe := 0.22
@@ -48,11 +53,17 @@ const LUMIERES_CUISINE := ["LUM_Perron", "LUM_Sous_Porte_Entree", "LUM_Sous_Port
 ## Ce qui tourne avec la lampe (le socle reste).
 const LAMPE := ["OBJ_Lampe_Secours", "OBJ_Verre_Secours", "OBJ_Diode_Secours", "LUM_Secours"]
 ## Le circuit de chaque prise.
-const CIRCUIT_PRISE := {&"porte": &"cuisine", &"escalier": &"salon"}
+## La prise de l'escalier est sur la cave (22/12) : le deuxième aller-retour
+## au tableau (voir scripts/pieces/cave.gd, la tirette).
+const CIRCUIT_PRISE := {&"porte": &"cuisine", &"escalier": &"cave"}
 ## Le fil montré pour chaque état de la fiche.
 const FILS := {&"porte": "OBJ_Fil_Secours", &"escalier": "OBJ_Fil_Secours_Escalier", &"main": "OBJ_Fil_Secours_Libre"}
 const BOTTES := ["OBJ_Botte_1", "OBJ_Botte_2"]
 const TEMPETE := preload("res://shaders/tempete_vitre.gdshader")
+## La nuit par la fenêtre du palier (tools/textures/vue_palier.py, peinte
+## sans pluie) : shaders/vue_fenetre.gdshader la met en profondeur et y fait
+## tomber la pluie.
+const FOND_PALIER := preload("res://assets/levels/hall/hall_vue_palier_diff_1k.jpg")
 ## La fenêtre du palier (Blender : x 3,0 à 4,4, z 3,3 à 5,0, mur du fond ; la
 ## vitre au milieu des montants, à 6,05) ; l'œil de la tempête, dans la
 ## fenêtre (part de sa largeur, de sa hauteur).
@@ -62,8 +73,12 @@ const OEIL_FENETRE := Vector2(0.5, 0.6)
 
 ## Cinématique du palier : combien de temps l'ombre attend (la cinématique
 ## dure 8,8 s ; on reprend la main pendant que la caméra revient au jeu).
-@export var duree_cinematique := 8.4
+@export var duree_cinematique := 9.6
 
+## Durée de la cinématique de l'interrupteur (le câble, puis le tuyau).
+@export var duree_cinematique_interrupteur := 11.0
+## Durée du plan de la lampe de secours, au troisième passage.
+@export var duree_plan_lampe := 10.0
 ## L'interrupteur du perron : combien de fois on l'a actionné (pour rien).
 var essais_interrupteur := 0
 var _pivot: Node3D
@@ -82,6 +97,8 @@ func _entrer() -> void:
 	Son.ambiance(&"", 0.0, 1.5)
 	if Monde.entree == &"Entree_Chambre" and not Monde.lire("hall/cinematique", false):
 		_cinematique_palier.call_deferred()
+	elif Monde.entree == &"Entree_Salon" and lampe_allumee() and not Monde.lire("hall/plan_lampe", false):
+		_plan_lampe.call_deferred()
 
 
 func _process(delta: float) -> void:
@@ -91,6 +108,9 @@ func _process(delta: float) -> void:
 
 
 func _preparer() -> void:
+	var palier := find_child("SET_Fenetre_Palier_Vitre", true, false) as MeshInstance3D
+	if palier:
+		poser_vue(palier, FOND_PALIER, null, force_palier).set_shader_parameter(&"profondeur", 6.0)
 	degager_dessous(find_child("OBJ_Porte_Salon", true, false) as MeshInstance3D, jour_porte)
 	degager_dessous(find_child("OBJ_Porte_Bain", true, false) as MeshInstance3D, jour_porte)
 	# La lune est un petit disque : ses ombres sont nettes. Avec le flou
@@ -150,7 +170,10 @@ func appliquer_fusible() -> void:
 	for nom in _prises:
 		var zone := _prises[nom] as Interactable
 		zone.monitorable = p == &"main" or p == nom
-		zone.prompt = "Brancher la lampe" if p == &"main" else "Débrancher la lampe"
+		# Chaque prise dit son circuit (23/12 : le pictogramme, dans le noir,
+		# ne se lisait pas).
+		var circuit := " (circuit de la %s)" % CIRCUIT_PRISE[nom] if CIRCUIT_PRISE.has(nom) else ""
+		zone.prompt = ("Brancher la lampe" if p == &"main" else "Débrancher la lampe") + circuit
 	if _pivot:
 		_pivot.rotation.y = deg_to_rad(angle_mur) if lampe_tournee() else 0.0
 
@@ -159,11 +182,15 @@ func appliquer_fusible() -> void:
 
 ## La lampe, son verre, sa diode et sa lumière pivotent ensemble autour de
 ## son axe ; on la tourne depuis son arrière (dans son ombre).
+
 func _preparer_lampe() -> void:
 	var marque := find_child("Lampe_Secours", true, false) as Node3D
 	var lumiere := find_child("LUM_Secours", true, false) as Node3D
 	if marque == null or lumiere == null:
 		return
+	# Le faisceau dans la brume : visible sans être brûlé (rendu seulement,
+	# le capteur de lumière ne voit pas la brume).
+	(lumiere as Light3D).light_volumetric_fog_energy = brume_secours
 	_pivot = Node3D.new()
 	_pivot.name = "Pivot_Secours"
 	add_child(_pivot)
@@ -309,11 +336,13 @@ func _cinematique_palier() -> void:
 	# perron dessous.
 	var porte := Vector3(3.05, 0.5, -6.0)
 	cin.plan(Vector3(3.0, 1.5, -2.2), porte, 2.0, 46.0)
-	await attendre.call(2.4)
+	# La situation, sans la solution (22/12) : le mur de lumière du perron.
+	cin.texte("Mon corps est parti par là… mais la lumière du perron me barre le chemin.", 3.6)
+	await attendre.call(3.6)
 	await cin.terminer(1.2)
 
 
-# --- L'interrupteur du perron : il ne sert à rien ----------------------------------
+# --- L'interrupteur du perron : il le fait vaciller, sans l'éteindre ---------------
 
 ## À 1,05 m, à droite de la porte d'entrée. Au pied du mur, la touche s'affiche
 ## à sa hauteur ; la flaque y tend un pseudopode (debout, l'ombre tend le
@@ -341,7 +370,106 @@ func _sur_interrupteur(shadow: ShadowController, c: Vector3) -> void:
 		await get_tree().create_timer(contact).timeout
 	essais_interrupteur += 1
 	Son.jouer(&"lampe_choc", c, -10.0, 0.1)
+	if Monde.courant(&"cuisine"):
+		if essais_interrupteur == 1:
+			await _cinematique_interrupteur(c)
+		else:
+			_vaciller_perron()
 	_en_geste = false
+
+
+## Le perron vacille et grésille, puis se rallume : l'interrupteur le
+## touche, mais ce n'est pas lui qui le commande (rendu seulement : il ne
+## s'éteint qu'un instant, ce qui ne fait qu'assombrir).
+func _vaciller_perron() -> void:
+	var perron := find_child("LUM_Perron", true, false) as Light3D
+	if perron == null:
+		return
+	Son.jouer(&"lampe_gresille", perron.global_position, -6.0, 0.1)
+	var t := create_tween()
+	for d in [0.08, 0.12, 0.06, 0.2, 0.05]:
+		t.tween_callback(func(): perron.visible = not perron.visible)
+		t.tween_interval(d)
+	t.tween_callback(func(): perron.visible = Monde.courant(&"cuisine"))
+
+
+## La première fois (22/12, refait le 23/12 sans le tuyau) : le perron
+## vacille sans s'éteindre ; la caméra suit son câble le long de la plinthe
+## jusqu'au mur de la cuisine, puis montre la porte du salon et le fil de
+## lumière chaude dessous : la cuisine est derrière. Une pensée de l'ombre.
+func _cinematique_interrupteur(c: Vector3) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or ombre == null:
+		_vaciller_perron()
+		return
+	ombre.bloquer_commandes(duree_cinematique_interrupteur)
+	var cin := Cinematique.new()
+	cin.name = "CinematiqueInterrupteur"
+	niveau.add_child(cin)
+	var attendre := func(d: float): return get_tree().create_timer(d).timeout
+	cin.demarrer(cam)
+	var porte := Vector3(3.05, 0.6, -6.0)
+	cin.plan(c + Vector3(-0.5, 0.45, 1.6), porte + Vector3(0.25, 0.3, 0), 1.0, 44.0)
+	await attendre.call(1.0)
+	_vaciller_perron()
+	await attendre.call(1.2)
+	# Le câble, de l'interrupteur jusqu'au mur de la cuisine.
+	var cable := find_child("SET_Cable_Perron", true, false) as MeshInstance3D
+	var coin := Vector3(6.3, 0.15, -5.95)
+	if cable:
+		var b := cable.global_transform * cable.get_aabb()
+		coin = Vector3(b.end.x - 0.1, b.position.y + 0.05, b.position.z + 0.05)
+	cin.plan(coin + Vector3(-1.4, 0.8, 1.3), coin, 2.0, 40.0)
+	cin.texte("Le câble file vers la cuisine. C'est là que ça se commande.", 3.4)
+	await attendre.call(3.0)
+	# La porte du salon, et le fil de lumière chaude dessous : la cuisine
+	# allumée, derrière le salon.
+	var p_salon := find_child("OBJ_Porte_Salon", true, false) as MeshInstance3D
+	if p_salon:
+		var bas := centre(p_salon)
+		bas.y = 0.05
+		cin.plan(bas + Vector3(1.6, 0.6, 0.9), bas + Vector3(0.0, 0.25, 0.0), 2.0, 42.0)
+		await attendre.call(1.0)
+		cin.texte("Et la cuisine… derrière le salon.", 2.6)
+		await attendre.call(2.4)
+	await cin.terminer(1.2)
+	if is_instance_valid(ombre):
+		ombre.debloquer_commandes()
+
+
+## Au troisième passage, la première fois que la lampe de secours brille
+## (23/12 : on ne comprenait ni pourquoi elle s'allume ni quoi en faire) :
+## la lampe et son faisceau sur la porte, sa fiche dans la prise près de la
+## porte (sa diode est éteinte : plus de courant), puis l'autre prise, au
+## pied de l'escalier, et le pictogramme de la cave au-dessus. Sans texte.
+func _plan_lampe() -> void:
+	var cam := get_viewport().get_camera_3d()
+	var lampe := find_child("OBJ_Lampe_Secours", true, false) as MeshInstance3D
+	if cam == null or ombre == null or lampe == null or not _prises.has(&"porte") \
+			or not _prises.has(&"escalier"):
+		return
+	Monde.noter("hall/plan_lampe", true)
+	ombre.bloquer_commandes(duree_plan_lampe)
+	var cin := Cinematique.new()
+	cin.name = "CinematiqueLampe"
+	niveau.add_child(cin)
+	var attendre := func(d: float): return get_tree().create_timer(d).timeout
+	await attendre.call(0.6)
+	cin.demarrer(cam)
+	var l := centre(lampe)
+	var porte := Vector3(3.05, 0.3, -6.0)
+	cin.couper(l + Vector3(-1.4, 0.7, 1.5), (l + porte) * 0.5)
+	cin.plan(l + Vector3(-1.0, 0.5, 1.1), (l + porte) * 0.5, 2.2, 46.0)
+	await attendre.call(2.2)
+	var pp := (_prises[&"porte"] as Node3D).global_position
+	cin.plan(pp + Vector3(-0.6, 0.25, 0.7), pp, 1.6, 36.0)
+	await attendre.call(2.2)
+	var pe := (_prises[&"escalier"] as Node3D).global_position + Vector3(0.0, 0.06, 0.0)
+	cin.plan(pe + Vector3(-0.6, 0.1, 0.12), pe, 2.0, 30.0)
+	await attendre.call(2.8)
+	await cin.terminer(1.0)
+	if is_instance_valid(ombre):
+		ombre.debloquer_commandes()
 
 
 ## Débrancher (la fiche reste dans la main) ou brancher sur cette prise.
@@ -392,6 +520,7 @@ func _preparer_botte(nom: String) -> void:
 	corps.collision_mask = PHYS_MONDE
 	add_child(corps)
 	corps.global_position = Vector3(b.get_center().x, b.position.y, b.get_center().z)
+	retenir_depart(corps)
 	maillage.reparent(corps)
 	for c in maillage.find_children("*", "CollisionObject3D", true, false):
 		(c as CollisionObject3D).collision_layer = PHYS_OCCULTEUR

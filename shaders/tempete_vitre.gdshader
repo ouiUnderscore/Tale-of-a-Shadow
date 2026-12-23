@@ -26,7 +26,10 @@ uniform bool par_uv = false;
 // Pluie sur la vitre, de 0 (sèche) à 1.
 uniform float pluie = 0.0;
 uniform vec3 couleur_nuit : source_color = vec3(0.035, 0.04, 0.09);
-uniform vec3 couleur_lueur : source_color = vec3(0.55, 0.42, 1.0);
+uniform vec3 couleur_lueur : source_color = vec3(0.6, 0.55, 0.86);
+// Part de couleur gardée (1 = couleurs pleines, 0 = gris) : une tempête
+// sombre et froide plutôt qu'un violet de dessin animé.
+uniform float saturation = 0.7;
 uniform vec3 couleur_lune : source_color = vec3(0.86, 0.9, 1.0);
 
 varying vec2 vuv;
@@ -63,25 +66,42 @@ void fragment() {
 	float r = length(p);
 	float a = atan(p.y, p.x);
 	float tempete = 1.0 - calme;
-	// Spirale : l'angle se tord avec le rayon, le tout tourne avec `phase`.
+	// Le bord de l'œil n'est pas un cercle : le bruit le ronge.
+	float rb = r * (0.85 + 0.3 * fbm(vec2(a * 1.6 + phase * 0.3, 4.0)));
+	// Deux couches de nuages qui tournent à des vitesses différentes : la
+	// proche, tordue et rapide ; la lointaine, large, lente et plus claire.
 	float tw = a + phase + 2.6 * log(r + 0.06) * tempete;
 	vec2 q = vec2(cos(tw), sin(tw)) * r;
 	float n = fbm(q * 7.0 + vec2(phase * 0.15, 3.0));
 	float bras = 0.5 + 0.5 * sin(4.0 * tw + n * 6.5);
-	float nuage = smoothstep(0.38, 0.72, n * 0.75 + bras * 0.45) * smoothstep(0.06, 0.2, r) * tempete;
+	float nuage = smoothstep(0.38, 0.72, n * 0.75 + bras * 0.45) * smoothstep(0.05, 0.3, rb) * tempete;
+	float tw2 = a + phase * 0.55 + 1.7 * log(r + 0.1) * tempete;
+	vec2 q2 = vec2(cos(tw2), sin(tw2)) * r;
+	float n2 = fbm(q2 * 3.2 + vec2(7.3, phase * 0.05));
+	float voile = smoothstep(0.35, 0.8, n2) * smoothstep(0.1, 0.45, rb) * tempete;
 
 	// La pièce est exposée ×3 : tout est très sombre ici, sauf la lune et le
 	// cœur du tourbillon.
 	float lune = smoothstep(0.08, 0.07, r);
-	float coeur = exp(-r * 10.0);
+	float coeur = exp(-rb * 10.0);
 	float lointain = exp(-r * 3.5);
 	vec3 col = couleur_nuit * 0.25 * (1.0 + 2.0 * calme);
 	col += couleur_lueur * (coeur * 0.35 + lointain * 0.025) * intensite * tempete;
 	col += couleur_lune * (exp(-r * 8.0) * 0.12 + 0.01) * calme;
-	// Nuages : presque noirs, bordés de violet du côté du tourbillon.
+	// Le voile lointain, gris bleu, éclairé par en dessous près de l'œil.
+	vec3 c_voile = couleur_nuit * 0.5 + couleur_lueur * lointain * 0.05 * intensite;
+	col = mix(col, c_voile, voile * 0.7);
+	// Nuages proches : presque noirs, bordés de lueur du côté du tourbillon.
 	float bord = clamp(nuage * (1.0 - nuage) * 4.0, 0.0, 1.0);
 	vec3 c_nuage = couleur_nuit * 0.12 + couleur_lueur * bord * lointain * 0.09 * intensite;
 	col = mix(col, c_nuage, nuage);
+	// Éclairs internes : de temps en temps, un pan de nuage s'allume de
+	// l'intérieur, un court instant, sans trait.
+	float tranche = floor(TIME * 6.0);
+	float tire = step(0.93, hash(vec2(tranche, 2.7)));
+	vec2 lieu = vec2(hash(vec2(tranche, 5.1)), hash(vec2(tranche, 8.3))) - 0.5;
+	float pres = exp(-length(p - lieu * 0.7) * 5.0);
+	col += couleur_lueur * tire * pres * (nuage * 0.6 + voile * 0.3) * 0.25 * intensite * tempete;
 	col += couleur_lune * lune * (1.0 - nuage * 0.9) * 0.45;
 
 	// Trait de foudre : du haut de la vitre vers l'œil, en zigzag.
@@ -133,5 +153,7 @@ void fragment() {
 		col = mix(col, derriere, eau * 0.8);
 		col += (couleur_lueur * 0.06 * intensite + vec3(0.5) * eclair) * reflet;
 	}
-	ALBEDO = col;
+	// Désaturation : on garde la teinte, sans le violet criard.
+	float gris = dot(col, vec3(0.299, 0.587, 0.114));
+	ALBEDO = mix(vec3(gris), col, saturation);
 }

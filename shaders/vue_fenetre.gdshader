@@ -36,6 +36,16 @@ uniform float vent = 0.18;
 // Flash de l'éclair (0..1).
 uniform float eclair = 0.0;
 uniform vec3 couleur_eclair : source_color = vec3(0.75, 0.8, 1.0);
+// Un plan proche, en option (image avec alpha : une haie, des arbres) : plus
+// près de la vitre que le décor, il glisse moins vite et se balance au vent.
+uniform sampler2D proche : source_color, filter_linear_mipmap, repeat_disable;
+uniform bool a_proche = false;
+uniform float profondeur_proche = 0.5;
+// Amplitude du balancement (fraction de l'image), plus fort en haut.
+uniform float balancement = 0.006;
+// Hauteur du pied des arbres dans l'image (0 en haut, 1 en bas) : au-dessous,
+// rien ne bouge.
+uniform float pied_proche = 0.66;
 
 varying vec3 pos_monde;
 
@@ -87,6 +97,16 @@ void fragment() {
 	vec2 pc = pente(normalize(CAMERA_POSITION_WORLD - centre_monde));
 
 	vec3 col = decor(derriere(m, vers_oeil, pc, profondeur));
+	if (a_proche) {
+		vec2 mp = derriere(m, vers_oeil, pc, profondeur_proche);
+		vec2 uvp = (mp - taille * 0.5) / (taille * etendue) + 0.5;
+		uvp.y = 1.0 - uvp.y;
+		// Les cimes bougent, le pied reste : le vent pousse vers la droite.
+		uvp.x -= (sin(TIME * 1.3 + uvp.x * 5.0) * 0.6 + sin(TIME * 2.9 + uvp.x * 11.0) * 0.4)
+				* balancement * clamp((pied_proche - uvp.y) * 2.0, 0.0, 1.0);
+		vec4 pr = texture(proche, clamp(uvp, vec2(0.001), vec2(0.999)));
+		col = mix(col, pr.rgb, pr.a);
+	}
 	// Ce qui éclaire la pluie : la lueur du décor (chaude près du perron).
 	vec3 lumiere_loin = decor(derriere(m, vers_oeil, pc, profondeur * 0.5));
 	float lum = dot(lumiere_loin, vec3(0.3, 0.5, 0.2));

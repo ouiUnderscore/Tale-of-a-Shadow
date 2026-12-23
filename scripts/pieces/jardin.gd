@@ -43,6 +43,8 @@ const TEMPETE := preload("res://shaders/tempete_vitre.gdshader")
 @export var taille_ciel := Vector2(44.0, 20.0)
 @export var centre_ciel := Vector3(5.5, 6.0, -27.0)
 @export var pluie := true
+## Part du faisceau du projecteur dans la brume (1 = réglage de Godot).
+@export var brume_projecteur := 0.3
 
 var _projecteur: Light3D
 var _eclair: DirectionalLight3D
@@ -59,6 +61,10 @@ var _verre: StandardMaterial3D
 func _preparer() -> void:
 	_poser_bords()
 	_projecteur = find_child("LUM_Projecteur", true, false) as Light3D
+	if _projecteur:
+		# Moins de brume laiteuse dans le faisceau (rendu seulement : le
+		# capteur de lumière ne voit pas la brume).
+		_projecteur.light_volumetric_fog_energy = brume_projecteur
 	_eclair = find_child("LUM_Eclair", true, false) as DirectionalLight3D
 	if _eclair:
 		_energie_eclair = _eclair.light_energy
@@ -209,20 +215,25 @@ func _poser_pluie() -> void:
 	var etendue_pluie := Vector3(7.0, 0.2, 6.5)
 	var p := GPUParticles3D.new()
 	p.name = "Pluie"
-	p.amount = 1500
+	p.amount = 2200
 	p.lifetime = 1.0
 	p.visibility_aabb = AABB(-etendue_pluie - Vector3(1, 9, 1), etendue_pluie * 2.0 + Vector3(2, 11, 2))
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	pm.emission_box_extents = etendue_pluie
-	pm.direction = Vector3(-0.15, -1.0, 0.0)
-	pm.spread = 3.0
+	# Fine, inclinée par le vent, chaque goutte un peu différente ; elle suit
+	# sa vitesse (align_y) au lieu de tomber en traits droits.
+	pm.direction = Vector3(-0.32, -1.0, 0.05)
+	pm.spread = 4.0
+	pm.particle_flag_align_y = true
+	pm.scale_min = 0.55
+	pm.scale_max = 1.25
 	pm.initial_velocity_min = 7.0
 	pm.initial_velocity_max = 9.0
 	pm.gravity = Vector3(0, -4.0, 0)
 	p.process_material = pm
 	var goutte := QuadMesh.new()
-	goutte.size = Vector2(0.008, 0.3)
+	goutte.size = Vector2(0.005, 0.26)
 	var m := StandardMaterial3D.new()
 	# Éclairée : la pluie ne se voit que dans la lumière (projecteur, éclair),
 	# un peu dans le noir.
@@ -233,8 +244,7 @@ func _poser_pluie() -> void:
 	m.backlight_enabled = true
 	m.backlight = Color(0.6, 0.65, 0.75)
 	m.disable_receive_shadows = false
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	m.billboard_keep_scale = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	goutte.material = m
 	p.draw_pass_1 = goutte
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

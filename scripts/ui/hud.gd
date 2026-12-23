@@ -8,7 +8,10 @@ extends CanvasLayer
 ## - pas de barre de vie : la taille de la tache montre l'encre restante ;
 ##   pendant une possession, une simple jauge ;
 ## - ni bannière, ni écran de game over, ni liste des commandes (elle est
-##   dans le menu pause, page Commandes).
+##   dans le menu pause, page Commandes) ;
+## - en haut à gauche, les morceaux de soi retrouvés (Capacites) ;
+## - tant que « s'étirer » n'a jamais mené nulle part, sa touche au-dessus de
+##   l'ombre quand un étirement depuis sa place mène à une sortie.
 
 ## L'ombre suivie par le HUD (assignée par le niveau).
 var shadow: ShadowController
@@ -21,9 +24,15 @@ const GRISE := 0.45
 var _move_prompt: Control
 var _form_prompt: Control
 var _host_prompt: Control
+var _etirer_prompt: Control
+var _capacites: Capacites
 var _ink_gauge: Control
 var _ink_bar: ProgressBar
 var _refusal_left: float = 0.0
+## La touche de transformation : depuis quand l'état affiché dure.
+const DUREE_TOUCHE_FORME := 3.0
+var _etat_forme := -1
+var _forme_depuis := 0.0
 
 
 func _ready() -> void:
@@ -37,6 +46,13 @@ func _ready() -> void:
 	_host_prompt = _prompt.duplicate()
 	_host_prompt.name = "HostPrompt"
 	add_child(_host_prompt)
+	_etirer_prompt = _prompt.duplicate()
+	_etirer_prompt.name = "EtirerPrompt"
+	add_child(_etirer_prompt)
+	_capacites = Capacites.new()
+	_capacites.name = "Capacites"
+	_capacites.position = Vector2(24, 24)
+	add_child(_capacites)
 	_build_ink_gauge()
 
 
@@ -44,6 +60,7 @@ func _process(delta: float) -> void:
 	_update_prompt()
 	_update_form_prompt(delta)
 	_update_possession()
+	_update_etirer_prompt()
 
 
 ## Libellé de la touche d'une action selon le clavier (AZERTY, QWERTY...).
@@ -107,6 +124,72 @@ func _place(panel: Control, target: Interactable, action: StringName, avoid: Rec
 	return true
 
 
+# --- « S'étirer » : apprentissage et morceaux retrouvés -------------------------
+
+func is_etirer_prompt_visible() -> bool:
+	return _etirer_prompt.visible
+
+
+func get_etirer_prompt_key() -> String:
+	return _key(_etirer_prompt).text
+
+
+func get_capacites() -> Capacites:
+	return _capacites
+
+
+## La touche au-dessus de l'ombre, tant que le pouvoir n'a jamais mené jusqu'à
+## une sortie, et seulement quand l'étirement depuis sa place y mène.
+func _update_etirer_prompt() -> void:
+	var alive := shadow != null and not shadow.is_dead
+	if alive:
+		shadow.sonder_etirement = Monde.a(&"etirer") \
+				and not bool(Monde.lire(ShadowController.CLE_ETIRER_APPRIS, false))
+	var camera := get_viewport().get_camera_3d()
+	var pos := shadow.global_position + Vector3.UP * 0.2 if alive else Vector3.ZERO
+	if not alive or not shadow.sonder_etirement or shadow.etiree or not shadow.indice_etirer or camera == null or camera.is_position_behind(pos):
+		_etirer_prompt.visible = false
+		return
+	_key(_etirer_prompt).text = key_label(&"etirer")
+	_etirer_prompt.modulate = Color.WHITE
+	_etirer_prompt.visible = true
+	_etirer_prompt.reset_size()
+	var screen := camera.unproject_position(pos)
+	_etirer_prompt.position = (screen - Vector2(_etirer_prompt.size.x * 0.5, _etirer_prompt.size.y)).round()
+
+
+## Un morceau vient de rendre `capacite` : sa touche apparaît en grand sur
+## l'ombre, bat un instant, puis vole se ranger dans son emplacement. Hors du
+## temps du jeu. Renvoie quand elle est rangée.
+func reveler_capacite(capacite: StringName, ombre: Node3D) -> void:
+	var action: StringName = Capacites.ACTIONS.get(capacite, &"")
+	var arrivee := _capacites.attendre(capacite)
+	var camera := get_viewport().get_camera_3d()
+	if action == &"" or camera == null or ombre == null:
+		_capacites.ranger(capacite)
+		return
+	var vol := _prompt.duplicate() as Control
+	vol.name = "CapaciteEnVol"
+	add_child(vol)
+	_key(vol).text = key_label(action)
+	vol.visible = true
+	vol.reset_size()
+	vol.pivot_offset = vol.size * 0.5
+	var depart := camera.unproject_position(ombre.global_position + Vector3.UP * 0.25)
+	vol.position = (depart - vol.size * 0.5).round()
+	vol.scale = Vector2.ZERO
+	var t := create_tween().set_ignore_time_scale(true)
+	t.tween_property(vol, "scale", Vector2.ONE * 1.8, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(vol, "scale", Vector2.ONE * 1.5, 0.25)
+	t.tween_property(vol, "scale", Vector2.ONE * 1.8, 0.25)
+	t.tween_interval(0.2)
+	t.tween_property(vol, "position", (arrivee - vol.size * 0.5).round(), 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	t.parallel().tween_property(vol, "scale", Vector2.ONE * 0.8, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	await t.finished
+	vol.queue_free()
+	_capacites.ranger(capacite)
+
+
 # --- Transformation ------------------------------------------------------------
 
 func is_form_prompt_visible() -> bool:
@@ -142,11 +225,22 @@ func _update_form_prompt(delta: float) -> void:
 			grise = true
 		elif shadow.form == ShadowController.Form.HUMAN or shadow.can_transform():
 			montrer = true
-	if not montrer:
+	# Disponible : la touche paraît, puis s'efface au bout de quelques
+	# secondes (le noir total couvre une grande partie des pièces : affichée
+	# en permanence, elle ne signalait plus rien ; audit du 22/12). Elle
+	# revient à chaque changement : nouvelle forme, refus, retour au noir.
+	var etat := -1 if not montrer else (2 if grise else int(shadow.form))
+	if etat != _etat_forme:
+		_etat_forme = etat
+		_forme_depuis = 0.0
+	_forme_depuis += delta
+	if not montrer or (not grise and _forme_depuis > DUREE_TOUCHE_FORME + 0.8):
 		_form_prompt.visible = false
 		return
+	var a := 1.0 if grise else clampf(1.0 - (_forme_depuis - DUREE_TOUCHE_FORME) / 0.8, 0.0, 1.0)
 	_key(_form_prompt).text = key_label(&"transform")
-	_form_prompt.modulate = Color(1, 1, 1, GRISE if grise else 1.0)
+	# Refusée : grisée et rougie, bien distincte de la touche disponible.
+	_form_prompt.modulate = Color(1.0, 0.55, 0.5, GRISE) if grise else Color(1, 1, 1, a)
 	_form_prompt.visible = true
 	_form_prompt.reset_size()
 	var view := get_viewport().get_visible_rect().size

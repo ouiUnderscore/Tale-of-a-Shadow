@@ -131,7 +131,7 @@ func _run() -> void:
 	var lustre_domine := capteur.apport_libre(lustre, SOUS_CANAPE) > capteur.apport_libre(tele, SOUS_CANAPE)
 	_check(lustre_domine, "avec le film de nuit, le lustre domine sous le canapé")
 	var vues := []
-	for attendue in [&"dessin", &"neige", &"meteo", &"film"]:
+	for attendue in [&"meteo", &"dessin", &"neige", &"film"]:
 		await _appui(&"interact")
 		await _frames(45)
 		vues.append(_chaine())
@@ -149,6 +149,17 @@ func _run() -> void:
 			_check(capteur.apport_libre(lustre, Vector3(2.5, 0.0, -2.1)) > capteur.apport_libre(tele, Vector3(3.2, 0.0, -2.1)),
 					"avec « %s », le lustre domine encore sous le canapé" % attendue)
 	_check(not _morte and _ombre.light_level < _ombre.seuil_ombre_totale, "zapper ne fait pas sortir l'ombre du noir")
+	# Blocage du 22/12 : la chaîne changée, une mort ramène sous le canapé (à
+	# l'arche, la neige barrait le chemin de la télécommande).
+	Monde.noter("salon/chaine", "neige")
+	_piece.appliquer_chaine()
+	_ombre.respawn()
+	await _frames(20)
+	var r := _ombre.global_position
+	_check(Vector2(r.x, r.z).distance_to(Vector2(SOUS_CANAPE.x, SOUS_CANAPE.z)) < 0.2 and not _ombre.is_lit,
+			"après avoir zappé, une mort ramène sous le canapé, dans le noir (%s, %.3f)" % [r.snapped(Vector3.ONE * 0.01), _ombre.light_level])
+	Monde.noter("salon/chaine", "film")
+	_piece.appliquer_chaine()
 	Monde.noter("salon/chaine", "neige")
 	_piece.appliquer_chaine()
 	_check(is_equal_approx(tele.light_energy, 18.0), "la chaîne notée dans le monde est relue par le salon")
@@ -232,6 +243,50 @@ func _run() -> void:
 	_ombre.respawn()
 	await _frames(5)
 	_morte = false
+
+	# --- Au premier passage, une fausse piste (décidé le 17/12) ---
+	# On arrive du hall, fusible sur la cuisine (pas encore de « s'étirer ») :
+	# le salon est noir, l'arche brûle. On voit la cuisine sans pouvoir y aller.
+	Monde.poser_fusible(&"cuisine")
+	_piece.appliquer_fusible()
+	_ombre.peut_etirer = false
+	var entree := _niveau.find_child("Entree_Hall", true, false) as Node3D
+	await _poser(entree.global_position)
+	await _frames(30)
+	_check(not _morte and not _ombre.is_lit, "du hall, fusible sur la cuisine : on arrive dans le noir (%.3f)" % _ombre.light_level)
+	var en_cuisine := [false]
+	vers_cuisine.done = false
+	vers_cuisine.reached.connect(func(): en_cuisine[0] = true)
+	# Trois façons d'essayer : en flaque par le fond, en flaque le long du
+	# mur de la caméra puis du mur droit, et debout en courant (tout le salon
+	# est dans le noir : on peut s'y redresser).
+	for essai in [["en flaque, par le fond", [Vector3(1.0, 0.0, -4.3), Vector3(6.2, 0.0, -4.3), Vector3(7.4, 0.0, -4.1)], false],
+			["en flaque, le long du mur droit", [Vector3(1.0, 0.0, -0.4), Vector3(6.7, 0.0, -0.4), Vector3(6.75, 0.0, -3.4), Vector3(7.4, 0.0, -4.1)], false],
+			["debout, en courant", [Vector3(1.0, 0.0, -4.3), Vector3(4.6, 0.0, -4.3), Vector3(7.4, 0.0, -4.1)], true]]:
+		await _poser(entree.global_position)
+		_morte = false
+		_ombre.ink = 1.0
+		en_cuisine[0] = false
+		vers_cuisine.done = false
+		if essai[2]:
+			_ombre.set_form(ShadowController.Form.HUMAN, true)
+			Input.action_press(&"sprint")
+		for cible in essai[1]:
+			if _morte or en_cuisine[0]:
+				break
+			await _aller(cible, 600)
+		Input.action_release(&"sprint")
+		_check(not en_cuisine[0], "%s, la lumière de l'arche barre la cuisine (morte %s, %s, encre %.2f)"
+				% [essai[0], _morte, _ombre.global_position.snapped(Vector3.ONE * 0.01), _ombre.ink])
+		_ombre.respawn()
+		await _frames(5)
+		_morte = false
+	# Et l'on repart par où l'on est venu.
+	passee[0] = false
+	vers_hall.done = false
+	await _poser(Vector3(0.3, 0.0, -2.1))
+	await _aller(Vector3(-0.45, 0.0, -2.1), 120)
+	_check(passee[0] and not _morte, "on repasse sous la porte du hall")
 
 	Monde.reinitialiser()
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "FAIL", _failures])

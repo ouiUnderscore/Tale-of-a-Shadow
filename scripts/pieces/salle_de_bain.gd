@@ -35,6 +35,15 @@ extends Piece
 ## Le temps que la vapeur atteigne le miroir, puis celui de la buée.
 @export var delai_vapeur := 1.0
 @export var duree_buee := 5.0
+## Avant d'ouvrir l'eau : un peu de vapeur s'échappe déjà de la baignoire
+## (le robinet d'eau chaude goutte) et le miroir est à peine voilé. Visuel
+## seulement : le reflet garde toute sa force.
+@export var vapeur_indice := 0.25
+@export var buee_indice := 0.18
+## Durée du plan d'entrée (miroir, puis baignoire).
+@export var duree_plan_entree := 7.5
+## Volume de la cuisine entendue par la bonde du lavabo.
+@export var volume_bonde_db := -16.0
 ## Densité de la vapeur, pièce pleine, et au-dessus de la baignoire.
 @export var densite_vapeur := 0.25
 @export var densite_panache := 0.8
@@ -88,6 +97,40 @@ var buee := 0.0
 
 func _entrer() -> void:
 	Son.ambiance(&"douche" if douche_ouverte() else &"", 0.0, 1.5)
+	if not douche_ouverte() and not Monde.lire("bain/plan_entree", false):
+		_plan_entree.call_deferred()
+
+
+## Le plan d'entrée (22/12 : l'idée de l'eau chaude venait de nulle part) :
+## le miroir et le reflet de la lune qui barre l'alcôve, puis la baignoire,
+## d'où monte un filet de vapeur. Aucun mot : on relie la vapeur au miroir.
+func _plan_entree() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or ombre == null:
+		return
+	Monde.noter("bain/plan_entree", true)
+	ombre.bloquer_commandes(duree_plan_entree)
+	var cin := Cinematique.new()
+	cin.name = "CinematiqueBain"
+	niveau.add_child(cin)
+	var attendre := func(d: float): return get_tree().create_timer(d).timeout
+	await attendre.call(0.6)                     # le fondu d'arrivée
+	cin.demarrer(cam)
+	# Le miroir est sur le mur droit ; le reflet tombe à 45° sur le sol, à
+	# l'entrée de l'alcôve : on cadre les deux.
+	var miroir := centre(_miroir) if _miroir else Vector3(5.19, 1.43, -1.85)
+	var tache := Vector3(miroir.x - miroir.y, 0.0, miroir.z)
+	var entre := (miroir + tache) * 0.5
+	# Depuis l'axe de l'alcôve (comme sa caméra de jeu) : le miroir au fond,
+	# la bande de lumière au sol devant.
+	cin.couper(Vector3(2.2, 1.2, -0.6), entre + Vector3(0.3, 0.2, 0.0))
+	cin.plan(Vector3(2.6, 1.05, -0.9), entre + Vector3(0.4, 0.25, 0.0), 2.4, 58.0)
+	await attendre.call(2.6)
+	cin.plan(Vector3(2.4, 1.75, -0.4), Vector3(0.7, 1.2, -2.5), 2.4, 48.0)
+	await attendre.call(3.2)
+	await cin.terminer(1.2)
+	if is_instance_valid(ombre):
+		ombre.debloquer_commandes()
 
 
 func _preparer() -> void:
@@ -107,6 +150,10 @@ func _preparer() -> void:
 	_couler(ouverte)
 	poser_buee(1.0 if ouverte else 0.0)
 	poser_vapeur(1.0 if ouverte else 0.0)
+	# Par la bonde du lavabo, on entend la cuisine, en bas.
+	var bonde := find_child("Bonde", true, false) as Node3D
+	if bonde:
+		Son.poser_boucle("ambiance/cuisine", self, bonde.global_position, volume_bonde_db, 1.2)
 
 
 ## La tempête sur la vitre de la fenêtre de toit (à la place du ciel peint).
@@ -214,9 +261,10 @@ func poser_buee(x: float) -> void:
 	if _reflet:
 		_reflet.light_energy = _energie_nette * pow(energie_embuee / _energie_nette, buee)
 	if _verre:
-		_verre.roughness = lerpf(_verre_net.roughness, 0.75, buee)
-		_verre.metallic = lerpf(_verre_net.metallic, 0.25, buee)
-		_verre.albedo_color = _verre_net.albedo_color.lerp(Color(0.35, 0.36, 0.38), buee)
+		var vue := maxf(buee, buee_indice)
+		_verre.roughness = lerpf(_verre_net.roughness, 0.75, vue)
+		_verre.metallic = lerpf(_verre_net.metallic, 0.25, vue)
+		_verre.albedo_color = _verre_net.albedo_color.lerp(Color(0.35, 0.36, 0.38), vue)
 	# Les gouttes ne se forment que sur un miroir déjà bien embué.
 	if _gouttes:
 		_gouttes.set_shader_parameter(&"force", smoothstep(0.5, 1.0, buee))
@@ -231,8 +279,9 @@ func poser_vapeur(v: float) -> void:
 	if _brume:
 		_brume.density = densite_vapeur * v
 	if _filets:
-		_filets.emitting = v > 0.0
-		_filets.amount_ratio = v
+		var f := maxf(v, vapeur_indice)
+		_filets.emitting = f > 0.0
+		_filets.amount_ratio = f
 
 
 ## Le verre du miroir : une copie qu'on embue.

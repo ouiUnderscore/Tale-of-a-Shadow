@@ -15,7 +15,7 @@ const ROOMS := {
 	KEY_1: "res://scenes/levels/chambre.tscn",
 	KEY_2: "res://scenes/levels/hall.tscn#Entree_Chambre",   # le palier, premier passage
 	KEY_3: "res://scenes/levels/salle_de_bain.tscn",
-	KEY_4: "res://scenes/levels/canalisations.tscn",
+	KEY_4: "res://scenes/levels/descente.tscn",
 	KEY_5: "res://scenes/levels/cuisine.tscn",
 	KEY_6: "res://scenes/levels/cave.tscn",
 	KEY_7: "res://scenes/levels/salon.tscn",
@@ -128,6 +128,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _debug_lumiere:
 			_debug_lumiere.panneau_visible = _debug_light
 	elif event.is_action_pressed(&"reset_room"):
+		_shadow.release()
+		Piece.remettre_les_objets(get_tree())
 		_recommencer()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var touche := (event as InputEventKey).physical_keycode

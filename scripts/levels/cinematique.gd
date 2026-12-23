@@ -116,6 +116,30 @@ func impact(gel: float, echelle: float, duree: float) -> void:
 
 
 ## Retour au cadrage de jeu, puis la caméra de jeu reprend la main.
+## Une ligne de texte dans la bande noire du bas, qui apparaît et s'efface
+## (le peu de mots du jeu : une situation, jamais une solution).
+func texte(ligne: String, duree: float) -> void:
+	if _calque == null:
+		return
+	var l := Label.new()
+	l.text = ligne
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	var h := get_viewport().get_visible_rect().size.y * bandes
+	l.offset_top = -h
+	l.add_theme_font_size_override(&"font_size", int(h * 0.32))
+	l.add_theme_color_override(&"font_color", Color(0.85, 0.87, 0.92))
+	l.modulate.a = 0.0
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_calque.add_child(l)
+	var t := create_tween().set_ignore_time_scale(true)
+	t.tween_property(l, "modulate:a", 1.0, 0.6)
+	t.tween_interval(maxf(duree - 1.4, 0.2))
+	t.tween_property(l, "modulate:a", 0.0, 0.8)
+	t.tween_callback(l.queue_free)
+
+
 func terminer(duree: float) -> void:
 	var fin := _jeu.global_transform
 	plan(fin.origin, fin.origin - fin.basis.z * 3.0, duree, _jeu.fov)

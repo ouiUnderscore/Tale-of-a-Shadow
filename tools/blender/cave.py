@@ -76,6 +76,11 @@ TABLEAU = (4.62, 4.97, 1.15, 1.55)         # x0, x1, z0, z1 (mur avant, dans le 
 # dans le noir du coin (y > 3,5 : caché du soupirail et du renvoi).
 MARCHEPIED = (4.64, 4.96, 3.52, 0.27, 0.12)
 AMPOULE = V((2.9, 2.0, 2.25))
+# La tirette de l'ampoule, en haut de l'escalier, sur le mur avant de la cage
+# (22/12) : un boîtier de porcelaine, une cordelette, une poignée à portée de
+# l'ombre debout sur le palier (32 cm). x, haut du boîtier, bas de la poignée
+# (au-dessus du palier).
+TIRETTE = (0.55, 1.0, 0.36)
 # La lampe du perron, dehors, en hauteur, face au soupirail : son faisceau
 # tombe en bande en travers de la cave (y ≈ 2,5 → 3,4) ; le ballon, dedans,
 # y découpe une ombre qui mène au tableau.
@@ -98,6 +103,11 @@ def materiaux():
                      enumerate([(0.55, 0.12, 0.08), (0.12, 0.3, 0.5), (0.75, 0.7, 0.62)])]
     M["bois_brut"] = mat_texture("M_Bois_Brut", "rough_wood")
     M["metal"] = mat("M_Metal_Peint", (0.55, 0.56, 0.55), 0.5, 0.3)
+    M["cadre_velo"] = mat("M_Velo_Cadre", (0.26, 0.06, 0.05), 0.55, 0.3)
+    M["pneu"] = mat("M_Velo_Pneu", (0.018, 0.018, 0.02), 0.85)
+    M["metal_sombre"] = mat("M_Metal_Sombre", (0.2, 0.2, 0.21), 0.4, 0.75)
+    M["cuir_noir"] = mat("M_Velo_Selle", (0.09, 0.05, 0.03), 0.55)
+    M["chrome_terni"] = mat("M_Chrome_Terni", (0.45, 0.45, 0.46), 0.3, 1.0)
     M["blanc"] = mat("M_Plastique_Blanc", (0.78, 0.76, 0.72), 0.45)
     M["noir"] = mat("M_Verre_Noir", (0.02, 0.02, 0.025), 0.1)
     M["verre_vert"] = mat("M_Verre_Bouteille", (0.05, 0.12, 0.06), 0.15)
@@ -388,6 +398,130 @@ def tableau(M):
     objet("SET_Cable_Perron", bm, [M["M_Cable"]], sans_collision=1, sans_ombre=1)
 
 
+
+def velo(M):
+    """Un vieux vélo de ville, penché sur sa béquille contre rien : un vrai
+    cadre en losange (tubes de 2 à 2,8 cm, bases et haubans doublés de part
+    et d'autre de la roue), fourche cintrée, roues à 32 rayons croisés,
+    pneus noirs, garde-boue, porte-bagages, pédalier et chaîne côté caméra,
+    selle en cuir, cintre relevé. Construit droit dans le plan y = yv, puis
+    incliné de 7° vers le mur (côté béquille). Matériaux : 0 cadre peint,
+    1 caoutchouc, 2 métal sombre, 3 cuir, 4 chrome terni."""
+    bm = bmesh.new()
+    yv = 1.1
+    AR, AV = V((3.3, yv, 0.33)), V((4.27, yv, 0.33))    # axes des roues
+    RAYON = 0.33
+
+    def p(x, z, dy=0.0):
+        return V((x, yv + dy, z))
+
+    def barre(a, b, r, mi, seg=10):
+        d = b - a
+        cylindre(bm, (a + b) / 2, r, r, d.length, rot=orienter(d), seg=seg, mi=mi)
+
+    def noeud(c, r, mi):
+        ellipsoide(bm, c, (r, r, r), seg=10, anneaux=6, mi=mi)
+
+    def arc(centre, R, r, a0, a1, mi, dy=0.0, n=14):
+        """Un arc dans le plan de la roue (angles en degrés, 0 = vers l'avant)."""
+        pts = [centre + V((math.cos(math.radians(a)) * R, dy, math.sin(math.radians(a)) * R))
+               for a in [a0 + (a1 - a0) * k / n for k in range(n + 1)]]
+        for a, b in zip(pts, pts[1:]):
+            barre(a, b, r, mi, seg=8)
+        return pts
+
+    # --- Les roues ---
+    for c in (AR, AV):
+        tore(bm, c, RAYON - 0.025, 0.025, V((0, 1, 0)), seg=40, seg2=10, mi=1)       # pneu
+        tore(bm, c, RAYON - 0.055, 0.011, V((0, 1, 0)), seg=40, seg2=6, mi=4)        # jante
+        cylindre(bm, c, 0.022, 0.022, 0.11, rot=orienter(V((0, 1, 0))), seg=12, mi=2)   # moyeu
+        for k in range(32):                     # rayons croisés, deux nappes
+            cote = 0.03 if k % 2 else -0.03
+            a_moyeu = k * math.pi / 16
+            a_jante = a_moyeu + (0.45 if (k // 2) % 2 else -0.45)
+            h = c + V((math.cos(a_moyeu) * 0.025, cote, math.sin(a_moyeu) * 0.025))
+            j = c + V((math.cos(a_jante) * (RAYON - 0.06), 0.0, math.sin(a_jante) * (RAYON - 0.06)))
+            barre(h, j, 0.0018, 4, seg=4)
+        # Le garde-boue : un arc au-dessus de la roue, ses deux tringles.
+        if c is AR:
+            pts = arc(c, RAYON + 0.025, 0.013, 25, 170, 2)
+        else:
+            pts = arc(c, RAYON + 0.025, 0.013, 0, 145, 2)
+        for q in (pts[0], pts[-1]):
+            barre(q + V((0, 0.03, 0)), c + V((0, 0.05, 0)), 0.003, 4, seg=4)
+            barre(q + V((0, -0.03, 0)), c + V((0, -0.05, 0)), 0.003, 4, seg=4)
+
+    # --- Le cadre ---
+    BOITIER = p(3.69, 0.27)
+    HAUT_SELLE = p(3.57, 0.80)
+    TETE_HAUT, TETE_BAS = p(4.07, 0.80), p(4.12, 0.64)
+    for a, b, r in [(BOITIER, HAUT_SELLE, 0.016), (HAUT_SELLE, TETE_HAUT, 0.015),
+                    (BOITIER, TETE_BAS, 0.019), (TETE_BAS, TETE_HAUT, 0.02)]:
+        barre(a, b, r, 0)
+    for n in (BOITIER, HAUT_SELLE, TETE_HAUT, TETE_BAS):
+        noeud(n, 0.021, 0)
+    cylindre(bm, BOITIER, 0.024, 0.024, 0.08, rot=orienter(V((0, 1, 0))), seg=12, mi=0)
+    for dy in (-0.055, 0.055):
+        patte = AR + V((0, dy, 0))
+        barre(BOITIER + V((0, dy * 0.5, 0)), patte, 0.009, 0)                  # bases
+        barre(HAUT_SELLE + V((0, dy * 0.3, -0.03)), patte, 0.008, 0)           # haubans
+    # La fourche : deux fourreaux cintrés vers l'avant, la tête de fourche.
+    for dy in (-0.05, 0.05):
+        a, m, b = TETE_BAS + V((0, dy * 0.5, -0.02)), p(4.22, 0.46, dy), AV + V((0, dy, 0))
+        barre(a, m, 0.011, 0)
+        barre(m, b, 0.009, 0)
+        noeud(m, 0.011, 0)
+    boite(bm, TETE_BAS + V((0, 0, -0.02)), (0.04, 0.11, 0.03), mi=0)
+    # Potence, cintre relevé vers l'arrière, poignées, sonnette.
+    potence = p(4.05, 0.93)
+    barre(TETE_HAUT, potence, 0.011, 4)
+    barre(potence, p(4.11, 0.95), 0.01, 4)
+    cintre = [p(4.11, 0.95, 0.0), p(4.1, 0.96, -0.1), p(4.03, 0.98, -0.18), p(3.98, 0.98, -0.2)]
+    for sens in (1, -1):
+        pts = [V((q.x, yv + (q.y - yv) * sens, q.z)) for q in cintre]
+        for a, b in zip(pts, pts[1:]):
+            barre(a, b, 0.011, 4)
+        barre(pts[-1], pts[-1] + V((-0.09, 0, 0)), 0.015, 1)                    # poignée
+    cylindre(bm, p(4.1, 0.985, 0.08), 0.02, 0.022, 0.02, seg=12, mi=4)          # sonnette
+
+    # --- Selle et tige ---
+    tige = p(3.55, 0.9)
+    barre(HAUT_SELLE, tige, 0.012, 4)
+    ellipsoide(bm, p(3.51, 0.925), (0.07, 0.075, 0.022), seg=16, anneaux=8, mi=3)  # l'arrière, large
+    ellipsoide(bm, p(3.58, 0.927), (0.09, 0.032, 0.018), seg=14, anneaux=7, mi=3)  # le bec
+    for dy in (-0.035, 0.035):                                                   # ressorts
+        cylindre(bm, p(3.47, 0.9, dy), 0.012, 0.012, 0.04, seg=8, mi=4)
+
+    # --- Porte-bagages sur la roue arrière ---
+    for dy in (-0.07, 0.07):
+        barre(p(3.12, 0.66, dy), p(3.5, 0.66, dy), 0.006, 2)
+        barre(p(3.14, 0.66, dy), AR + V((0, dy, 0)), 0.005, 2)
+        barre(p(3.5, 0.66, dy), HAUT_SELLE + V((0, dy * 0.4, -0.04)), 0.005, 2)
+    for x in (3.14, 3.27, 3.4):
+        barre(p(x, 0.66, -0.07), p(x, 0.66, 0.07), 0.005, 2)
+
+    # --- Pédalier et chaîne, côté caméra (y −) ---
+    cote = -0.06
+    cylindre(bm, BOITIER + V((0, cote, 0)), 0.095, 0.095, 0.006, rot=orienter(V((0, 1, 0))), seg=28, mi=2)
+    cylindre(bm, BOITIER + V((0, cote - 0.004, 0)), 0.035, 0.035, 0.006, rot=orienter(V((0, 1, 0))), seg=16, mi=4)
+    cylindre(bm, AR + V((0, cote, 0)), 0.04, 0.04, 0.006, rot=orienter(V((0, 1, 0))), seg=16, mi=4)
+    for t in (1, -1):        # brins haut et bas de la chaîne
+        barre(BOITIER + V((0, cote - 0.005, 0.095 * t)), AR + V((0, cote - 0.005, 0.04 * t)), 0.0045, 2, seg=5)
+    a_manivelle = math.radians(-60)
+    for dy, sens in ((cote - 0.015, 1), (-cote + 0.015, -1)):
+        bout = BOITIER + V((math.cos(a_manivelle) * 0.16 * sens, dy, math.sin(a_manivelle) * 0.16 * sens))
+        barre(BOITIER + V((0, dy, 0)), bout, 0.009, 4)
+        boite(bm, bout + V((0, 0.05 * (1 if dy > 0 else -1), 0)), (0.09, 0.08, 0.02), mi=1)
+
+    # --- Incliné sur sa béquille, vers le mur (+y) ---
+    incl = math.radians(-7)
+    pivot = V((0.0, yv, 0.0))
+    bmesh.ops.rotate(bm, verts=bm.verts, cent=pivot, matrix=Matrix.Rotation(incl, 3, "X"))
+    rot = Matrix.Rotation(incl, 3, "X")
+    attache = pivot + rot @ (BOITIER + V((-0.06, 0.04, 0.0)) - pivot)
+    barre(attache, V((attache.x - 0.08, yv + 0.2, 0.01)), 0.008, 2)
+    objet("SET_Velo", bm, [M["cadre_velo"], M["pneu"], M["metal_sombre"], M["cuir_noir"], M["chrome_terni"]])
+
 def marchepied(M):
     """Le marchepied en bois, sous le tableau, collé au mur avant : trois
     marches pleines (contremarches fermées) qu'on gravit en forme humaine,
@@ -425,6 +559,34 @@ def ampoule(M):
     objet("OBJ_Ampoule_Cave", bm, [M["M_Ampoule"]], collection="OBJ", sans_collision=1, sans_ombre=1)
 
 
+def tirette(M):
+    """La tirette de l'ampoule, en haut de l'escalier : tirée, l'ampoule reste
+    éteinte même quand le fusible est sur la cave (scripts/pieces/cave.gd).
+    Son câble rejoint celui de l'ampoule sous le plafond."""
+    P, H = PROFONDEUR, HAUTEUR
+    x, z_boite, z_bas = TIRETTE
+    y = P - 0.03
+    porcelaine = mat("M_Porcelaine", (0.86, 0.84, 0.78), 0.3)
+    bm = bmesh.new()
+    cylindre(bm, V((x, y, H + z_boite - 0.04)), 0.04, 0.04, 0.05, rot=orienter(V((0, 1, 0))), seg=16)
+    objet("SET_Tirette_Boitier", bm, [porcelaine], sans_collision=1, sans_ombre=1)
+    # La cordelette et sa poignée : un objet, qu'on anime en tirant.
+    bm = bmesh.new()
+    haut, bas = H + z_boite - 0.08, H + z_bas + 0.05
+    cylindre(bm, V((x, y - 0.01, (haut + bas) / 2)), 0.003, 0.003, haut - bas, seg=6)
+    ellipsoide(bm, V((x, y - 0.01, H + z_bas)), (0.025, 0.025, 0.055), seg=10, anneaux=6)
+    objet("OBJ_Tirette", bm, [porcelaine], collection="OBJ", sans_collision=1, sans_ombre=1)
+    # Le câble : du boîtier dans le mur de la cage, puis, côté cave, sous le
+    # plafond jusqu'à l'ampoule.
+    bm = bmesh.new()
+    cylindre(bm, V(((x + CAGE) / 2, P - 0.02, H + z_boite - 0.02)), 0.005, 0.005, CAGE - x,
+             rot=orienter(V((1, 0, 0))), seg=6)
+    xa = CAGE + EP
+    cylindre(bm, V(((xa + AMPOULE.x) / 2, P - 0.02, H - 0.01)), 0.005, 0.005, AMPOULE.x - xa,
+             rot=orienter(V((1, 0, 0))), seg=6)
+    objet("SET_Cable_Tirette", bm, [M["M_Cable"]], sans_collision=1, sans_ombre=1)
+
+
 def rangement(M):
     """Ce qui encombre la cave : le casier à bouteilles, des caisses, un vélo,
     une étagère de bocaux. Tout est côté caméra, hors du faisceau : seule
@@ -449,20 +611,7 @@ def rangement(M):
     cube("SET_Caisse_1", 1.5, 2.0, 1.2, 1.6, 0.0, 0.32, M["bois_brut"])
     cube("SET_Caisse_2", 1.55, 1.95, 1.25, 1.55, 0.32, 0.6, M["carton"])
     cube("SET_Caisse_3", 2.25, 2.65, 0.35, 0.7, 0.0, 0.3, M["carton"])
-    # Le vélo, appuyé sur sa béquille : deux roues, un cadre.
-    bm = bmesh.new()
-    yv = 1.1
-    for xv in (3.3, 4.25):
-        tore(bm, V((xv, yv, 0.33)), 0.31, 0.02, V((0, 1, 0)), seg=28, seg2=6)
-    for a, b in [((3.3, 0.33), (3.65, 0.33)), ((3.65, 0.33), (3.55, 0.8)), ((3.55, 0.8), (4.05, 0.8)),
-                 ((4.05, 0.8), (3.65, 0.33)), ((4.05, 0.8), (4.25, 0.33)), ((3.55, 0.8), (3.3, 0.33)),
-                 ((4.05, 0.8), (4.1, 0.95)), ((3.55, 0.8), (3.52, 0.9))]:
-        p, q = V((a[0], yv, a[1])), V((b[0], yv, b[1]))
-        d = q - p
-        cylindre(bm, (p + q) / 2, 0.015, 0.015, d.length, rot=orienter(d), seg=8)
-    boite(bm, V((4.1, yv, 0.97)), (0.04, 0.45, 0.03))                 # le guidon
-    boite(bm, V((3.52, yv, 0.92)), (0.22, 0.1, 0.04))                 # la selle
-    objet("SET_Velo", bm, [M["metal"]])
+    velo(M)
     # L'étagère de bocaux, contre le mur droit.
     x0, x1, y0, y1 = ETAGERE
     bm = bmesh.new()
@@ -598,6 +747,7 @@ def construire():
     tableau(M)
     marchepied(M)
     ampoule(M)
+    tirette(M)
     rangement(M)
     details(M)
     lumieres()

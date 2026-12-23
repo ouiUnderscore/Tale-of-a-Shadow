@@ -230,6 +230,35 @@ var _ici_depart := Vector3.ZERO
 ## Temps d'exploration de l'ombre portée par image, en microsecondes.
 const BUDGET_RECHERCHE_US := 6000
 var _tween_etirement: Tween
+## Apprentissage de « s'étirer » (allumé par le HUD tant que le pouvoir n'a
+## jamais servi pour de bon) : en tâche de fond, l'ombre cherche si un
+## étirement depuis sa place la mènerait jusqu'à une sortie de la pièce.
+var sonder_etirement: bool = false
+## Vrai quand cet étirement existe : le HUD montre alors la touche.
+var indice_etirer: bool = false
+## L'aperçu (22/12 : on ne savait pas où l'étirement allait mener) : à
+## l'arrêt, une traînée lumineuse montre le chemin que prendrait la flaque.
+@export var apercu_etirement: bool = true
+## Le chemin de l'aperçu, depuis la flaque (vide : aucun étirement utile).
+var apercu_chemin := PackedVector3Array()
+## Longueur minimale d'un chemin pour qu'on le montre (m, échelle 1).
+const APERCU_MIN := 0.5
+var _trace: TraceEtirement
+var _sonde: CheminOmbre
+var _sonde_ici := Vector3.INF
+var _sonde_en_cours: bool = false
+var _sonde_attente: float = 0.0
+## Temps d'exploration par image pour la sonde, en microsecondes (elle tourne
+## pendant le jeu normal : plus petit que celui d'un vrai étirement).
+const BUDGET_SONDE_US := 1500
+## Clé du Monde : « s'étirer » a déjà mené jusqu'à une sortie.
+const CLE_ETIRER_APPRIS := "ombre/etirer_appris"
+## Debout, temps passé d'affilée dans la lumière avant de retomber en flaque
+## (un éclair, trop bref, ne défait plus la forme ; audit du 22/12).
+@export var delai_retombee: float = 0.35
+var _eclaire_debout: float = 0.0
+## Battement de la flaque quand un morceau revient (multiplie sa taille).
+var _pulse: float = 1.0
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _input_basis: Basis = Basis.IDENTITY
@@ -280,6 +309,9 @@ var _eyes_fear: float = 0.0
 
 func _ready() -> void:
 	_spawn_transform = global_transform
+	_trace = TraceEtirement.new()
+	_trace.name = "TraceEtirement"
+	add_child(_trace)
 	if en_tuyau:
 		_tuyau = ModeTuyau.new()
 		_tuyau.name = "ModeTuyau"
@@ -352,6 +384,9 @@ func grandir(nouvelle_echelle: float) -> void:
 	_halo_base_position *= r
 	_silhouette_base_position *= r
 	_sensor.size = min_scale * BLOB_DIAMETER * echelle
+	_chemin_ombre = null
+	_sonde = null
+	_sonde_en_cours = false
 	_apply_morph(morph)
 	# Le corps grandit vers le haut : il ne doit pas s'enfoncer dans le sol.
 	global_position.y += 0.01 * echelle
@@ -372,7 +407,14 @@ func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
 	_update_focus()
-	if form == Form.HUMAN and is_lit:
+	_sonder_etirement(delta)
+	if _trace:
+		_trace.montrer(apercu_chemin, min_scale * BLOB_DIAMETER * echelle * 0.8)
+	# Debout dans la lumière, on retombe en flaque, mais pas sur un simple
+	# éclat (un éclair par la fenêtre) : il faut y rester `delai_retombee`.
+	_eclaire_debout = _eclaire_debout + delta if form == Form.HUMAN and is_lit else 0.0
+	if _eclaire_debout > delai_retombee:
+		_eclaire_debout = 0.0
 		set_form(Form.FLAT)
 	if held and form != Form.HUMAN:
 		release()
@@ -527,6 +569,11 @@ func placer(position: Vector3, vers: Vector3) -> void:
 ## Bloque les commandes pendant au moins `duree` secondes (mise en scène).
 func bloquer_commandes(duree: float) -> void:
 	_action_restante = maxf(_action_restante, duree)
+
+
+## Rend les commandes tout de suite (fin d'une cinématique).
+func debloquer_commandes() -> void:
+	_action_restante = 0.0
 
 
 ## Vrai pendant une action de l'esprit (commandes bloquées).
@@ -774,7 +821,7 @@ func _refresh_visual_scale() -> void:
 	var s := get_blob_scale()
 	# La flaque se résorbe dans le corps (un peu de flaque reste aux pieds).
 	var k := lerpf(1.0, 0.45, morph)
-	_visual.scale = Vector3(s * k * _etirement.x, 1.0, s * k * _etirement.y) * echelle
+	_visual.scale = Vector3(s * k * _etirement.x, 1.0, s * k * _etirement.y) * echelle * _pulse
 
 
 ## Choisit l'élément le plus proche pour chaque famille d'action
@@ -1239,6 +1286,95 @@ func _poursuivre_recherche() -> void:
 		return
 	_chemin = chemin
 	_chemin_i = 0
+	if mene_a_une_sortie(chemin[chemin.size() - 1]):
+		Monde.noter(CLE_ETIRER_APPRIS, true)
+
+
+## Vrai si `p` (le bout d'un étirement) touche une sortie de la pièce (à
+## moins de 35 cm de sa boîte, en plan). Les sorties n'ont pas de couche de
+## collision : on mesure leur boîte plutôt que d'interroger la physique.
+func mene_a_une_sortie(p: Vector3) -> bool:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return false
+	for z in scene.find_children("*", "ExitZone", true, false):
+		for cs in (z as Node).find_children("*", "CollisionShape3D", true, false):
+			var forme := cs as CollisionShape3D
+			if not forme.shape is BoxShape3D:
+				continue
+			var local := forme.global_transform.affine_inverse() * p
+			var demi := (forme.shape as BoxShape3D).size * 0.5
+			var ecart := Vector2(maxf(absf(local.x) - demi.x, 0.0), maxf(absf(local.z) - demi.z, 0.0))
+			if ecart.length() < 0.35:
+				return true
+	return false
+
+
+## La sonde de l'apprentissage : la même exploration qu'un vrai étirement,
+## un peu à chaque image, sans bouger l'ombre. Relancée quand l'ombre bouge,
+## et de temps en temps à l'arrêt (un objet poussé change les ombres).
+func _sonder_etirement(delta: float) -> void:
+	if not (sonder_etirement or apercu_etirement) or not peut_etirer or form != Form.FLAT or etiree \
+			or held or sur_mur or possessed or is_in_action() or not is_on_floor():
+		indice_etirer = false
+		apercu_chemin = PackedVector3Array()
+		_sonde_en_cours = false
+		return
+	var ici := _sensor.get_ground_point()
+	if ici.distance_to(_sonde_ici) > 0.08:
+		indice_etirer = false
+		apercu_chemin = PackedVector3Array()
+	if _sonde_en_cours:
+		if ici.distance_to(_sonde_ici) > 0.08:
+			_sonde_en_cours = false
+		elif _sonde.avancer(BUDGET_SONDE_US):
+			_sonde_en_cours = false
+			var chemin := _sonde.chemin()
+			indice_etirer = sonder_etirement and chemin.size() > 0 \
+					and mene_a_une_sortie(chemin[chemin.size() - 1])
+			apercu_chemin = PackedVector3Array()
+			if apercu_etirement and chemin.size() > 1:
+				var trajet := PackedVector3Array([ici]) + chemin
+				var l := 0.0
+				for i in range(1, trajet.size()):
+					l += trajet[i].distance_to(trajet[i - 1])
+				if l >= APERCU_MIN * echelle:
+					apercu_chemin = trajet
+			_sonde_attente = 0.4
+		return
+	_sonde_attente -= delta
+	if _sonde_attente > 0.0 and ici.distance_to(_sonde_ici) < 0.04:
+		return
+	if _sonde == null:
+		_sonde = CheminOmbre.new(_sensor, seuil_brulure, collision_mask,
+				max_step_height, [get_rid()] as Array[RID], echelle)
+	_sonde_ici = ici
+	var lumiere := _sonde.lumiere_dominante(ici)
+	var debut: Variant = null if lumiere == null else _sonde.depart(lumiere, ici)
+	if debut == null:
+		indice_etirer = false
+		apercu_chemin = PackedVector3Array()
+		_sonde_attente = 0.2
+		return
+	_sonde.commencer(lumiere, debut)
+	_sonde_en_cours = true
+
+
+## Un morceau revient : la flaque bat comme un cœur, et l'obscurité autour
+## d'elle est aspirée à chaque battement. Hors du temps du jeu (cinématique).
+func pulser(fois: int = 3, duree: float = 1.0) -> void:
+	var t := create_tween().set_ignore_time_scale(true)
+	for i in fois:
+		t.tween_callback(func():
+			if _absorb and _absorb.has_method(&"impulsion"):
+				_absorb.impulsion(1.0))
+		t.tween_method(_battre, 1.0, 1.4, duree / fois * 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		t.tween_method(_battre, 1.4, 1.0, duree / fois * 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _battre(x: float) -> void:
+	_pulse = x
+	_refresh_visual_scale()
 
 
 ## Reprend la forme de flaque (mesure de la lumière sur la boîte entière).

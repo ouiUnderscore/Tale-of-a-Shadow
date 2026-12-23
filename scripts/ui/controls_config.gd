@@ -22,7 +22,6 @@ const ACTIONS: Array[Array] = [
 	[&"interact", "Activer / désactiver"],
 	[&"grab", "Déplacer un objet (humanoïde)"],
 	[&"transform", "Se transformer"],
-	[&"possess", "Posséder / quitter un hôte"],
 	[&"etirer", "S'étirer le long d'une ombre"],
 	[&"reset_room", "Recommencer la pièce"],
 ]

@@ -44,8 +44,10 @@ signal skipped
 @export var place_esprit := Vector3(1.36, 0.0, -1.85)
 ## Taille de l'esprit (1 = celle du modèle, ~1,5 m) : celle d'un enfant.
 @export var taille_esprit := 0.68
-@export var titre := "La chambre"
-@export var sous_titre := "Il faut retrouver son corps…"
+## Aucun texte (règle « zéro texte », audit du 22/12) : titre et sous-titre
+## vides ; les garder ici permet d'en remettre pour une démo commentée.
+@export var titre := ""
+@export var sous_titre := ""
 @export var volume_ambiance := -4.0
 @export var volume_musique := -2.0
 @export var bandes := 0.11
@@ -109,6 +111,7 @@ var _tweens: Array[Tween] = []
 # L'enfant, que la tempête emporte, et sa couverture.
 var _enfant: MeshInstance3D
 var _mats_enfant: Array[ShaderMaterial] = []
+var _enfant_ombre_avant := GeometryInstance3D.SHADOW_CASTING_SETTING_ON  # rendue à la fin
 var _couverture: MeshInstance3D
 var _idx_corps := -1
 var _emporte := 0.0             # 0 = là, 1 = emporté
@@ -201,9 +204,11 @@ func _derouler() -> void:
 	# vers le lit.
 	_mobile_vitesse = 0.0
 	_tw().tween_property(self, "_mobile_vitesse", 1.1, 2.5)
-	var lit := Vector3(1.12, 1.02, -2.1)
+	# Le vol finit sur le mur derrière le lit, où la lampe de chevet pose
+	# l'ombre de sa tête.
+	var lit := Vector3(1.3, 1.15, -1.9)
 	_voler([_cam.global_position, points[1], points[2], lit],
-			[_c1, cibles[1], cibles[2], tete + Vector3(0.0, -0.05, 0.25)], 6.0, 50.0, 42.0)
+			[_c1, cibles[1], cibles[2], Vector3(0.2, 0.72, -2.55)], 6.0, 50.0, 46.0)
 	_tween(self, "_vitesse_tourbillon", 0.8, 6.0)
 	if not await _attendre(3.0): return
 	_lueur(0.6, 0.1)
@@ -226,16 +231,20 @@ func _derouler() -> void:
 	_flash(0.9)
 	_foudre_vitre()
 	_eclair.light_energy = 7.0
-	# Plan depuis la pièce : le lit, et la fenêtre derrière.
-	_couper(Vector3(2.4, 1.12, -0.6), Vector3(0.9, 1.0, -2.75), 52.0)
-	_plan(Vector3(2.3, 1.1, -0.8), Vector3(0.95, 1.05, -2.85), 7.5, 50.0)
+	# Plan depuis la pièce : le lit, le mur où était son ombre, et la fenêtre.
+	_couper(Vector3(2.5, 1.3, -1.1), Vector3(0.6, 0.95, -2.8), 60.0)
+	_plan(Vector3(2.45, 1.22, -1.0), Vector3(0.75, 1.1, -2.85), 7.5, 58.0)
 	_ralenti(0.5, 0.35)
 	_vitesse_tourbillon = 5.0
 	_tempete.set_shader_parameter(&"intensite", 2.4)
+	# Son ombre portée quitte le mur à l'instant où la créature se dresse :
+	# c'est elle.
+	if _enfant:
+		_enfant.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_creer_esprit()
 	_creer_filaments()
 	_rester_eclaire(6.0)
-	_mener(Vector3(0.92, 0.62, -2.3), _face_a(FENETRE, Vector3(0.92, 0, -2.3)), 22.0, 0.0)
+	_mener(Vector3(0.92, 0.62, -2.3), _face_a(Vector3(corps.x, 0, corps.z), Vector3(0.92, 0, -2.3)), 22.0, 0.0)
 	if not await _attendre(1.2): return
 
 	# Puis la tempête emporte le corps : il se défait en lumière, aspiré par
@@ -244,7 +253,7 @@ func _derouler() -> void:
 	_poussiere.emitting = true
 	_tw().tween_method(_poser_emporte, 0.0, 1.0, 3.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_esprit.call(&"jouer_action", &"arrache")
-	_mener(Vector3(1.1, 0.92, -3.0), _face_a(FENETRE, Vector3(1.1, 0, -3.0)), 7.0, 0.05)
+	_mener(Vector3(1.1, 0.92, -3.0), _face_a(Vector3(corps.x, 0, corps.z), Vector3(1.1, 0, -3.0)), 7.0, 0.05)
 	if not await _attendre(1.6): return
 	_casser(4)
 	if not await _attendre(0.35): return
@@ -265,6 +274,15 @@ func _derouler() -> void:
 	_lacher(place_esprit)
 	_plan(Vector3(2.55, 0.95, -0.7), place_esprit + Vector3(-0.15, 0.4, -0.3), 1.6, 46.0)
 	if not await _attendre(1.5): return
+	# Elle cherche le garçon : le pied du lit, puis l'oreiller. Il n'y a plus
+	# que le lapin.
+	var ici := _corps_esprit.global_position
+	_cible_base = _face_a(Vector3(0.6, 0.0, -1.5), ici)
+	_couper(Vector3(1.85, 1.35, -0.7), Vector3(0.75, 0.45, -2.6), 50.0)
+	_plan(Vector3(1.6, 1.22, -0.9), Vector3(0.75, 0.48, -2.7), 2.2, 46.0)
+	if not await _attendre(0.6): return
+	_cible_base = _face_a(Vector3(0.6, 0.0, -2.75), ici)
+	if not await _attendre(1.6): return
 	# Elle se relève, s'approche du lit vide.
 	_plan(Vector3(2.45, 0.85, -0.85), place_esprit.lerp(corps, 0.4) + Vector3(0.0, 0.1, 0.0), 2.8, 44.0)
 	# Un pas le long du lit, sans y entrer (le bord du lit est vers x = 1,1).
@@ -343,6 +361,7 @@ func _terminer() -> void:
 		_vitre.material_override = _vitre_avant
 	if _enfant:
 		_enfant.visible = false
+		_enfant.cast_shadow = _enfant_ombre_avant
 		for i in _enfant.mesh.get_surface_count():
 			_enfant.set_surface_override_material(i, null)
 	if _couverture and _idx_corps >= 0:
@@ -747,6 +766,7 @@ func _preparer_enfant() -> void:
 	_enfant = get_parent().find_child("SET_Lit_Enfant", true, false) as MeshInstance3D
 	if _enfant and _enfant.mesh:
 		_enfant.visible = true
+		_enfant_ombre_avant = _enfant.cast_shadow
 		for i in _enfant.mesh.get_surface_count():
 			var src := _enfant.mesh.surface_get_material(i) as BaseMaterial3D
 			var m := ShaderMaterial.new()
@@ -826,14 +846,14 @@ func _creer_poussiere() -> GPUParticles3D:
 # --- Filaments d'encre (corps de l'enfant ↔ ombre) ----------------------------------
 
 func _creer_filaments() -> void:
-	# Encre liquide : brillante, reflet violet sur les bords.
+	# Encre mate : cœur noir, fin liseré lavande sur les bords.
 	_mat_filament = ShaderMaterial.new()
 	_mat_filament.shader = ENCRE
-	_mat_filament.set_shader_parameter(&"rugosite", 0.3)
-	_mat_filament.set_shader_parameter(&"speculaire", 0.55)
-	_mat_filament.set_shader_parameter(&"rim_color", Color(0.5, 0.44, 1.0))
-	_mat_filament.set_shader_parameter(&"rim_strength", 1.5)
-	_mat_filament.set_shader_parameter(&"rim_power", 2.0)
+	_mat_filament.set_shader_parameter(&"rugosite", 0.65)
+	_mat_filament.set_shader_parameter(&"speculaire", 0.25)
+	_mat_filament.set_shader_parameter(&"rim_color", Color(0.75, 0.70, 1.0))
+	_mat_filament.set_shader_parameter(&"rim_strength", 2.5)
+	_mat_filament.set_shader_parameter(&"rim_power", 3.0)
 	_mat_filament.set_shader_parameter(&"ripple", 0.0)
 	_filaments = MeshInstance3D.new()
 	_filaments.name = "Filaments"
@@ -851,12 +871,15 @@ func _creer_filaments() -> void:
 		_os_ombre.append(_squelette.find_bone(nom) if _squelette else -1)
 
 
-## Points d'attache sur l'enfant (épaule, poitrine, sous la couverture).
+## Points d'attache sur l'enfant : son flanc côté pièce (n°0 et 3) et sa
+## poitrine sous la couverture ; à l'écart du lapin, assis juste derrière
+## dans l'axe de la caméra.
 func _ancre_enfant(i: int) -> Vector3:
-	var a: Vector3 = [Vector3(0.62, 0.8, -2.58), Vector3(0.6, 0.82, -2.44), Vector3(0.57, 0.83, -2.3),
-			Vector3(0.66, 0.76, -2.64), Vector3(0.58, 0.81, -2.36), Vector3(0.63, 0.8, -2.5)][i]
-	# Le corps emporté vers la fenêtre entraîne le bout des filaments.
-	return a.lerp(FENETRE + Vector3(0.0, -0.15, 0.3), smoothstep(0.05, 1.0, _emporte) * 0.7)
+	var a: Vector3 = [Vector3(0.74, 0.68, -2.48), Vector3(0.6, 0.82, -2.39), Vector3(0.57, 0.83, -2.3),
+			Vector3(0.74, 0.68, -2.54), Vector3(0.58, 0.81, -2.36), Vector3(0.63, 0.79, -2.35)][i]
+	# Les attaches restent sur le garçon (ou dans la poussière qu'il devient) :
+	# c'est lui que l'ombre retient, pas la fenêtre.
+	return a
 
 
 ## Points d'attache sur l'ombre : ses mains, ses avant-bras, son torse.
@@ -922,7 +945,7 @@ func _dessiner_filaments() -> void:
 		var b := _ancre_ombre(i)
 		var l := a.distance_to(b)
 		var tension := clampf(0.6 / maxf(l, 0.01), 0.4, 1.2)
-		var epais: float = [1.0, 1.0, 1.25, 0.75, 0.75, 0.9][i] * 0.018 * tension
+		var epais: float = [1.0, 1.0, 1.25, 0.75, 0.75, 0.9][i] * 0.03 * tension
 		if _casse[i] >= 0.0:
 			_tube(im, a, b, 0.0, s0, epais, i, fouet)
 			_tube(im, a, b, s1, 1.0, epais, i, fouet)
@@ -971,7 +994,7 @@ func _tube(im: ImmediateMesh, a: Vector3, b: Vector3, s0: float, s1: float, r0: 
 		x = x.normalized()
 		var y := d.cross(x)
 		# Profil : bombé aux attaches, fin au milieu ; arrondi aux bouts.
-		var r := r0 * (0.22 + 0.78 * pow(absf(2.0 * s - 1.0), 2.2))
+		var r := r0 * (0.45 + 0.55 * pow(absf(2.0 * s - 1.0), 2.2))
 		var bord := minf(u, 1.0 - u) * SEG
 		if (j == 0 and not bout_libre_debut) or (j == SEG and not bout_libre_fin):
 			r *= 0.55
@@ -1126,11 +1149,12 @@ func _construire_calque() -> void:
 	_sous_titre = _texte(sous_titre, 20, 0.70)
 	_voile = _rect(Color.BLACK, Control.PRESET_FULL_RECT)
 	_passer = Label.new()
-	_passer.text = "Espace : passer"
+	# La touche seule, comme ailleurs (zéro texte).
+	_passer.text = Hud.key_label(&"jump")
 	_passer.add_theme_font_size_override(&"font_size", 15)
 	_passer.modulate = Color(1, 1, 1, 0.0)
 	_passer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	_passer.offset_left = -170
+	_passer.offset_left = -90
 	_passer.offset_top = -34
 	_calque.add_child(_passer)
 	create_tween().tween_property(_passer, "modulate:a", 0.55, 1.0).set_delay(2.0)

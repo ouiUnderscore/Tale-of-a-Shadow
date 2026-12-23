@@ -493,7 +493,7 @@ def lumieres():
              140, 0.4, energie=0.6, portee=9.0, attenuation=0.5, brouillard=0.1)
     a, b, _h = ARCHE
     _lumiere("LUM_Cuisine_Arche", "SPOT", V((LARGEUR + 1.2, (a + b) / 2, 2.3)), (-1.0, -0.15, -0.6),
-             (1.0, 0.85, 0.65), 80, 0.4, energie=4.0, portee=7.0, attenuation=1.0, brouillard=0.1)
+             (1.0, 0.85, 0.65), 80, 0.4, energie=10.0, portee=7.0, attenuation=1.0, brouillard=0.1)
 
 
 def reperes():

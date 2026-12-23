@@ -26,9 +26,12 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(ICI))
 SORTIE = os.path.join(REPO, "blender", "textures", "vue_soupirail_diff_1k.jpg")
 SORTIE_ETEINT = os.path.join(REPO, "assets", "levels", "cave", "cave_vue_soupirail_nuit_diff_1k.jpg")
+# Le dallage seul, sans pluie (shaders/vue_fenetre.gdshader la fait tomber).
+FOND = os.path.join(REPO, "assets", "levels", "cave", "cave_vue_soupirail_fond_diff_1k.jpg")
+FOND_ETEINT = os.path.join(REPO, "assets", "levels", "cave", "cave_vue_soupirail_fond_nuit_diff_1k.jpg")
 
 
-def main(allumee=True, sortie=SORTIE):
+def main(allumee=True, sortie=SORTIE, pluie_peinte=True):
     rng = np.random.default_rng(GRAINE)
     y, x = np.mgrid[0:H, 0:L] / np.array([H, L])[:, None, None]
     # La nuit, bleu très sombre ; le sol du perron occupe le bas de la vue.
@@ -61,6 +64,11 @@ def main(allumee=True, sortie=SORTIE):
     flaques = np.asarray(flaques.filter(ImageFilter.GaussianBlur(4)), dtype=np.float64) / 255
     img += (CHAUD * 0.5 + 0.05) * (flaques * (0.006 + 0.3 * sol_eclaire))[..., None] * sol[..., None]
     # La pluie, et ses éclaboussures au sol.
+    if not pluie_peinte:
+        img = np.clip(img, 0, 1) ** (1 / 2.2)
+        Image.fromarray((img * 255).astype(np.uint8)).save(sortie, quality=92)
+        print(sortie)
+        return
     pluie = Image.new("L", (L, H), 0)
     dr = ImageDraw.Draw(pluie)
     for _ in range(500):
@@ -84,3 +92,5 @@ def main(allumee=True, sortie=SORTIE):
 if __name__ == "__main__":
     main()
     main(allumee=False, sortie=SORTIE_ETEINT)
+    main(sortie=FOND, pluie_peinte=False)
+    main(allumee=False, sortie=FOND_ETEINT, pluie_peinte=False)

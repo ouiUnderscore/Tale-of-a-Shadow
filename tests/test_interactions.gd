@@ -133,6 +133,7 @@ func _run() -> void:
 	_check(_shadow.form == ShadowController.Form.HUMAN, "hors du rayon de soleil : l'humanoïde reste debout")
 	await _place(sun_spot, 3)
 	_check(_shadow.is_lit, "volet ouvert : la tache de soleil éclaire le sol")
+	await _frames(40)   # delai_retombee : 0,35 s éclairé avant de retomber
 	_check(_shadow.form == ShadowController.Form.FLAT, "dans le rayon de soleil : l'humanoïde redevient flaque")
 	_shadow.respawn()
 	await _frames(5)

@@ -29,11 +29,11 @@ Chaque point est marqué **décidé** ou **à valider**.
 
 ### L'objectif principal : rejoindre son corps
 
-**Décidé.** Le prologue montre la tempête qui arrache l'ombre de l'enfant, puis réduit le corps en poussière aspirée par la fenêtre. Une cinématique, en sortant de la chambre, montre où est ce corps.
+**Décidé.** Le prologue montre la tempête qui arrache l'ombre de l'enfant, puis réduit le corps en poussière aspirée par la fenêtre, vers la tempête : c'est ce qui donne le but. **L'œil de la tempête reste ambigu** (décidé le 17/12) : monstre, ou phare ? On ne le dit pas ; le tableau du phare, au salon, nourrit le doute. La cinématique, en sortant de la chambre, montre l'œil et la sortie, pas le corps.
 
 **La cinématique** (déroulé proposé) :
 1. L'ombre sort sur le palier. Une grande fenêtre donne sur le jardin et la forêt.
-2. Un éclair révèle, au-dessus de la forêt, l'œil calme de la tempête. La poussière de l'enfant y tournoie et **se reforme un instant en silhouette d'enfant endormi**, puis se défait.
+2. Un éclair révèle, au-dessus de la forêt, l'œil calme de la tempête. *(La silhouette d'enfant qui s'y reformait est abandonnée le 17/12 : l'œil reste ambigu.)*
 3. L'ombre se colle à la vitre et tend un filament d'encre vers le dehors.
 4. La caméra recule et cadre, en bas de l'escalier, la porte d'entrée.
 
@@ -43,7 +43,7 @@ Chaque point est marqué **décidé** ou **à valider**.
 
 **Décidé.**
 
-- Sous la porte d'entrée, il y a une bande de lumière vive : la lampe du perron est allumée dehors. Glisser dessous, c'est brûler, et le joueur le sait depuis la chambre.
+- Sous la porte d'entrée, il y a une bande de lumière vive : la lampe du perron est allumée dehors (une lampe : pas de feu, il n'aurait pas de source expliquée). Glisser dessous, c'est brûler, et le joueur le sait depuis la chambre.
 - L'interrupteur à côté de la porte ne fait rien.
 - Un câble part de l'interrupteur, longe la plinthe et disparaît dans le mur de la cuisine (la cave est sous la cuisine).
 
@@ -56,7 +56,7 @@ L'objectif secondaire naît de lui-même : il faut éteindre cette lumière, et 
 | Ce que le joueur veut | Ce qui le bloque | Ce qui le guide, sans le dire |
 |---|---|---|
 | Sortir par la porte d'entrée | la lumière du perron sous la porte | le câble vers la cuisine, sous laquelle est la cave |
-| Aller à la cave, dont la porte est dans la cuisine | la cuisine n'a pas de porte sur le hall, on y va par le salon ; mais le plafonnier de la cuisine éclaire le salon par l'arche, d'où une bande de lumière sous la porte du salon | une canalisation apparente dans le hall, qui sort du mur de la cuisine et monte à l'étage, avec un glouglou d'eau |
+| Aller à la cave, dont la porte est dans la cuisine | la cuisine n'a pas de porte sur le hall, on y va par le salon ; mais le plafonnier de la cuisine éclaire l'entrée du salon par l'arche, qui brûle. Le salon est une fausse piste : on y entre (le fil de lumière sous sa porte est faible), on voit la cuisine allumée derrière l'arche, et l'on fait demi-tour | une canalisation apparente dans le hall, qui sort du mur de la cuisine et monte à l'étage, avec un glouglou d'eau |
 | Entrer dans la cuisine autrement | — | remonter à la salle de bain, couler dans la bonde, ressortir par l'évier |
 | Éteindre le perron au disjoncteur | il manque un fusible ; couper un circuit en rallume un autre | les pictogrammes du tableau, les bandes de lumière qui changent sous les portes |
 | Sortir | — | la porte d'entrée enfin dans le noir |
@@ -118,6 +118,15 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
 - **Jardin.** Le projecteur solaire, allumé par rafales, étire les ombres vers le portillon : on enchaîne les glissements à chaque allumage.
 
 *Ce qui change par rapport à l'existant.* Le morceau « mur » (la goutte du couloir) n'est plus dans la maison, puisque le mur est mis de côté.
+
+*Obtenir un morceau (fait le 22/12, pour tous les morceaux du jeu).* La cuisine apprend deux choses : se servir de « s'étirer », et qu'un morceau de soi rend un pouvoir, et qu'il y en a d'autres. Sans un mot :
+- **La cinématique** (`scripts/ombre/absorption.gd`, environ 3 s, commandes bloquées) : la caméra se rapproche de l'ombre pendant que la goutte est aspirée ; arrêt sur image ; la flaque bat trois fois, l'obscurité autour d'elle aspirée à chaque battement ; retour au cadrage de jeu.
+- **La touche du pouvoir** apparaît alors en grand sur l'ombre, bat, puis vole se ranger en haut à gauche.
+- **Les emplacements** (`scripts/ui/capacites.gd`) : une rangée de gouttes, pleine avec sa touche pour un morceau retrouvé, en creux pour ceux qui restent (quatre emplacements pour le jeu entier, à ajuster). Cachée tant qu'on n'en a aucun.
+- **L'apprentissage** : tant que « s'étirer » n'a jamais mené jusqu'à une sortie, l'ombre cherche en tâche de fond si un étirement depuis sa place y mènerait ; si oui, la touche C paraît au-dessus d'elle. Le premier étirement qui atteint une sortie vaut appris (sauvegardé) : la touche ne revient plus. Critère commun à toutes les pièces, sans repère posé à la main.
+- **Le point de reprise** : la goutte prise, une mort ramène au pied de la chaise du plan (à l'ombre), plus à l'évier.
+- **L'aperçu et la démonstration** (22/12, « on ne sait pas ce qu'il fait ni où l'utiliser ») : à l'absorption de la goutte, une courte démonstration : la caméra se rapproche, un fantôme de l'ombre s'aplatit et glisse le long d'une traînée bleue jusqu'au bout de l'ombre portée la plus proche. Ensuite, en jeu, dès qu'une ombre portée part de là où l'on est (au moins 50 cm), sa traînée bleue s'affiche au sol : on voit où l'on irait avant d'appuyer (`TraceEtirement`, `shaders/trace_etirement.gdshader`).
+- *Reste à faire :* le son du moment (provisoirement `action_cle`), à choisir à l'écoute.
 
 *Décidé le 16/12 : pas de croissance dans la maison.* Un morceau donne son pouvoir tout de suite, mais l'ombre garde sa taille (échelle 0,2) tant qu'elle est dans la maison ; elle ne grandit qu'une fois dehors, à partir du jardin. Toutes les pièces (passages sous les portes, ombres qui protègent) sont réglées pour cette taille.
 
@@ -189,13 +198,85 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
 
 1. Chambre, puis sous la porte vers le palier
 2. Palier, avec la cinématique
-3. Descente au hall : le mur du perron, la bande sous la porte du salon, le tuyau qui monte
+3. Descente au hall : le mur du perron, le fil de lumière sous la porte du salon, le tuyau qui monte ; le salon, fausse piste (on y entre, l'arche brûle, demi-tour)
 4. Remontée au palier, puis salle de bain
-5. Canalisations
-6. Sortie par l'évier de la cuisine
+5. La descente par la bonde (une cinématique en vue subjective, 22/12)
+6. Sortie par le robinet de la cuisine
 7. Cave : le fusible sur le salon
 8. Retour à la cuisine éteinte, puis le salon et son ventilateur
-9. Hall avec la lampe de secours, porte d'entrée, jardin avant, puis la forêt
+9. Hall avec la lampe de secours : on la rebranche au pied de l'escalier (circuit de la cave)
+10. Deuxième aller-retour : salon, cuisine, cave ; la tirette de l'ampoule, puis le fusible sur la cave
+11. Remontée dans le noir (cuisine, salon), hall, porte d'entrée, jardin avant, puis la forêt
+
+### Storyboard
+
+**Décidé (17/12)**, après relecture d'un storyboard écrit avec ChatGPT. Pour chaque étape : ce que le joueur voit, ce qu'il comprend, ce qui le pousse à la suite. Le détail de chaque pièce est plus bas (« Pièce par pièce »).
+
+**0. Prologue : la séparation** *(en pause)*
+- *Voit :* l'enfant dort, l'orage ; dans la tempête, une forme qui ressemble à un œil. Un éclair arrache l'ombre ; le corps se défait en poussière blanche, aspirée par la fenêtre vers la tempête. L'ombre, petite créature encapuchonnée aux yeux lumineux, trouve le lit vide ; un second éclair la brûle et la fait rétrécir ; elle se réfugie sous la chaise.
+- *Comprend :* elle a perdu son corps, parti là-bas, dehors. La lumière fait mal.
+- *Suite :* le contrôle lui est rendu, sous la chaise.
+
+**1. Chambre : la prise en main** *(faite)*
+- *Voit :* des îlots d'ombre dans la pénombre, la lampe allumée, une pile de livres, la porte et son jour dessous.
+- *Comprend :* rester dans l'ombre ; la lumière brûle ; sauter ; faire tomber la lampe avec les livres change la lumière et ouvre le chemin ; debout, on est trop grand pour la porte (son du refus), en flaque on passe.
+- *Suite :* sous la porte, vers le palier.
+
+**2. Palier : la sortie bloquée** *(faite)*
+- *Voit (cinématique) :* par la fenêtre, un éclair révèle l'œil au-dessus de la forêt ; la caméra descend cadrer la porte d'entrée et la lumière du perron qui brûle dessous.
+- *Comprend :* la sortie est là, barrée par la lumière. L'œil reste un mystère (monstre ? phare ?) ; c'est vers lui que la poussière est partie.
+- *Suite :* descendre voir la porte. Il n'y a pas d'indice à inventer pour faire renoncer à la sortie : en explorant, la seule porte nouvelle qui s'ouvre à l'étage est celle de la salle de bain ; le câble, puis le glouglou du tuyau, confirment.
+
+**3. Hall, premier passage : l'exploration** *(fait, sauf le son du glouglou, à choisir à l'écoute)*
+- *Le tuyau apparent : retiré le 23/12.* Une évacuation qui longe l'escalier n'est pas crédible dans une maison. Le guidage passe par l'envie : le joueur veut la cuisine (le câble y mène), n'y entre pas (l'arche du salon brûle), et pense lui-même aux tuyaux (l'évier, la bonde).
+- *Voit :* l'escalier dans les bandes de lune ; en bas, la porte d'entrée et le perron qui tue ; l'interrupteur, qui ne fait rien ; le câble qui longe la plinthe vers le mur de la cuisine ; le tuyau qui sort du même mur et monte à l'étage, avec un glouglou ; un fil de lumière chaude, faible, sous la porte du salon.
+- *Comprend :* on ne sortira pas tant que le perron brille ; ça se joue du côté de la cuisine.
+- *Le but dit, pas la solution (22/12, refait le 23/12) :* la cinématique du palier finit sur une pensée de l'ombre : « Mon corps est parti par là… mais la lumière du perron me barre le chemin. » La première fois qu'on actionne l'interrupteur (pour rien), le perron vacille, la caméra suit le câble jusqu'au mur de la cuisine (« Le câble file vers la cuisine. C'est là que ça se commande. »), puis montre le fil de lumière chaude sous la porte du salon (« Et la cuisine… derrière le salon. »). Les fois suivantes, le perron vacille seulement.
+- *Suite :* la seule porte ouverte au rez-de-chaussée, le salon.
+
+**3 bis. Salon : la fausse piste** *(décidé le 17/12)*
+- *Voit :* le salon noir, ventilateur arrêté ; au fond, l'arche d'où tombe la lumière chaude de la cuisine allumée ; le sol devant l'arche brûle.
+- *Comprend :* la cuisine est juste derrière, mais sa lumière barre le passage.
+- *Réglé (17/12) :* le fil sous la porte du salon, côté hall, est à 0,15 (le sol y reçoit au plus 0,066 : pénombre, on passe sans perdre d'encre) ; la lumière de l'arche, à 10, tue avant la cuisine, en flaque comme debout, par le fond comme le long du mur droit (à 4, la flaque passait avec la moitié de son encre et sautait la cave). Vérifié par `test_hall` et `test_salon`.
+- *La pensée (23/12) :* la première fois, la caméra monte au-dessus du fauteuil et cadre l'arche, la cuisine allumée derrière : « La cuisine est juste là… mais sa lumière barre l'arche. » puis « L'eau, elle, arrive bien jusqu'à l'évier. » Elle fait penser aux tuyaux sans dire où aller.
+- *Suite :* revenir au hall ; l'étage, la seule porte nouvelle ; la bonde de la salle de bain.
+
+**4. Hall, deuxième passage, et salle de bain : la buée** *(faits)*
+- *Voit :* on remonte d'un saut par marche ; la lune, par la fenêtre de toit, frappe le miroir ; son reflet barre l'alcôve du lavabo ; derrière le rideau, la baignoire est noire.
+- *Comprend :* la bonde du lavabo est un trou à la taille d'une flaque, mais la bande barre le chemin ; dans la baignoire on se redresse, on ouvre l'eau chaude, la vapeur embue le miroir et la bande pâlit. On peut changer le décor pour rendre un passage praticable.
+- *Suite :* traverser, grimper (marchepied, tiroir, plan), couler dans la bonde.
+- *Les indices (22/12, l'idée de l'eau chaude venait de nulle part) :* la première fois, un plan d'entrée cadre le miroir et le reflet qui barre l'alcôve, puis la baignoire, d'où monte un filet de vapeur (le robinet goutte, eau chaude : un peu de buée sur le miroir dès le départ, sans changer la lumière). La bonde glougloute.
+
+**5. La descente par la bonde** *(cinématique, 22/12 : remplace les canalisations)*
+- Le niveau des canalisations n'avait qu'un chemin : il ne servait à rien. À sa place, environ 17 s en vue subjective : on est la flaque qui se faufile dans le tuyau. La caméra rase le fond, roule et respire comme une tête qui bouge ; la vision est celle d'une flaque (déformée, visqueuse, bords d'encre qui coulent du haut). On avance par à-coups, au rythme du glouglou. Deux ouvertures passent : une grille froide (la lune, l'orage), puis une lueur chaude (la cuisine, le ronron du frigo). Un étranglement, puis la sortie blanchit l'écran : on jaillit du robinet de la cuisine. Saut pour passer. `scenes/levels/descente.tscn`, `scripts/levels/descente.gd`.
+- Le niveau des canalisations reste dans le dépôt, jouable seul (`test_canalisations`), hors du parcours.
+
+**6. Cuisine : « s'étirer »** *(faite)*
+- *Voit :* la cuisine très éclairée, des abris sur le plan, l'interrupteur de la hotte, une goutte d'encre derrière le faitout, la porte de la cave.
+- *Comprend :* d'abri en abri ; éteindre la hotte ; la goutte est un morceau de soi : s'étirer dans une ombre portée ; pousser le tabouret pour en créer une, jusque sous la porte de la cave.
+- *Suite :* le câble du perron descend à la cave.
+
+**7. Cave : le fusible** *(faite)*
+- *Voit :* la bande du perron par le soupirail, l'ombre du ballon ; le tableau, un fusible, trois pictogrammes ; le soupirail et sa lueur.
+- *Comprend :* le fusible sur le salon éteint la cuisine et le perron (le soupirail s'éteint) ; sur la cave, l'ampoule brûle l'escalier. Choisir, c'est renoncer. La première fois que l'ampoule s'allume, un plan suit son câble jusqu'à sa tirette, en haut de l'escalier (22/12).
+- *Suite :* remonter ; la cuisine est noire, l'arche aussi : le salon s'ouvre.
+
+**8. Cuisine éteinte, puis salon : le ventilateur et la télé** *(faits)*
+- *Voit :* le salon vivant : le lustre sous les pales, leurs ombres qui tournent, la télé, le canapé.
+- *Comprend :* à pied, le lustre tue ; la télécommande change la chaîne ; avec la neige, la télé domine et l'ombre du canapé file vers la porte du hall : on s'y étire.
+- *Suite :* sous la porte du hall.
+
+**9. Hall, troisième passage : la lampe de secours** *(fait)*
+- *Voit :* le perron éteint, mais une lampe de secours allumée au sol vise la porte d'entrée.
+- *Comprend :* couper a un prix ailleurs. La tourner vers le mur, la rebrancher au pied de l'escalier, ou tirer une botte dans le faisceau et s'étirer dans son ombre.
+- *Le plan de la lampe (23/12, on ne comprenait ni pourquoi elle s'allume ni quoi en faire) :* la première fois qu'elle brille, un plan sans texte : la lampe et son faisceau sur la porte, sa fiche dans la prise près de la porte, puis l'autre prise, au pied de l'escalier. Chaque prise dit son circuit dans sa touche (« Brancher la lampe (circuit de la cave) ») : le pictogramme collé au-dessus, dans le noir, ne se lit pas.
+- *Le deuxième aller-retour (22/12, le fusible ne servait qu'une fois) :* la prise de l'escalier est sur le circuit de la cave (son pictogramme, l'ampoule, est collé au-dessus, le même qu'au tableau). Rebranchée là, fusible sur le salon, la lampe brille toujours. Il faut redescendre (salon, cuisine, cave) : en haut de l'escalier de la cave, dans le noir, on tire la tirette de l'ampoule ; puis le fusible sur la cave. L'ampoule reste éteinte, la lampe de secours charge et s'éteint, le perron aussi ; on remonte dans le noir (cuisine, salon) jusqu'au hall.
+- *Suite :* sous la porte d'entrée, dehors.
+
+**10. Jardin : l'examen, puis la fin** *(fait, à enrichir)*
+- *Voit :* la pelouse sous l'orage, les éclairs à rythme, les abris, le portillon ; au-delà, la forêt et l'œil.
+- *Comprend :* combiner ce qu'on sait.
+- *Fin :* sous le portillon, la caméra lève les yeux vers l'œil, qui luit entre les arbres et se rapproche ; noir ; la démo repart de la chambre.
 
 ### Fil rouge : les réseaux de la maison
 
@@ -240,7 +321,7 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
 
 - *Durée :* 30 à 60 secondes.
 - *Vue :* les tuyaux en coupe, dans le noir total. La flaque coule et ralentit dans les montées.
-- *Lumière :* à 2 ou 3 embranchements, un filet de lumière tombe d'une ouverture (bonde, siphon, grille d'évacuation). C'est la seule façon de voir où mènent les sorties. Pour la première fois, la lumière n'est pas un danger : on la suit pour s'orienter.
+- *Lumière :* à 2 ou 3 embranchements, un filet de lumière tombe d'une ouverture (bonde, siphon, grille d'évacuation). C'est la seule façon de voir où mènent les sorties. Pour la première fois, la lumière n'est pas un danger : on la suit pour s'orienter. Les filets sont faibles, dans la pénombre (règle commune : la même lumière fait les mêmes dégâts partout).
 - *Guidage :* la bonne sortie se reconnaît au son (le ronron du frigo derrière l'évier) et à la couleur de la lumière (le plafonnier chaud de la cuisine, contre la lune froide des autres ouvertures).
 - *Mauvaise sortie :* le tuyau finit en cul-de-sac. On fait demi-tour sans rien perdre.
 - *Sortie :* par le robinet de l'évier de la cuisine (cinématique, faite le 18/12).
@@ -266,9 +347,9 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
    - Au bout, la hotte allumée éclaire la plaque, où brille la goutte.
    - La flaque actionne l'interrupteur de la crédence avec un pseudopode (le geste « appuyer »).
    - Hotte éteinte, la plaque passe dans le noir, cachée de la suspension par la hotte elle-même.
-   - On prend la goutte : un son, un court arrêt sur image, et l'ombre a retrouvé « s'étirer ».
-3. **Le premier usage, sans risque.** On descend du comptoir dans l'ombre au pied des meubles. Le frigo projette l'ombre d'une chaise, longue et fine, jusque sous la table. L'ombre se penche vers elle. Touche : on glisse sous la table, en noir total.
-4. **Le vrai usage.** La porte de la cave est au fond, au bout d'une zone balayée par la lumière du frigo. Sous la table, en forme humaine, on pousse le tabouret jusqu'à ce que sa longue ombre touche celle du buffet, qui va jusqu'à la porte de la cave. On enchaîne les glissements : sous la table, tabouret, buffet, porte. Ça combine pousser, s'étirer et enchaîner.
+   - On prend la goutte : une courte cinématique *(faite le 22/12, voir « Obtenir un morceau » plus bas)*, et l'ombre a retrouvé « s'étirer ».
+3. **La descente.** On descend du comptoir par la chaise repoussée contre lui *(ajoutée le 22/12 : le sol au pied des meubles est éclairé par la suspension, on ne pouvait pas descendre sans brûler)* : son dossier, côté pièce, cache l'assise ; on se laisse tomber dessus, puis dessous, à l'ombre. De là, on va à pied sous la table : toute la bande entre le plan et la table est dans l'ombre que la table projette sous la suspension. *Abandonné le 22/12 : le premier usage « sans risque » par l'ombre de la chaise.* Sous la suspension, « s'étirer » part toujours loin de la lampe, jamais vers le dessous de la table, et le frigo est caché par sa porte de ce côté ; le rendre obligatoire demandait une lumière de plus (un four, essayé) et de déplacer la descente. **Décidé :** le premier étirement est le vrai, celui du tabouret, sans autre choix possible.
+4. **Le vrai usage, et le premier.** La porte de la cave est au fond, au bout d'une zone balayée par la lumière du frigo. Sous la table, en forme humaine, on pousse le tabouret jusqu'à ce que sa longue ombre touche celle du buffet, qui va jusqu'à la porte de la cave. On enchaîne les glissements : sous la table, tabouret, buffet, porte. Ça combine pousser, s'étirer et enchaîner. **La touche C** paraît au-dessus de l'ombre, au bord de la table, dès que l'étirement depuis sa place mène jusqu'à la porte : c'est à la fois la leçon et le signal « le tabouret est à la bonne place » (sans lui, l'étirement s'arrête contre le buffet, et la touche ne paraît pas).
 5. **Descendre à la cave.** On ouvre la porte en forme humaine, dans l'ombre du buffet.
 
 *Réalisé (décembre 2026)*, avec ce que la physique de la lumière a imposé :
@@ -291,13 +372,13 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
 
 **Cave : le disjoncteur (« la coupure qui allume »)**
 
-**Décidé :** un seul fusible, 3 circuits, la lampe de secours, deux solutions pour l'éteindre, pas de fusible à chercher. Le fusible ne sert que pour cette énigme (pas de retour à la cave ensuite), et le déplacer est un simple geste, sans autre contrainte.
+**Décidé :** un seul fusible, 3 circuits, la lampe de secours, deux solutions pour l'éteindre, pas de fusible à chercher. Le déplacer est un simple geste, sans autre contrainte. **Changé le 22/12 :** on revient une deuxième fois au tableau (la lampe de secours rebranchée sur le circuit de la cave), voir « Le deuxième aller-retour » plus bas.
 
 *Le principe.* Pour l'ombre, éteindre est toujours gratuit. L'énigme repose donc sur une lumière qui s'allume quand on coupe le courant : **la lampe de secours**, branchée sur une prise du hall, en charge sur le secteur, et qui s'allume dès qu'il y a une coupure. Avec **un seul fusible**, on ne coupe pas le courant : on choisit où il va, et une seule partie de la maison est vivante à la fois.
 
 *Le tableau.* Il est en hauteur : il faut la forme humaine, donc le noir total. Il a 3 emplacements, chacun avec un pictogramme dessiné à la main et un petit voyant, et un seul fusible.
 
-**Décidé (16/12) :** dans la cave, l'ombre ne mesure que 32 cm en forme humaine (échelle 0,2) et saute 43 cm. Le tableau est donc posé à 1,15–1,55 m, au-dessus d'un **marchepied** en bois de trois marches (27, 54, 81 cm), collé au mur, tout entier dans le noir du coin. On prend forme humaine au pied du marchepied, on le monte d'un saut par marche ; de la dernière seulement, on atteint le fusible. Chaque appui sur E le fait passer au circuit suivant (cuisine → salon → cave → cuisine) ; le voyant du circuit vivant s'allume. Quand la cuisine n'a plus le courant, tout ce qui y est électrique s'éteint (l'interrupteur de la hotte bascule sans rien allumer) et la vitre ne montre plus la lueur du perron.
+**Décidé (16/12) :** dans la cave, l'ombre ne mesure que 32 cm en forme humaine (échelle 0,2) et saute 43 cm. Le tableau est donc posé à 1,15–1,55 m, au-dessus d'un **marchepied** en bois de trois marches (27, 54, 81 cm), collé au mur, tout entier dans le noir du coin. On prend forme humaine au pied du marchepied, on le monte d'un saut par marche ; de la dernière seulement, on atteint le fusible. Chaque appui sur E le fait passer au circuit suivant (cuisine → cave → salon → cuisine, **changé le 22/12** après l'audit de la vidéo : le premier appui allume la cave sur le joueur et montre la règle, au lieu de résoudre l'énigme par hasard) ; le voyant du circuit vivant s'allume. En haut du marchepied, un plan rapproché (`CamTableau`, entre le ballon et le mur) rend les pictogrammes lisibles. Quand la cuisine n'a plus le courant, tout ce qui y est électrique s'éteint (l'interrupteur de la hotte bascule sans rien allumer) et la vitre ne montre plus la lueur du perron.
 
 | Circuit | Pictogramme | Ce qu'il alimente |
 |---|---|---|
@@ -314,7 +395,7 @@ Le câble du perron passe par la cuisine, et il se voit.
 
 *La cave elle-même (plan et lumières faits).* On arrive sur le palier, sous la porte de la cuisine ; l'escalier descend le long du mur gauche, fermé côté pièce (rampe à barreaux serrés, cloison dessous). La lampe du perron, dehors, en hauteur, éclaire par un long soupirail à l'appui en pente : une bande qui brûle, en travers de la cave, du bas de l'escalier au mur droit. La traverser à pied tue. Le ballon d'eau chaude, dans la bande, y découpe son ombre : elle mène au coin du tableau, derrière lui, le seul noir total. Ailleurs, la pénombre vient du renvoi du faisceau (une faible lumière sous le plafond, au-dessus de la bande) ; le pied de l'escalier, caché du renvoi, est aussi dans le noir. Ampoule allumée, toute la cave brûle sauf ce coin. *Les murs (décidé le 16/12) :* fermés. Le pouvoir « mur » n'est plus donné dans la maison : la flaque ne peut longer ni le mur droit ni la cloison de l'escalier au-dessus du faisceau. Au sol, la bande brûle de la cloison jusqu'au ballon ; son ombre est le seul passage.
 
-*Remonter (vérifié le 16/12).* Les contremarches font 0,2 m : on remonte d'un saut par marche, en flaque comme en forme humaine. Fusible sur la cuisine ou le salon, tout l'escalier est dans le noir ; fusible sur la cave, l'ampoule en brûle le milieu, et on ne sort qu'en revenant au tableau. Du palier, la flaque repasse sous la porte de la cuisine.
+*Remonter (vérifié le 16/12).* Les contremarches font 0,2 m : on remonte d'un saut par marche, en flaque comme en forme humaine. Fusible sur la cuisine ou le salon, tout l'escalier est dans le noir ; fusible sur la cave, l'ampoule en brûle le milieu, et on ne sort qu'en revenant au tableau, sauf si l'on a tiré la tirette de l'ampoule (22/12) : un boîtier de porcelaine sur le mur du palier, une cordelette, sa poignée à 36 cm du palier, à portée de l'ombre debout (32 cm). Le palier est au-dessus de l'ampoule : il reste noir, on y prend forme humaine fusible sur le salon (vérifié par `test_cave`). Du palier, la flaque repasse sous la porte de la cuisine.
 
 *Habillage (16/12).* Murs en enduit écaillé sur briques, sol en béton taché, escalier et rangements en bois brut (Poly Haven, CC0). Le soupirail montre, peint et émissif, les dalles mouillées du perron sous la pluie et la lueur de sa lampe (`tools/textures/vue_soupirail.py`) ; quand le perron n'a plus le courant, la vitre passe sur la même vue sans lueur (`cave.gd`, `_eclairer_soupirail`). Des tuyaux de cuivre courent au plafond jusqu'au ballon, un câble va du tableau à l'ampoule. Seau, balai, pots de peinture et valise restent hors des chemins ; la grille d'évacuation et les câbles n'ont pas de collision.
 
@@ -325,7 +406,9 @@ Le câble du perron passe par la cuisine, et il se voit.
 2. **La surprise.** De retour dans le hall, la porte d'entrée est éclairée par le faisceau d'une petite lampe posée par terre. La leçon : couper a un prix ailleurs.
 3. **La solution, à trouver soi-même.** Deux réponses, toutes deux valables :
    - **la tourner vers le mur**, en la poussant depuis l'arrière, qui est dans le noir ;
-   - **la rebrancher** sur une prise du circuit qui a le fusible : une prise du hall, au pied de l'escalier, est sur le circuit du salon (les pièces étant séparées, on ne peut pas pousser la lampe jusqu'au salon). Elle se recharge et s'éteint. C'est la solution de celui qui a compris les circuits.
+   - **la rebrancher** sur une prise du circuit qui a le fusible : une prise du hall, au pied de l'escalier, est sur le circuit de la cave (changé le 22/12 ; avant : le salon). Il faut donc redescendre, tirer la tirette de l'ampoule, puis mettre le fusible sur la cave. Elle se recharge et s'éteint. C'est la solution de celui qui a compris les circuits.
+
+*Le deuxième aller-retour (22/12).* Fusible sur la cave, l'ampoule brûle l'escalier ; la tirette, en haut de l'escalier, la coupe. L'ordre est logique : on l'apprend au premier essai (l'ampoule s'allume sur le joueur, un plan montre sa tirette) ; on s'en sert au second (la tirette d'abord, en descendant dans le noir, puis le fusible). *À valider :* tourner la lampe ou la botte évitent encore ce deuxième aller-retour ; les retirer le rendrait obligatoire.
 
 *Le piège qui renforce la leçon.* Porter la lampe, c'est porter une lumière allumée : l'ombre brûle et redevient flaque.
 
@@ -333,6 +416,8 @@ Le câble du perron passe par la cuisine, et il se voit.
 - **Sur le salon** (le chemin prévu) : le salon s'allume, mais son ventilateur tourne et sa télé marche. Voir Salon.
 - **Sur la cave** : la cave s'allume sur le joueur, sauf le coin du tableau, à l'abri derrière le ballon d'eau chaude. C'est une erreur sans danger, qui apprend la règle.
 - **Remis sur la cuisine** : on revient à l'état de départ. Tout est réversible.
+
+*Ordre des appuis (22/12).* Premier appui : la cave (l'erreur sans danger) ; deuxième : le salon (la solution) ; troisième : retour à la cuisine.
 
 *Pas de blocage possible.* Le coin du tableau reste toujours dans le noir, et on peut toujours déplacer le fusible.
 
@@ -345,7 +430,7 @@ Le câble du perron passe par la cuisine, et il se voit.
 
 **Décidé.**
 
-*Son rôle.* On y entre par l'arche, depuis la cuisine éteinte. Le fusible est sur le salon : le lustre est allumé, le ventilateur tourne et la télé marche. Le but est la porte du hall. L'idée neuve : une ombre qui bouge, et une lumière dont l'intensité dépend de l'image.
+*Son rôle.* Au premier passage, fausse piste : on y entre du hall, tout est noir, et la lumière de la cuisine, par l'arche, barre le chemin (voir Storyboard, 3 bis). Ensuite, on y entre par l'arche, depuis la cuisine éteinte. Le fusible est sur le salon : le lustre est allumé, le ventilateur tourne et la télé marche. Le but est la porte du hall. L'idée neuve : une ombre qui bouge, et une lumière dont l'intensité dépend de l'image.
 
 *Les lumières.*
 - **Le lustre, juste au-dessus des pales du ventilateur.** Une lumière très proche d'un objet en agrandit énormément l'ombre : les pales projettent des ombres géantes qui balaient toute la pièce, comme un phare à l'envers. Entre deux pales, le sol est éclairé : rester sur place, c'est brûler par à-coups.
@@ -355,10 +440,14 @@ Le câble du perron passe par la cuisine, et il se voit.
 
 | Chaîne | Image | Lumière |
 |---|---|---|
-| Neige | parasites blancs | très forte, blanche |
 | Film de nuit | scène sombre | faible, bleutée |
-| Dessin animé | couleurs vives | moyenne, colorée, change un peu |
 | Météo | l'œil de la tempête au-dessus de la forêt | moyenne |
+| Dessin animé | couleurs vives | moyenne, colorée, change un peu |
+| Neige | parasites blancs | très forte, blanche |
+
+Ordre du zapping (**changé le 22/12**) : film → météo → dessin animé → neige. La météo vient avant la neige, la solution : on voit forcément l'œil en zappant.
+
+*Le point de reprise après le zapping (22/12).* En neige, la télé brûle toute la bande entre l'arche et le canapé : mourir ramenait à l'arche, en pleine lumière, et l'on était coincé. Dès qu'on a zappé, une mort ramène sous le canapé, dans le noir (`salon.gd`, `noter_reprise`, vérifié par `test_salon`).
 
 La chaîne météo rappelle l'objectif principal, sans un mot.
 
@@ -426,7 +515,7 @@ La chaîne météo rappelle l'objectif principal, sans un mot.
 *Le jeu du troisième passage (fait, 16/12).*
 - **La lampe tue à pied.** Plus forte (60) et visée sur le côté gauche du bas de la porte : de la gauche (le portemanteau) comme de la droite, la flaque meurt avant d'arriver dessous.
 - **La tourner** : en forme humaine, derrière la lampe (le noir total, dans son ombre), E la fait pivoter vers le mur du fond. Son faisceau n'éclaire plus qu'un bout de mur à côté d'elle : la porte et son approche sont noires.
-- **La rebrancher** : en forme humaine, E à la prise près de la porte la débranche (elle brille toujours, sur sa batterie, la fiche dans la main) ; on traverse le hall dans l'ombre jusqu'à la prise du flanc de l'escalier (déplacée à 2,2 m du mur de la caméra : plus près, la lune touchait l'ombre debout et la remettait en flaque) ; E la branche. Fusible sur le salon : elle charge et s'éteint. Fusible sur la cave : cette prise n'a plus de courant, elle se rallume.
+- **La rebrancher** : en forme humaine, E à la prise près de la porte la débranche (elle brille toujours, sur sa batterie, la fiche dans la main) ; on traverse le hall dans l'ombre jusqu'à la prise du flanc de l'escalier (déplacée à 2,2 m du mur de la caméra : plus près, la lune touchait l'ombre debout et la remettait en flaque) ; E la branche. Fusible sur le salon : cette prise (circuit de la cave, depuis le 22/12) n'a pas de courant, elle brille toujours ; fusible sur la cave : elle charge et s'éteint.
 - **La botte** : en forme humaine, on saisit une botte (A) par sa gauche, à l'opposé de la lampe, et on la tire vers le mur du fond, en restant dans son ombre ; à mi-chemin, la lampe étant de biais, on la lâche pour se replacer derrière elle (vue de la lampe) avant de finir. Contre le mur, entre la lampe et la porte, son ombre géante file sous la porte ; en flaque, on s'y étire jusque dessous (on arrive avec presque toute son encre). Trop loin du mur, l'ombre longe le mur à gauche de la porte et l'étirement y mène.
 - **La sortie** couvre toute la dalle du perron : en s'étirant, la flaque passe sous la porte en biais.
 - *Pas fait* : le piège « prendre la lampe » (elle ne se déplace pas).
@@ -444,7 +533,7 @@ La chaîne météo rappelle l'objectif principal, sans un mot.
 3. la caméra s'approche de l'œil, en restant sur le palier (au-delà, elle traverserait la balustrade) ;
 4. elle descend cadrer, sous le palier, la porte d'entrée et le perron qui brûle dessous, puis revient au jeu.
 - L'éclair n'éclaire pas la pièce : ce n'est que l'image dans la fenêtre (une lumière hors du groupe ne doit pas éclairer le sol, et une vraie lumière brûlerait l'ombre).
-- *Pas fait*, du déroulé proposé : la poussière de l'enfant qui se reforme en silhouette dans l'œil ; l'ombre collée à la vitre (la fenêtre est à 50 cm au-dessus du plancher du palier).
+- *Pas fait*, du déroulé proposé : l'ombre collée à la vitre (la silhouette dans l'œil est abandonnée : l'œil reste ambigu) (la fenêtre est à 50 cm au-dessus du plancher du palier).
 
 **Jardin : l'examen**
 
@@ -512,7 +601,7 @@ Estimations pour un joueur qui découvre (souvent une fois et demie le temps de 
 |---|---|---|
 | Prologue | la tempête emporte l'enfant (existant) | 1 min |
 | Chambre | îlots d'ombre, lampe renversée | 2 min 30 |
-| Palier | cinématique de la silhouette | 30 s |
+| Palier | cinématique de l'œil et de la sortie | 30 s |
 | Escalier et hall | les bandes de lune, découvrir le mur du perron, le câble, le tuyau | 1 min |
 | Salle de bain | la buée | 1 min 45 |
 | Canalisations | 2 ou 3 embranchements | 45 s |

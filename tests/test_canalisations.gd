@@ -28,8 +28,10 @@ func _run() -> void:
 	root.add_child(bain)
 	await _frames(2)
 	var bonde := bain.find_child("ZONE_Sortie_Bonde", true, false) as ExitZone
-	_check(bonde != null and bonde.scene_suivante == CANAL and bonde.entree_suivante == &"Entree_Bonde",
-			"la bonde de la salle de bain mène aux canalisations")
+	# Depuis le 22/12, la bonde mène à la descente (un film, scenes/levels/
+	# descente.tscn) : ce niveau reste jouable seul, hors du parcours.
+	_check(bonde != null and bonde.entree_suivante == &"Entree_Bonde",
+			"la bonde de la salle de bain garde l'entrée Entree_Bonde")
 	bain.free()
 
 	Monde.chemin = "user://test_canalisations.cfg"

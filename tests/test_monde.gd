@@ -62,14 +62,11 @@ func _run() -> void:
 	var retour: ExitZone = sdb.find_child("ZONE_Sortie_Palier", true, false)
 	var sdb_ok := sdb.find_child("Entree_Palier", true, false) != null
 	_check(sdb_ok, "la salle de bain a l'entrée du palier")
-	_check(bonde != null and bonde.scene_suivante == "res://scenes/levels/canalisations.tscn" and bonde.entree_suivante == &"Entree_Bonde" and bonde.flaque_seulement,
-			"la bonde mène aux canalisations")
-	var canal: Node3D = (load("res://scenes/levels/canalisations.tscn") as PackedScene).instantiate()
-	var evier: ExitZone = canal.find_child("ZONE_Sortie_Evier", true, false)
-	_check(canal.find_child("Entree_Bonde", true, false) != null, "les canalisations ont l'entrée de la bonde")
-	_check(evier != null and evier.scene_suivante == CUISINE and evier.entree_suivante == &"Entree_Evier" and evier.flaque_seulement,
-			"les canalisations mènent à l'évier de la cuisine")
-	canal.free()
+	_check(bonde != null and bonde.scene_suivante == "res://scenes/levels/descente.tscn" and bonde.entree_suivante == &"Entree_Bonde" and bonde.flaque_seulement,
+			"la bonde mène à la descente (vue subjective)")
+	var c: Dictionary = (load("res://scripts/levels/descente.gd") as GDScript).get_script_constant_map()
+	_check(c.get("SUIVANTE") == CUISINE and c.get("ENTREE") == &"Entree_Evier",
+			"la descente mène au robinet de la cuisine")
 	_check(retour != null and retour.scene_suivante == HALL and retour.entree_suivante == &"Entree_Bain" and retour.flaque_seulement,
 			"sous la porte de la salle de bain : retour au palier")
 	sdb.free()

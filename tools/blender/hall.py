@@ -95,7 +95,7 @@ LAMPE_SECOURS = V((4.55, 5.35, 0.0))       # la lampe, au sol, vers la porte d'e
 ENERGIE_SECOURS = 60.0
 VISE_SECOURS_X = 2.8                       # elle vise le bas de la porte, côté gauche : on ne la contourne pas
 PRISE_PORTE = V((4.95, PROFONDEUR, 0.28))  # circuit de la cuisine
-PRISE_ESCALIER = V((ESC_X[0], 2.2, 0.28))  # circuit du salon (flanc de l'escalier, hors des bandes de lune)
+PRISE_ESCALIER = V((ESC_X[0], 2.2, 0.28))  # circuit de la cave (22/12 ; flanc de l'escalier, hors des bandes de lune)
 
 
 def materiaux():
@@ -109,6 +109,9 @@ def materiaux():
     M["bois_sombre"] = mat("M_Bois_Escalier_Hall", (0.22, 0.13, 0.07), 0.55)
     M["metal"] = mat("M_Metal_Peint", (0.55, 0.56, 0.55), 0.5, 0.3)
     M["cuivre"] = mat("M_Cuivre", (0.72, 0.4, 0.22), 0.35, 1.0)
+    # L'évacuation en PVC gris clair : dans le noir du hall, le cuivre (métal)
+    # restait noir et passait pour une rampe (22/12).
+    M["pvc"] = mat("M_PVC", (0.72, 0.72, 0.68), 0.45)
     M["plastique"] = mat("M_Plastique_Blanc", (0.85, 0.85, 0.82), 0.4)
     M["plastique_noir"] = mat("M_Plastique_Noir", (0.03, 0.03, 0.035), 0.5)
     M["caoutchouc"] = mat("M_Caoutchouc_Bottes", (0.1, 0.16, 0.1), 0.6)
@@ -401,11 +404,28 @@ def entree(M):
     cylindre(bm, (a + b) / 2, 0.006, 0.006, (b - a).length, rot=orienter(b - a), seg=6)
     objet("SET_Cable_Perron", bm, [M["plastique"]], sans_collision=1, sans_ombre=1)
     # Les prises : près de la porte (circuit de la cuisine), au pied de
-    # l'escalier (circuit du salon).
+    # l'escalier (circuit de la cave, 22/12).
     for nom, p, n in [("Porte", PRISE_PORTE, V((0, -1, 0))), ("Escalier", PRISE_ESCALIER, V((-1, 0, 0)))]:
         bm = bmesh.new()
         boite(bm, p + n * 0.008, (0.08 if n.y else 0.016, 0.016 if n.y else 0.08, 0.08))
         objet(f"OBJ_Prise_{nom}", bm, [M["plastique"]], collection="OBJ", sans_collision=1)
+    # Au-dessus de la prise de l'escalier, la même étiquette qu'au tableau de
+    # la cave, en petit : l'ampoule, le pictogramme de la cave (22/12). Le
+    # tiers droit de l'image (tools/textures/pictos_tableau.py).
+    bm = bmesh.new()
+    q = PRISE_ESCALIER
+    xe, demi, z0, z1 = q.x - 0.003, 0.065, q.z + 0.07, q.z + 0.17
+    vs = [bm.verts.new(V((xe, q.y + dy, z))) for dy, z in ((demi, z0), (-demi, z0), (-demi, z1), (demi, z1))]
+    f = bm.faces.new(vs)
+    f.normal_update()
+    if f.normal.x > 0:
+        f.normal_flip()
+    uv = bm.loops.layers.uv.new("UVMap")
+    coins = {vs[0]: (2 / 3, 0.0), vs[1]: (1.0, 0.0), vs[2]: (1.0, 1.0), vs[3]: (2 / 3, 1.0)}
+    for boucle in f.loops:
+        boucle[uv].uv = coins[boucle.vert]
+    objet("SET_Etiquette_Prise_Cave", bm, [mat_image("M_Tableau_Pictos", "pictos_tableau", 0.75)],
+          sans_collision=1, sans_ombre=1)
     # La lampe de secours : un boîtier sur son socle de recharge, le verre
     # tourné vers la porte d'entrée ; une diode verte (elle charge).
     c = LAMPE_SECOURS
@@ -520,18 +540,41 @@ def entree(M):
 
 
 def tuyau(M):
-    """Le tuyau apparent : il sort du mur de la cuisine, près du sol, et monte
-    à l'étage (la salle de bain est au-dessus de la cuisine)."""
+    """Retiré le 23/12 (pas crédible dans une maison : le joueur doit vouloir
+    la cuisine, ne pas pouvoir y entrer, et penser aux tuyaux lui-même).
+    Gardé pour mémoire, plus appelé.
+
+    Le tuyau apparent, l'évacuation de la salle de bain : il sort du mur
+    de la cuisine, près du sol, côté caméra, puis suit la montée de
+    l'escalier contre le mur droit, sous les photos, et rentre dans le mur à
+    côté de la porte de la salle de bain. Une ligne qui mène l'œil du bas du
+    hall jusqu'à l'étage ; le glouglou y est posé (hall.gd). Sans collision
+    ni ombre : il ne change rien au jeu."""
     L = LARGEUR
-    y = 0.45
+    r = 0.05
+    x = L - 0.08
+    au_dessus = 0.6                            # au-dessus du nez des marches
+    y0 = 0.45
+    z_bas = 0.35
+    z_esc = lambda y: (y - Y_ESC) / MARCHE_L * MARCHE_H + au_dessus
+    pts = [V((x, y0, z_bas)), V((x, y0, z_esc(Y_ESC))), V((x, Y_ESC, z_esc(Y_ESC))),
+           V((x, Y_PALIER, z_esc(Y_PALIER))), V((x, PORTE_BAIN[0] - 0.12, z_esc(Y_PALIER)))]
     bm = bmesh.new()
-    cylindre(bm, V((L - 0.08, y, (0.5 + HAUTEUR) / 2)), 0.025, 0.025, HAUTEUR - 0.5, seg=12)
-    a, b = V((L, y, 0.5)), V((L - 0.08, y, 0.5))
-    cylindre(bm, (a + b) / 2, 0.025, 0.025, 0.08, rot=orienter(b - a), seg=12)
-    ellipsoide(bm, V((L - 0.08, y, 0.5)), (0.03, 0.03, 0.03), seg=12, anneaux=6)
-    for z in (1.2, 2.2, 3.2, 4.2):
-        boite(bm, V((L - 0.04, y, z)), (0.08, 0.06, 0.03))
-    objet("SET_Tuyau", bm, [M["cuivre"]], lisse=True, sans_collision=1)
+    # Sortie du mur de la cuisine, et rentrée à côté de la salle de bain.
+    for p in (pts[0], pts[-1]):
+        a, b = V((L, p.y, p.z)), p
+        cylindre(bm, (a + b) / 2, r, r, (a - b).length, rot=orienter(b - a), seg=14)
+    for a, b in zip(pts, pts[1:]):
+        cylindre(bm, (a + b) / 2, r, r, (b - a).length, rot=orienter(b - a), seg=14)
+    for p in pts:
+        ellipsoide(bm, p, (r * 1.15, r * 1.15, r * 1.15), seg=14, anneaux=7)
+    # Colliers boulonnés au mur, environ tous les 90 cm.
+    for a, b in zip(pts, pts[1:]):
+        n = int((b - a).length / 0.9)
+        for k in range(1, n + 1):
+            q = a.lerp(b, k / (n + 1))
+            boite(bm, V(((x + L) / 2, q.y, q.z)), (L - x, 0.05, 0.03))
+    objet("SET_Tuyau", bm, [M["pvc"]], lisse=True, sans_collision=1, sans_ombre=1)
 
 
 # --- Lumières et repères --------------------------------------------------------
@@ -562,9 +605,12 @@ def lumieres():
     # sous la porte de la cuisine, vue de la cave).
     _lumiere("LUM_Sous_Porte_Entree", "SPOT", V(((x0 + x1) / 2, P + 0.25, 0.03)), (0.0, -1.0, -0.12),
              (1.0, 0.75, 0.48), 80, 0.3, energie=1.5, portee=0.9, attenuation=1.5, brouillard=0.0)
+    # Sous la porte du salon, le fil est faible (la cuisine éclaire l'arche,
+    # à 7 m de cette porte) : on le voit, mais il ne brûle pas ; au premier
+    # passage, le salon est une fausse piste où l'on peut entrer (17/12).
     a, b, _h = PORTE_SALON
     _lumiere("LUM_Sous_Porte_Salon", "SPOT", V((-0.25, (a + b) / 2, 0.03)), (1.0, 0.0, -0.12),
-             (1.0, 0.8, 0.55), 80, 0.3, energie=1.5, portee=0.9, attenuation=1.5, brouillard=0.0)
+             (1.0, 0.8, 0.55), 80, 0.3, energie=0.15, portee=0.9, attenuation=1.5, brouillard=0.0)
     # La lampe de secours : au ras du sol, vers le bas de la porte d'entrée.
     # Rasante, elle éclaire peu le sol par mètre carré : elle est forte (une
     # lampe de secours à LED, faite pour éclairer une pièce entière).
@@ -702,7 +748,6 @@ def construire():
     fenetre_palier(M)
     portes_palier(M)
     entree(M)
-    tuyau(M)
     photos(M)
     console(M)
     lumieres()

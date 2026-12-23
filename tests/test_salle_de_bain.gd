@@ -25,6 +25,8 @@ func _initialize() -> void:
 func _run() -> void:
 	Monde.chemin = "user://test_salle_de_bain.cfg"
 	Monde.reinitialiser()
+	# Le plan d'entrée (le miroir, la vapeur) est vu par test_demo.
+	Monde.noter("bain/plan_entree", true)
 	Monde.passer("res://scenes/levels/hall.tscn", BAIN, &"Entree_Palier")
 	_niveau = (load(BAIN) as PackedScene).instantiate()
 	root.add_child(_niveau)
@@ -127,6 +129,8 @@ func _run() -> void:
 	await _traversee()
 
 	Monde.reinitialiser()
+	# Le plan d'entrée (le miroir, la vapeur) est vu par test_demo.
+	Monde.noter("bain/plan_entree", true)
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
 	quit(1 if _failures > 0 else 0)
 

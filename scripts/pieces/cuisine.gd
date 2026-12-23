@@ -17,7 +17,11 @@ extends Piece
 ##   jusqu'à ce que l'ombre de son assise touche celle du buffet ; du bord de
 ##   la table, on glisse alors jusque sous la porte de la cave.
 ## - Les éclairs, par la fenêtre, montrent un instant toutes les ombres.
-## Aucun texte : le morceau se prend sans bandeau.
+## Aucun texte : le morceau se prend sans bandeau (une courte cinématique,
+## Absorption, range la touche C parmi les morceaux à retrouver) ; la touche C
+## reparaît au-dessus de l'ombre au bord de la table quand le tabouret est à
+## la bonne place (l'étirement mène alors à la porte de la cave). Une fois la
+## goutte prise, on reprend au pied de la chaise du plan.
 
 ## Jour sous la porte de la cave (la collision commence d'autant plus haut).
 @export var jour_porte := 0.05
@@ -186,7 +190,9 @@ func _preparer() -> void:
 	if bouton and hotte:
 		var inter := poser_interrupteur("Interrupteur_Hotte", [hotte], "la hotte", centre(bouton))
 		inter.courant = Monde.courant(&"cuisine")
-	poser_morceau("Goutte_Hotte", &"goutte_hotte", &"etirer", "", "Morceau_Hotte")
+	var goutte := poser_morceau("Goutte_Hotte", &"goutte_hotte", &"etirer", "", "Morceau_Hotte")
+	if goutte:
+		goutte.recupere.connect(func(_m): noter_reprise())
 	degager_dessous(find_child("OBJ_Porte_Cave", true, false) as MeshInstance3D, jour_porte)
 	_preparer_tabouret()
 	separer_fantomes([find_child("LUM_Renvoi_Piece", true, false)])
@@ -197,6 +203,20 @@ func _preparer() -> void:
 	_preparer_robinet()
 	if not Monde.courant(&"cuisine"):
 		_couper_courant()
+
+
+## La goutte prise, une mort ne renvoie plus à l'évier : l'ombre reprend au
+## pied de la chaise repoussée contre le plan, à l'ombre, là où commence la
+## suite (le tabouret, « s'étirer »).
+func noter_reprise() -> void:
+	var chaise := find_child("SET_Chaise_Plan", true, false) as MeshInstance3D
+	if ombre == null or chaise == null:
+		return
+	var c := centre(chaise)
+	var t := ombre.global_transform
+	# Sous l'assise, côté pièce : au ras du dossier, la suspension passe.
+	t.origin = Vector3(c.x, 0.05, c.z + 0.12)
+	ombre.noter_depart(t)
 
 
 ## Le fusible n'est plus sur la cuisine (tableau de la cave) : tout ce qui est
@@ -346,6 +366,7 @@ func _preparer_tabouret() -> void:
 	corps.collision_mask = PHYS_MONDE
 	add_child(corps)
 	corps.global_position = marque.global_position
+	retenir_depart(corps)
 	maillage.reparent(corps)
 	# La collision importée ne sert plus qu'aux ombres (le capteur).
 	for c in maillage.find_children("*", "CollisionObject3D", true, false):

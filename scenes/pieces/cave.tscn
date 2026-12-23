@@ -13,7 +13,7 @@ ambient_light_color = Color(0.35, 0.42, 0.6, 1)
 ambient_light_energy = 0.1
 reflected_light_source = 1
 tonemap_mode = 4
-tonemap_exposure = 3.0
+tonemap_exposure = 3.5
 glow_enabled = true
 glow_intensity = 0.25
 glow_bloom = 0.0
@@ -25,7 +25,13 @@ volumetric_fog_anisotropy = 0.4
 volumetric_fog_length = 12.0
 
 [sub_resource type="BoxShape3D" id="Box_cave"]
-size = Vector3(5.4, 5.0, 4.4)
+size = Vector3(4.2, 5.0, 4.4)
+
+[sub_resource type="BoxShape3D" id="Box_cave_droite"]
+size = Vector3(1.2, 5.0, 3.2)
+
+[sub_resource type="BoxShape3D" id="Box_tableau"]
+size = Vector3(0.8, 2.4, 0.6)
 
 [node name="Cave" type="Node3D"]
 script = ExtResource("2_piece")
@@ -47,12 +53,36 @@ script = ExtResource("5_cam")
 aim_point = Vector3(2.4, 0.6, -2.0)
 max_drift = 0.3
 
+[node name="CamTableau" type="Camera3D" parent="Cameras"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.79, 1.85, -2.85)
+cull_mask = 1044479
+fov = 62.0
+script = ExtResource("5_cam")
+aim_point = Vector3(4.79, 1.15, -3.98)
+max_drift = 0.15
+
 [node name="CameraZones" type="Node3D" parent="."]
 
 [node name="ZoneCave" type="Area3D" parent="CameraZones" node_paths=PackedStringArray("camera")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 2.2, -2.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 2.2, -2.0)
 script = ExtResource("6_zone")
 camera = NodePath("../../Cameras/CamCave")
 
 [node name="Shape" type="CollisionShape3D" parent="CameraZones/ZoneCave"]
 shape = SubResource("Box_cave")
+
+[node name="ZoneCaveDroite" type="Area3D" parent="CameraZones" node_paths=PackedStringArray("camera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 2.2, -1.4)
+script = ExtResource("6_zone")
+camera = NodePath("../../Cameras/CamCave")
+
+[node name="Shape" type="CollisionShape3D" parent="CameraZones/ZoneCaveDroite"]
+shape = SubResource("Box_cave_droite")
+
+[node name="ZoneTableau" type="Area3D" parent="CameraZones" node_paths=PackedStringArray("camera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8, 1.4, -3.9)
+script = ExtResource("6_zone")
+camera = NodePath("../../Cameras/CamTableau")
+
+[node name="Shape" type="CollisionShape3D" parent="CameraZones/ZoneTableau"]
+shape = SubResource("Box_tableau")

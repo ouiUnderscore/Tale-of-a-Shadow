@@ -65,6 +65,9 @@ func preparer(p_niveau: Node, p_ombre: ShadowController) -> void:
 
 ## L'ombre arrive dans la pièce.
 func entrer() -> void:
+	# La musique de la chambre ne suit pas l'ombre dans la maison : chaque
+	# pièce a son ambiance (audit du 22/12).
+	Son.musique(&"", 0.0, 3.0)
 	active = true
 	_entrer()
 
@@ -159,6 +162,26 @@ func poser_morceau(nom: String, id: StringName, capacite: StringName, message: S
 ## Une porte laisse un jour en bas : sa collision devient une boîte pleine
 ## (une surface fine se laisse traverser) qui commence `jeu` au-dessus du bas
 ## de la porte. Le visuel garde un jour fin ; la flaque, plate, s'y glisse.
+## Un objet qu'on pousse retient sa place de départ : la touche R l'y remet
+## (poussé dans la lumière, on ne pourrait plus le saisir, la partie serait
+## bloquée). Une mort ne le déplace pas.
+const GROUPE_DEPLACABLES := &"objets_deplacables"
+
+
+static func retenir_depart(corps: Node3D) -> void:
+	corps.set_meta(&"depart", corps.global_transform)
+	corps.add_to_group(GROUPE_DEPLACABLES)
+
+
+static func remettre_les_objets(arbre: SceneTree) -> void:
+	for n in arbre.get_nodes_in_group(GROUPE_DEPLACABLES):
+		var corps := n as Node3D
+		if corps and corps.has_meta(&"depart"):
+			corps.global_transform = corps.get_meta(&"depart")
+			if corps is CharacterBody3D:
+				(corps as CharacterBody3D).velocity = Vector3.ZERO
+
+
 static func degager_dessous(porte: MeshInstance3D, jeu: float) -> void:
 	if porte == null:
 		return
@@ -209,6 +232,33 @@ static func eteindre_emission(mesh: MeshInstance3D, eteint := true) -> void:
 		froid.emission_enabled = false
 		froid.albedo_color = m.albedo_color.darkened(0.55)
 		mesh.set_surface_override_material(s, froid)
+
+
+## Pose shaders/vue_fenetre.gdshader sur une vitre du décor : le dehors en
+## profondeur (parallaxe), la pluie qui tombe dehors et coule sur la vitre.
+## La vitre est un pavé mince du mur du fond, ses UV couvrent la fenêtre ;
+## sa face vers la pièce regarde +z (repère du maillage). Rendu seulement :
+## une émission n'éclaire rien.
+static func poser_vue(vitre: MeshInstance3D, fond: Texture2D, fond_eteint: Texture2D = null,
+		force := 0.3, proche: Texture2D = null) -> ShaderMaterial:
+	var vue := ShaderMaterial.new()
+	vue.shader = preload("res://shaders/vue_fenetre.gdshader")
+	vue.set_shader_parameter(&"fond", fond)
+	vue.set_shader_parameter(&"fond_eteint", fond_eteint if fond_eteint else fond)
+	vue.set_shader_parameter(&"perron", 1.0)
+	vue.set_shader_parameter(&"force", force)
+	var boite := vitre.get_aabb()
+	vue.set_shader_parameter(&"taille", Vector2(boite.size.x, boite.size.y))
+	var b := vitre.global_basis.orthonormalized()
+	vue.set_shader_parameter(&"axe_droite", b.x)
+	vue.set_shader_parameter(&"axe_haut", b.y)
+	vue.set_shader_parameter(&"normale", b.z)
+	vue.set_shader_parameter(&"centre_monde", centre(vitre))
+	if proche:
+		vue.set_shader_parameter(&"proche", proche)
+		vue.set_shader_parameter(&"a_proche", true)
+	vitre.material_override = vue
+	return vue
 
 
 ## Centre global d'un MeshInstance3D.

@@ -98,6 +98,26 @@ static func boucle_effet(nom: StringName) -> Array:
 	return [instance()._en_boucle(flux[0]), reglage(base, flux[0])]
 
 
+## Un son en boucle posé dans la pièce (`base`, ex. « ambiance/glouglou ») :
+## on l'entend plus fort en s'en approchant. Rien (null) s'il n'y a pas
+## encore de fichier : le jeu reste muet à cet endroit.
+static func poser_boucle(base: String, parent: Node, ou: Vector3, volume_db := 0.0,
+		portee := 1.5) -> AudioStreamPlayer3D:
+	var flux := instance()._charger(base)
+	if flux.is_empty():
+		return null
+	var lecteur := AudioStreamPlayer3D.new()
+	lecteur.name = base.get_file().capitalize().replace(" ", "")
+	lecteur.stream = instance()._en_boucle(flux[0])
+	lecteur.volume_db = volume_db + float(reglage(base, flux[0]).get("gain", 0.0))
+	lecteur.unit_size = portee
+	lecteur.bus = BUS_AMBIANCE if AudioServer.get_bus_index(BUS_AMBIANCE) >= 0 else &"Master"
+	lecteur.autoplay = true
+	parent.add_child(lecteur)
+	lecteur.global_position = ou
+	return lecteur
+
+
 ## Réglages d'un son (`base`, ex. « effets/pas »), complétés par ceux de la
 ## variante `flux` si elle en a.
 static func reglage(base: String, flux: AudioStream = null) -> Dictionary:
@@ -194,7 +214,7 @@ func _jouer(nom: StringName, ou: Variant, volume_db: float, variation: float) ->
 func _boucle(bus: StringName, dossier: String, nom: StringName, volume_db: float, duree: float) -> void:
 	var ancien: AudioStreamPlayer = _boucles.get(bus)
 	var flux: Array = [] if nom == &"" else _charger(dossier + String(nom))
-	if ancien and is_instance_valid(ancien) and not flux.is_empty() and ancien.stream == flux[0]:
+	if ancien and is_instance_valid(ancien) and not flux.is_empty() and ancien.get_meta(&"source", null) == flux[0]:
 		return                                  # déjà en cours
 	if ancien and is_instance_valid(ancien):
 		var t := ancien.create_tween()
@@ -208,6 +228,7 @@ func _boucle(bus: StringName, dossier: String, nom: StringName, volume_db: float
 	volume_db += float(REGLAGES.get(dossier + String(nom), {}).get("gain", 0.0))
 	var lecteur := AudioStreamPlayer.new()
 	lecteur.stream = _en_boucle(flux[0])
+	lecteur.set_meta(&"source", flux[0])
 	lecteur.bus = bus
 	lecteur.volume_db = -60.0
 	add_child(lecteur)
@@ -217,17 +238,26 @@ func _boucle(bus: StringName, dossier: String, nom: StringName, volume_db: float
 	_boucles[bus] = lecteur
 
 
+## Une copie du flux qui boucle. Jamais le flux lui-même : il est partagé
+## (cache de Son, ressource chargée), et un même son sert aussi en coup isolé
+## (23/12 : « glisse_flaque », mis en boucle pour la flaque, bouclait ensuite
+## sans fin à chaque à-coup de la descente).
 func _en_boucle(flux: AudioStream) -> AudioStream:
 	if flux is AudioStreamWAV:
-		var w := flux as AudioStreamWAV
+		var w := flux.duplicate() as AudioStreamWAV
 		if w.loop_mode == AudioStreamWAV.LOOP_DISABLED:
 			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			w.loop_begin = 0
 			w.loop_end = int(w.get_length() * w.mix_rate)
+		return w
 	elif flux is AudioStreamOggVorbis:
-		(flux as AudioStreamOggVorbis).loop = true
+		var o := flux.duplicate() as AudioStreamOggVorbis
+		o.loop = true
+		return o
 	elif flux is AudioStreamMP3:
-		(flux as AudioStreamMP3).loop = true
+		var m := flux.duplicate() as AudioStreamMP3
+		m.loop = true
+		return m
 	return flux
 
 

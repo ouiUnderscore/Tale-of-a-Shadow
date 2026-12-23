@@ -58,6 +58,9 @@ func _run() -> void:
 	_check(_shadow.form == ShadowController.Form.FLAT and refused[0] != "", "dans la lumière : transformation refusée (%s)" % refused[0])
 	_shadow.set_form(ShadowController.Form.HUMAN, true)
 	await _frames(2)
+	_check(_shadow.form == ShadowController.Form.HUMAN, "humanoïde forcé : un éclat bref ne le défait pas tout de suite")
+	# `delai_retombee` (0,35 s) : au-delà, la lumière le remet à plat.
+	await _frames(40)
 	_check(_shadow.form == ShadowController.Form.FLAT, "humanoïde forcé : redevient flaque dans la lumière")
 	_shadow.respawn()
 	await _frames(2)

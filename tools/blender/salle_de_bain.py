@@ -106,10 +106,10 @@ def z_toit(x):
 
 def materiaux():
     M = {n: bpy.data.materials[n] for n in MATERIAUX_CHAMBRE}
-    # Faïence et carreaux de ciment : Poly Haven, CC0 (CREDITS.md, déjà dans
-    # la cuisine).
+    # Faïence : Poly Haven, CC0 (CREDITS.md). Sol : octogones et cabochons
+    # (tools/textures/carrelage_bain.py), un autre sol que la cuisine.
     M["faience"] = mat_texture("M_Faience_Bain", "long_white_tiles")
-    M["sol"] = mat_texture("M_Sol_Bain", "carreaux_ciment")
+    M["sol"] = mat_texture("M_Sol_Bain", "carrelage_bain")
     M["rideau"] = mat_texture("M_Rideau_Douche", "fabric_pattern_05")
     M["mur"] = M["M_Mur_BleuGris"]
     M["email"] = mat("M_Email", (0.86, 0.86, 0.83), 0.12)
@@ -601,7 +601,7 @@ def reperes():
                           matrix=Matrix.Translation(((x0 + x1) / 2, (y0 + y1) / 2, fond))
                           @ Matrix.Diagonal(((x1 - x0) * 0.8, (y1 - y0) * 0.8, 1, 1)))
     objet("ZONE_Sortie_Bonde", bm, [zone], collection="ZONE",
-          scene_suivante="res://scenes/levels/canalisations.tscn", entree="Entree_Bonde", flaque_seulement=1)
+          scene_suivante="res://scenes/levels/descente.tscn", entree="Entree_Bonde", flaque_seulement=1)
     # Sous la porte du palier : retour au palier (flaque seulement).
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5,

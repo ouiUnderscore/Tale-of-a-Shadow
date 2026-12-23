@@ -104,12 +104,44 @@ func _run() -> void:
 	_check(not hotte.visible, "l'interrupteur éteint la hotte")
 	_check(_mesure(sur_plaque) < _ombre.seuil_ombre_totale, "hotte éteinte, le faitout cache la goutte (%.3f)" % _mesure(sur_plaque))
 	_check(not _ombre.peut_etirer and not Monde.a(&"etirer"), "avant la goutte, pas de « s'étirer »")
+	var hud := _niveau.get_node("Hud") as Hud
+	_check(not hud.get_capacites().visible, "avant la goutte, aucun morceau en haut à gauche")
 	await _poser(sur_plaque + Vector3(0, 0.02, 0))
-	await _frames(90)
+	var vu_cin_morceau := false
+	var bloquee := false
+	for i in 900:
+		await physics_frame
+		vu_cin_morceau = vu_cin_morceau or _niveau.find_child("CinematiqueMorceau", true, false) != null
+		bloquee = bloquee or (_ombre.is_in_action() and Monde.a(&"etirer"))
+		if i > 30 and _niveau.find_child("Absorption", true, false) == null:
+			break
 	_check(Monde.a(&"etirer") and _ombre.peut_etirer, "la goutte rend « s'étirer »")
+	_check(vu_cin_morceau and bloquee, "une courte cinématique, commandes bloquées")
+	_check(_niveau.find_child("Absorption", true, false) == null and not _ombre.is_in_action()
+			and Engine.time_scale == 1.0, "puis l'ombre reprend la main")
+	var capa := hud.get_capacites()
+	# La touche vole jusqu'à son emplacement après la cinématique : on lui
+	# laisse le temps d'arriver.
+	for i in 240:
+		if capa.visible and capa.find_children("Key", "Label", false, false).size() > 0:
+			break
+		await process_frame
+	_check(capa.visible and capa.montrees().size() == 1 and capa.montrees()[0] == &"etirer"
+			and capa.find_children("Key", "Label", false, false).any(func(l): return (l as Label).text == Hud.key_label(&"etirer")),
+			"en haut à gauche : la goutte d'« s'étirer », pleine, avec sa touche (%s)" % [capa.montrees()])
+	_check(Capacites.EMPLACEMENTS > 1, "et des emplacements en creux pour les morceaux à retrouver")
+	# La goutte prise, une mort ramène au pied de la chaise, pas à l'évier.
+	_ombre.respawn()
+	await _frames(20)
+	p = _ombre.global_position
+	_check(absf(p.x - 3.3) < 0.15 and absf(p.z + 3.05) < 0.15 and p.y < 0.2 and not _ombre.is_lit,
+			"la goutte prise, on reprend au pied de la chaise, à l'ombre (%s, %.3f)" % [p.snapped(Vector3.ONE * 0.01), _ombre.light_level])
 
 	# --- Sans le tabouret : l'ombre de la table s'arrête contre le buffet ---
 	await _poser(BORD_TABLE)
+	await _frames(90)
+	_check(not _ombre.indice_etirer and not hud.is_etirer_prompt_visible(),
+			"sans le tabouret, pas de touche : l'étirement ne mène pas à une sortie")
 	await _etirer()
 	p = _ombre.global_position
 	_check(p.x > 3.5 and not _ombre.is_lit and not _morte,
@@ -148,7 +180,18 @@ func _run() -> void:
 	corps.global_position = TABOURET_BIEN_PLACE
 	await _frames(5)
 	await _poser(BORD_TABLE)
+	_check(not bool(Monde.lire(ShadowController.CLE_ETIRER_APPRIS, false)), "« s'étirer » n'a encore mené nulle part")
+	for i in 600:
+		await physics_frame
+		if hud.is_etirer_prompt_visible():
+			break
+	_check(_ombre.indice_etirer and hud.is_etirer_prompt_visible() and hud.get_etirer_prompt_key() == Hud.key_label(&"etirer"),
+			"tabouret bien placé : la touche de « s'étirer » paraît au-dessus de l'ombre (indice %s, visible %s, sonde %s, forme %d, éclairée %s)"
+			% [_ombre.indice_etirer, hud.is_etirer_prompt_visible(), _ombre.sonder_etirement, _ombre.form, _ombre.is_lit])
 	await _etirer()
+	_check(bool(Monde.lire(ShadowController.CLE_ETIRER_APPRIS, false)), "l'étirement a mené à la sortie : appris")
+	await _frames(3)
+	_check(not hud.is_etirer_prompt_visible(), "la touche ne revient plus")
 	p = _ombre.global_position
 	_check(p.x > 4.2 and p.z > -0.95 and p.z < -0.25 and not _ombre.is_lit,
 			"tabouret bien placé : table, tabouret, buffet, jusqu'au seuil de la porte de la cave (%s)" % p.snapped(Vector3.ONE * 0.01))
