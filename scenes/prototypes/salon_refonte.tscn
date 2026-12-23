@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/niveau_piece.gd" id="1_niveau"]
+[ext_resource type="Script" path="res://scripts/prototypes/salon_refonte.gd" id="2_piece"]
+[ext_resource type="PackedScene" path="res://scenes/player/shadow.tscn" id="3_ombre"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="4_hud"]
+[ext_resource type="PackedScene" path="res://assets/levels/salon_refonte/salon_refonte.glb" id="5_glb"]
+[ext_resource type="PackedScene" path="res://assets/levels/hall_refonte/hall_refonte.glb" id="6_hall"]
+
+[sub_resource type="Environment" id="Env_salon"]
+background_mode = 1
+background_color = Color(0.004, 0.005, 0.008, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.35, 0.42, 0.6, 1)
+ambient_light_energy = 0.1
+reflected_light_source = 1
+tonemap_mode = 4
+tonemap_exposure = 2.6
+ssao_enabled = true
+ssao_radius = 0.6
+ssao_intensity = 1.5
+glow_enabled = true
+glow_intensity = 0.25
+glow_bloom = 0.0
+glow_hdr_threshold = 2.5
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.02
+volumetric_fog_albedo = Color(0.85, 0.85, 0.9, 1)
+volumetric_fog_anisotropy = 0.4
+volumetric_fog_length = 16.0
+
+[node name="SalonRefonte" type="Node3D"]
+script = ExtResource("1_niveau")
+monde_continu = false
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_salon")
+
+[node name="Piece" type="Node3D" parent="."]
+script = ExtResource("2_piece")
+titre = "Salon et hall refaits"
+etendue = AABB(-7.2, -0.1, -8.4, 13.8, 5.5, 8.6)
+
+[node name="Decor" parent="Piece" instance=ExtResource("5_glb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -1)
+
+[node name="DecorHall" parent="Piece" instance=ExtResource("6_hall")]
+
+[node name="Shadow" parent="." instance=ExtResource("3_ombre")]
+collision_layer = 4
+echelle = 0.2
+show_halo = true
+flat_speed = 1.23
+human_speed = 1.6
+sprint_speed = 2.0
+etirer_dirige = true
+
+[node name="Hud" parent="." instance=ExtResource("4_hud")]

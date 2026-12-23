@@ -8,7 +8,8 @@ extends Node3D
 ##         palier, salle de bain, canalisations, cuisine, cave, salon, hall,
 ##         jardin), dans l'état où l'on
 ##         y arrive en jouant (pouvoirs retrouvés, fusible, entrée) ;
-## Maj+1-5 : les salles de test (1-3, 4 : possession, 5 : lumière).
+## Maj+1-7 : les salles de test (1-3, 4 : possession, 5 : lumière, 6 : la
+##         cuisine grise, 7 : le salon refait, prototypes de la refonte).
 ## Échap : menu pause (Options, Quitter...).
 
 const ROOMS := {
@@ -28,6 +29,8 @@ const SALLES_TEST := {
 	KEY_3: "res://scenes/levels/test_room_3.tscn",
 	KEY_4: "res://scenes/levels/test_room_4.tscn",
 	KEY_5: "res://scenes/levels/test_lumiere.tscn",
+	KEY_6: "res://scenes/prototypes/cuisine_grise.tscn",   # refonte du 23/12, en blocs
+	KEY_7: "res://scenes/prototypes/salon_refonte.tscn",   # refonte : le salon et le hall gris
 }
 ## L'état du monde quand on arrive en jouant dans chaque pièce (raccourcis
 ## 1-9) : les pouvoirs et les morceaux déjà retrouvés, et où est le fusible.

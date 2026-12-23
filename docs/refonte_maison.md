@@ -55,6 +55,20 @@ Tout le parcours sert à rendre cette porte franchissable. Elle porte donc toute
 
 Le joueur fait la liste lui-même en regardant la porte : « la lumière dehors ; ce coussin ; cette lampe par terre ». Chaque pièce raye une ligne.
 
+### Décidé pour la porte (23/12)
+
+- **Trois obstacles**, perron compris.
+- **Le jour sous la porte est trop fin** pour la flaque : il faut « s'étirer ».
+- **Pas de lampe de secours par terre.**
+- **À chaque retour au hall, un plan court** sur la porte montre l'obstacle levé.
+- **Troisième obstacle :** on ne s'étire que le long d'une ombre portée, et aucune n'atteint la porte. Le salon la fournit : on ouvre sa porte de l'intérieur, la lumière de la télé traverse le hall et allonge l'ombre du portemanteau jusque sous la porte d'entrée.
+
+| Obstacle | Ce qui le lève |
+|---|---|
+| Le perron brûle le seuil | la cave : le fusible quitte le circuit du perron |
+| Le jour est trop fin | la cuisine : on y apprend à « s'étirer » |
+| Aucune ombre n'atteint la porte | le salon : sa porte ouverte, la bonne chaîne, le fusible sur le salon |
+
 ## La contrainte : ne pas pouvoir sauter d'étape
 
 Avec un seul fusible, l'enlever du circuit du perron l'éteint tout de suite. Si le perron était la seule serrure, la démo se jouerait en un geste. D'où la règle :
@@ -63,38 +77,182 @@ Avec un seul fusible, l'enlever du circuit du perron l'éteint tout de suite. Si
 - **Chaque pièce a besoin d'un circuit précis** (allumé ou éteint) pour être jouée. On revient donc au tableau entre deux pièces, et l'ordre vient de ce qu'une pièce a ouvert l'accès à la suivante.
 - **Le fusible ne casse jamais le jeu** : chaque position est réversible, et le coin du tableau reste toujours dans le noir.
 
-## Une structure proposée (à discuter)
+## Le filet d'eau : du hall à la salle de bain (décidé le 23/12)
 
-Une hypothèse pour donner de la matière, pas une décision :
+**Le désir.** Dans le hall, le câble du perron file sous la porte de la cave. Elle est verrouillée, et son jour est trop fin pour la flaque.
+
+**L'idée.** Un filet d'eau descend l'escalier et se glisse sous cette même porte : l'eau passe là où l'ombre ne passe pas. On le remonte, marche après marche, jusqu'à la salle de bain. Aucun texte.
+
+**La suite, dans la salle de bain (validé).** Le filet vient du siphon du lavabo, qui fuit. Il mène donc droit à la bonde, et traverse la bande de lumière du miroir : le joueur voit d'un coup le but et ce qui le barre. Le robinet qui goutte est chaud et fume : la vapeur et la buée sont annoncées par la même eau.
+
+| Recette | Dans la salle de bain |
+|---|---|
+| Sortie visible | la bonde, au bout du filet d'eau |
+| Lumière | la lune, renvoyée par le miroir en travers du filet |
+| Noir total | la baignoire, derrière le rideau |
+| Forme humaine | ouvrir l'eau chaude de la douche |
+| Action sur la lumière | la buée couvre le miroir, la bande pâlit |
+
+**Dans le hall refait (23/12).** Le filet est là, de la porte de la salle de bain à celle de la cave (`shaders/filet_eau.gdshader`). Il descend côté mur : côté rampe, on ne le voyait pas. Il n'a aucune lueur propre : ses veines pâles renvoient la nuit de la pièce, la lune en bas des marches et le perron le long de l'escalier.
+
+## Le hall refait (23/12, à essayer)
+
+Même scène que le salon (Maj+7). Décor : `tools/blender/hall_refonte.py`.
+- **La porte d'entrée** : sa vitre luit quand le perron est allumé, on le voit de tout le hall. Son jour fait 1,5 cm.
+- **Le portemanteau** : la télé rase le sol, donc seuls ses 20 premiers centimètres font l'ombre qui mène à la porte. Son pied est un porte-parapluies rond de 22 cm de rayon. Ne pas l'affiner.
+- **La porte de la cave**, sous le palier. Le câble du perron et le filet d'eau passent dessous tous les deux.
+- **La lune** tombe en bandes sur le bas de l'escalier. Elle entrait aussi au salon, par la baie : un toit de terrasse et un auvent l'arrêtent.
+- **L'escalier** se monte et se descend. La porte de la salle de bain arrête l'ombre tant que la pièce n'est pas refaite.
+- **Provisoire** : le boîtier du fusible sur la porte de la cave ; il ira dans la cave.
+- **Pas encore là** : l'œil de la tempête par la fenêtre du palier, et le plan court qui montre le perron éteint.
+
+## « S'étirer » et la cuisine (décidé le 23/12)
+
+**Pourquoi le pouvoir était bancal.** On appuyait une fois et le jeu choisissait tout : il filait au point le plus loin de la lumière, d'un coup, en changeant d'ombre au passage. Le joueur ne décidait ni la direction ni la distance.
+
+**La nouvelle commande : maintenir et diriger.**
+- On maintient la touche et l'on avance soi-même le long d'une ombre portée, à son rythme, comme un élastique : une partie de la flaque reste au départ.
+- On relâche avant le bout : on revient au départ, sans perte.
+- Arrivé au bout, on y passe tout entier.
+- Étirée, l'ombre est assez fine pour un jour trop fin pour la flaque.
+
+**D'où vient le pouvoir : la lumière rasante.** Pas de goutte à ramasser. Une lumière au ras du sol allonge toutes les ombres, et la nôtre avec.
+
+**Fiche de la cuisine, sur la recette de la chambre**
+
+| Recette | Dans la cuisine |
+|---|---|
+| Sortie visible | la porte de la cave, en face du robinet, au jour trop fin : le même problème que la porte d'entrée |
+| Lumière | une seule : le frigo entrouvert, au ras du sol. Plus de plafonnier, plus de hotte |
+| Chemin d'ombres | court, du robinet au sol, puis jusqu'au coin noir |
+| Noir total | un coin hors de l'éventail du frigo |
+| Forme humaine | ouvrir le frigo en grand, puis pousser le tabouret, caché derrière lui |
+| Action sur la lumière | le frigo s'ouvre : toutes les ombres s'allongent d'un coup, la nôtre aussi |
+| Final | l'ombre du tabouret fait une ligne droite jusque sous la porte ; on s'y étire |
+
+**La cave a deux portes.** Celle de la cuisine, et une autre sous l'escalier du hall, verrouillée côté cave. On ouvre le verrou de l'intérieur, et le raccourci reste ouvert : revenir au tableau devient rapide. Le courant sur le salon éteint le frigo, donc on ne repasse pas par la cuisine, et l'on n'est pas coincé.
+
+**Le prototype gris (23/12, à essayer).** `scenes/prototypes/cuisine_grise.tscn`, ou Maj+6 en jeu. Des blocs, la vraie lumière, le nouveau « s'étirer ». Vérifié par `tests/test_cuisine_grise.gd` :
+- on ouvre le frigo sans brûler : l'ombre recule avec la porte, qui la cache tout du long ;
+- on garde le noir total en poussant le tabouret : il sert de bouclier ;
+- la flaque bute sur le jour de la porte de la cave (1,5 cm), l'ombre étirée y passe (8 mm) ;
+- avant l'ouverture du frigo, la porte de la cave ne reçoit rien et le pouvoir n'est pas connu.
+
+**Ce que le prototype a changé**
+- Le tabouret part du noir, derrière la porte du frigo (9,0 ; 5,0), et non du milieu du faisceau : là, il fallait traverser 1,3 m de lumière mortelle pour l'atteindre. Il va jusqu'à (9,0 ; 4,4), sur la même ligne vers la porte.
+- Il doit être plein (coffre, pouf) : entre des pieds, la lumière passerait et couperait l'ombre.
+- On ne s'étire que dans une ombre qui **se découpe**, avec de la lumière des deux côtés à moins de 70 cm. L'ombre d'un objet, oui ; le noir d'une pièce, non. Sans cette règle, la télé allumée faisait de tout le hall une ombre portée, et l'on sortait sans résoudre l'énigme.
+- « Au bout », c'est quand il n'y a plus d'ombre devant soi, ou dès que l'on a passé un jour trop fin. Le passage est alors automatique.
+
+*Reste à faire :* fermer l'arche entre le salon et la cuisine, sinon on évite les tuyaux.
+
+## Le salon et les trois passages à la cave (décidé le 23/12)
+
+**Le principe.** Ouvrir la porte du salon demande la forme humaine, donc le noir total. En flaque, on entre et on sort par-dessous sans problème, dans l'ombre du pouf. Mais la poignée est haute : il faut monter sur le pouf, et là-haut on n'est plus caché. Trois circuits, et chacun a son prix :
+
+| Fusible sur | Ce qui s'allume | Sur le pouf, devant la porte du salon | Ailleurs |
+|---|---|---|---|
+| **Entrée** (au départ) | le perron, la lampe de la terrasse, le frigo | la lampe de la terrasse y arrive par la baie : on retombe en flaque | la porte d'entrée brûle |
+| **Salon** | la télé | la télé y arrive, même sur la chaîne la plus sombre : on retombe en flaque | le perron est éteint |
+| **Cave** | l'ampoule de la cave | **noir total** : on se redresse | l'escalier de la cave brûle, sauf si l'on a tiré la tirette de l'ampoule |
+
+**Les trois passages**
+1. **Fusible sur le salon.** La télé marche. De la télécommande, sur l'accoudoir du canapé, on change de chaîne. Dans le hall, le fil de lumière sous la porte change avec elle : sur la neige, il file vers le portemanteau. Le joueur comprend qu'il manque la porte ouverte.
+2. **Fusible sur la cave.** Le salon est noir. On se redresse, on monte sur le pouf et on tire l'écharpe pendue à la poignée. La porte s'ouvre vers le salon et bute sur le pouf : on le pousse, elle finit de s'ouvrir seule.
+3. **Fusible de nouveau sur le salon.** En remontant dans le hall, la récompense est immédiate : la lumière traverse, l'ombre du portemanteau atteint la porte d'entrée.
+
+**Ce qu'on ne peut pas sauter.** La porte ne s'ouvre que fusible sur la cave, et la sortie n'existe que fusible sur le salon : il faut les deux. Un joueur qui connaît la solution peut ouvrir la porte d'abord et choisir la chaîne ensuite : deux passages au lieu de trois. C'est accepté, sauf avis contraire.
+
+**Fiche du salon, sur la recette de la chambre**
+
+| Recette | Dans le salon |
+|---|---|
+| Sortie visible | la porte vers le hall, qu'il faut ouvrir et non franchir |
+| Lumière | la télé, dont la force dépend de la chaîne |
+| Chemin d'ombres | du pouf au canapé, dans leurs ombres |
+| Noir total | toute la pièce, fusible sur la cave |
+| Forme humaine | l'écharpe pendue à la poignée, depuis le pouf |
+| Action sur la lumière | changer de chaîne : le fil sous la porte change |
+
+Le ventilateur quitte le parcours. La tirette de l'ampoule, déjà faite, est gardée. Au salon, une mort ramène sous le canapé, dans le noir.
+
+**Le salon refait (23/12, validé).** `scenes/prototypes/salon_refonte.tscn`, ou Maj+7 en jeu : le salon et le hall avec leur décor (`tools/blender/salon_refonte.py`, `hall_refonte.py`), et un boîtier sur la porte de la cave à la place du tableau. Les trois passages sont joués en entier par `tests/test_salon_refonte.gd`, essais de triche compris. L'ancien salon reste dans la démo tant que la maison n'est pas toute refaite.
+
+**Ce que le salon a changé**
+- Le pouf fait 38 cm, pas 50 : l'ombre debout saute 43 cm.
+- La poignée reste hors d'atteinte, même du pouf : on tire une écharpe qui y pend.
+- Le pouf laissé devant la porte ferait lui aussi une ombre vers l'entrée. Ce qui oblige à le pousser, c'est la porte, qui bute dessus.
+- La télé est plus forte sur les chaînes sombres (film 9, météo 6, dessin 5,6). Sous 0,1 sur le pouf, on ne pouvait pas s'y redresser mais on y restait debout, et l'on sautait le passage dans le noir.
+- La lanterne de la terrasse se voit par la baie, et s'éteint avec le circuit de l'entrée.
+- Au salon, l'image s'adapte à la télé, comme un œil : sinon la neige brûle tout l'écran. La mesure de lumière n'en dépend pas.
+
+## La carte (23/12, à valider)
+
+![La carte de la maison](carte_maison.svg)
+
+Dessinée et calculée par `tools/plans/carte_maison.py`, avec la formule du capteur de lumière du jeu : changer une cote, relancer, et les mesures se refont. Les murs et le mobilier y sont ; les collisions et le vrai rendu restent à vérifier dans le prototype.
+
+**Ce qui bouge par rapport à la maison actuelle**
+- **Hall** : la porte d'entrée glisse de 1 m vers la droite, la porte du salon se rapproche de la façade. Sans ça, la télé ne pouvait pas viser l'entrée.
+- **Salon** : retourné, la porte du hall à droite, la télé à gauche. Le canapé descend pour laisser passer la lumière. L'arche vers la cuisine disparaît.
+- **Cave** : son escalier passe sous celui du hall. Son palier, sous le balcon de l'étage, a deux portes face à face : le hall et la cuisine.
+- **Cuisine** : retournée, le frigo à droite, la porte de la cave à gauche. Le plan de travail s'arrête avant cette porte.
+- **Une lampe de terrasse**, dehors, devant la baie du salon, sur le même circuit que le perron. Celle du perron ne pouvait pas atteindre le salon.
+
+**Ce que disent les mesures** (0,1 : ça brûle ; sous 0,02 : noir total)
+
+| Mesure | Valeur | Ce que ça veut dire |
+|---|---|---|
+| Seuil de la porte d'entrée, télé sur la neige | 0,20 à 0,27, sur toute sa largeur | éclairé partout, une ombre s'y découpe bien |
+| Seuil, autres chaînes | 0,06 à 0,07 | trop faible : seule la neige donne une ombre franche |
+| Ombre du portemanteau | 2 m de long, couvre tout le seuil | le chemin final |
+| Pouf laissé devant la porte | cache 59 points du seuil sur 91 | son ombre servirait aussi : c'est la porte qui oblige à le pousser |
+| Sur le pouf, télé allumée | 0,14 (film) à 0,52 (neige) | on ne tient pas debout, quelle que soit la chaîne |
+| Porte de la cave, frigo entrouvert | 0 | rien à étirer : il faut ouvrir le frigo |
+| Porte de la cave, frigo ouvert | 0,20 à 0,23 | éclairée partout |
+| Ombre du tabouret, bien placé | couvre toute la porte de la cave | la ligne droite |
+| Ombre du tabouret, au départ | n'atteint pas la porte | il faut le pousser |
+
+**Réglages que la carte impose**
+- La chaîne « film » passe de 0,6 à 9 : plus sombre, on tiendrait debout sur le pouf et on sauterait le deuxième passage.
+- Le frigo passe de 12 à 16, sa lampe à 34 cm du sol, sous le haut du tabouret.
+- On ne s'étire que dans une ombre dont la lumière brûle (0,1 ou plus).
+
+## Le parcours
 
 1. **Prologue, chambre** : inchangés.
-2. **Palier, hall (premier passage)** : la porte et toutes ses serrures. Le câble du perron part vers la porte de la cave, **sous l'escalier, dans le hall**, fermée (ou barrée de lumière). Le hub montre ce qu'on veut : la cave.
-3. **La seule voie vers la cave passe par les tuyaux.** D'où l'étage, la salle de bain, la bonde : le joueur sait pourquoi il y va (« la cave, par l'eau »), comme tu le voulais.
-4. **Salle de bain** : la buée, amenée par la pièce elle-même (la recette de la chambre). Puis les tuyaux jusqu'à la cave.
-5. **Cave, premier passage** : le tableau. Le fusible change la maison ; le perron peut s'éteindre, mais les autres serrures restent. Le joueur voit ce que chaque position allume (voyants, soupirail, plans sur les autres pièces).
-6. **Cuisine, salon** : chacune demande un circuit, rapporte un accès (un pouvoir, un objet, une lumière coupée) et le ramène au hub.
-7. **Retour au tableau**, puis **la porte**, toutes les serrures levées.
-8. **Jardin** : l'examen, puis la fin.
+2. **Hall, premier passage** : la porte d'entrée et ses obstacles. Le câble du perron et un filet d'eau passent sous la porte de la cave ; elle est verrouillée de l'autre côté.
+3. **Salle de bain** : on remonte le filet d'eau jusqu'à elle. La buée, puis la bonde.
+4. **Tuyau puis robinet**, d'un seul tenant : on jaillit dans la cuisine.
+5. **Cuisine** : le frigo, « s'étirer », la porte de la cave.
+6. **Cave, premier passage** : le fusible va sur le salon, le perron et le frigo s'éteignent. On ouvre le verrou vers le hall.
+7. **Hall** : un plan montre le perron éteint. Le jour est fin, et aucune ombre n'y va.
+8. **Salon, premier passage** : la télé, les chaînes, le fil de lumière sous la porte.
+9. **Cave, deuxième passage** : la tirette, puis le fusible sur la cave.
+10. **Salon, deuxième passage** : dans le noir total, on ouvre la porte.
+11. **Cave, troisième passage** : le fusible de nouveau sur le salon.
+12. **Hall** : l'ombre du portemanteau atteint la porte d'entrée. On s'étire dessous.
+13. **Jardin** : l'examen, puis la fin.
 
 ## Questions ouvertes
 
 **Le hub et la porte**
-1. Quelles serrures pour la porte, en plus du perron ? Combien ? (une par pièce ?)
-2. La porte de la cave dans le hall (sous l'escalier) plutôt que dans la cuisine : d'accord ?
-3. Le hall doit-il changer à chaque retour (une lumière en moins, un objet déplacé), pour qu'on voie le progrès ?
+1. *(réglé)* Trois obstacles : le perron, le jour trop fin, l'ombre qui manque.
+2. *(réglé)* La cave a une porte dans la cuisine et une autre sous l'escalier du hall.
+3. *(réglé)* Un plan court à chaque retour montre l'obstacle levé.
 
 **Le fusible**
-4. Combien de circuits, et qu'est-ce que chacun allume ? (à fixer sur la carte de la maison)
+4. *(réglé)* Trois circuits : entrée, salon, cave. Trois passages au tableau.
 5. Comment le joueur voit-il, depuis la cave, ce qu'une position a changé ailleurs ? (voyants et pictogrammes, soupirail, plans de cinématique, sons)
 
 **Les pièces**
-6. La cuisine : garde-t-on la pièce ? Si oui, quelle ligne droite, et quel moment pour le pouvoir ?
-7. Le salon : les chaînes **ou** le ventilateur ? Et pour quel accès ?
-8. Les canalisations : accès à la cave, réseau entre pièces, ou pièce fermée ? Vues en cinématique (la séquence tuyau puis robinet), ou jouées par endroits ? Par quel robinet ressort-on ?
+6. *(réglé)* La cuisine : le frigo seul, la ligne droite jusqu'à la porte de la cave.
+7. *(réglé)* Le salon : les chaînes et la porte à ouvrir. Le ventilateur part.
+8. *(réglé)* Les tuyaux relient la salle de bain à la cuisine, en une séquence vue. L'idée vient du filet d'eau.
 9. Faut-il de nouvelles pièces (bureau, cellier, grenier, chambre des parents) si une idée de lumière le mérite ?
 
 **Le pouvoir**
-10. « S'étirer », refait avec toi : à prévoir comme une séance à part, une fois la structure posée.
+10. *(réglé)* « S'étirer » : maintenir et diriger. Reste : les autres pouvoirs du jeu viennent-ils encore de morceaux à absorber ?
 
 ## Méthode proposée
 

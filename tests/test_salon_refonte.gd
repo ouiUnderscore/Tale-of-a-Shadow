@@ -1,0 +1,339 @@
+extends SceneTree
+## Le salon refait et le hall gris (refonte du 23/12), joués en entier :
+##   godot --headless --fixed-fps 60 --path . -s res://tests/test_salon_refonte.gd
+## Les trois passages (fusible sur le salon, la cave, le salon), et les
+## raccourcis qui ne doivent pas marcher. Cotes de la carte : y vers la façade.
+
+const SCENE := "res://scenes/prototypes/salon_refonte.tscn"
+
+var _failures := 0
+var _niveau: Node
+var _piece: Node
+var _ombre: ShadowController
+var _capteur: LightSensor
+var _fins: Array[bool] = []
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	Monde.chemin = "user://test_salon_refonte.cfg"
+	Monde.reinitialiser()
+	_niveau = (load(SCENE) as PackedScene).instantiate()
+	root.add_child(_niveau)
+	current_scene = _niveau
+	_piece = _niveau.get_node("Piece")
+	_ombre = _niveau.get_node("Shadow")
+	_capteur = _ombre.get_node("LightSensor")
+	_ombre.etirement_fini.connect(func(passe: bool): _fins.append(passe))
+	await _frames(40)
+
+	print("== L'escalier et la lune")
+	var claires := 0
+	for i in 60:
+		claires += 1 if _lumiere(5.2 + 0.02 * i, 0.5) > 0.08 else 0
+	_check(claires > 8 and claires < 45, "la lune tombe en bandes au pied de l'escalier (%d points sur 60)" % claires)
+	_poser(5.05, 2.6)
+	await _frames(20)
+	var bas := 1.0
+	for but in [Vector2(5.1, 0.55), Vector2(5.95, 0.6), Vector2(5.95, 5.35)]:
+		bas = minf(bas, await _grimper(but))
+	_check(_ombre.global_position.y > 2.75 and not _ombre.is_dead, "on monte jusqu'au palier (hauteur %.2f, encre au plus bas %.2f)" % [_ombre.global_position.y, bas])
+	await _aller(6.7, 5.45, 150)
+	_check(_x() < 6.45, "la porte de la salle de bain arrête l'ombre, en attendant la pièce (x %.2f)" % _x())
+	for but in [Vector2(5.95, 5.1), Vector2(5.95, 0.6)]:
+		await _aller(but.x, but.y, 700)
+	_check(_ombre.global_position.y < 0.05 and not _ombre.is_dead, "et l'on redescend (encre %.2f)" % _ombre.ink)
+	_poser(4.9, 5.2)
+	await _frames(60)
+
+	print("== Fusible sur l'entrée")
+	_check(_ombre.light_level < 0.02, "le hall, devant la cave : noir total (%.3f)" % _ombre.light_level)
+	_poser(4.05, 5.6)
+	await _aller(4.05, 6.4, 80)
+	_check(_y() < 5.95, "la porte d'entrée : le jour est trop fin pour la flaque")
+	await _tenter_entree("perron allumé")
+	var haut := _haut_pouf()
+	_check(haut > 0.13, "la lanterne de la terrasse éclaire le dessus du pouf (%.3f)" % haut)
+	_check(not await _sur_le_pouf(), "on n'y tient pas debout")
+	_check(not _piece.deverrouillee, "la porte reste fermée")
+
+	print("== Du hall au salon, en flaque")
+	await _forme_plate()
+	_poser(0.5, 4.6)
+	await _aller(-0.18, 4.6, 120)
+	_check(_x() < -0.12, "on passe sous la porte du salon (x %.2f)" % _x())
+
+	print("== Premier passage : fusible sur le salon")
+	_poser(5.2, 5.5)
+	await _frames(5)
+	await _appui(&"interact")
+	await _frames(40)
+	_check(_piece.fusible == &"salon", "du tableau, le courant passe au salon")
+	for c in _piece.CHAINES:
+		_piece.chaine = c
+		_piece.appliquer()
+		await _frames(3)
+		haut = _haut_pouf()
+		_check(haut > 0.12, "chaîne « %s » : le dessus du pouf brûle (%.3f)" % [c, haut])
+	_piece.chaine = &"film"
+	_piece.appliquer()
+	_check(not await _sur_le_pouf(), "on n'y tient pas debout non plus, même sur le film")
+	await _forme_plate()
+	_poser(-0.2, 4.6)
+	await _frames(60)
+	_check(_ombre.light_level < 0.02, "derrière le pouf, noir total (%.3f)" % _ombre.light_level)
+	await _aller(-1.3, 3.55)
+	await _aller(-2.75, 2.75)
+	_check(not _ombre.is_dead and _ombre.ink > 0.4, "du pouf au canapé, on y arrive (encre %.2f)" % _ombre.ink)
+	_check(_ombre.focus_activate != null and _ombre.focus_activate.name == "Telecommande", "la télécommande est à portée")
+	for i in 3:
+		await _appui(&"interact")
+		await _frames(50)
+	_check(_piece.chaine == &"neige", "trois appuis : la neige")
+	_poser(-3.45, 2.1)
+	await _frames(20)
+	_check(_ombre.light_level < 0.02, "sous le canapé, noir total même sur la neige (%.3f)" % _ombre.light_level)
+	var fil := _lumiere(0.2, 4.3)
+	_check(fil > 0.1, "sous la porte du salon, un fil de lumière dans le hall (%.2f)" % fil)
+	# Le retour au tableau, à pied d'un bout à l'autre, télé sur la neige.
+	var encre := 1.0
+	for but in [Vector2(-2.7, 2.6), Vector2(-0.9, 3.3), Vector2(-0.2, 4.3), Vector2(-0.18, 4.6), Vector2(0.45, 4.6), Vector2(3.0, 4.4), Vector2(5.2, 5.4)]:
+		await _aller(but.x, but.y, 400)
+		encre = minf(encre, _ombre.ink)
+	_check(not _ombre.is_dead and _x() > 5.0, "du canapé au tableau à pied, sur la neige (x %.2f, encre au plus bas %.2f)" % [_x(), encre])
+	await _tenter_entree("neige, porte du salon fermée")
+
+	print("== Deuxième passage : fusible sur la cave")
+	_piece.poser_fusible(&"cave")
+	await _frames(5)
+	_check(_haut_pouf() < 0.001, "le salon est dans le noir total")
+	_check(await _debout(-0.35, 4.2), "au pied de la porte, on se redresse")
+	_check(_ombre.focus_activate == null, "du sol, l'écharpe est trop haute")
+	_check(await _sur_le_pouf(), "debout sur le pouf (y %.2f)" % _ombre.global_position.y)
+	_check(_ombre.focus_activate != null and _ombre.focus_activate.can_interact(_ombre), "l'écharpe est à portée")
+	await _appui(&"interact")
+	await _frames(80)
+	_check(_piece.deverrouillee and not _piece.porte_ouverte, "la porte s'entrouvre et bute sur le pouf (%.0f°)" % _piece.angle_porte)
+	_piece.poser_fusible(&"salon")
+	await _frames(5)
+	var s := _seuil()
+	_check(s.max() < 0.1, "entrouverte, rien n'arrive à l'entrée (%.3f)" % s.max())
+	_piece.poser_fusible(&"cave")
+	_check(await _debout(-0.6, 5.05), "derrière le pouf, côté baie")
+	await _appui(&"grab")
+	_check(_ombre.held != null, "on saisit le pouf")
+	for i in 240:
+		if -(_piece.pouf as Node3D).global_position.z < 3.65:
+			break
+		_diriger(Vector3(0, 0, 1))
+		await physics_frame
+	_relacher()
+	await _appui(&"grab")
+	await _frames(100)
+	_check(_piece.porte_ouverte, "le pouf poussé, la porte s'ouvre en grand (%.0f°)" % _piece.angle_porte)
+	_check(absf(_ombre.global_position.y) < 0.05 and not _ombre.is_dead, "sans coincer l'ombre")
+
+	print("== Troisième passage : le salon de nouveau")
+	await _forme_plate()
+	_poser(4.9, 5.2)
+	_piece.chaine = &"film"
+	_piece.poser_fusible(&"salon")
+	await _frames(20)
+	_check(_seuil().max() < 0.1, "sur le film, trop faible à l'entrée (%.3f)" % _seuil().max())
+	_piece.chaine = &"neige"
+	_piece.appliquer()
+	await _frames(10)
+	_check(_ombre.is_in_action(), "un plan court montre l'ombre du portemanteau")
+	for i in 700:
+		await physics_frame
+		if not _ombre.is_in_action():
+			break
+	_check(not _ombre.is_in_action(), "puis les commandes reviennent")
+	s = _seuil()
+	_check(s.min() < 0.001 or s.count(0.0) > 8, "l'ombre du portemanteau couvre le seuil (%d points sur 19)" % s.count(0.0))
+	_poser(1.8, 4.3)
+	await _frames(70)
+	await _aller(2.5, 4.75)
+	await _aller(2.62, 5.48)
+	_check(not _ombre.is_dead and _ombre.ink > 0.4, "on rejoint l'ombre du portemanteau (encre %.2f)" % _ombre.ink)
+	await _frames(60)
+	_check(_ombre.light_level < 0.02, "on y est à l'abri (%.3f)" % _ombre.light_level)
+	_fins.clear()
+	Input.action_press(&"etirer")
+	await _frames(3)
+	_check(_ombre.etiree, "l'ombre se découpe : on s'y étire")
+	await _aller(3.95, 5.93, 250)
+	await _aller(4.35, 6.6, 200)
+	await _frames(40)
+	Input.action_release(&"etirer")
+	_check(_fins == ([true] as Array[bool]) and _y() > 6.1, "sous la porte d'entrée, toute la flaque passe (y %.2f)" % _y())
+	_check(_piece.reussi, "dehors")
+
+	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
+	quit(0 if _failures == 0 else 1)
+
+
+## La lumière sur le dessus du pouf, au centre.
+func _haut_pouf() -> float:
+	return _capteur.measure_at((_piece.pouf as Node3D).global_position + Vector3.UP * 0.38)
+
+
+## Triche : s'étirer sous la porte d'entrée depuis le noir du hall.
+func _tenter_entree(quand: String) -> void:
+	_ombre.invincible = true
+	for x in [3.7, 4.05, 4.4]:
+		_poser(x, 5.86)
+		await _frames(5)
+		Input.action_press(&"etirer")
+		await _frames(3)
+		await _aller(x, 6.6, 60)
+		await _frames(20)
+		Input.action_release(&"etirer")
+		await _frames(40)
+	_check(_y() < 5.95 and not _piece.reussi, "pas de raccourci sous la porte d'entrée (%s)" % quand)
+	_ombre.invincible = false
+
+
+# --- Outils (cotes de la carte) -----------------------------------------------------
+
+func _x() -> float:
+	return _ombre.global_position.x
+
+
+func _y() -> float:
+	return -_ombre.global_position.z
+
+
+func _lumiere(x: float, y: float) -> float:
+	return _capteur.measure_at(_piece._m(x, y))
+
+
+## La lumière au pied de la porte d'entrée, tous les 5 cm.
+func _seuil() -> Array[float]:
+	var v: Array[float] = []
+	for i in 19:
+		v.append(_lumiere(3.6 + 0.05 * i, 5.94))
+	return v
+
+
+## Se redresser en (x, y) ; vrai si l'on est debout.
+func _debout(x: float, y: float) -> bool:
+	await _forme_plate()
+	_poser(x, y)
+	await _frames(75)
+	await _appui(&"transform")
+	await _frames(40)
+	return _ombre.form == ShadowController.Form.HUMAN
+
+
+## Debout devant le pouf, sauter dessus ; vrai si l'on y est, debout, une
+## demi-seconde après.
+func _sur_le_pouf() -> bool:
+	var p := (_piece.pouf as Node3D).global_position
+	if not await _debout(p.x - 0.05, -p.z - 0.4):
+		return false
+	Input.action_press(&"jump")
+	for i in 60:
+		var d := Vector3(p.x + 0.08, 0.0, p.z + 0.02) - _ombre.global_position
+		d.y = 0.0
+		if d.length() > 0.03:
+			_diriger(d)
+		else:
+			_relacher()
+		await physics_frame
+		if i == 4:
+			Input.action_release(&"jump")
+	_relacher()
+	await _frames(30)
+	return _ombre.form == ShadowController.Form.HUMAN and _ombre.global_position.y > 0.3
+
+
+func _poser(x: float, y: float) -> void:
+	_ombre.global_position = _piece._m(x, y, 0.01)
+	_ombre.velocity = Vector3.ZERO
+
+
+func _forme_plate() -> void:
+	if _ombre.form == ShadowController.Form.HUMAN:
+		await _appui(&"transform")
+	await _frames(40)
+
+
+## Appuie sur les directions qui mènent vers `dir` (monde), selon la caméra.
+func _diriger(dir: Vector3) -> void:
+	var cam := root.get_camera_3d()
+	var avant := -cam.global_basis.z
+	avant.y = 0.0
+	avant = avant.normalized()
+	var droite := avant.cross(Vector3.UP)
+	var d := dir.normalized()
+	_axe(&"move_right", &"move_left", d.dot(droite))
+	_axe(&"move_forward", &"move_back", d.dot(avant))
+
+
+func _axe(plus: StringName, moins: StringName, v: float) -> void:
+	Input.action_release(moins if v > 0.0 else plus)
+	Input.action_press(plus if v > 0.0 else moins, absf(v))
+
+
+func _relacher() -> void:
+	for a in [&"move_right", &"move_left", &"move_forward", &"move_back"]:
+		Input.action_release(a)
+
+
+func _aller(x: float, y: float, images := 200) -> void:
+	await _vers(_piece._m(x, y), images)
+
+
+## Avance en sautant dès qu'une marche arrête ; renvoie l'encre au plus bas.
+func _grimper(but: Vector2) -> float:
+	var bas := 1.0
+	for i in 1200:
+		var d: Vector3 = _piece._m(but.x, but.y) - _ombre.global_position
+		d.y = 0.0
+		bas = minf(bas, _ombre.ink)
+		if d.length() < 0.05 or _ombre.is_dead:
+			break
+		_diriger(d)
+		if i % 24 == 12:
+			Input.action_press(&"jump")
+		elif i % 24 == 18:
+			Input.action_release(&"jump")
+		await physics_frame
+	Input.action_release(&"jump")
+	_relacher()
+	await _frames(10)
+	return bas
+
+
+func _vers(cible: Vector3, images: int) -> void:
+	for i in images:
+		var d := cible - _ombre.global_position
+		d.y = 0.0
+		if d.length() < 0.03:
+			break
+		_diriger(d)
+		await physics_frame
+	_relacher()
+	await _frames(3)
+
+
+func _appui(action: StringName) -> void:
+	Input.action_press(action)
+	await _frames(2)
+	Input.action_release(action)
+	await _frames(2)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _check(ok: bool, quoi: String) -> void:
+	print(("  ok    " if ok else "  FAIL  ") + quoi)
+	if not ok:
+		_failures += 1

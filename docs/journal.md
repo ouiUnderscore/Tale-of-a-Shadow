@@ -934,3 +934,42 @@ fait, et la correction.
 **Le hall.** Le tuyau est retiré. Les sous-titres deviennent des pensées de l'ombre, liées au but. L'interrupteur mène à la cuisine, puis au salon. Au salon, une pensée fait penser à l'eau. Un plan montre la lampe de secours et ses deux prises, et chaque prise dit son circuit.
 
 **Ce que l'IA a mal fait.** Le premier plan de l'arche était caché par le fauteuil. Le pictogramme de la cave, posé dans le noir, ne pouvait pas se lire : il a fallu le dire dans la touche. Une sonde coupait le placement à l'arrivée et faisait croire à un bug du salon.
+
+
+## 23/12 : la cuisine en blocs gris, et « s'étirer » refait
+
+**La demande.** Carte validée : construire la cuisine en blocs, avec la vraie lumière et le nouveau « s'étirer » (maintenir et diriger), pour l'essayer avant de refaire les autres pièces.
+
+**Ce qui est fait.** On maintient la touche et on dirige la tête dans une ombre portée ; un fil d'encre la relie à la flaque restée au départ. On relâche : on revient. Au bout, ou passé un jour trop fin, toute la flaque suit. L'ancien étirement reste dans les pièces actuelles.
+
+**Ce que l'IA a mal fait.**
+- Sur la carte, le tabouret partait du milieu du faisceau : impossible à atteindre sans mourir. Les mesures étaient justes, mais elle n'avait pas suivi le trajet du joueur. Il part maintenant du noir.
+- Premier cadrage : la porte de la cave, le but, était vue par la tranche et cachée par un balai.
+- Un test de l'ancienne cuisine passait à une image près : elle a d'abord accusé l'horloge, à tort. Il attendait que l'étiquette existe, pas qu'elle soit écrite.
+
+**Au passage.** Toutes les suites de tests tournent en parallèle : 45 secondes au lieu de plus de 10 minutes.
+
+
+## 23/12 : le salon refait, avec son décor
+
+**La demande.** La cuisine grise convient. Passer au salon, et cette fois jusqu'au résultat final, décor compris.
+
+**Ce qui est fait.** Le salon retourné comme sur la carte (Blender), l'énigme des trois passages, et le hall en blocs gris pour la jouer jusqu'à la porte d'entrée.
+
+**Ce que l'IA a mal fait.**
+- La carte, qu'elle avait calculée, contenait quatre erreurs de jeu : un pouf plus haut que le saut, une poignée hors de portée, un pouf qu'il n'était pas nécessaire de pousser, et une chaîne trop sombre qui permettait de sauter une étape. Elle vérifiait la lumière, pas les gestes du joueur.
+- Le nouveau « s'étirer » acceptait n'importe quel noir : on pouvait sortir par la porte d'entrée sans rien résoudre. L'ombre doit maintenant se découper.
+- Sur la neige, première image toute blanche ; l'écran de la télé était coupé par le cadre.
+
+
+## 23/12 : le hall refait, avec son décor
+
+**La demande.** Le salon convient. Passer au décor du hall.
+
+**Ce qui est fait.** Le hall entier (Blender) à la place des blocs gris : entrée, portemanteau, porte de la cave, escalier, palier, et le filet d'eau qui mène de la cave à la salle de bain.
+
+**Ce que l'IA a mal fait.**
+- Le filet d'eau a demandé cinq essais. D'abord éclairé à travers les murs (une option du shader), puis invisible, puis caché par la rampe, puis en taches. Une version peinte en rouge a montré que l'endroit était bon et que seule la matière était à revoir.
+- La lumière passait autour des portes et en points blancs à travers la façade : il manquait les tasseaux où bute une vraie porte, et l'épaisseur du mur.
+- Elle a accusé le perron pour ces points blancs ; c'était la lune.
+- En lançant les tests en parallèle, elle avait rendu celui du jardin instable : le calcul de l'étirement dépendait de la charge de la machine. Il se compte maintenant en cases pendant les tests.
