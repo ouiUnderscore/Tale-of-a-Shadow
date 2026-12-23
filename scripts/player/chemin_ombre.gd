@@ -52,6 +52,9 @@ var exclure: Array[RID] = []
 var echelle: float = 1.0
 ## Pas de la grille d'exploration, en mètres.
 var pas: float = PAS
+## Épaisseur de la flaque étirée (m) : elle passe sous ce qui est plus haut
+## (un jour trop fin pour la flaque). 0 : l'épaisseur de la flaque entière.
+var epaisseur: float = 0.0
 
 
 func _init(p_capteur: LightSensor, p_seuil: float, p_masque: int, p_marche: float,
@@ -126,11 +129,13 @@ func tient(lumiere: Light3D, position: Vector3, dir: Vector3) -> bool:
 ## marche trop haute).
 func poser(depuis: Vector3, vers: Vector3) -> Variant:
 	var espace := capteur.get_world_3d().direct_space_state
-	var haut := Vector3.UP * minf(marche, 0.12)
+	var haut := Vector3.UP * (epaisseur if epaisseur > 0.0 else minf(marche, 0.12))
 	var q := PhysicsRayQueryParameters3D.create(depuis + haut, vers + haut, masque_sol, exclure)
 	if not espace.intersect_ray(q).is_empty():
 		return null
-	q = PhysicsRayQueryParameters3D.create(vers + Vector3.UP * marche, vers + Vector3.DOWN * marche,
+	# Sous un jour, le rayon part de sous la porte, pas de l'intérieur.
+	var dessus := haut if epaisseur > 0.0 else Vector3.UP * marche
+	q = PhysicsRayQueryParameters3D.create(vers + dessus, vers + Vector3.DOWN * marche,
 			masque_sol, exclure)
 	var sol := espace.intersect_ray(q)
 	if sol.is_empty():
@@ -194,6 +199,12 @@ var _loin := Vector2i.ZERO
 var _loin_val := 0.0
 
 
+## Pour les tests à temps fixe (tools/tests/lancer_tests.sh) : un nombre de cases
+## par appel à la place du budget de temps, sinon le calcul s'étale sur plus
+## d'images quand la machine est chargée. 0 : le budget de temps, comme en jeu.
+static var _cases_par_appel := int(OS.get_environment("OMBRE_CASES"))
+
+
 ## Commence l'exploration de l'ombre portée depuis `debut`.
 func commencer(lumiere: Light3D, debut: Vector3) -> void:
 	_lumiere = lumiere
@@ -211,9 +222,15 @@ func commencer(lumiere: Light3D, debut: Vector3) -> void:
 ## limite si négatif). Vrai quand elle est finie.
 func avancer(budget_us: int) -> bool:
 	var fin := Time.get_ticks_usec() + budget_us
+	var cases := 0
 	while _lu < _file.size() and _points.size() < points_max:
-		if budget_us >= 0 and Time.get_ticks_usec() > fin:
-			return false
+		if budget_us >= 0:
+			if _cases_par_appel > 0:
+				if cases >= _cases_par_appel:
+					return false
+				cases += 1
+			elif Time.get_ticks_usec() > fin:
+				return false
 		var c := _file[_lu]
 		_lu += 1
 		var p: Vector3 = _points[c]

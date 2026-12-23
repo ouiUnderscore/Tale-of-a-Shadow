@@ -48,6 +48,9 @@ signal mur_change(sur_mur: bool)
 signal etirement(actif: bool)
 ## Émis quand on demande à s'étirer sans toucher d'ombre portée.
 signal etirement_refuse
+## Émis à la fin d'un étirement dirigé : vrai si toute la flaque est passée au
+## bout, faux si elle est revenue à son départ.
+signal etirement_fini(passe: bool)
 
 enum Form { FLAT, HUMAN }
 
@@ -152,6 +155,11 @@ enum Form { FLAT, HUMAN }
 @export var vitesse_portage: float = 4.0
 ## Glissement plus court que ça : refusé (rien à suivre).
 @export var etirement_min: float = 0.3
+## Nouvelle commande (refonte du 23/12) : maintenir la touche et diriger la
+## tête soi-même (voir EtirementDirige). Faux : l'ancien glissement automatique.
+@export var etirer_dirige: bool = false
+## Vitesse de la tête quand on la dirige, en m/s.
+@export var vitesse_tension: float = 2.0
 
 @export_group("Interactions")
 ## Vitesse quand l'ombre pousse ou tire un objet, en m/s.
@@ -244,6 +252,7 @@ var apercu_chemin := PackedVector3Array()
 ## Longueur minimale d'un chemin pour qu'on le montre (m, échelle 1).
 const APERCU_MIN := 0.5
 var _trace: TraceEtirement
+var _dirige: EtirementDirige
 var _sonde: CheminOmbre
 var _sonde_ici := Vector3.INF
 var _sonde_en_cours: bool = false
@@ -312,6 +321,13 @@ func _ready() -> void:
 	_trace = TraceEtirement.new()
 	_trace.name = "TraceEtirement"
 	add_child(_trace)
+	if etirer_dirige:
+		_dirige = EtirementDirige.new()
+		_dirige.name = "EtirementDirige"
+		_dirige.ombre = self
+		_dirige.capteur = _sensor
+		_dirige.fini.connect(func(passe: bool): etirement_fini.emit(passe))
+		add_child(_dirige)
 	if en_tuyau:
 		_tuyau = ModeTuyau.new()
 		_tuyau.name = "ModeTuyau"
@@ -349,7 +365,7 @@ func _scale_by(e: float) -> void:
 	var v := sqrt(e)
 	for prop in [&"flat_speed", &"human_speed", &"sprint_speed", &"grab_speed",
 			&"acceleration", &"deceleration", &"jump_velocity", &"human_jump_velocity",
-			&"vitesse_etirement", &"vitesse_portage"]:
+			&"vitesse_etirement", &"vitesse_portage", &"vitesse_tension"]:
 		set(prop, get(prop) * v)
 	human_height *= e
 	floor_snap_length *= e
@@ -1240,6 +1256,15 @@ func essayer_etirer() -> bool:
 			or not (etiree or is_on_floor()):
 		etirement_refuse.emit()
 		return false
+	if _dirige:
+		if not _dirige.commencer():
+			etirement_refuse.emit()
+			return false
+		velocity = Vector3.ZERO
+		etiree = true
+		etirement.emit(true)
+		_former_etirement(Vector2(0.6, 1.5))
+		return true
 	if _chemin_ombre == null:
 		_chemin_ombre = CheminOmbre.new(_sensor, seuil_brulure, collision_mask,
 				max_step_height, [get_rid()] as Array[RID], echelle)
@@ -1314,6 +1339,15 @@ func mene_a_une_sortie(p: Vector3) -> bool:
 ## un peu à chaque image, sans bouger l'ombre. Relancée quand l'ombre bouge,
 ## et de temps en temps à l'arrêt (un objet poussé change les ombres).
 func _sonder_etirement(delta: float) -> void:
+	if _dirige:
+		# Le joueur choisit son chemin : on dit seulement si l'on peut partir d'ici.
+		_sonde_attente -= delta
+		if _sonde_attente > 0.0:
+			return
+		_sonde_attente = 0.15
+		indice_etirer = sonder_etirement and peut_etirer and form == Form.FLAT and not sur_mur \
+				and not possessed and not is_in_action() and is_on_floor() and _dirige.possible()
+		return
 	if not (sonder_etirement or apercu_etirement) or not peut_etirer or form != Form.FLAT or etiree \
 			or held or sur_mur or possessed or is_in_action() or not is_on_floor():
 		indice_etirer = false
@@ -1385,6 +1419,8 @@ func reformer() -> void:
 	_portage = false
 	_recherche = false
 	_chemin = PackedVector3Array()
+	if _dirige:
+		_dirige.arreter()
 	_sensor.ligne = Vector3.ZERO
 	light_level = _sensor.get_light_level()
 	_former_etirement(Vector2.ONE)
@@ -1400,6 +1436,10 @@ func glisse() -> bool:
 ## (sinon elle vient de se reformer et l'image continue normalement).
 func _physics_etirement(delta: float) -> bool:
 	velocity = Vector3.ZERO
+	if _dirige:
+		focus_activate = null   # rien d'autre à faire tant qu'on tient l'ombre
+		focus_move = null
+		return _dirige.physique(delta)
 	var ici := global_position - Vector3.UP * _hauteur_sol
 	if not Input.is_action_pressed(&"etirer"):
 		_portage = false
@@ -1449,8 +1489,21 @@ func _physics_etirement(delta: float) -> bool:
 	return true
 
 
+## Direction demandée par le joueur au sol, relative à la caméra (longueur 0..1).
+func direction_voulue() -> Vector3:
+	var input := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
+	_refresh_input_basis(input)
+	return _input_basis * Vector3(input.x, 0.0, input.y)
+
+
 func _aller_etiree(sol: Vector3) -> void:
 	global_position = sol + Vector3.UP * _hauteur_sol
+	orienter_etirement(_sens_etire)
+
+
+## La flaque étirée est un trait dans la direction `sens` (mesure et visuel).
+func orienter_etirement(sens: Vector3) -> void:
+	_sens_etire = sens
 	_sensor.ligne = _sens_etire
 	_visual.rotation.y = atan2(-_sens_etire.x, -_sens_etire.z)
 	_spirit.rotation.y = _visual.rotation.y

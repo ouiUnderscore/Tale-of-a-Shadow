@@ -14,13 +14,13 @@ Godot n'est pas dans le PATH. L'exe console :
 Avec l'outil Bash, depuis la racine du projet :
 
 ```bash
-bash tools/tests/lancer_tests.sh            # les 14 suites, environ 3 minutes
+bash tools/tests/lancer_tests.sh            # toutes les suites, environ 45 secondes
 bash tools/tests/lancer_tests.sh cave etirer   # seulement test_cave.gd et test_etirer.gd
 ```
 
 - Une ligne `OK` ou `ÉCHEC` par suite, puis `BILAN : …`. Code de sortie 0 si tout passe.
 - En cas d'échec, les premières lignes d'erreur s'affichent ; le journal complet est dans le dossier donné à la fin.
-- Lancer avec un `timeout` de 600000 ms : la suite complète dépasse les 2 minutes par défaut.
+- Les suites tournent en parallèle (6 à la fois, `JOBS=n` pour changer) et à temps fixe, plus vite que le temps réel. `TEMPS_REEL=1` revient au temps réel, si un échec semble venir de là (prévoir alors un `timeout` plus long).
 - Pendant le travail, lancer seulement la suite de la pièce touchée ; avant de dire que c'est fini, lancer tout (règle de `CLAUDE.md`).
 - Ne jamais dire qu'un changement est fini si le bilan n'est pas « toutes OK » ; rapporter les suites en échec telles quelles.
 

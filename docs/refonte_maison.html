@@ -44,50 +44,22 @@
   </ol>
 
   <h2>Le hub : tout part du hall et y revient</h2>
-  <svg viewBox="0 0 900 520" role="img" aria-label="Schéma du hub : le hall au centre, la porte d'entrée et ses serrures, les pièces autour, la cave et le fusible">
-    <defs>
-      <marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9aa3b2"/></marker>
-      <marker id="fc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f2b45a"/></marker>
-    </defs>
-    <!-- porte d'entrée -->
-    <rect x="370" y="20" width="160" height="70" rx="8" fill="#0a0c10" stroke="#f2b45a" stroke-width="2"/>
-    <text x="450" y="50" fill="#e6e8ec" font-size="15" text-anchor="middle" font-weight="700">Porte d'entrée</text>
-    <text x="450" y="72" fill="#f2b45a" font-size="12" text-anchor="middle">le perron + d'autres serrures</text>
-    <!-- hall -->
-    <circle cx="450" cy="250" r="78" fill="#232a35" stroke="#9fb4d8" stroke-width="2"/>
-    <text x="450" y="245" fill="#e6e8ec" font-size="18" text-anchor="middle" font-weight="700">Hall</text>
-    <text x="450" y="266" fill="#9aa3b2" font-size="12" text-anchor="middle">le hub</text>
-    <line x1="450" y1="172" x2="450" y2="94" stroke="#9aa3b2" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#fl)"/>
-    <text x="462" y="140" fill="#9aa3b2" font-size="12">à la fin</text>
-    <!-- chambre -->
-    <rect x="80" y="40" width="150" height="56" rx="8" fill="#1f3a2b" stroke="#7fd1a0"/>
-    <text x="155" y="74" fill="#e6e8ec" font-size="14" text-anchor="middle">Chambre (garde)</text>
-    <line x1="230" y1="80" x2="385" y2="205" stroke="#9aa3b2" stroke-width="2" marker-end="url(#fl)"/>
-    <!-- pièces -->
-    <g font-size="14" text-anchor="middle">
-      <rect x="60" y="210" width="170" height="56" rx="8" fill="#191e26" stroke="#9fb4d8"/>
-      <text x="145" y="236" fill="#e6e8ec">Salle de bain</text><text x="145" y="255" fill="#9aa3b2" font-size="11">la buée → la bonde</text>
-      <rect x="670" y="160" width="170" height="56" rx="8" fill="#191e26" stroke="#9fb4d8"/>
-      <text x="755" y="186" fill="#e6e8ec">Cuisine ?</text><text x="755" y="205" fill="#9aa3b2" font-size="11">un accès à trouver</text>
-      <rect x="670" y="290" width="170" height="56" rx="8" fill="#191e26" stroke="#9fb4d8"/>
-      <text x="755" y="316" fill="#e6e8ec">Salon</text><text x="755" y="335" fill="#9aa3b2" font-size="11">chaînes ou ventilateur</text>
-      <rect x="370" y="420" width="160" height="70" rx="8" fill="#191e26" stroke="#f2b45a" stroke-width="2"/>
-      <text x="450" y="450" fill="#e6e8ec" font-weight="700">Cave</text><text x="450" y="471" fill="#f2b45a" font-size="12">le fusible unique</text>
+  <svg viewBox="0 0 900 560" role="img" aria-label="Parcours : chambre, hall, salle de bain, tuyau, cuisine, cave, hall, salon, hall, porte d'entrée">
+    <defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9aa3b2"/></marker><marker id="fb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6ea0c8"/></marker><marker id="fc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f2b45a"/></marker></defs>
+    <g font-size="15" text-anchor="middle">
+    <rect x="330" y="20" width="240" height="60" rx="8" fill="#0a0c10" stroke="#f2b45a" stroke-width="2"/><text x="450.0" y="47" fill="#e6e8ec" font-weight="700">Porte d'entrée</text><text x="450.0" y="66" fill="#9aa3b2" font-size="12">perron, jour trop fin, pas d'ombre</text><rect x="60" y="20" width="170" height="60" rx="8" fill="#1f3a2b" stroke="#7fd1a0" stroke-width="2"/><text x="145.0" y="47" fill="#e6e8ec" font-weight="700">Chambre</text><text x="145.0" y="66" fill="#9aa3b2" font-size="12">inchangée</text><rect x="365" y="220" width="170" height="60" rx="8" fill="#232a35" stroke="#9fb4d8" stroke-width="2"/><text x="450.0" y="247" fill="#e6e8ec" font-weight="700">Hall</text><text x="450.0" y="266" fill="#9aa3b2" font-size="12">le hub</text><rect x="60" y="220" width="170" height="60" rx="8" fill="#191e26" stroke="#9fb4d8" stroke-width="2"/><text x="145.0" y="247" fill="#e6e8ec" font-weight="700">Salle de bain</text><text x="145.0" y="266" fill="#9aa3b2" font-size="12">la buée, la bonde</text><rect x="60" y="440" width="170" height="60" rx="8" fill="#191e26" stroke="#9fb4d8" stroke-width="2"/><text x="145.0" y="467" fill="#e6e8ec" font-weight="700">Cuisine</text><text x="145.0" y="486" fill="#9aa3b2" font-size="12">le frigo, s'étirer</text><rect x="365" y="440" width="170" height="60" rx="8" fill="#191e26" stroke="#f2b45a" stroke-width="2"/><text x="450.0" y="467" fill="#e6e8ec" font-weight="700">Cave</text><text x="450.0" y="486" fill="#9aa3b2" font-size="12">le fusible unique</text><rect x="670" y="220" width="170" height="60" rx="8" fill="#191e26" stroke="#9fb4d8" stroke-width="2"/><text x="755.0" y="247" fill="#e6e8ec" font-weight="700">Salon</text><text x="755.0" y="266" fill="#9aa3b2" font-size="12">la télé, sa porte</text>
     </g>
-    <!-- liens hall <-> pièces -->
-    <line x1="374" y1="240" x2="234" y2="238" stroke="#9aa3b2" stroke-width="2" marker-end="url(#fl)"/>
-    <line x1="526" y1="230" x2="666" y2="192" stroke="#9aa3b2" stroke-width="2" marker-end="url(#fl)"/>
-    <line x1="526" y1="270" x2="666" y2="312" stroke="#9aa3b2" stroke-width="2" marker-end="url(#fl)"/>
-    <!-- tuyaux -->
-    <path d="M145,268 C145,380 260,455 366,455" fill="none" stroke="#6ea0c8" stroke-width="4" stroke-dasharray="2 7" stroke-linecap="round" marker-end="url(#fl)"/>
-    <text x="190" y="410" fill="#6ea0c8" font-size="12">tuyaux : la voie vers la cave ?</text>
-    <!-- circuits -->
-    <path d="M530,440 C640,430 720,380 745,350" fill="none" stroke="#f2b45a" stroke-width="2" marker-end="url(#fc)"/>
-    <path d="M530,430 C660,400 760,270 760,220" fill="none" stroke="#f2b45a" stroke-width="2" marker-end="url(#fc)"/>
-    <path d="M450,418 C450,380 450,360 450,332" fill="none" stroke="#f2b45a" stroke-width="2" marker-end="url(#fc)"/>
-    <text x="600" y="470" fill="#f2b45a" font-size="12">chaque position du fusible allume une partie de la maison</text>
+    <path d="M230,66 L372,214" fill="none" stroke="#9aa3b2" stroke-width="2.5" marker-end="url(#fl)" /><path d="M365,250 L234,250" fill="none" stroke="#9aa3b2" stroke-width="2.5" marker-end="url(#fl)" /><path d="M145,280 L145,436" fill="none" stroke="#6ea0c8" stroke-width="2.5" marker-end="url(#fb)" stroke-dasharray="7 6"/><path d="M230,470 L361,470" fill="none" stroke="#9aa3b2" stroke-width="2.5" marker-end="url(#fl)" /><path d="M450,440 L450,284" fill="none" stroke="#9aa3b2" stroke-width="2.5" marker-end="url(#fl)" /><path d="M535,250 L666,250" fill="none" stroke="#9aa3b2" stroke-width="2.5" marker-end="url(#fl)" /><path d="M755,220 C755,110 690,52 574,52" fill="none" stroke="#f2b45a" stroke-width="2.5" marker-end="url(#fc)" /><path d="M450,220 L450,84" fill="none" stroke="#9aa3b2" stroke-width="2.5" marker-end="url(#fl)" /><path d="M535,470 C690,470 755,400 755,284" fill="none" stroke="#f2b45a" stroke-width="2.5" marker-end="url(#fc)" stroke-dasharray="3 5"/>
+    <g font-size="13" fill="#e6e8ec">
+    <text x="312" y="140">1</text><text x="238" y="240">2. le filet d'eau</text><text x="155" y="350">3. tuyau puis robinet</text><text x="240" y="460">4. on s'étire</text><text x="460" y="370">5. verrou, puis raccourci</text><text x="563" y="240">6. deux fois</text><text x="460" y="150">7. on s'étire</text>
+    <text x="756" y="90" fill="#f2b45a">la lumière de la télé</text><text x="756" y="107" fill="#f2b45a">allonge une ombre</text><text x="660" y="475" fill="#f2b45a">le courant : 3 passages</text>
+    </g>
   </svg>
-  <p class="legende">En gris : les portes. En pointillé bleu : les tuyaux. En orange : les circuits du fusible. Hypothèse de travail, pas une décision.</p>
+  <p class="legende">Les numéros donnent l'ordre ; le détail des allers-retours est dans le tableau du fusible. En gris : les portes. En pointillé bleu : les tuyaux. En orange : la lumière et le courant.</p>
+
+  <h2>La carte</h2>
+  <img src="carte_maison.svg" alt="Plan du rez-de-chaussée, de l'étage et de la cave, avec la lumière de la télé et du frigo" style="width:100%;border-radius:10px">
+  <p class="legende">Les faisceaux et les ombres sont calculés avec la formule du capteur de lumière du jeu.</p>
 
   <h2>Ce qui marche, ce qui ne va pas</h2>
   <table>
@@ -95,7 +67,7 @@
     <tr><td>Chambre</td><td class="ok">tout</td><td>—</td></tr>
     <tr><td>Hall</td><td>—</td><td class="non">vide ; bottes inutiles ; lampe de secours inexpliquée. Doit devenir le hub.</td></tr>
     <tr><td>Salle de bain</td><td class="ok">la buée</td><td class="non">mal amenée ; le joueur doit vouloir les tuyaux dès le début</td></tr>
-    <tr><td>Cuisine</td><td>—</td><td class="non">pouvoir bancal, trop de lumière, pas de ligne droite</td></tr>
+    <tr><td>Cuisine</td><td class="ok">le frigo, le robinet</td><td class="non">pouvoir bancal, trop de lumière, pas de ligne droite</td></tr>
     <tr><td>Cave</td><td class="ok">le disjoncteur</td><td class="non">pas assez utilisé</td></tr>
     <tr><td>Salon</td><td class="ok">chaînes, ventilateur</td><td class="non">sans but ; les deux, peut-être trop</td></tr>
   </table>
@@ -109,13 +81,24 @@
     <div class="carte"><h3>Expliquer</h3><p>Le décor d'abord ; des cinématiques pour ce qui change ailleurs ; des pensées pour poser le but.</p></div>
   </div>
 
-  <h2>Questions ouvertes</h2>
-  <div class="q"><b>Porte</b> : quelles serrures en plus du perron (boudin de porte, jour trop fin, lustre du hall, lampe de secours expliquée, objet à déplacer) ? Combien ?</div>
-  <div class="q"><b>Cave</b> : sa porte dans le hall, sous l'escalier, plutôt que dans la cuisine ?</div>
-  <div class="q"><b>Fusible</b> : combien de circuits, que allume chacun, et comment voir depuis la cave ce qui a changé ailleurs ?</div>
-  <div class="q"><b>Pièces</b> : garder la cuisine ? Les chaînes ou le ventilateur au salon ? De nouvelles pièces ?</div>
-  <div class="q"><b>Tuyaux</b> : accès à la cave, réseau entre pièces, ou pièce fermée ? Joués ou vus ?</div>
-  <div class="q"><b>S'étirer</b> : à refaire ensemble, dans une séance à part.</div>
+  <h2>Le fusible : trois circuits, trois passages</h2>
+  <table>
+    <tr><th>Passage</th><th>Fusible sur</th><th>Ce qu'on y gagne</th><th>Le prix</th></tr>
+    <tr><td>départ</td><td>entrée</td><td>le frigo, pour apprendre à s'étirer</td><td class="non">le perron brûle le seuil</td></tr>
+    <tr><td>1</td><td>salon</td><td>perron éteint ; on choisit la chaîne de la télé</td><td class="non">trop de lueur pour se redresser et ouvrir la porte du salon</td></tr>
+    <tr><td>2</td><td>cave</td><td>noir total au salon : on ouvre sa porte</td><td class="non">l'ampoule brûle l'escalier de la cave, sauf tirette tirée</td></tr>
+    <tr><td>3</td><td>salon</td><td class="ok">la télé traverse le hall, l'ombre atteint la porte d'entrée</td><td>—</td></tr>
+  </table>
+
+  <h2>S'étirer : maintenir et diriger</h2>
+  <div class="grille">
+    <div class="carte"><h3>D'où ça vient</h3><p>On ouvre le frigo : sa lumière au ras du sol allonge toutes les ombres, la nôtre aussi.</p></div>
+    <div class="carte"><h3>Comment ça se joue</h3><p>On maintient la touche et on avance le long d'une ombre. On relâche avant le bout : on revient.</p></div>
+    <div class="carte"><h3>À quoi ça sert</h3><p>Passer sous une porte au jour trop fin : celle de la cave, puis celle de l'entrée.</p></div>
+  </div>
+
+  <h2>Question ouverte</h2>
+  <div class="q"><b>Autres pouvoirs</b> : viennent-ils encore de morceaux à absorber ?</div>
 </main>
 </body>
 </html>

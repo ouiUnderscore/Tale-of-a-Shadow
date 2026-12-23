@@ -142,7 +142,7 @@ func get_capacites() -> Capacites:
 ## une sortie, et seulement quand l'étirement depuis sa place y mène.
 func _update_etirer_prompt() -> void:
 	var alive := shadow != null and not shadow.is_dead
-	if alive:
+	if alive and not shadow.etirer_dirige:   # dirigé : la pièce décide (prototype)
 		shadow.sonder_etirement = Monde.a(&"etirer") \
 				and not bool(Monde.lire(ShadowController.CLE_ETIRER_APPRIS, false))
 	var camera := get_viewport().get_camera_3d()

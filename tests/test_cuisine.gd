@@ -121,9 +121,10 @@ func _run() -> void:
 			and Engine.time_scale == 1.0, "puis l'ombre reprend la main")
 	var capa := hud.get_capacites()
 	# La touche vole jusqu'à son emplacement après la cinématique : on lui
-	# laisse le temps d'arriver.
+	# laisse le temps d'arriver, et d'être écrite (les étiquettes existent
+	# toujours, vides : c'est leur texte qui compte).
 	for i in 240:
-		if capa.visible and capa.find_children("Key", "Label", false, false).size() > 0:
+		if capa.visible and capa.find_children("Key", "Label", false, false).any(func(l): return (l as Label).text != ""):
 			break
 		await process_frame
 	_check(capa.visible and capa.montrees().size() == 1 and capa.montrees()[0] == &"etirer"
