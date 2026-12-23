@@ -66,9 +66,11 @@ H_SALON = 2.6
 PORTE_SALON = (4.2, 5.0, 2.05)
 PORTE_CAVE = (5.3, 5.9, 1.95)
 JOUR = 0.015                                # trop fin pour la flaque (6 cm)
+Y_TREMIE = 2.0                              # l'escalier de la cave commence là
 MANTEAU = (2.2, 5.36, 0.22, 0.3)            # x, y, rayon et hauteur du pied
 PERRON = V((4.05, 6.95, 2.3))
 H_LAMBRIS = 0.95
+Z_VERROU = 0.36
 S["PORTE_ENTREE"] = PORTE_ENTREE = (3.6, 4.5, 2.05)
 S["JOUR_PORTE"] = JOUR
 S["VITRE_ENTREE"] = (1.2, 1.9)
@@ -88,7 +90,6 @@ def materiaux():
     # À la télé, l'ancien bleu marine virait au bleu ciel.
     M["manteau_marine"] = mat("M_Caban_Fonce", (0.022, 0.03, 0.055), 0.95)
     M["osier"] = mat("M_Porte_Parapluies", (0.07, 0.09, 0.12), 0.45, 0.2)
-    M["pictos"] = S["mat_image"]("M_Tableau_Pictos", "pictos_tableau", 0.75)
     return M
 
 
@@ -101,15 +102,21 @@ def decaler(debut, dx):
 
 def gros_oeuvre(M):
     mur = M["mur"]
-    cube("SET_Sol", EP, L + EP, -EP, P + EP, -0.05, 0.0, M["M_Sol_Parquet"])
+    # Le sol, ouvert au-dessus de l'escalier de la cave (cave_refonte.py).
+    bm = bmesh.new()
+    for xa, xb, ya, yb in ((EP, XE + 0.05, -EP, P + EP), (XE + 0.05, L, -EP, Y_TREMIE), (L, L + EP, -EP, P + EP)):
+        boite(bm, V(((xa + xb) / 2, (ya + yb) / 2, -0.025)), (xb - xa, yb - ya, 0.05))
+    objet("SET_Sol", bm, [M["M_Sol_Parquet"]])
     # Le mur du salon s'arrête à 2,60 m et à y = 0,9 : on le complète.
     cube("SET_Mur_Gauche_Haut", 0.0, EP, -EP, P + EP, H_SALON, H, mur)
     cube("SET_Mur_Gauche_Bout", 0.0, EP, -EP, 0.9, -0.05, H_SALON, mur)
     a, b, h = PORTE_SALON
     mur_perce("SET_Mur_Gauche", ("x", EP, X0), -EP, P, -0.05, H, [(a, b, -0.05, h)], mur)
     c0, c1 = S["PORTE_BAIN"]
-    mur_perce("SET_Mur_Droit", ("x", L, L + EP), -EP, P + EP, -0.05, H,
-              [(c0, c1, Z_PALIER - 0.05, Z_PALIER + 2.02)], mur)
+    zm = Z_PALIER - S["EP_PALIER"]
+    a, b, h = PORTE_CAVE                                # en face : la cuisine
+    mur_perce("SET_Mur_Droit_Bas", ("x", L, L + EP), -EP, P + EP, -0.05, zm, [(a, b, -0.05, h)], mur)
+    mur_perce("SET_Mur_Droit", ("x", L, L + EP), -EP, P + EP, zm, H, [(c0, c1, Z_PALIER - 0.05, Z_PALIER + 2.02)], mur)
     x0, x1, he = PORTE_ENTREE
     mur_perce("SET_Mur_Fond", ("y", P, P + EP), 0.0, L + EP, -0.05, H,
               [(x0, x1, -0.05, he), S["FENETRE_PALIER"]], mur)
@@ -121,9 +128,17 @@ def gros_oeuvre(M):
     zb = Z_PALIER - S["EP_PALIER"]
     cube("SET_Palier", X0, L, Y_PALIER, P, zb, Z_PALIER, M["M_Sol_Parquet"])
     cube("SET_Palier_Rive", X0, XE, Y_PALIER - 0.02, Y_PALIER, zb - 0.02, Z_PALIER, M["M_Plinthe"], sans_collision=1)
-    # La cage de la cave, sous le palier du haut.
+    # La cage de la cave, sous le palier du haut et sous l'escalier.
     a, b, h = PORTE_CAVE
     mur_perce("SET_Mur_Cave", ("x", XE, XE + 0.05), Y_PALIER, P, -0.05, zb, [(a, b, -0.05, h)], mur)
+    bm = bmesh.new()
+    haut = lambda y: (y - Y_ESC) * MARCHE_H / MARCHE_L
+    f = bm.faces.new([bm.verts.new((XE, y, z)) for y, z in
+                      ((1.6, 0.0), (1.6, haut(1.6)), (Y_PALIER, haut(Y_PALIER)), (Y_PALIER, 0.0))])
+    r = bmesh.ops.extrude_face_region(bm, geom=[f])
+    bmesh.ops.translate(bm, verts=[v for v in r["geom"] if isinstance(v, bmesh.types.BMVert)], vec=(0.05, 0, 0))
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    objet("SET_Cage_Flanc", bm, [mur])
     bm = bmesh.new()                                    # plinthes de l'étage
     for (xa, xb, ya, yb) in [(X0, L, P - 0.015, P), (X0, X0 + 0.015, Y_PALIER, P),
                              (L - 0.015, L, Y_PALIER, c0), (L - 0.015, L, c1, P)]:
@@ -218,49 +233,80 @@ def porte_entree(M):
 
 
 def porte_cave(M):
-    """Sous l'escalier, la porte de la cave : verrouillée de l'autre côté. Le
-    boîtier y est provisoire : le tableau sera dans la cave."""
+    """Sous l'escalier, la porte de la cave. Elle s'ouvre vers la cave,
+    charnière côté façade ; son verrou est de l'autre côté, assez bas pour
+    l'ombre debout (32 cm)."""
     a, b, h = PORTE_CAVE
-    x = XE + 0.01
-    cube("OBJ_Porte_Cave", x, x + 0.04, a, b, JOUR, h, M["M_Porte"], collection="OBJ")
+    x, e = XE + 0.01, 0.04
+    pieces = [cube("OBJ_Porte_Cave", x, x + e, a + 0.003, b - 0.003, JOUR, h - 0.003, M["M_Porte"], collection="OBJ")]
     bm = bmesh.new()
-    moulures(bm, "x", x, [(a + 0.09, b - 0.09, 0.5, 0.92), (a + 0.09, b - 0.09, 1.06, h - 0.12)])
-    objet("OBJ_Porte_Cave_Moulures", bm, [M["M_Porte"]], collection="OBJ", sans_collision=1)
-    battues("Cave", "x", XE + 0.065, a, b, h, M)
+    for plan in (x, x + e):
+        moulures(bm, "x", plan, [(a + 0.09, b - 0.09, 0.5, 0.92), (a + 0.09, b - 0.09, 1.06, h - 0.12)])
+    pieces.append(objet("OBJ_Porte_Cave_Moulures", bm, [M["M_Porte"]], collection="OBJ", sans_collision=1))
     bm = bmesh.new()
-    for (ya, yb, za, zb) in [(a - 0.05, a, 0, h + 0.05), (b, b + 0.05, 0, h + 0.05), (a - 0.05, b + 0.05, h, h + 0.05)]:
-        boite(bm, V((XE - 0.008, (ya + yb) / 2, (za + zb) / 2)), (0.03, yb - ya, zb - za))
-    objet("SET_Chambranle_Cave", bm, [M["M_Plinthe"]], sans_collision=1)
+    for sens, plan in ((-1, x), (1, x + e)):
+        cylindre(bm, V((plan + sens * 0.02, a + 0.07, 0.99)), 0.01, 0.01, 0.05, rot=orienter(V((1, 0, 0))), seg=10)
+        ellipsoide(bm, V((plan + sens * 0.05, a + 0.07, 0.99)), (0.022, 0.026, 0.026), seg=14, anneaux=8)
+        boite(bm, V((plan + sens * 0.003, a + 0.07, 0.96)), (0.006, 0.04, 0.16))
+    pieces.append(objet("OBJ_Porte_Cave_Poignee", bm, [M["laiton"]], collection="OBJ", lisse=True, sans_collision=1))
+    # Le verrou, côté cave : une targette de fer sur une plaque claire (on la voit dans le noir), sa gâche sur le chambranle.
+    z, xv = Z_VERROU, x + e
+    bm = bmesh.new()
+    boite(bm, V((xv + 0.004, a + 0.12, z)), (0.008, 0.2, 0.07))
+    for dy in (0.05, 0.12, 0.19):
+        boite(bm, V((xv + 0.016, a + dy, z)), (0.024, 0.018, 0.045))
+    pieces.append(objet("OBJ_Verrou_Platine", bm, [M["cadran"]], collection="OBJ", sans_collision=1))
+    bm = bmesh.new()
+    cylindre(bm, V((xv + 0.02, a + 0.09, z)), 0.011, 0.011, 0.24, rot=orienter(V((0, 1, 0))), seg=12)
+    cylindre(bm, V((xv + 0.042, a + 0.155, z)), 0.008, 0.008, 0.045, rot=orienter(V((1, 0, 0))), seg=10)
+    ellipsoide(bm, V((xv + 0.066, a + 0.155, z)), (0.014, 0.014, 0.014), seg=12, anneaux=8)
+    pieces.append(objet("OBJ_Verrou", bm, [M["metal"]], collection="OBJ", lisse=True, sans_collision=1))
+    for o in pieces:                                    # l'origine sur la charnière
+        o.data.transform(Matrix.Translation((-(x + e), -b, 0)))
+        o.location = (x + e, b, 0)
+    # Le chambranle déborde de 2 cm sur l'ouverture : la porte bute dessus,
+    # et la lumière ne passe pas autour.
+    for nom, plan in (("Hall", XE - 0.004), ("Hall_Dedans", XE + 0.053)):
+        d = 0.02 if nom == "Hall" else 0.0
+        bm = bmesh.new()
+        for ya, yb, za, zb in ((a - 0.05, a + d, 0, h + 0.05), (b - d, b + 0.05, 0, h + 0.05), (a - 0.05, b + 0.05, h - d, h + 0.05)):
+            boite(bm, V((plan, (ya + yb) / 2, (za + zb) / 2)), (0.026 if d else 0.012, yb - ya, zb - za))
+        objet("SET_Chambranle_Cave" if d else "SET_Chambranle_Cave_Dedans", bm, [M["M_Plinthe"]], **({} if d else {"sans_collision": 1}))
+    bm = bmesh.new()
+    boite(bm, V((XE + 0.066, a - 0.02, z)), (0.032, 0.035, 0.06))
+    objet("SET_Gache", bm, [M["plastique_noir"]], sans_collision=1)
+
+
+def porte_cuisine(M):
+    """En face, la porte de la cuisine, vue de la cave : le même jour trop
+    fin. On arrive par là, étiré ; on ne l'ouvre pas."""
+    a, b, h = PORTE_CAVE
+    x, e = L + 0.03, 0.04
+    cube("OBJ_Porte_Cuisine", x, x + e, a, b, JOUR, h, M["M_Porte"], collection="OBJ")
+    bm = bmesh.new()
+    moulures(bm, "x", x, [(a + 0.09, b - 0.09, 0.16, 0.86), (a + 0.09, b - 0.09, 1.06, h - 0.12)])
+    objet("SET_Porte_Cuisine_Moulures", bm, [M["M_Porte"]], sans_collision=1)
     bm = bmesh.new()
     cylindre(bm, V((x - 0.02, a + 0.07, 0.99)), 0.01, 0.01, 0.05, rot=orienter(V((1, 0, 0))), seg=10)
     ellipsoide(bm, V((x - 0.05, a + 0.07, 0.99)), (0.022, 0.026, 0.026), seg=14, anneaux=8)
-    boite(bm, V((x - 0.003, a + 0.07, 0.96)), (0.006, 0.04, 0.16))
-    objet("OBJ_Porte_Cave_Poignee", bm, [M["laiton"]], collection="OBJ", lisse=True, sans_collision=1)
-    # Le boîtier : un coffret de tôle, sa manette, l'étiquette du tableau.
+    objet("SET_Porte_Cuisine_Poignee", bm, [M["laiton"]], lisse=True, sans_collision=1)
     bm = bmesh.new()
-    boite(bm, V((x - 0.022, 5.6, 0.25)), (0.044, 0.16, 0.16))
-    objet("OBJ_Boitier", bm, [M["metal"]], collection="OBJ", sans_collision=1)
-    bm = bmesh.new()
-    cylindre(bm, V((x - 0.055, 5.6, 0.25)), 0.012, 0.012, 0.03, rot=orienter(V((1, 0, 0))), seg=12)
-    boite(bm, V((x - 0.072, 5.6, 0.265)), (0.014, 0.02, 0.07))
-    objet("OBJ_Boitier_Manette", bm, [M["parapluie"]], collection="OBJ", sans_collision=1)
-    o = cube("SET_Boitier_Etiquette", x - 0.004, x - 0.002, 5.6 - 0.12, 5.6 + 0.12, 0.35, 0.43, M["pictos"],
-             sans_collision=1, sans_ombre=1)
-    couche = o.data.uv_layers.active.data
-    for lp in o.data.loops:
-        q = o.data.vertices[lp.vertex_index].co
-        couche[lp.index].uv = ((5.72 - q.y) / 0.24, (q.z - 0.35) / 0.08)
+    for ya, yb, za, zb in ((a - 0.05, a, 0, h + 0.05), (b, b + 0.05, 0, h + 0.05), (a - 0.05, b + 0.05, h, h + 0.05)):
+        boite(bm, V((L - 0.008, (ya + yb) / 2, (za + zb) / 2)), (0.03, yb - ya, zb - za))
+    objet("SET_Porte_Cuisine_Chambranle", bm, [M["M_Plinthe"]], sans_collision=1)
+    battues("Cuisine", "x", L + 0.085, a, b, h, M)
 
 
 def escalier(M):
-    """Quatorze marches pleines (la cave est dessous), leur tapis, la rampe,
+    """Quatorze marches, creuses dessous (l'escalier de la cave), leur tapis, la rampe,
     et le flanc habillé du même bois peint que les murs."""
     x0, x1 = S["ESC_X"]
     xm = (x0 + x1) / 2
     bm, nez, tapis = bmesh.new(), bmesh.new(), bmesh.new()
     for i in range(MARCHES):
         y0, haut = Y_ESC + MARCHE_L * i, MARCHE_H * (i + 1)
-        boite(bm, V((xm, y0 + MARCHE_L / 2, haut / 2)), (x1 - x0, MARCHE_L, haut))
+        bas = haut - 0.26 if y0 > Y_TREMIE - 0.3 else 0.0
+        boite(bm, V((xm, y0 + MARCHE_L / 2, (haut + bas) / 2)), (x1 - x0, MARCHE_L, haut - bas))
         # Sans collision, nez et tapis : une marche passerait à plus de 20,4 cm,
         # le saut de la flaque.
         boite(nez, V((xm, y0 - 0.012, haut - 0.012)), (x1 - x0, 0.025, 0.024))
@@ -540,6 +586,11 @@ def filet_eau(M):
                     (XE - 0.18, 3.7, 0.05), (XE - 0.14, 4.3, 0.06), (XE - 0.17, 4.8, 0.05), (XE - 0.12, 5.15, 0.06),
                     (XE - 0.05, 5.36, 0.075), (XE + 0.1, 5.44, 0.07)]:
         pts.append((V((x, y, e)), l))
+    ruban(pts, M["eau"])
+
+
+def ruban(pts, matiere):
+    """Le maillage du filet : `pts` = [(point, largeur)], dans le sens du courant."""
     # Adoucir au sol et sur le palier (Catmull-Rom), garder les chutes droites.
     fin = []
     for i in range(len(pts) - 1):
@@ -579,14 +630,14 @@ def filet_eau(M):
     for f in bm.faces:
         for lp in f.loops:
             longs[lp.vert.index] = lp[uv].uv.copy()
-    o = objet("SET_Filet_Eau", bm, [M["eau"]], lisse=True, sans_collision=1, sans_ombre=1)
+    o = objet("SET_Filet_Eau", bm, [matiere], lisse=True, sans_collision=1, sans_ombre=1)
     for lp in o.data.loops:                             # objet() pose des UV de caisse
         o.data.uv_layers.active.data[lp.index].uv = longs[lp.vertex_index]
 
 
 def lumieres():
-    """La lune (toujours) ; la lanterne du perron (circuit de l'entrée) ;
-    l'ampoule de la cave (circuit de la cave), derrière sa porte."""
+    """La lune (toujours) ; la lanterne du perron (circuit de l'entrée). Celles
+    de la cave sont dans cave_refonte.py."""
     lum = bpy.data.lights.new("LUM_Lune", "SUN")
     lum.color = (0.55, 0.66, 1.0)
     o = bpy.data.objects.new("LUM_Lune", lum)
@@ -596,8 +647,6 @@ def lumieres():
     bpy.data.collections["LUM"].objects.link(o)
     _lumiere("LUM_Perron", "POINT", PERRON, None, (1.0, 0.82, 0.55), 0, 0,
              energie=5.0, portee=7.0, attenuation=1.0, brouillard=0.6)
-    _lumiere("LUM_Ampoule_Cave", "POINT", V((5.95, 5.6, 1.9)), None, (1.0, 0.85, 0.6), 0, 0,
-             energie=5.0, portee=5.0, attenuation=1.0, brouillard=0.0)
 
 
 def construire():
@@ -607,6 +656,7 @@ def construire():
     lambris(M)
     porte_entree(M)
     porte_cave(M)
+    porte_cuisine(M)
     escalier(M)
     S["balustrade"](M)
     S["fenetre_palier"](M)

@@ -103,8 +103,8 @@ Même scène que le salon (Maj+7). Décor : `tools/blender/hall_refonte.py`.
 - **La porte de la cave**, sous le palier. Le câble du perron et le filet d'eau passent dessous tous les deux.
 - **La lune** tombe en bandes sur le bas de l'escalier. Elle entrait aussi au salon, par la baie : un toit de terrasse et un auvent l'arrêtent.
 - **L'escalier** se monte et se descend. La porte de la salle de bain arrête l'ombre tant que la pièce n'est pas refaite.
-- **Provisoire** : le boîtier du fusible sur la porte de la cave ; il ira dans la cave.
-- **Pas encore là** : l'œil de la tempête par la fenêtre du palier, et le plan court qui montre le perron éteint.
+- **Le perron éteint** : la première fois qu'on revient sans le courant de l'entrée, un plan court montre la vitre noire de la porte, puis son jour, encore trop fin.
+- **Pas encore là** : l'œil de la tempête par la fenêtre du palier.
 
 ## « S'étirer » et la cuisine (décidé le 23/12)
 
@@ -176,7 +176,7 @@ Même scène que le salon (Maj+7). Décor : `tools/blender/hall_refonte.py`.
 
 Le ventilateur quitte le parcours. La tirette de l'ampoule, déjà faite, est gardée. Au salon, une mort ramène sous le canapé, dans le noir.
 
-**Le salon refait (23/12, validé).** `scenes/prototypes/salon_refonte.tscn`, ou Maj+7 en jeu : le salon et le hall avec leur décor (`tools/blender/salon_refonte.py`, `hall_refonte.py`), et un boîtier sur la porte de la cave à la place du tableau. Les trois passages sont joués en entier par `tests/test_salon_refonte.gd`, essais de triche compris. L'ancien salon reste dans la démo tant que la maison n'est pas toute refaite.
+**Le salon refait (23/12, validé).** `scenes/prototypes/salon_refonte.tscn`, ou Maj+7 en jeu : le salon et le hall avec leur décor (`tools/blender/salon_refonte.py`, `hall_refonte.py`) (depuis, la cave aussi). Les trois passages sont joués en entier par `tests/test_salon_refonte.gd`, essais de triche compris. L'ancien salon reste dans la démo tant que la maison n'est pas toute refaite.
 
 **Ce que le salon a changé**
 - Le pouf fait 38 cm, pas 50 : l'ombre debout saute 43 cm.
@@ -186,7 +186,26 @@ Le ventilateur quitte le parcours. La tirette de l'ampoule, déjà faite, est ga
 - La lanterne de la terrasse se voit par la baie, et s'éteint avec le circuit de l'entrée.
 - Au salon, l'image s'adapte à la télé, comme un œil : sinon la neige brûle tout l'écran. La mesure de lumière n'en dépend pas.
 
-## La carte (23/12, à valider)
+## La cave refaite (23/12, à essayer)
+Même scène (Maj+7) : on y arrive de la cuisine, sur le palier, et l'on joue d'un trait jusqu'à la porte d'entrée. Décor : `tools/blender/cave_refonte.py`. Vérifié par `tests/test_cave_refonte.gd`.
+
+**Le déroulé**
+1. **Le palier**, toujours noir. Trois choses à voir : le verrou de la porte du hall, la cordelette de l'ampoule, le filet d'eau qui descend.
+2. **La cave.** La lampe de l'allée entre par le soupirail et barre le sol ; l'ombre du ballon d'eau chaude mène au tableau.
+3. **Le tableau**, en haut d'un marchepied, debout. Un appui déplace le fusible : entrée, puis cave, puis salon.
+4. **La remontée**, puis le verrou : la porte s'ouvre et reste ouverte.
+
+**Les choix**
+- Le premier appui allume l'ampoule de la cave au-dessus du joueur, à l'abri dans son coin : une erreur sans danger, qui montre la règle. La caméra suit alors le câble jusqu'à la cordelette du palier.
+- Le verrou et le fusible peuvent se faire dans n'importe quel ordre. Sortir d'abord ne fait rien gagner : la porte d'entrée brûle encore.
+- Sur le palier, l'ampoule n'arrive jamais : une mort y ramène, quel que soit le fusible.
+- Le circuit de l'entrée tient tout ce qui éclaire dehors (perron, allée, terrasse), et le frigo.
+- Les marches ont des contremarches : sans elles, la flaque glissait sous l'escalier.
+- Dehors, une haie arrête la lune : elle entrait par le soupirail et laissait une tache qui brûle, même courant coupé.
+
+**Pas encore là** : la porte de la cuisine est fixe, puisque la pièce derrière n'est pas refaite. Son mur extérieur manque aussi : il est remplacé par un écran invisible.
+
+## La carte (23/12, validée)
 
 ![La carte de la maison](carte_maison.svg)
 

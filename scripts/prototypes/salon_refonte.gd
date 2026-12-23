@@ -1,17 +1,21 @@
 extends PieceGrise
-## Le salon refait (refonte du 23/12), avec son décor (Blender,
-## tools/blender/salon_refonte.py et hall_refonte.py), et le hall : la lumière de la
-## télé traverse les deux, l'énigme se joue de l'une à l'autre.
-## Cotes : tools/plans/carte_maison.py ; conception : docs/refonte_maison.md.
+## La cave, le hall et le salon refaits (refonte du 23/12), d'un seul tenant :
+## la seconde moitié de la maison, de la porte de la cuisine à la porte
+## d'entrée. Décor : tools/blender/{cave,hall,salon}_refonte.py. Cotes :
+## tools/plans/carte_maison.py ; conception : docs/refonte_maison.md.
 ##
-## Le fusible (le tableau de la cave ; ici, un boîtier provisoire sur la porte de la cave) :
-##     entrée : le perron et la lanterne de la terrasse. Par la baie, elle
-##              éclaire le dessus du pouf : on n'y tient pas debout ;
+## On arrive de la cuisine, étiré sous sa porte, sur le palier de la cave. Le
+## fusible du tableau alimente un seul circuit :
+##     entrée : tout ce qui éclaire dehors. La lampe de l'allée barre la cave ;
+##              le perron, la porte d'entrée ; la lanterne de la terrasse, par
+##              la baie, le dessus du pouf : on n'y tient pas debout ;
 ##     salon  : la télé. Elle éclaire aussi le dessus du pouf, sur toutes les
 ##              chaînes. Porte ouverte, sur la neige, l'ombre du portemanteau
 ##              file jusqu'à la porte d'entrée ;
-##     cave   : l'ampoule de la cave. Le salon est tout noir : debout sur le
-##              pouf, on tire l'écharpe pendue à la poignée.
+##     cave   : l'ampoule de la cave, qui en brûle l'escalier (sauf si l'on a
+##              tiré sa tirette, sur le palier). Le salon est tout noir : debout
+##              sur le pouf, on tire l'écharpe pendue à la poignée.
+## Du palier, on tire le verrou de la porte du hall : elle reste ouverte.
 ## La porte s'ouvre vers le salon et bute sur le pouf : il faut le pousser.
 
 ## La poignée est trop haute : on tire l'écharpe, et seulement depuis le pouf.
@@ -20,8 +24,28 @@ class Echarpe extends Interactable:
 		return super(shadow) and shadow.global_position.y > 0.3
 
 
-const CIRCUITS: Array[StringName] = [&"entree", &"salon", &"cave"]
-const NOMS := {&"entree": "entrée", &"salon": "salon", &"cave": "cave"}
+## Le verrou est du côté de la cave.
+class Verrou extends Interactable:
+	func can_interact(shadow: ShadowController) -> bool:
+		return super(shadow) and shadow.global_position.x > 5.46
+
+
+## L'ordre du tableau. La cave d'abord : le premier essai allume l'ampoule sur
+## le joueur, à l'abri dans le coin, et montre la règle (audit du 22/12).
+const CIRCUITS: Array[StringName] = [&"entree", &"cave", &"salon"]
+## Les emplacements du tableau, de gauche à droite (l'étiquette).
+const EMPLACEMENTS: Array[StringName] = [&"entree", &"salon", &"cave"]
+const VOYANTS := {&"entree": "OBJ_Voyant_Entree", &"salon": "OBJ_Voyant_Salon", &"cave": "OBJ_Voyant_Cave"}
+const PAS_EMPLACEMENT := 0.35 / 3.0
+const FOND_SOUPIRAIL := preload("res://assets/levels/cave/cave_vue_soupirail_fond_diff_1k.jpg")
+const FOND_SOUPIRAIL_NUIT := preload("res://assets/levels/cave/cave_vue_soupirail_fond_nuit_diff_1k.jpg")
+## La caméra du palier regarde du côté de la cuisine, au travers de ce mur, et
+## ne voit de la cave que l'escalier. Du hall, on la voit par sa porte ouverte.
+const TRAVERSE_AU_PALIER := ["SET_Mur_Droit", "OBJ_Porte_Cuisine", "SET_Porte_Cuisine", "SET_Battue_Cuisine",
+		"SET_Perron", "SET_Allee", "SET_Parement_D"]
+const CAVE_VUE_DU_PALIER := ["SET_Palier", "SET_Marches", "SET_Contremarches", "SET_Limons", "SET_Rampe", "SET_Mur_Gauche",
+		"SET_Filet_Eau_Cave", "SET_Cable_Perron", "SET_Cable_Tirette", "OBJ_Tirette", "SET_Tirette_Boitier"]
+const CAVE_VUE_DU_HALL := ["SET_Palier", "SET_Marches", "SET_Contremarches", "SET_Limons", "SET_Filet_Eau_Cave", "SET_Cable_Perron"]
 const CHAINES: Array[StringName] = [&"film", &"meteo", &"dessin", &"neige"]
 const DOSSIER := "res://assets/levels/salon/salon_chaine_%s_diff.jpg"
 ## La lumière de la télé, par chaîne ; `exposition` : l'œil s'y habitue quand on
@@ -47,6 +71,8 @@ const RAYON_POUF := 0.25
 ## Vitesse de la porte qui s'ouvre d'elle-même (degrés par seconde).
 @export var vitesse_porte: float = 55.0
 
+## L'œil, dans la cave (part de l'exposition de la maison).
+@export var exposition_cave: float = 1.2
 ## La lueur de la vitre d'entrée, perron allumé.
 @export var lueur_vitre: float = 0.8
 
@@ -71,10 +97,32 @@ var _atlas: Array = []
 var _pivot: Node3D
 var _echarpe: Echarpe
 var _corps_porte: Array[CollisionObject3D] = []
-var _etiquette: Label
+var _allee: SpotLight3D
+var _renvoi: OmniLight3D
+var _vue_soupirail: ShaderMaterial
+var _verre_ampoule: MeshInstance3D
+var _verres: Array[Material] = []
+var _fusibles: Array[Node3D] = []
+var _fusibles_x: Array[float] = []
+var _voyants: Array[StandardMaterial3D] = []
+var _tableau: Interactable
+var _tirette: Interactable
+var _cordelette: Node3D
+var _verrou: Verrou
+var _pivot_cave: Node3D
+var _corps_porte_cave: Array[CollisionObject3D] = []
+## maillage → [son décor, son ombre d'origine, vu du hall, vu du palier]
+var _maillages := {}
+var _plan_ampoule_vu := false
+var _plan_perron_vu := false
 var _en_geste := false
 var _plan_vu := false
-var _au_salon := false
+## Où est l'ombre : &"salon", &"hall", &"palier" (de la cave) ou &"cave".
+var lieu: StringName = &""
+## L'ampoule est coupée à sa tirette.
+var tirette_coupee := false
+var cave_ouverte := false
+var angle_cave := 0.0
 var _temps := 0.0
 var _exposition := -1.0
 
@@ -91,12 +139,14 @@ func _preparer() -> void:
 	_vue = poser_vue(baie, FOND_BAIE, null, 0.45, LANTERNE[true])
 	_vue.set_shader_parameter(&"profondeur", 4.0)
 	_vue.set_shader_parameter(&"profondeur_proche", 1.0)
+	_recenser()
 	_preparer_porte()
 	_preparer_pouf()
 	_preparer_telecommande()
+	_cave()
 	_hall()
 	_cameras()
-	ombre.poser_depart(Transform3D(Basis.IDENTITY, _m(4.9, 5.2, 0.02)))
+	ombre.poser_depart(Transform3D(Basis.IDENTITY, _m(6.12, 5.6, 0.02)))
 	ombre.etirement_fini.connect(func(passe: bool):
 		if passe:
 			ombre.sonder_etirement = false)
@@ -106,9 +156,7 @@ func _preparer() -> void:
 func _entrer() -> void:
 	ombre.peut_etirer = true        # appris dans la cuisine
 	ombre.sonder_etirement = true
-	_message("Salon et hall refaits.  R : tout recommencer", Control.PRESET_TOP_RIGHT, 16)
-	_etiquette = _message("", Control.PRESET_CENTER_TOP, 18)
-	_ecrire_fusible()
+	_message("Cave, hall et salon refaits.  R : tout recommencer", Control.PRESET_TOP_RIGHT, 16)
 
 
 # --- Le courant et la télé --------------------------------------------------------
@@ -116,7 +164,6 @@ func _entrer() -> void:
 func poser_fusible(circuit: StringName) -> void:
 	fusible = circuit
 	appliquer()
-	_ecrire_fusible()
 
 
 func appliquer() -> void:
@@ -133,22 +180,15 @@ func appliquer() -> void:
 	_perron.visible = entree
 	_mat_vitre.emission_enabled = entree
 	_vue.set_shader_parameter(&"proche", LANTERNE[entree])
-	_ampoule.visible = fusible == &"cave"
-
-
-func _ecrire_fusible() -> void:
-	if _etiquette:
-		_etiquette.text = "Fusible : %s" % NOMS[fusible]
-
-
-func _sur_tableau(_o: ShadowController) -> void:
-	if _en_geste:
-		return
-	_en_geste = true
-	await get_tree().create_timer(ombre.geste_vers(_m(5.38, 5.6, 0.25))).timeout
-	Son.jouer(&"action_cle", ombre.global_position, -8.0, 0.1)
-	poser_fusible(CIRCUITS[(CIRCUITS.find(fusible) + 1) % CIRCUITS.size()])
-	_en_geste = false
+	_allee.visible = entree
+	_renvoi.visible = entree
+	_vue_soupirail.set_shader_parameter(&"perron", 1.0 if entree else 0.0)
+	_ampoule.visible = fusible == &"cave" and not tirette_coupee
+	_verre_ampoule.set_surface_override_material(0, _verres[0 if _ampoule.visible else 1])
+	for c in VOYANTS:
+		(find_child(VOYANTS[c], true, false) as MeshInstance3D).set_surface_override_material(0, _voyants[1 if c == fusible else 0])
+	for k in _fusibles.size():
+		_fusibles[k].position.x = _fusibles_x[k] + PAS_EMPLACEMENT * EMPLACEMENTS.find(fusible)
 
 
 func _sur_telecommande(_o: ShadowController) -> void:
@@ -168,7 +208,11 @@ func _regler_exposition(delta: float) -> void:
 	var env := (niveau.get_node("WorldEnvironment") as WorldEnvironment).environment
 	if _exposition < 0.0:
 		_exposition = env.tonemap_exposure
-	var part: float = REGLAGES[chaine].exposition if _tele.visible and _au_salon else 1.0
+	var part := 1.0
+	if lieu == &"salon" and _tele.visible:
+		part = REGLAGES[chaine].exposition
+	elif lieu == &"cave" or lieu == &"palier":
+		part = exposition_cave
 	env.tonemap_exposure = lerpf(env.tonemap_exposure, _exposition * part, 1.0 - exp(-7.0 * delta))
 
 
@@ -236,18 +280,99 @@ func _physics_process(delta: float) -> void:
 			c.collision_layer = PHYS_OCCULTEUR | (PHYS_MONDE if is_equal_approx(avant, angle_porte) else 0)
 		if angle_porte > 88.0 and not porte_ouverte:
 			porte_ouverte = true
-	# Une mort ramène au bord de la pièce où l'on est : au salon, sous le
-	# canapé, dans le noir quel que soit le fusible.
-	var x := ombre.global_position.x
-	if x < -0.3 and not _au_salon:
-		_au_salon = true
-		ombre.noter_depart(Transform3D(Basis.IDENTITY, (repere(&"Sous_Canape") as Node3D).global_position + Vector3.UP * 0.01))
-	elif x > 0.3 and _au_salon:
-		_au_salon = false
-		ombre.noter_depart(Transform3D(Basis.IDENTITY, _m(4.9, 5.2, 0.02)))
-	if not _plan_vu and x > 0.3 and porte_ouverte and _tele.visible and chaine == &"neige" and not ombre.is_in_action():
+	if cave_ouverte and angle_cave < 90.0:
+		angle_cave = move_toward(angle_cave, 90.0, vitesse_porte * delta)
+		_pivot_cave.rotation.y = deg_to_rad(angle_cave)
+		for c in _corps_porte_cave:
+			c.collision_layer = PHYS_OCCULTEUR | (PHYS_MONDE if angle_cave >= 90.0 else 0)
+	_changer_de_lieu(_ou(ombre.global_position))
+	if lieu != &"hall" or ombre.is_in_action():
+		return
+	if not _plan_vu and porte_ouverte and _tele.visible and chaine == &"neige":
 		_plan_vu = true
 		_plan_ombre()
+	elif not _plan_perron_vu and fusible != &"entree" and ombre.global_position.x < 5.1:
+		_plan_perron_vu = true
+		_plan_perron()
+
+
+func _ou(p: Vector3) -> StringName:
+	if p.y < -0.5:
+		return &"cave"
+	if p.x > 5.45 and p.y < 1.0 and p.z < -3.9:
+		return &"palier"
+	if p.x < -0.3:
+		return &"salon"
+	if p.x > 0.3:
+		return &"hall"
+	return lieu              # sous la porte du salon
+
+
+## Une mort ramène au bord de la pièce où l'on est, dans le noir quel que soit
+## le fusible. Et l'on ne montre que ce que la caméra du lieu doit voir.
+func _changer_de_lieu(nouveau: StringName) -> void:
+	if nouveau == lieu or nouveau == &"":
+		return
+	lieu = nouveau
+	var depart := _m(4.9, 5.2, 0.02)
+	match lieu:
+		&"salon":
+			depart = repere(&"Sous_Canape").global_position + Vector3.UP * 0.01
+		&"palier", &"cave":
+			depart = _m(6.12, 5.6, 0.02)
+	ombre.noter_depart(Transform3D(Basis.IDENTITY, depart))
+	_montrer_lieu(lieu)
+
+
+## `vu` : un lieu, ou &"plan" (l'ampoule et sa tirette dans le même plan).
+func _montrer_lieu(vu: StringName) -> void:
+	for m: MeshInstance3D in _maillages:
+		var etat: Array = _maillages[m]
+		var montre := true
+		match vu:
+			&"cave":
+				montre = etat[0] == &"cave"
+			&"palier":
+				montre = etat[3]
+			&"plan":
+				montre = etat[0] == &"cave" or etat[3]
+			_:
+				montre = etat[2]
+		_montrer(m, montre, etat[1])
+
+
+## Caché, un maillage garde son ombre : la lumière ne change pas.
+func _montrer(m: MeshInstance3D, visible_: bool, ombre_portee: GeometryInstance3D.ShadowCastingSetting) -> void:
+	m.visible = visible_ or ombre_portee != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.cast_shadow = ombre_portee if visible_ else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+
+
+func _recenser() -> void:
+	for d in [["Decor", &"salon"], ["DecorHall", &"hall"], ["DecorCave", &"cave"]]:
+		for m: MeshInstance3D in get_node(d[0]).find_children("*", "MeshInstance3D", true, false):
+			var commence := func(debut: String) -> bool: return String(m.name).begins_with(debut)
+			var cave: bool = d[1] == &"cave"
+			_maillages[m] = [d[1], m.cast_shadow, not cave or CAVE_VUE_DU_HALL.any(commence),
+					CAVE_VUE_DU_PALIER.any(commence) if cave else not TRAVERSE_AU_PALIER.any(commence)]
+
+
+## La première fois qu'on revient dans le hall sans le courant de l'entrée : la
+## vitre est noire, le premier obstacle est levé. Reste le jour, trop fin.
+func _plan_perron() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	ombre.bloquer_commandes(20.0)
+	var cin := Cinematique.new()
+	cin.name = "CinematiquePerron"
+	niveau.add_child(cin)
+	cin.demarrer(cam)
+	cin.plan(_m(3.7, 3.2, 1.7), _m(4.05, 6.0, 1.35), 1.4, 48.0)
+	await get_tree().create_timer(2.4).timeout
+	cin.plan(_m(3.8, 4.3, 0.7), _m(4.05, 6.0, 0.05), 1.3, 46.0)
+	await get_tree().create_timer(2.2).timeout
+	await cin.terminer(0.9)
+	ombre.debloquer_commandes()
 
 
 ## Au retour dans le hall, porte ouverte et télé sur la neige : un plan court
@@ -342,11 +467,152 @@ func _preparer_telecommande() -> void:
 	zone.interacted.connect(_sur_telecommande)
 
 
+# --- La cave (tools/blender/cave_refonte.py) -----------------------------------------
+
+func _cave() -> void:
+	_allee = find_child("LUM_Allee", true, false) as SpotLight3D
+	_renvoi = find_child("LUM_Renvoi_Piece", true, false) as OmniLight3D
+	_ampoule = find_child("LUM_Ampoule_Cave", true, false) as OmniLight3D
+	separer_fantomes([_renvoi])
+	_vue_soupirail = poser_vue(find_child("SET_Soupirail_Vitre", true, false) as MeshInstance3D, FOND_SOUPIRAIL, FOND_SOUPIRAIL_NUIT, 0.3)
+	_vue_soupirail.set_shader_parameter(&"profondeur", 1.0)
+	_verre_ampoule = find_child("OBJ_Ampoule_Cave", true, false) as MeshInstance3D
+	var chaud := _verre_ampoule.mesh.surface_get_material(0) as StandardMaterial3D
+	var froid := chaud.duplicate() as StandardMaterial3D
+	froid.emission_enabled = false
+	froid.albedo_color = Color(0.35, 0.33, 0.3)
+	_verres = [chaud, froid]
+	for nom in ["OBJ_Fusible", "OBJ_Fusible_Prise"]:
+		var n := find_child(nom, true, false) as Node3D
+		_fusibles.append(n)
+		_fusibles_x.append(n.position.x)
+	for allume in [false, true]:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.25, 1.0, 0.35) if allume else Color(0.07, 0.09, 0.07)
+		m.roughness = 0.3
+		m.emission_enabled = allume
+		m.emission = Color(0.3, 1.0, 0.4)
+		m.emission_energy_multiplier = 2.5
+		_voyants.append(m)
+	# Devant les emplacements : on n'y arrive que du haut du marchepied.
+	_tableau = _prise("Tableau", "Déplacer le fusible", 0.2, 0.25,
+			centre(find_child("OBJ_Tableau", true, false) as MeshInstance3D) + Vector3(0.0, -0.03, 0.08), _sur_tableau)
+	_cordelette = find_child("OBJ_Tirette", true, false) as Node3D
+	var b := _cordelette.global_transform * (_cordelette as MeshInstance3D).get_aabb()
+	_tirette = _prise("Tirette", "Tirer la cordelette", 0.2, 0.12,
+			Vector3(b.get_center().x, b.position.y + 0.04, b.get_center().z), _sur_tirette)
+	_preparer_porte_cave()
+
+
+## Une prise pour la forme humaine.
+func _prise(nom: String, texte: String, rayon: float, hauteur: float, place: Vector3, action: Callable,
+		prise: Interactable = Interactable.new()) -> Interactable:
+	prise.name = nom
+	prise.prompt = texte
+	prise.requires_human_form = true
+	prise.prompt_height = hauteur
+	prise.add_child(_sphere(rayon))
+	add_child(prise)
+	prise.global_position = place
+	prise.interacted.connect(action)
+	return prise
+
+
+func _preparer_porte_cave() -> void:
+	_pivot_cave = Node3D.new()
+	_pivot_cave.name = "Pivot_Porte_Cave"
+	add_child(_pivot_cave)
+	_pivot_cave.global_position = (find_child("OBJ_Porte_Cave", true, false) as Node3D).global_position
+	for nom in ["OBJ_Porte_Cave", "OBJ_Porte_Cave_Moulures", "OBJ_Porte_Cave_Poignee", "OBJ_Verrou_Platine", "OBJ_Verrou"]:
+		var o := find_child(nom, true, false) as Node3D
+		o.reparent(_pivot_cave)
+		for c in o.find_children("*", "CollisionObject3D", true, false):
+			_corps_porte_cave.append(c)
+			(c as CollisionObject3D).collision_layer = PHYS_MONDE | PHYS_OCCULTEUR
+	_verrou = _prise("Verrou", "Tirer le verrou", 0.2, 0.16, _m(5.53, 5.45, 0.34), _sur_verrou, Verrou.new()) as Verrou
+
+
+## Le geste de l'ombre vers `cible` ; rend la main au contact.
+func _geste(cible: Vector3) -> void:
+	await get_tree().create_timer(ombre.geste_vers(cible)).timeout
+
+
+func _sur_tableau(_o: ShadowController) -> void:
+	if _en_geste:
+		return
+	_en_geste = true
+	await _geste(_tableau.global_position)
+	Son.jouer(&"lampe_choc", _tableau.global_position, -6.0, 0.1)
+	poser_fusible(CIRCUITS[(CIRCUITS.find(fusible) + 1) % CIRCUITS.size()])
+	_en_geste = false
+	if _ampoule.visible and not _plan_ampoule_vu:
+		_plan_ampoule_vu = true
+		_plan_ampoule()
+
+
+func _sur_tirette(_o: ShadowController) -> void:
+	if _en_geste:
+		return
+	_en_geste = true
+	await _geste(_tirette.global_position)
+	tirette_coupee = not tirette_coupee
+	appliquer()
+	Son.jouer(&"lampe_choc", _tirette.global_position, -8.0, 0.25)
+	var y := _cordelette.position.y
+	var t := create_tween()
+	t.tween_property(_cordelette, "position:y", y - 0.05, 0.08)
+	t.tween_property(_cordelette, "position:y", y, 0.25).set_trans(Tween.TRANS_BACK)
+	_en_geste = false
+
+
+func _sur_verrou(_o: ShadowController) -> void:
+	if cave_ouverte or _en_geste:
+		return
+	_en_geste = true
+	await _geste(_verrou.global_position)
+	_verrou.monitorable = false
+	Son.jouer(&"action_cle", _verrou.global_position, -4.0, 0.05)
+	var barre := find_child("OBJ_Verrou", true, false) as Node3D
+	var t := create_tween()
+	t.tween_property(barre, "position:z", barre.position.z - 0.07, 0.18)
+	await t.finished
+	cave_ouverte = true
+	_en_geste = false
+
+
+## La première fois que l'ampoule s'allume : la caméra suit son câble jusqu'à
+## la tirette, sur le palier. Cette lumière a son propre interrupteur.
+func _plan_ampoule() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	ombre.bloquer_commandes(20.0)
+	var cin := Cinematique.new()
+	cin.name = "CinematiqueAmpoule"
+	niveau.add_child(cin)
+	var ampoule := centre(_verre_ampoule)
+	var tirette := _tirette.global_position + Vector3(0.0, 0.2, 0.0)
+	await get_tree().create_timer(0.5).timeout
+	cin.demarrer(cam)
+	_montrer_lieu(&"plan")
+	cin.plan(ampoule + Vector3(0.75, 0.4, 1.5), ampoule, 1.2, 45.0)
+	await get_tree().create_timer(1.6).timeout
+	var vise := Marker3D.new()
+	add_child(vise)
+	vise.global_position = ampoule
+	create_tween().tween_property(vise, "global_position", tirette, 2.4).set_trans(Tween.TRANS_SINE)
+	cin.plan(tirette + Vector3(-0.3, 0.3, 1.25), vise, 2.4, 48.0)
+	await get_tree().create_timer(3.4).timeout
+	vise.queue_free()
+	_montrer_lieu(lieu)
+	await cin.terminer(1.0)
+	ombre.debloquer_commandes()
+
+
 # --- Le hall (tools/blender/hall_refonte.py) -----------------------------------------
 
 func _hall() -> void:
 	_perron = find_child("LUM_Perron", true, false) as OmniLight3D
-	_ampoule = find_child("LUM_Ampoule_Cave", true, false) as OmniLight3D
 	for l in [_perron, _ampoule]:
 		l.light_size = 0.0
 	# Des portes de 4 cm : avec le décalage d'ombre par défaut, la lumière
@@ -377,7 +643,8 @@ func _hall() -> void:
 	poser_vue(palier, FOND_PALIER, null, 0.5).set_shader_parameter(&"profondeur", 6.0)
 	var eau := ShaderMaterial.new()
 	eau.shader = preload("res://shaders/filet_eau.gdshader")
-	(find_child("SET_Filet_Eau", true, false) as MeshInstance3D).material_override = eau
+	for nom in ["SET_Filet_Eau", "SET_Filet_Eau_Cave"]:
+		(find_child(nom, true, false) as MeshInstance3D).material_override = eau
 	# La salle de bain n'est pas encore refaite : sa porte arrête l'ombre.
 	var bouchon := StaticBody3D.new()
 	bouchon.name = "Bouchon_Bain"
@@ -389,14 +656,6 @@ func _hall() -> void:
 	bouchon.add_child(plein)
 	add_child(bouchon)
 	bouchon.position = _m(6.46, 5.45, 3.0)
-	var tableau := Interactable.new()
-	tableau.name = "Tableau_Cave"
-	tableau.prompt = "Déplacer le fusible"
-	tableau.prompt_height = 0.2
-	tableau.add_child(_sphere(0.25))
-	add_child(tableau)
-	tableau.position = _m(5.35, 5.6, 0.2)
-	tableau.interacted.connect(_sur_tableau)
 	# La sortie, sur le perron.
 	var zone := ExitZone.new()
 	zone.name = "Sortie_Perron"
@@ -423,22 +682,35 @@ func _arrivee() -> void:
 
 func _cameras() -> void:
 	_camera("Salon", _m(-4.2, -1.75, 4.6), _m(-3.45, 3.3, 0.2), Vector3(-3.6, 1.2, -3.0), Vector3(6.9, 3.2, 6.0))
-	_camera("Hall", _m(2.5, -1.7, 4.4), _m(3.0, 3.9, 0.2), Vector3(3.45, 0.3, -3.5), Vector3(6.4, 1.4, 9.0))
+	_camera("Hall", _m(2.5, -1.7, 4.4), _m(3.0, 3.9, 0.2), Vector3(2.85, 0.3, -3.5), Vector3(5.2, 1.4, 9.0))
 	_camera("Etage", _m(3.2, -1.9, 4.9), _m(3.4, 4.6, 2.1), Vector3(3.45, 2.7, -3.5), Vector3(6.4, 3.4, 9.0))
+	_zone("Hall", "Pied_Escalier", Vector3(6.05, 0.3, -1.4), Vector3(1.2, 1.4, 4.8))
+	# Le palier de la cave, vu de sous l'escalier du hall : ses deux portes.
+	_camera("Palier", _m(7.4, 5.36, 1.5), _m(5.66, 5.24, 0.2), Vector3(5.98, 0.24, -5.0), Vector3(1.06, 1.48, 2.2), 56.0, 0.1)
+	_camera("Cave", _m(9.9, 0.5, 1.1), _m(7.8, 4.0, -1.8), Vector3(7.93, -1.6, -3.5), Vector3(5.2, 2.2, 3.4), 60.0)
+	_zone("Cave", "Fond", Vector3(7.68, -1.6, -5.6), Vector3(4.7, 2.2, 0.8))
+	_zone("Cave", "Marchepied", Vector3(10.2, -2.2, -5.6), Vector3(0.6, 1.0, 0.8))
+	# En haut du marchepied, le tableau de près.
+	_camera("Tableau", _m(10.19, 4.85, -0.55), _m(10.19, 5.98, -1.25), Vector3(10.2, -1.1, -5.7), Vector3(0.6, 1.2, 0.9), 62.0, 0.15)
 
 
-func _camera(nom: String, place: Vector3, vise: Vector3, milieu: Vector3, taille: Vector3) -> void:
+func _camera(nom: String, place: Vector3, vise: Vector3, milieu: Vector3, taille: Vector3,
+		ouverture := 58.0, derive := 0.3) -> void:
 	var cam := FixedCamera.new()
 	cam.name = "Cam" + nom
-	cam.fov = 58.0
+	cam.fov = ouverture
 	cam.position = place
 	cam.aim_point = vise
-	cam.max_drift = 0.3
+	cam.max_drift = derive
 	cam.target = ombre
 	add_child(cam)
+	_zone(nom, "", milieu, taille)
+
+
+func _zone(nom: String, suite: String, milieu: Vector3, taille: Vector3) -> void:
 	var zone := CameraZone.new()
-	zone.name = "Zone" + nom
-	zone.camera = cam
+	zone.name = "Zone" + nom + suite
+	zone.camera = get_node("Cam" + nom) as Camera3D
 	var forme := CollisionShape3D.new()
 	var boite := BoxShape3D.new()
 	boite.size = taille

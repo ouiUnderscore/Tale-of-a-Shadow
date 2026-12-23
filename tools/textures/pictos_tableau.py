@@ -8,12 +8,17 @@ dessinés à la main, au feutre, sur une bande de papier jaunie.
 Création du jeu, sans source externe. Lancer avec le Python du système
 (numpy, Pillow) :   python tools/textures/pictos_tableau.py
 
+Avec l'option --circuits : l'étiquette de la maison refaite (refonte du 23/12),
+pictos_circuits_diff_1k.jpg : la porte d'entrée et sa lanterne, la télé,
+l'ampoule de la cave.
+
 Écrit blender/textures/pictos_tableau_diff_1k.jpg (1024 × 256). Dans cave.py,
 l'étiquette est collée au-dessus des trois emplacements ; ses UV couvrent
 toute l'image (un tiers par emplacement).
 """
 import math
 import os
+import sys
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -104,20 +109,66 @@ def escalier(d, ox):
     trait(d, [(ox + 122, 202), (ox + 152, 202), (ox + 152, 172)], 6)
 
 
+def entree(d, ox):
+    # La porte, sa vitre à petits bois, et dehors la lanterne qui brille.
+    trait(d, [(ox + 70, 214), (ox + 70, 50), (ox + 160, 50), (ox + 160, 214)])
+    trait(d, [(ox + 50, 214), (ox + 290, 214)])
+    trait(d, [(ox + 88, 70), (ox + 142, 70), (ox + 142, 122), (ox + 88, 122), (ox + 88, 70)], 5)
+    trait(d, [(ox + 115, 70), (ox + 115, 122)], 4)
+    trait(d, [(ox + 88, 96), (ox + 142, 96)], 4)
+    trait(d, [(ox + 143, 150), (ox + 147, 154)], 8)
+    trait(d, [(ox + 160, 62), (ox + 236, 62), (ox + 236, 84)], 5)
+    trait(d, [(ox + 216, 98), (ox + 236, 84), (ox + 256, 98)], 6)
+    trait(d, [(ox + 218, 98), (ox + 224, 138), (ox + 248, 138), (ox + 254, 98)], 6)
+    for a in (35, 90, 145):
+        c, t = math.cos(math.radians(a)), math.sin(math.radians(a))
+        trait(d, [(ox + 236 + 30 * c, 132 + 24 * t), (ox + 236 + 54 * c, 132 + 48 * t)], 5)
+
+
+def tele(d, ox):
+    trait(d, [(ox + 66, 84), (ox + 274, 84), (ox + 274, 196), (ox + 66, 196), (ox + 66, 84)])
+    trait(d, [(ox + 84, 100), (ox + 220, 100), (ox + 220, 180), (ox + 84, 180), (ox + 84, 100)], 5)
+    trait(d, [(ox + 122, 40), (ox + 166, 84), (ox + 214, 36)], 6)
+    for y in (116, 140):
+        d.line(tremble(arc(ox + 247, y, 8, 8, 0, 370)), fill=ENCRE, width=5, joint="curve")
+    trait(d, [(ox + 92, 196), (ox + 86, 216)], 6)
+    trait(d, [(ox + 248, 196), (ox + 254, 216)], 6)
+    for y in (122, 142, 162):                               # la neige
+        trait(d, [(ox + 98 + (y % 3) * 6, y), (ox + 200 - (y % 5) * 7, y)], 3)
+
+
+def ampoule_cave(d, ox):
+    # L'ampoule nue au bout de son fil, au-dessus des marches.
+    trait(d, [(ox + 196, 18), (ox + 196, 50)], 5)
+    trait(d, [(ox + 186, 50), (ox + 206, 50), (ox + 206, 66), (ox + 186, 66), (ox + 186, 50)], 5)
+    d.line(tremble(arc(ox + 196, 92, 27, 27, -70, 250)), fill=ENCRE, width=6, joint="curve")
+    for a in (0, 45, 90, 135, 180):
+        c, t = math.cos(math.radians(a)), math.sin(math.radians(a))
+        trait(d, [(ox + 196 + 38 * c, 92 + 38 * t), (ox + 196 + 54 * c, 92 + 54 * t)], 5)
+    x, y, pts = ox + 56, 112, [(ox + 30, 112)]
+    for _ in range(3):
+        pts += [(x, y), (x, y + 34)]
+        x, y = x + 44, y + 34
+    trait(d, pts + [(ox + 296, y)])
+
+
 def main():
+    refonte = "--circuits" in sys.argv
+    dessins = (entree, tele, ampoule_cave) if refonte else (casserole_lampe, canape, escalier)
+    sortie = SORTIE.replace("pictos_tableau", "pictos_circuits") if refonte else SORTIE
     img = papier()
     d = ImageDraw.Draw(img)
     tiers = L / 3
-    for i, dessin in enumerate((casserole_lampe, canape, escalier)):
+    for i, dessin in enumerate(dessins):
         dessin(d, i * tiers - 2)
         if i:
             # Un trait de séparation, à la règle, un peu de travers.
             x = i * tiers + rng.normal(0, 2)
             d.line([(x, 18), (x + 3, H - 18)], fill=(70, 64, 58), width=3)
     img = img.filter(ImageFilter.GaussianBlur(0.7))
-    os.makedirs(os.path.dirname(SORTIE), exist_ok=True)
-    img.save(SORTIE, quality=92)
-    print("écrit", SORTIE)
+    os.makedirs(os.path.dirname(sortie), exist_ok=True)
+    img.save(sortie, quality=92)
+    print("écrit", sortie)
 
 
 if __name__ == "__main__":

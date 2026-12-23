@@ -1,5 +1,6 @@
 extends SceneTree
-## Le salon refait et le hall gris (refonte du 23/12), joués en entier :
+## Le hall et le salon refaits (refonte du 23/12), joués en entier (la cave :
+## tests/test_cave_refonte.gd) :
 ##   godot --headless --fixed-fps 60 --path . -s res://tests/test_salon_refonte.gd
 ## Les trois passages (fusible sur le salon, la cave, le salon), et les
 ## raccourcis qui ne doivent pas marcher. Cotes de la carte : y vers la façade.
@@ -28,6 +29,8 @@ func _run() -> void:
 	_ombre = _niveau.get_node("Shadow")
 	_capteur = _ombre.get_node("LightSensor")
 	_ombre.etirement_fini.connect(func(passe: bool): _fins.append(passe))
+	_piece._plan_perron_vu = true       # vu dans test_cave_refonte
+	_poser(4.9, 5.2)
 	await _frames(40)
 
 	print("== L'escalier et la lune")
@@ -67,11 +70,8 @@ func _run() -> void:
 	_check(_x() < -0.12, "on passe sous la porte du salon (x %.2f)" % _x())
 
 	print("== Premier passage : fusible sur le salon")
-	_poser(5.2, 5.5)
+	_piece.poser_fusible(&"salon")
 	await _frames(5)
-	await _appui(&"interact")
-	await _frames(40)
-	_check(_piece.fusible == &"salon", "du tableau, le courant passe au salon")
 	for c in _piece.CHAINES:
 		_piece.chaine = c
 		_piece.appliquer()
@@ -98,12 +98,12 @@ func _run() -> void:
 	_check(_ombre.light_level < 0.02, "sous le canapé, noir total même sur la neige (%.3f)" % _ombre.light_level)
 	var fil := _lumiere(0.2, 4.3)
 	_check(fil > 0.1, "sous la porte du salon, un fil de lumière dans le hall (%.2f)" % fil)
-	# Le retour au tableau, à pied d'un bout à l'autre, télé sur la neige.
+	# Le retour vers la cave, à pied d'un bout à l'autre, télé sur la neige.
 	var encre := 1.0
 	for but in [Vector2(-2.7, 2.6), Vector2(-0.9, 3.3), Vector2(-0.2, 4.3), Vector2(-0.18, 4.6), Vector2(0.45, 4.6), Vector2(3.0, 4.4), Vector2(5.2, 5.4)]:
 		await _aller(but.x, but.y, 400)
 		encre = minf(encre, _ombre.ink)
-	_check(not _ombre.is_dead and _x() > 5.0, "du canapé au tableau à pied, sur la neige (x %.2f, encre au plus bas %.2f)" % [_x(), encre])
+	_check(not _ombre.is_dead and _x() > 5.0, "du canapé à la porte de la cave à pied, sur la neige (x %.2f, encre au plus bas %.2f)" % [_x(), encre])
 	await _tenter_entree("neige, porte du salon fermée")
 
 	print("== Deuxième passage : fusible sur la cave")

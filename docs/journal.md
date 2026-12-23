@@ -973,3 +973,16 @@ fait, et la correction.
 - La lumière passait autour des portes et en points blancs à travers la façade : il manquait les tasseaux où bute une vraie porte, et l'épaisseur du mur.
 - Elle a accusé le perron pour ces points blancs ; c'était la lune.
 - En lançant les tests en parallèle, elle avait rendu celui du jardin instable : le calcul de l'étirement dépendait de la charge de la machine. Il se compte maintenant en cases pendant les tests.
+
+
+## 23/12 : la cave refaite, avec son décor
+
+**La demande.** Le hall convient. Passer à la cave.
+
+**Ce qui est fait.** La cave à sa vraie place, sous le hall : le palier et ses deux portes, le verrou, le tableau aux trois circuits, la tirette. On joue maintenant d'un trait de la cave à la porte d'entrée.
+
+**Ce que l'IA a mal fait.**
+- La lune du hall entrait par le soupirail : une tache qui brûle au milieu de la cave, même courant coupé. En réunissant les pièces, leurs lumières se mélangent.
+- La flaque glissait sous l'escalier ajouré. Avec des contremarches un peu en retrait, elle se cognait ensuite au rebord des marches.
+- Le palier était d'abord filmé dans l'axe : la porte du hall et son verrou se voyaient par la tranche. Même erreur que dans la cuisine grise.
+- Le verrou, en métal sombre, ne se voyait pas dans le noir ; il est posé sur une plaque claire.

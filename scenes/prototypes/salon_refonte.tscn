@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="4_hud"]
 [ext_resource type="PackedScene" path="res://assets/levels/salon_refonte/salon_refonte.glb" id="5_glb"]
 [ext_resource type="PackedScene" path="res://assets/levels/hall_refonte/hall_refonte.glb" id="6_hall"]
+[ext_resource type="PackedScene" path="res://assets/levels/cave_refonte/cave_refonte.glb" id="7_cave"]
 
 [sub_resource type="Environment" id="Env_salon"]
 background_mode = 1
@@ -38,13 +39,16 @@ environment = SubResource("Env_salon")
 
 [node name="Piece" type="Node3D" parent="."]
 script = ExtResource("2_piece")
-titre = "Salon et hall refaits"
-etendue = AABB(-7.2, -0.1, -8.4, 13.8, 5.5, 8.6)
+titre = "Cave, hall et salon refaits"
+etendue = AABB(-7.2, -2.6, -8.4, 17.8, 8.0, 8.6)
 
 [node name="Decor" parent="Piece" instance=ExtResource("5_glb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -1)
 
 [node name="DecorHall" parent="Piece" instance=ExtResource("6_hall")]
+
+[node name="DecorCave" parent="Piece" instance=ExtResource("7_cave")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.4, -2.4, -2)
 
 [node name="Shadow" parent="." instance=ExtResource("3_ombre")]
 collision_layer = 4
