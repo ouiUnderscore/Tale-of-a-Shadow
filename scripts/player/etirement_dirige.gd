@@ -6,7 +6,8 @@ extends Node3D
 ## On maintient la touche et l'on avance soi-même dans une ombre portée. Une
 ## partie de la flaque reste au départ (l'ancre), un fil d'encre la relie à la
 ## tête, tendu comme un élastique :
-## - on relâche avant le bout : la tête revient à l'ancre, sans perte ;
+## - on relâche là où toute la flaque tient à l'ombre : elle y passe ;
+## - on relâche ailleurs : la tête revient à l'ancre, sans perte ;
 ## - la lumière baisse, l'ombre pâlit : pareil, la tête revient ;
 ## - au bout de l'ombre (plus rien devant, en s'éloignant de la lumière), ou
 ##   de l'autre côté d'un jour trop fin : toute la flaque y passe.
@@ -71,6 +72,8 @@ const LUMIERE_CALME := 0.06
 const CALME_MIN := 0.6
 ## Au bout, la flaque entière se pose à cette distance du bord, au plus (m).
 const RETRAIT := 0.3
+## La main lâchée peut se reformer jusqu'à cette distance en arrière (m).
+const RECUL_MAIN := 0.15
 ## La main regarde jusqu'où l'ombre continue (m), et dans quelles directions (degrés).
 const REGARD: Array[float] = [0.05, 0.1]
 const TOUR := 15
@@ -146,6 +149,7 @@ var _entoure: Node3D
 ## sol d'où elle est partie, dernier coude du fil.
 var _mur := Vector3.ZERO
 var _pied := Vector3.ZERO
+var _cote_garde := 0.0               # le côté choisi pour contourner un obstacle, au mur
 var _doigt_mur := Vector3.ZERO        # le mur où l'aperçu grimpe (nul : au sol)
 var _du_pied := false                # partie du pied d'un mur, sans ombre au sol
 ## Dernier point avant un jour trop fin (INF : pas dans un jour).
@@ -219,6 +223,7 @@ func commencer() -> bool:
 		_fil.append(_pied)
 		_tete = mur.pied + Vector3.UP * 0.02
 		_cap = Vector3.UP
+		_cote_garde = 0.0
 		phase = Phase.TENDRE
 	return true
 
@@ -386,7 +391,7 @@ func _tendre(delta: float) -> void:
 	_chemin.epaisseur = EPAISSEUR * ombre.echelle
 	var guidee := guide != Vector3.INF
 	if not guidee and not Input.is_action_pressed(&"etirer"):
-		_lacher(_bout_atteint())
+		_lacher(_bout_atteint() or _peut_rester())
 		return
 	if _mur != Vector3.ZERO:
 		_suivre_la_maree()
@@ -545,6 +550,7 @@ func _toucher_le_mur(dir: Vector3) -> void:
 	_fil.append(_tete)
 	_pied = _tete
 	_mur = n
+	_cote_garde = 0.0
 	_tete = p
 	_cap = Vector3.UP
 
@@ -602,14 +608,30 @@ func _grimper(voulu: Vector3, pas: float) -> void:
 	for v in essais:
 		if v.length() < 0.2 or not _tient_au_mur(_tete + v * pas, _mur):
 			continue
+		if v.y > 0.0:
+			_cote_garde = 0.0      # elle monte : l'obstacle est passé
 		_tete += v * pas
-		_cap = _cap.slerp(v.normalized(), 0.2).normalized() if _cap.dot(v) > -0.9 * v.length() else v.normalized()
+		var sens := v.normalized()
+		_cap = _cap.lerp(sens, 0.2).normalized() if _cap.dot(sens) > -0.9 else sens
 		return
 
 
 ## De quel côté l'ombre monte plus haut, tout près : 1, -1, ou 0 si nulle part.
+## Une fois choisi, on s'y tient : entre deux issues aussi proches, la main
+## hésitait, un pas à gauche, un pas à droite, et n'avançait plus.
 func _cote_plus_haut(travers: Vector3) -> float:
-	var ouverts := {1.0: true, -1.0: true}
+	if _cote_garde != 0.0:
+		var garde := _issue(travers, [_cote_garde])
+		if garde != 0.0:
+			return garde
+	_cote_garde = _issue(travers, [1.0, -1.0])
+	return _cote_garde
+
+
+func _issue(travers: Vector3, cotes: Array) -> float:
+	var ouverts := {}
+	for s: float in cotes:
+		ouverts[s] = true
 	for k in range(1, int(DETOUR / PAS_DETOUR) + 1):
 		for s: float in ouverts.keys():
 			var p := _tete + travers * s * k * PAS_DETOUR
@@ -805,7 +827,7 @@ func _essayer(dir: Vector3, d: float) -> bool:
 		_tendre_fil(avant)
 		var bouge := (_tete - avant) * Vector3(1, 0, 1)
 		if bouge.length() > 1e-4:
-			_cap = _cap.slerp(bouge.normalized(), 0.2).normalized() if _cap.dot(bouge) > -0.9 * bouge.length() else bouge.normalized()
+			_cap = _cap.lerp(bouge.normalized(), 0.2).normalized() if _cap.dot(bouge) > -0.9 * bouge.length() else bouge.normalized()
 		return true
 	return false
 
@@ -918,6 +940,24 @@ func _bout_atteint() -> bool:
 	return _bloquee >= BLOQUEE or _ferme(_marche if _marche.dot(_sens) > 0.6 else _sens)
 
 
+## Vrai si toute la flaque tient là où est la main, sans brûler : on y est arrivé,
+## même si l'ombre continue. Près d'un objet à saisir, non : la main était venue
+## pour lui, et la flaque reste à son abri.
+func _peut_rester() -> bool:
+	if _mur != Vector3.ZERO or _dans_le_jour() or _prise or _cible or longueur() < ombre.etirement_min:
+		return false
+	# Collée à un mur, elle se reforme un peu en retrait (voir `_lacher`).
+	_trajet = _points()
+	var l := _mesurer(_trajet)
+	var s := l
+	while s > maxf(l - RECUL_MAIN, 0.0):
+		var p := _point_du_trajet(s)
+		if _tient_entiere(p) and not _brule(p):
+			return true
+		s -= 0.02
+	return false
+
+
 ## Vrai si l'ombre ne continue pas vers `dir`, même en se décalant un peu.
 func _ferme(dir: Vector3) -> bool:
 	for a in DEVANT:
@@ -966,7 +1006,11 @@ func _tient_entiere(p: Vector3) -> bool:
 	q.transform = Transform3D(Basis.IDENTITY, p + Vector3.UP * (_hauteur_sol + 0.02 * ombre.echelle) + forme.position)
 	q.collision_mask = ombre.collision_mask
 	q.exclude = [ombre.get_rid()]
-	return capteur.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+	if not capteur.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+		return false
+	# Une porte est creuse pour la physique : entre ses deux faces, rien ne touche.
+	# On n'y est pas pour autant : le bois passe au-dessus.
+	return _rayon_libre(p, p + Vector3.UP * (forme.shape as CylinderShape3D).height, 0.003)
 
 
 # --- Lâcher ----------------------------------------------------------------------

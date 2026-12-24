@@ -12,7 +12,8 @@ Le parcours de la maison est repris de zéro (`docs/refonte_maison.md`), et **le
 - [ ] Retours du deuxième essai complet (24/12), dans cet ordre : « s'étirer » avec une seule touche et la main qui saisit par l'ombre (faits, à essayer dans la cuisine) ; le salon (fait, à essayer : l'ombre du fauteuil grimpe sur la bibliothèque, la main y monte et fait tomber l'antenne ; touche 7, puis sous la porte du salon) ; les dessins (faits, à essayer : douze feuilles à l'encre, le problème quand on bute, l'idée 75 s plus tard si l'on est encore bloqué) ; le jardin (fait, à essayer, touche 9 : décor refait, niche à l'endroit, pieds de balançoire trop fins pour passer sans s'étirer).
 - [ ] Retours du troisième essai (24/12), dans cet ordre : le portemanteau (fait, à essayer) ; la flaque qui réfléchit façon cartoon (faite, à essayer) ; la télé, une chaîne = un besoin (faite, à essayer) ; le fusible, chaque position ouvre quelque chose (fait, à essayer : une lampe au sol de la cave monte l'ombre d'un poteau jusqu'au verrou).
 - [ ] « S'étirer » doit être nécessaire et se voir : la cuisine est faite (le balai ; à essayer). Le jardin aussi (à pied, on y brûle ; à essayer). Reste à vérifier le salon.
-- [ ] Revenir à la cuisine par la bonde après la cave remet la maison à son état d'arrivée (fusible, verrou) : à garder ou à noter dans `Monde`.
+- [x] Repartir par la bonde n'efface plus la maison : fusible, portes, antenne et meubles sont notés dans `Monde` (24/12).
+- [ ] Chasse aux bugs du 24/12 (faite, à essayer) : lâcher l'étirement là où la flaque tient la laisse sur place ; livres tombés au salon, sans lesquels on mourait entre la malle et le fauteuil. Détail dans `docs/journal.md`.
 
 Tout ce qui suit décrit l'ancien parcours, sauf la chambre et le jardin.
 

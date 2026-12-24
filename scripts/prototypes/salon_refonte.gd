@@ -37,6 +37,9 @@ const CUISINE := "res://scenes/prototypes/cuisine_refonte.tscn"
 const JARDIN := "res://scenes/levels/jardin.tscn"
 const EMPLACEMENTS: Array[StringName] = [&"entree", &"cave", &"salon"]
 const VOYANTS := {&"entree": "OBJ_Voyant_Entree", &"salon": "OBJ_Voyant_Salon", &"cave": "OBJ_Voyant_Cave"}
+## Ce que la maison garde quand on la quitte par la bonde (voir `_laisser`).
+const GARDE: Array[StringName] = [&"fusible", &"chaine", &"deverrouillee", &"porte_ouverte", &"cave_ouverte",
+		&"_plan_perron_vu", &"_plan_courant_vu", &"_plan_ampoule_vu", &"_plan_vu", &"_aide_vue"]
 const PAS_EMPLACEMENT := 0.35 / 3.0
 ## Où l'on arrive : de la chambre, de la cuisine.
 const ETAGE := Vector3(0.6, 2.82, -5.4)
@@ -246,7 +249,42 @@ func _preparer() -> void:
 		fusible = &"salon"
 		cave_ouverte = true
 		_oter_le_verrou()
+	if arrivee == &"Entree_Cuisine":
+		_retrouver(Monde.lire("maison/etat", {}))
 	appliquer()
+
+
+## On est reparti par la bonde, puis revenu par la cuisine : la maison est comme
+## on l'a laissée.
+func _laisser() -> void:
+	var etat := {
+		"pouf": pouf.global_position, "fauteuil": fauteuil.global_position,
+		"angle_porte": angle_porte, "antenne_tombee": antenne_tombee,
+	}
+	for nom in GARDE:
+		etat[nom] = get(nom)
+	Monde.noter("maison/etat", etat)
+
+
+func _retrouver(etat: Dictionary) -> void:
+	if etat.is_empty():
+		return
+	for nom in GARDE:
+		set(nom, etat[nom])
+	pouf.global_position = etat.pouf
+	fauteuil.global_position = etat.fauteuil
+	angle_porte = etat.angle_porte
+	if cave_ouverte:
+		_oter_le_verrou()
+	if deverrouillee:
+		_echarpe.monitorable = false
+	if etat.antenne_tombee:
+		antenne_tombee = true
+		chaine = &"neige"
+		_antenne.get_node("Prise").queue_free()
+		_antenne.collision_layer = 0
+		_antenne.global_position = Vector3(_antenne.global_position.x + 0.1, 0.06, _antenne.global_position.z + 0.42)
+		_antenne.rotation = Vector3(1.75, 0.5, 0.0)
 
 
 func _entrer() -> void:
@@ -628,7 +666,9 @@ func _ou(p: Vector3) -> StringName:
 		return &"cave"
 	if p.y > 2.4 and p.x > 6.42:
 		return &"bain" if p.x > 6.55 else lieu      # sous sa porte, on y est encore
-	if p.x > 5.45 and p.y < 1.0 and p.z < -3.9:
+	# Jusque dans l'épaisseur de la porte du hall : la main qui la touche n'y est
+	# pas passée, et une mort ne doit pas mener de l'autre côté.
+	if p.x > 5.41 and p.y < 1.0 and p.z < -3.9:
 		return &"palier"
 	if p.x < -0.3:
 		return &"salon"
@@ -1265,6 +1305,7 @@ func _plonger() -> void:
 	if _plonge:
 		return
 	_plonge = true
+	_laisser()
 	ombre.bloquer_commandes(3600.0)
 	var trou := repere(&"Bonde").global_position
 	Son.jouer(&"glisse_flaque", trou, -6.0, 0.1)

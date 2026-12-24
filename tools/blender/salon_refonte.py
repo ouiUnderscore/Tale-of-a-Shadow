@@ -55,6 +55,11 @@ BAIE = (3.6, 6.5, 0.45, 2.25)
 POUF = (6.45, 3.6, 0.25, 0.38)              # x, y, rayon, hauteur
 FAUTEUIL = (0.55, 1.33, 2.95, 3.7)          # il roule vers la télé (salon_refonte.gd)
 MALLE = (2.0, 2.35, 0.5, 0.36, 0.38)         # x, y, tailles
+# Des livres tombés, l'étape entre la malle et le fauteuil, puis entre la malle et
+# le canapé : (x, y), puis chaque livre (longueur, largeur, épaisseur, angle).
+PILES = [((1.65, 2.85), [(0.34, 0.26, 0.055, 0.0), (0.32, 0.25, 0.045, 0.16), (0.33, 0.24, 0.05, -0.12), (0.29, 0.22, 0.04, 0.3), (0.26, 0.2, 0.035, 0.05)]),
+         ((2.34, 2.02), [(0.25, 0.21, 0.06, 0.06), (0.25, 0.2, 0.05, -0.1), (0.23, 0.2, 0.06, 0.12), (0.22, 0.19, 0.05, -0.04)]),
+         ((2.8, 1.99), [(0.25, 0.2, 0.06, -0.08), (0.24, 0.2, 0.055, 0.1), (0.24, 0.2, 0.06, -0.02), (0.23, 0.19, 0.045, 0.14)])]
 ANTENNE = (1.2, 4.72, 2.0)                 # sur la bibliothèque, au bord
 POIGNEE = (PORTE[0] + 0.08, 1.0)            # y, z
 TELE = V((0.5, YTV, 0.9))
@@ -357,6 +362,29 @@ def malle(M):
     objet("SET_Malle_Ferrures", bm, [M["laiton"]], sans_collision=1)
 
 
+def piles(M):
+    """De gros livres tombés de la bibliothèque, autour de la malle. Leurs ombres
+    coupent les traversées : sans elles, sur le dessin animé, on fondait à
+    mi-chemin du fauteuil, et sur la neige, en revenant au canapé."""
+    couvertures = [bmesh.new() for _ in M["livres"]]
+    pages = bmesh.new()
+    i = 0
+    for (x, y), livres in PILES:
+        z = 0.0
+        for lx, ly, h, a in livres:
+            r = Matrix.Rotation(a, 4, "Z")
+            bm = couvertures[i % len(couvertures)]
+            for zz in (z + 0.003, z + h - 0.003):
+                boite(bm, V((x, y, zz)), (lx, ly, 0.006), rot=r)
+            boite(bm, V((x, y, z + h / 2)) + r @ V((0.0, -ly / 2 + 0.003, 0.0)), (lx, 0.006, h), rot=r)
+            boite(pages, V((x, y, z + h / 2)) + r @ V((0.0, -0.002, 0.0)), (lx - 0.016, ly - 0.016, h - 0.01), rot=r)
+            z += h
+            i += 1
+    for k, bm in enumerate(couvertures):
+        objet("SET_Pile_Livres_%d" % (k + 1), bm, [M["livres"][k]])
+    objet("SET_Pile_Pages", pages, [M["papier"]])
+
+
 def tapis(M):
     x0, x1, y0, y1 = 0.75, 3.35, 0.15, 2.45
     bm = bmesh.new()
@@ -398,6 +426,7 @@ def construire():
     buffet(M)
     petits_meubles(M)
     malle(M)
+    piles(M)
     tapis(M)
     # La télé (circuit du salon), devant l'écran ; la lanterne de la terrasse
     # (circuit de l'entrée), qu'on voit par la baie.

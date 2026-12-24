@@ -258,7 +258,24 @@ static func poser_vue(vitre: MeshInstance3D, fond: Texture2D, fond_eteint: Textu
 		vue.set_shader_parameter(&"proche", proche)
 		vue.set_shader_parameter(&"a_proche", true)
 	vitre.material_override = vue
+	_vitre_pleine(vitre)
 	return vue
+
+
+## On ne traverse pas une vitre. La lumière, si : ce corps n'est pas un occulteur.
+static func _vitre_pleine(vitre: MeshInstance3D) -> void:
+	var boite := vitre.get_aabb()
+	var corps := StaticBody3D.new()
+	corps.name = "Vitre_Pleine"
+	corps.collision_layer = PHYS_MONDE
+	corps.collision_mask = 0
+	var forme := CollisionShape3D.new()
+	var pave := BoxShape3D.new()
+	pave.size = boite.size.max(Vector3.ONE * 0.04)
+	forme.shape = pave
+	forme.position = boite.get_center()
+	corps.add_child(forme)
+	vitre.add_child(corps)
 
 
 ## Centre global d'un MeshInstance3D.

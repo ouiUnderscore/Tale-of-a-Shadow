@@ -1248,3 +1248,22 @@ fait, et la correction.
 - Son premier plan, déjà validé, supposait que l'ampoule du plafond pouvait éclairer le verrou. Mesuré avant de construire : faux, il manquait 1,10 m. Elle a dû proposer un autre plan.
 - Le test du retour à pied annonçait une encre pleine : il ne regardait qu'aux arrêts. L'ombre mourait en route et réapparaissait au palier. Suivie image par image, la mort s'est vue, et une grande caisse a été ajoutée pour faire de l'ombre.
 - Rien ne disait au joueur qu'on pouvait s'étirer au pied de la porte. Vu seulement sur les images.
+
+## 24/12 : essayer de casser le jeu
+
+**La demande.** « Essaie de casser le jeu : sauter des étapes, faire buguer avec l'étirement. Parfois je m'étire, j'arrive, je lâche, et ça me remet à ma place de départ. »
+
+**Ce qui est fait.** Un robot appuie au hasard sur les touches et signale les chutes, les murs traversés, les blocages (`tools/tests/singe.gd`). Un autre joue la démo entière sans tricher (`tools/video/pilote_demo.gd`). Corrigés :
+- Lâcher la touche là où toute la flaque tient sans brûler : elle y reste.
+- Le salon ne pouvait pas être fini : une fois la chaîne changée, on mourait entre la malle et le fauteuil. Des livres tombés font des abris.
+- On sortait de la cuisine par la fenêtre, dans le vide. Les vitres sont solides.
+- Coincée sous un meuble, la flaque traversait le plancher et tombait sans fin.
+- Sous la porte d'entrée, elle se reformait dans l'épaisseur du bois.
+- Mourir la main contre la porte de la cave faisait passer de l'autre côté.
+- Repartir par la bonde effaçait tout ce qu'on avait fait dans la maison.
+- Prise dans un mur, elle y restait : elle revient à sa dernière place libre.
+
+**Ce que l'IA a mal fait.**
+- Le salon infaisable venait d'elle (« une chaîne, un besoin »). Ses tests posaient l'ombre derrière le fauteuil avant de changer de chaîne : personne ne faisait le trajet.
+- Sur la neige, un test disait « on y arrive, encre pleine » : l'ombre mourait en route et réapparaissait au bon endroit. Le même piège que dans la cave, le même jour. Le test compte maintenant les morts.
+- Sa première protection contre les chutes bloquait la flaque sous la porte d'entrée. Seule la suite complète l'a vu.

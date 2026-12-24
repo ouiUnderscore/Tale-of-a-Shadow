@@ -57,6 +57,31 @@ func _run() -> void:
 	await _arrivee("Entree_Cuisine", true)
 	await _recommencer("Entree_Cuisine", true)
 
+	print("--- 3 bis. Repartir par la bonde n'efface pas la maison")
+	var maison := current_scene.get_node("Piece")
+	maison.poser_fusible(&"salon")
+	maison.cave_ouverte = true
+	maison.deverrouillee = true
+	maison.pouf.global_position += Vector3(0.0, 0.0, 0.6)
+	maison.fauteuil.global_position.z += 0.8
+	maison.antenne_tombee = true
+	maison.chaine = &"neige"
+	await _frames(120)
+	var place: Vector3 = maison.pouf.global_position
+	var recul: float = maison.fauteuil.global_position.z
+	maison._plonger()
+	if not await _attendre(TUYAU) or not await _attendre(CUISINE):
+		return _fin()
+	await _frames(20)
+	current_scene.get_node("Piece")._arrivee()
+	if not await _attendre(MAISON):
+		return _fin()
+	await _frames(20)
+	maison = current_scene.get_node("Piece")
+	_check(maison.fusible == &"salon" and maison.cave_ouverte and maison.deverrouillee and maison.antenne_tombee and maison.chaine == &"neige",
+			"le fusible, les portes et l'antenne sont comme on les a laissés")
+	_check(maison.pouf.global_position.distance_to(place) < 0.05 and absf(maison.fauteuil.global_position.z - recul) < 0.05, "le pouf et le fauteuil aussi")
+
 	print("--- 4. De la porte d'entrée au jardin")
 	current_scene.get_node("Piece")._arrivee()
 	if not await _attendre(JARDIN):

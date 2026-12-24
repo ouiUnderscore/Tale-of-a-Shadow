@@ -250,6 +250,10 @@ var etirer_murs: bool = false
 ## Une lumière venue d'en dessous n'éclaire que le mur : la main part alors de son
 ## pied, sans ombre au sol (le palier de la cave).
 var etirer_du_pied: bool = false
+## Depuis quand elle pousse sans avancer (s), et la dernière place où elle tenait.
+const DELAI_PRISE := 0.35
+var _prise_depuis := 0.0
+var _place_libre := Vector3.INF
 ## Vrai quand cet étirement existe : le HUD montre alors la touche.
 var indice_etirer: bool = false
 ## L'aperçu (22/12 : on ne savait pas où l'étirement allait mener) : à
@@ -518,7 +522,22 @@ func _physics_process(delta: float) -> void:
 	var fall_speed := -velocity.y
 	var was_on_floor := is_on_floor()
 	var wanted := Vector3(velocity.x, 0.0, velocity.z) * delta
+	var d_ou := global_position
 	move_and_slide()
+	if global_position.y < d_ou.y - 0.01 * echelle and _sol_traverse(d_ou):
+		# La physique l'enfonce dans le plancher : dans le joint de deux sols (sous
+		# la porte d'entrée), ou coincée sous le bord d'un meuble. Elle garde sa
+		# hauteur, à un cheveu près (le perron dépasse de moins d'un millimètre) ; si
+		# elle ne tient pas là non plus, elle bute.
+		var a_plat := Vector3(global_position.x, d_ou.y + 0.02 * echelle, global_position.z)
+		if _tient_en(a_plat, 0.95):
+			global_position = a_plat
+			velocity.y = 0.0
+		else:
+			global_position = d_ou
+			velocity = Vector3.ZERO
+			_prise_depuis = DELAI_PRISE
+	_se_degager(d_ou, wanted, delta)
 	var marche := global_position
 	if was_on_floor and is_on_wall() and wanted.length_squared() > 1e-6:
 		_try_step_up(wanted)
@@ -539,6 +558,52 @@ func _physics_process(delta: float) -> void:
 		var target_yaw := atan2(-direction.x, -direction.z)
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, turn_speed * delta)
 	_spirit.rotation.y = _visual.rotation.y
+
+
+## Prise dans un meuble ou un mur, elle ne bouge plus quoi qu'on fasse : elle
+## revient à la dernière place où elle tenait, donc du même côté des portes.
+func _se_degager(avant: Vector3, voulu: Vector3, delta: float) -> void:
+	var fige := global_position.distance_to(avant) < voulu.length() * 0.1 or voulu.is_zero_approx()
+	if not fige:
+		_prise_depuis = 0.0
+	# Au repos, rien à vérifier : on ne cherche que si elle pousse sans avancer.
+	elif not voulu.is_zero_approx():
+		_prise_depuis += delta
+	if _prise_depuis >= DELAI_PRISE:
+		_prise_depuis = 0.0
+		if not _tient_en(global_position, 0.6) and _place_libre != Vector3.INF \
+				and _place_libre.distance_to(global_position) < 2.5 * echelle:
+			global_position = _place_libre
+			velocity = Vector3.ZERO
+	elif not fige and is_on_floor() and _tient_en(global_position, 0.95):
+		_place_libre = global_position
+
+
+## Vrai si le corps, réduit à `part` de sa taille, ne touche rien en `p`.
+func _tient_en(p: Vector3, part: float) -> bool:
+	var corps := _collision.shape as CylinderShape3D
+	var forme := CylinderShape3D.new()
+	forme.radius = corps.radius * part
+	forme.height = corps.height * part
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = forme
+	q.transform = Transform3D(Basis.IDENTITY, p + _collision.position)
+	q.collision_mask = collision_mask
+	q.exclude = [get_rid()]
+	if not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+		return false
+	# Entre les deux faces d'une porte, creuse, rien ne touche : le bois est au-dessus.
+	var haut := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.003, p + Vector3.UP * corps.height, collision_mask, [get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(haut).is_empty()
+
+
+## Vrai si, depuis `avant`, l'ombre est passée sous un sol.
+func _sol_traverse(avant: Vector3) -> bool:
+	var ici := global_position
+	var q := PhysicsRayQueryParameters3D.create(Vector3(ici.x, avant.y + 0.02 * echelle, ici.z), ici, collision_mask, [get_rid()])
+	q.hit_back_faces = false
+	var sol := get_world_3d().direct_space_state.intersect_ray(q)
+	return not sol.is_empty() and sol.normal.y > 0.7 and sol.position.y > ici.y + 0.002
 
 
 ## Joue une action de l'esprit (ex. &"pousser") tournée vers `vers` :
@@ -636,6 +701,7 @@ func respawn() -> void:
 	_action_restante = 0.0
 	set_form(Form.FLAT, true)
 	global_transform = _spawn_transform
+	_place_libre = Vector3.INF
 	velocity = Vector3.ZERO
 	is_dead = false
 	_set_ink(1.0)

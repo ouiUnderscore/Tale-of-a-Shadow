@@ -13,6 +13,7 @@ const MARCHES := [Vector3(4.8, 0.27, -3.58), Vector3(4.8, 0.54, -3.7), Vector3(4
 
 var _failures := 0
 var _haut := 0.0
+var _au_hall := false
 var _niveau: Node
 var _piece: Node
 var _ombre: ShadowController
@@ -142,6 +143,7 @@ func _run() -> void:
 	await _frames(10)
 	_check(_ombre.indice_etirer, "au pied de la porte, le filet et la touche disent qu'on peut s'étirer")
 	_check(await _monter_au_verrou(), "dans l'ombre du poteau, la main monte et tire le verrou (%.2f m)" % _haut)
+	_check(not _au_hall, "la main contre la porte, on est toujours du côté du palier : y mourir ne la fait pas passer")
 	await _frames(200)
 	_check(_piece.cave_ouverte and _piece.angle_cave >= 90.0, "tiré, la porte s'ouvre")
 	_check(absf(_ombre.global_position.y) < 0.05 and not _ombre.is_dead, "sans coincer l'ombre (%s)" % _ombre.global_position.snapped(Vector3.ONE * 0.01))
@@ -190,6 +192,7 @@ func _monter_au_verrou() -> bool:
 		if not _ombre.etiree:
 			break
 		_haut = maxf(_haut, _ombre.main_etiree().y)
+		_au_hall = _au_hall or _piece.lieu != &"palier"
 		if _ombre._dirige._cible and _ombre._dirige._cible.arrachable:
 			_relacher()
 			await _appui(&"grab")

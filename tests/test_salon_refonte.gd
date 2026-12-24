@@ -10,6 +10,11 @@ extends SceneTree
 const SCENE := "res://scenes/prototypes/salon_refonte.tscn"
 
 ## Du canapé au hall, la porte ouverte et la neige allumée.
+## À pied, d'ombre en ombre : la malle, puis les livres tombés.
+const AU_FAUTEUIL := [Vector2(-3.5, 2.8), Vector2(-3.6, 3.05), Vector2(-4.0, 3.2), Vector2(-4.6, 3.42), Vector2(-4.55, 3.9),
+		Vector2(-4.6, 4.25), Vector2(-4.95, 4.38), Vector2(-5.6, 4.62), Vector2(-5.8, 5.0)]
+const AU_CANAPE := [Vector2(-4.55, 4.2), Vector2(-4.6, 3.6), Vector2(-4.4, 3.25), Vector2(-4.0, 3.2), Vector2(-3.6, 3.05),
+		Vector2(-3.5, 2.8), Vector2(-2.75, 2.75)]
 const CHEMIN_RETOUR := [Vector2(-2.7, 2.6), Vector2(-0.9, 3.3), Vector2(-0.3, 3.65), Vector2(-0.18, 4.25), Vector2(0.5, 4.2)]
 
 var _failures := 0
@@ -227,6 +232,16 @@ func _run() -> void:
 		await _aller(but.x, but.y)
 		creux = minf(creux, _ombre.ink)
 	_check(not _ombre.is_dead and _x() < -5.6, "la nuit d'après, derrière le fauteuil (encre au plus bas %.2f)" % creux)
+	print("== Du canapé au fauteuil et retour, à pied, chaîne par chaîne")
+	for c in [&"dessin", &"meteo"]:
+		_poser(-2.75, 2.75)
+		await _chaine(c)
+		await _frames(60)
+		_check(await _a_pied(AU_FAUTEUIL) == 0 and _place(-5.8, 5.0), "« %s » : du canapé au fauteuil, sans mourir" % c)
+		_check(await _a_pied(AU_CANAPE) == 0 and _place(-2.75, 2.75), "« %s » : et retour" % c)
+	await _chaine(&"film")
+	_poser(-5.8, 5.0)
+	await _frames(60)
 	PenseeAVenir.actives = true
 	_check((await _tendre_la_main(&"meteo", 700)).x < 1.3, "le fauteuil à sa place, la météo ne suffit pas (main à %.2f m)" % _haut)
 	_check(await _pensee() == &"antenne_haute", "la main revenue, elle dessine l'antenne trop haute")
@@ -257,6 +272,10 @@ func _run() -> void:
 	Input.action_release(&"etirer")
 	await _frames(60)
 	_check((await _tendre_la_main(&"film", 200)).x < 1.0, "sur le film, son ombre ne grimpe pas (main à %.2f m)" % _haut)
+	print("        lâchée au pied de la bibliothèque : (%.2f, %.2f)" % [_x(), _y()])
+	await _noir_du_film()
+	await _aller(-5.8, 5.0, 400)
+	_check(not _ombre.is_dead and _ombre.global_position.distance_to(_piece._m(-5.8, 5.0)) < 0.15, "de là, on revient derrière le fauteuil (encre %.2f)" % _ombre.ink)
 	var m := await _tendre_la_main(&"dessin", 260)
 	_check(m.x > 1.35 and m.x < 1.6 and m.y == 0.0, "sur le dessin animé, elle grimpe, pas assez (main à %.2f m)" % m.x)
 	m = await _tendre_la_main(&"meteo", 800)
@@ -276,10 +295,7 @@ func _run() -> void:
 			break
 	_check(not _ombre.is_in_action(), "puis les commandes reviennent")
 	var encre := 1.0
-	for but in [Vector2(-5.3, 4.2), Vector2(-4.7, 3.6), Vector2(-4.4, 2.9), Vector2(-4.1, 2.6), Vector2(-2.75, 2.75)]:
-		await _aller(but.x, but.y, 400)
-		encre = minf(encre, _ombre.ink)
-	_check(not _ombre.is_dead and _ombre.focus_activate != null, "du fauteuil au canapé, sur la neige (encre au plus bas %.2f)" % encre)
+	_check(await _a_pied(AU_CANAPE) == 0 and _place(-2.75, 2.75) and _ombre.focus_activate != null, "du fauteuil au canapé, sur la neige, sans mourir")
 	await _appui(&"interact")
 	await _frames(60)
 	_check(_piece.chaine == &"neige", "sans antenne, la télécommande n'y change rien")
@@ -371,6 +387,23 @@ func _s_obstiner(c: StringName) -> float:
 	_poser(-5.8, 5.0)
 	await _frames(30)
 	return gagne
+
+
+## Marche de point en point. Combien de fois elle est morte en route : après une
+## mort elle réapparaît, et le but est parfois atteint quand même.
+func _a_pied(points: Array) -> int:
+	var morts := [0]
+	var compter := func() -> void: morts[0] += 1
+	_ombre.died.connect(compter)
+	for but: Vector2 in points:
+		await _aller(but.x, but.y, 300)
+		await _frames(30)
+	_ombre.died.disconnect(compter)
+	return morts[0]
+
+
+func _place(x: float, y: float) -> bool:
+	return _ombre.global_position.distance_to(_piece._m(x, y)) < 0.12
 
 
 ## Le film, à l'instant où l'écran devient noir.
