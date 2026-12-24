@@ -1291,3 +1291,14 @@ fait, et la correction.
 **Ce qui est fait.** Seule l'image change, frigo ouvert : le presque blanc passe de 5,2 % à 3,1 % de l'image, le noir reste à 30 %. Avant/après validé d'abord sur un essai à part : `docs/screens/2026-12-24_cuisine_frigo_avant_apres.jpg`.
 
 **Ce que l'IA a mal fait.** Ses premiers réglages baissaient l'éclat mais noircissaient la pièce (45 % de noir). L'ombre du balai, elle, n'est pas plus noire : à vérifier avec un nouveau joueur.
+
+## 24/12 : le jardin devient un examen
+
+**La demande.** L'audit y voyait une promenade : deux étirements, deux attentes, une pelouse vide.
+
+**Ce qui est fait.** Une brouette à tirer debout dans son ombre, un chariot d'enfant à rouler par son ombre jusque devant le portillon fermé. D'abord un prototype gris, joué aux touches de bout en bout ; puis le décor.
+
+**Ce que l'IA a mal fait.**
+- Dans le premier décor, la brouette ne faisait d'ombre qu'à l'écran : on brûlait dessous. Rejouer l'énigme l'a montré.
+- Son château de sable ressemblait à des beignets.
+- Elle a trouvé un moyen de se passer de la brouette ; il est gardé, décidé ensemble.

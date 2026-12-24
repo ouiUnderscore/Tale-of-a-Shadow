@@ -319,6 +319,19 @@ Captures : `docs/screens/2026-12-24_jardin_{branche,noir,traversee}.png`.
 
 Captures : `docs/screens/2026-12-24_jardin_decor_{noir,projecteur,niche}.png`.
 
+**L'énigme refaite** (24/12, à essayer), après l'audit : « une simple zone de promenade ». La règle ne change pas ; le déroulé ci-dessus est remplacé par celui-ci.
+1. Dans le noir, de la porte à l'arrière de la brouette ; debout dans son ombre, on la tire de 55 cm, même en pleine lumière. Son ombre touche alors le pied de la balançoire.
+2. Au projecteur, on s'étire le long de la balançoire ; dans le noir, à la niche.
+3. La niche est reculée de 2,4 m : son ombre s'arrête 1,5 m avant le portillon. La main étirée attrape un chariot d'enfant et le roule de 90 cm.
+4. L'ombre du chariot va jusque sous le portillon, qu'on passe étiré.
+
+- *Le portillon est fermé*, avec un jour de 1,5 cm, comme la porte de la cave : dans le noir il n'y a rien à étirer, donc courir ne suffit pas.
+- *Brouette et chariot* ne roulent que sur un axe. Une mort les ramène où ils étaient au dernier abri.
+- *Contournement gardé* : courir au pied de la balançoire dans le noir et s'étirer à l'instant où la lumière vient. Il demande de comprendre la règle.
+- *Le décor* : vraie brouette sur sa roue, bac à sable et château, ballon, étendoir, parterres. Moins de brume et de pluie, caméra plus serrée.
+
+Capture : `docs/screens/2026-12-24_jardin_enigme_decor.jpg`.
+
 ## La cave refaite (23/12, validée)
 Même scène (touche 6) : on y arrive de la cuisine, sur le palier. Décor : `tools/blender/cave_refonte.py`. Vérifié par `tests/test_cave_refonte.gd`.
 

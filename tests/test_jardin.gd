@@ -11,8 +11,10 @@ const HALL := "res://scenes/levels/hall.tscn"
 const PORTE := Vector3(6.05, 0.0, -0.3)
 ## Les abris en noir total : sous le banc, sous la brouette, dans la niche.
 const SOUS_BANC := Vector3(7.25, 0.0, -0.35)
-const SOUS_BROUETTE := Vector3(7.2, 0.0, -3.1)
-const NICHE := Vector3(3.67, 0.0, -10.6)
+const SOUS_BROUETTE := Vector3(7.2, 0.0, -2.6)
+const NICHE := Vector3(4.83, 0.0, -8.12)
+## Debout, derrière la brouette : dans son ombre.
+const DERRIERE := Vector3(7.12, 0.0, -3.18)
 ## À découvert : le perron devant la porte, le milieu de la pelouse.
 const PERRON := Vector3(6.05, 0.0, -0.8)
 const PELOUSE := Vector3(5.0, 0.0, -6.0)
@@ -84,7 +86,7 @@ func _run() -> void:
 	# --- Le décor, la caméra ---
 	for nom in ["SET_Facade", "SET_Toit", "SET_Pelouse", "SET_Perron", "SET_Banc", "OBJ_Porte_Entree",
 			"SET_Balancoire_Portique", "SET_Balancoire_Sieges", "OBJ_Brouette_Caisse", "OBJ_Brouette_Roue",
-			"SET_Niche", "SET_Nain", "SET_Haie", "SET_Cloture", "OBJ_Portillon", "OBJ_Branche", "OBJ_Projecteur",
+			"SET_Niche", "OBJ_Chariot_Plateau", "SET_Bac_Rondins", "SET_Etendoir", "SET_Nain", "SET_Haie", "SET_Cloture", "OBJ_Portillon", "OBJ_Branche", "OBJ_Projecteur",
 			"SET_Lampe_Perron"]:
 		_check(_niveau.find_child(nom, true, false) != null, "%s est là" % nom)
 	# Les pans du toit : hauts au faîte, bas au bord.
@@ -93,9 +95,9 @@ func _run() -> void:
 	var bord := 9.0
 	for s in toit.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 		var q: Vector3 = toit.global_transform * s
-		if absf(q.x - NICHE.x) < 0.05:
+		if absf(q.x - 4.8) < 0.05:
 			faite = maxf(faite, q.y)
-		elif absf(q.x - NICHE.x) > 0.35:
+		elif absf(q.x - 4.8) > 0.35:
 			bord = minf(bord, q.y)
 	_check(faite > bord + 0.2, "le toit de la niche est à l'endroit (faîte %.2f m, bord %.2f m)" % [faite, bord])
 	var cam := _niveau.get_viewport().get_camera_3d() as FixedCamera
@@ -153,33 +155,73 @@ func _run() -> void:
 	_check(not _ombre.is_dead and not projecteur.visible, "après une mort, le projecteur vient de s'éteindre (t = %.1f s)" % _piece._t)
 	await _poser(PORTE)
 	_piece.appliquer(_piece.depart_cycle)
-	# 1. Dans le noir, de la porte jusque sous la brouette.
-	await _aller(Vector3(6.75, 0.0, -3.1), 600)
-	await _aller(SOUS_BROUETTE, 200)
-	_check(not _morte and not projecteur.visible, "dans le noir, de la porte à la brouette (t = %.1f s)" % _piece._t)
-	# 2. Au projecteur, on s'étire soi-même.
-	await _attendre_cycle(0.2)
-	_check(not _morte and _ombre.ink > 0.95, "sous la brouette, le projecteur ne nous touche pas (encre %.2f)" % _ombre.ink)
+	# 1. Dans le noir, de la porte jusque derrière la brouette ; debout, on la tire.
+	await _aller(Vector3(6.6, 0.0, -2.9), 500)
+	await _aller(DERRIERE, 300)
+	_check(not _morte and not projecteur.visible, "dans le noir, de la porte derrière la brouette (t = %.1f s)" % _piece._t)
+	await _appui(&"transform")
+	await _attendre_cycle(0.3)
+	await _frames(20)
+	_check(not _morte and _ombre.form == ShadowController.Form.HUMAN and _ombre.ink > 0.95, "projecteur allumé, elle tient debout dans l'ombre de la brouette (encre %.2f)" % _ombre.ink)
 	_check(_ombre._spawn_transform.origin.distance_to(_ombre.global_position) < 0.1, "cet abri devient le point de retour")
+	await _appui(&"grab")
+	_check(_ombre.held != null, "elle tient la brouette")
+	await _aller(Vector3(7.12, 0.0, -4.2), 240)
+	_check(not _morte and _piece.brouette.position.distance_to(_piece.brouette_but) < 0.02 and _ombre.ink > 0.95,
+			"elle la tire en pleine lumière, à l'abri derrière elle (%s)" % _piece.brouette.position.snapped(Vector3.ONE * 0.01))
+	await _appui(&"grab")
+	await _appui(&"transform")
+	await _frames(30)
+	# 2. On s'étire le long de la balançoire.
 	await _etirer()
 	var bout := _ombre.global_position
 	_check(not _morte and bout.z < -8.7 and _ombre.ink > 0.95,
 			"on s'étire de la brouette le long de la balançoire (%s, encre %.2f, t = %.1f s)" % [bout.snapped(Vector3.ONE * 0.01), _ombre.ink, _piece._t])
-	_check(projecteur.visible and _piece.duree_projecteur - _piece._t > 3.0, "avec de la marge avant l'extinction (%.1f s)" % (_piece.duree_projecteur - _piece._t))
 	_check(cam.global_position.z < cam_depart.z - 2.0, "la caméra a suivi l'ombre (z %.1f → %.1f)" % [cam_depart.z, cam.global_position.z])
 	# 3. Le projecteur éteint, à pied jusqu'à la niche.
 	await _attendre_cycle(_piece.duree_projecteur + 0.1)
 	await _aller(NICHE, 600)
 	_check(not _morte and not projecteur.visible, "dans le noir, du bout de l'ombre à la niche (t = %.1f s)" % _piece._t)
-	# 4. Au projecteur, on s'étire sous le portillon.
+	# 4. Au projecteur, la main attrape le chariot et le roule devant le portillon.
 	await _attendre_cycle(0.2)
 	_check(not _morte and _ombre.ink > 0.9, "dans la niche, à l'abri (encre %.2f)" % _ombre.ink)
+	Input.action_press(&"etirer")
+	await _frames(6)
+	await _aller(Vector3(3.95, 0.0, -9.6), 260)
+	await _appui(&"grab")
+	await _aller(Vector3(4.1, 0.0, -10.9), 330)
+	var roule: Vector3 = _piece.chariot.position
+	await _appui(&"grab")
+	Input.action_release(&"etirer")
+	await _frames(60)
+	_check(not _morte and roule.distance_to(_piece.chariot_but) < 0.05 and projecteur.visible,
+			"la main roule le chariot devant le portillon (%s, t = %.1f s)" % [roule.snapped(Vector3.ONE * 0.01), _piece._t])
+	# 5. Au cycle suivant, son ombre mène dessous.
+	await _attendre_cycle(0.3)
+	_check(_piece.chariot.get_meta(&"depart").origin.distance_to(_piece.chariot.global_position) < 0.01, "une mort ne le ramènerait pas au départ")
+	Input.action_press(&"etirer")
+	await _frames(6)
+	await _aller(Vector3(3.75, 0.0, -10.4), 300)
+	await _aller(Vector3(3.0, 0.0, -12.5), 400)
+	Input.action_release(&"etirer")
+	await _frames(20)
+	_check(_dehors and not _morte, "étirée dans son ombre, on passe sous le portillon : sorti (%s, encre %.2f)" % [_ombre.global_position.snapped(Vector3.ONE * 0.01), _ombre.ink])
+
+	# --- Les raccourcis ---
+	remettre()
+	for x in [2.75, 3.0, 3.25]:
+		await _poser(Vector3(x, 0.02, -11.6))
+		_piece.appliquer(12.2)
+		await _aller(Vector3(x, 0.0, -12.8), 240)
+		_check(not _dehors, "dans le noir, la flaque ne passe pas sous le portillon fermé (x %.2f)" % x)
+	await _poser(Vector3(7.2, 0.02, -2.7))
+	_piece.appliquer(0.2)
 	await _etirer()
-	# Fine, la main peut passer d'un trait sous le portillon.
-	_check(not _morte and (_dehors or _ombre.global_position.z < -11.5), "on s'étire de la niche jusqu'à la clôture (%s)" % _ombre.global_position.snapped(Vector3.ONE * 0.01))
-	await _aller(Vector3(3.0, 0.0, -11.75), 120)
-	await _aller(Vector3(3.0, 0.0, -12.8), 200)
-	_check(_dehors and not _morte, "dans son ombre, on passe sous le portillon : sorti (%s, encre %.2f)" % [_ombre.global_position.snapped(Vector3.ONE * 0.01), _ombre.ink])
+	_check(_ombre.global_position.z > -4.0, "sans tirer la brouette, son ombre ne mène pas à la balançoire (z %.1f)" % _ombre.global_position.z)
+	await _poser(NICHE)
+	_piece.appliquer(0.2)
+	await _etirer()
+	_check(not _dehors and _ombre.global_position.z > -11.5, "sans rouler le chariot, l'ombre de la niche ne mène pas au portillon (z %.1f)" % _ombre.global_position.z)
 
 	# --- La sortie mène à la forêt ; le hall mène ici ---
 	_check(_sortie.scene_suivante.ends_with("foret.tscn") and _sortie.flaque_seulement,
@@ -254,6 +296,18 @@ func _etirer() -> void:
 	Input.action_release(&"etirer")
 	Input.action_release(&"move_left")
 	await _frames(20)
+
+
+func remettre() -> void:
+	_piece.brouette.position = _piece.brouette_depart
+	_piece.chariot.position = _piece.chariot_depart
+
+
+func _appui(action: StringName) -> void:
+	Input.action_press(action)
+	await _frames(3)
+	Input.action_release(action)
+	await _frames(3)
 
 
 func _poser(p: Vector3) -> void:

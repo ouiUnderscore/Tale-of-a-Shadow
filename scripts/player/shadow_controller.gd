@@ -817,9 +817,12 @@ func _move_held(delta: float) -> void:
 	var motion := Vector3(velocity.x, 0.0, velocity.z) * delta
 	if motion == Vector3.ZERO:
 		return
-	var collision := body.move_and_collide(motion)
-	if collision:
-		var done := motion - collision.get_remainder()
+	var avant := body.global_position
+	var bute := body.move_and_collide(motion) != null
+	if bute or held.axe != Vector3.ZERO:
+		# Il ne roule que le long de son axe, s'il en a un.
+		body.global_position = held.borner(body.global_position)
+		var done := body.global_position - avant
 		velocity.x = done.x / delta
 		velocity.z = done.z / delta
 

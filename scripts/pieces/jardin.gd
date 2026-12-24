@@ -15,6 +15,14 @@ extends Piece
 ##   pas le jardin et ne brûlent pas (24/12 : un seul danger se lit mieux).
 ## Une règle : projecteur allumé, on s'étire dans les grandes ombres ; éteint,
 ## on marche jusqu'à l'abri suivant (3 m au plus, à 0,58 m/s).
+## L'énigme (24/12) :
+## 1. L'ombre de la brouette ne touche pas la balançoire. Debout derrière elle,
+##    dans son ombre, on la tire à soi.
+## 2. On s'étire le long de la balançoire ; puis, dans le noir, à la niche.
+## 3. L'ombre de la niche s'arrête 1,5 m avant le portillon. La main étirée
+##    attrape un chariot d'enfant et le roule dans l'alignement.
+## 4. Son ombre va jusque sous le portillon. Fermé, il ne laisse qu'un jour trop
+##    fin : dans le noir il n'y a rien à étirer, on n'y passe pas.
 ## À la première arrivée, un plan montre le portillon, puis la branche, le
 ## projecteur et les ombres qui s'allongent vers la sortie.
 ##
@@ -40,6 +48,14 @@ const TEMPETE := preload("res://shaders/tempete_vitre.gdshader")
 	Vector2(0.08, 1), Vector2(0.12, 0), Vector2(0.08, 1), Vector2(0.35, 0),
 	Vector2(0.15, 2), Vector2(0.08, 0), Vector2(0.25, 2)]
 
+@export_group("L'énigme")
+## D'où part la brouette, et où on la tire.
+@export var brouette_depart := Vector3(7.2, 0.0, -2.59)
+@export var brouette_but := Vector3(7.2, 0.0, -3.14)
+## Le chariot : à côté de l'ombre de la niche, puis devant le portillon.
+@export var chariot_depart := Vector3(3.6, 0.0, -9.6)
+@export var chariot_but := Vector3(3.72, 0.0, -10.5)
+
 @export_group("L'œil")
 ## Exposition et ambiance, projecteur éteint puis allumé : l'œil s'habitue au
 ## noir. Rendu seulement, le capteur n'en dépend pas.
@@ -51,8 +67,10 @@ const TEMPETE := preload("res://shaders/tempete_vitre.gdshader")
 @export var centre_ciel := Vector3(5.5, 6.0, -27.0)
 @export var pluie := true
 ## Part du faisceau du projecteur dans la brume (1 = réglage de Godot).
-@export var brume_projecteur := 0.18
+@export var brume_projecteur := 0.07
 
+var brouette: CharacterBody3D
+var chariot: CharacterBody3D
 var _projecteur: Light3D
 var _branche: Node3D
 var _repos_branche := Basis.IDENTITY
@@ -86,6 +104,9 @@ func _preparer() -> void:
 	_poser_ciel()
 	if pluie:
 		_poser_pluie()
+	brouette = _roulant("Brouette", brouette_depart, brouette_but, 0.7, Vector3(0.62, 0.38, 0.94), 0.18)
+	chariot = _roulant("Chariot", chariot_depart, chariot_but, 0.3, Vector3(0.44, 0.4, 0.4), 0.1)
+	ombre.died.connect(_sur_mort)
 	appliquer(0.0)
 
 
@@ -171,6 +192,51 @@ func _noter_abri() -> void:
 		return
 	if _projecteur and _projecteur.visible and ombre.light_level < ombre.seuil_ombre_totale:
 		ombre.noter_depart(ombre.global_transform)
+		# Ce qu'on a déplacé y reste aussi.
+		for corps in [brouette, chariot]:
+			retenir_depart(corps)
+
+
+func _sur_mort() -> void:
+	await get_tree().create_timer(1.6).timeout
+	if is_inside_tree():
+		remettre_les_objets(get_tree())
+
+
+## Un objet du décor (les OBJ_<nom>_*) sur un corps qui ne roule que de `a` à
+## `b`. Son décor arrête la lumière, sa boîte (`taille`, à `bas` du sol) les corps :
+## la flaque passe dessous.
+func _roulant(nom: String, a: Vector3, b: Vector3, portee: float, taille: Vector3, bas: float) -> CharacterBody3D:
+	var corps := CharacterBody3D.new()
+	corps.name = nom
+	corps.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	corps.collision_layer = PHYS_MONDE
+	corps.collision_mask = PHYS_MONDE
+	add_child(corps)
+	corps.position = a
+	for m in find_children("OBJ_%s_*" % nom, "MeshInstance3D", true, false):
+		m.reparent(corps)
+	var forme := CollisionShape3D.new()
+	var boite := BoxShape3D.new()
+	boite.size = taille
+	forme.shape = boite
+	forme.position.y = bas + taille.y * 0.5
+	corps.add_child(forme)
+	retenir_depart(corps)
+	var prise := Grabbable.new()
+	prise.name = "Prise"
+	prise.prompt_height = 0.6
+	prise.origine = corps.global_position
+	prise.axe = (global_basis * (b - a)).normalized()
+	prise.course = a.distance_to(b)
+	var zone := CollisionShape3D.new()
+	var boule := SphereShape3D.new()
+	boule.radius = portee
+	zone.shape = boule
+	zone.position.y = 0.2
+	prise.add_child(zone)
+	corps.add_child(prise)
+	return corps
 
 
 ## Pose l'état du jardin `t` secondes après le début d'un cycle (les tests
@@ -203,12 +269,12 @@ func _regler_oeil(part: float) -> void:
 	_env.ambient_light_energy = lerpf(_env.ambient_light_energy, vise.y, part)
 
 
-## Le portillon, entrouvert vers la forêt, bat un peu au vent : c'est une porte.
+## Le portillon, fermé, tremble au vent : c'est une porte.
 func _bouger_portillon(t: float) -> void:
 	if _portillon == null:
 		return
 	var gond := Vector3(3.4, 0.0, -12.0)
-	var b := Basis(Vector3.UP, -deg_to_rad(24.0 + 6.0 * sin(t * 1.9)))
+	var b := Basis(Vector3.UP, -deg_to_rad(0.4 * sin(t * 7.0)))
 	_portillon.transform = Transform3D(b, gond - b * gond)
 
 
@@ -308,7 +374,7 @@ func _poser_pluie() -> void:
 	var etendue_pluie := Vector3(7.0, 0.2, 6.5)
 	var p := GPUParticles3D.new()
 	p.name = "Pluie"
-	p.amount = 2200
+	p.amount = 1300
 	p.lifetime = 1.0
 	p.visibility_aabb = AABB(-etendue_pluie - Vector3(1, 9, 1), etendue_pluie * 2.0 + Vector3(2, 11, 2))
 	var pm := ParticleProcessMaterial.new()

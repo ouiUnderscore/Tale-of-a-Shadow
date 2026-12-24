@@ -24,16 +24,16 @@ forêt derrière. Sol à z = 0, x = 0 à LARGEUR.
     caméra : de côté, à gauche (x < 0), en travelling le long de y
 
 Le parcours (scripts/pieces/jardin.gd, tests/test_jardin.gd) : dans le
-noir, de la porte à la brouette ; au projecteur, on s'étire de la brouette
-le long du portique jusque devant la niche ; dans le noir, à la niche ; au
-projecteur, on s'étire de la niche sous le portillon.
+noir, de la porte à la brouette, qu'on tire jusqu'à ce que son ombre touche
+le portique ; au projecteur, on s'étire le long du portique ; dans le noir, à
+la niche ; au projecteur, la main roule le chariot dans l'alignement du
+portillon, et l'on s'étire dans son ombre jusque dessous.
 
 Les lumières (scripts/pieces/jardin.gd les pilote) :
 - le projecteur à détecteur, sur la façade, en hauteur et en biais : solaire,
   il ne dépend d'aucun circuit ; une branche agitée par le vent le déclenche
   par rafales. Il étire les ombres vers le portillon ;
-- les éclairs, depuis la forêt : pendant l'éclat, tout ce qui est à
-  découvert brûle ;
+- les éclairs restent dans le ciel ;
 - la lampe du perron est éteinte (fusible sur le salon) : un simple décor.
 
 Propriétés personnalisées : voir couloir.py et piece_post_import.gd.
@@ -75,7 +75,7 @@ EP = 0.25                                  # épaisseur de la façade
 HAUTEUR_FACADE = 5.6
 PORTE = (5.6, 6.5, 2.1)                    # x0, x1, hauteur : la porte d'entrée (celle du hall)
 JOUR_PORTE = 0.062                         # sous la porte d'entrée (celle du hall)
-JOUR_PORTILLON = 0.1                       # sous le portillon : la flaque, plus grande dehors (0,0675 à l'échelle 0,225), y passe
+JOUR_PORTILLON = 0.015                     # sous le portillon fermé : trop fin pour la flaque (7 cm), pas étirée (8 mm)
 PERRON = (5.0, 8.1, 1.4)                   # x0, x1, profondeur
 BANC = (6.7, 7.8, 0.14, 0.52, 0.45)        # x0, x1, y0, y1, hauteur de l'assise (à droite de la porte)
 PORTILLON = (2.6, 3.4)                     # x0, x1 dans la clôture
@@ -88,9 +88,12 @@ ENERGIE_PROJECTEUR = 40.0
 # Ce qui fait de l'ombre, du perron au portillon.
 BALANCOIRE = V((8.25, 4.45, 0.0))          # centre du portique (barre le long de x)
 TUBE_PORTIQUE = 0.022                      # rayon des tubes : leur ombre doit rester plus fine que la flaque
-BROUETTE = V((7.2, 3.14, 0.0))              # le premier abri, à 2,5 m du banc ; un pied du portique dans son ombre
+BROUETTE = V((7.2, 2.59, 0.0))              # le premier abri ; tirée de 55 cm vers le portique, un de ses pieds est dans son ombre
 NAIN = V((8.8, 8.0, 0.0))
-NICHE = V((3.67, 10.54, 0.0))              # la niche du chien, près du portillon : son ombre passe dessous ; ouverte vers la maison
+NICHE = V((4.8, 8.11, 0.0))                # la niche du chien, dans l'axe du portillon : son ombre s'arrête 1,5 m avant ; ouverte vers la maison
+CHARIOT = V((3.6, 9.6, 0.0))               # à côté de l'ombre de la niche ; roulé de 90 cm vers le portillon, il la prolonge
+BAC_SABLE = V((1.75, 5.7, 0.0))            # à gauche de l'allée, loin des chemins d'ombre
+ETENDOIR = V((10.1, 8.2, 0.0))             # à droite : son ombre part vers la palissade
 HAIE = (7.6, 10.8, Y_CLOTURE - 0.9, Y_CLOTURE - 0.1, 1.3)  # x0, x1, y0, y1, hauteur : contre la clôture, à droite, loin du portillon (son ombre ne rejoint pas le passage)
 # La forêt, puis les arbres du voisin : x, y, hauteur. Une trouée, au milieu,
 # laisse voir l'œil de la tempête au-dessus du portillon.
@@ -153,6 +156,10 @@ def materiaux():
     M["verre_projecteur"] = mat("M_Verre_Projecteur", (0.6, 0.6, 0.55), 0.15)
     M["vitre_facade"] = mat("M_Vitre_Facade", (0.015, 0.018, 0.022), 0.12)
     M["volet"] = mat("M_Volet", (0.12, 0.17, 0.2), 0.7)
+    M["sable"] = mat("M_Sable", (0.27, 0.215, 0.135), 0.95)
+    M["ours"] = mat("M_Ours", (0.3, 0.17, 0.08), 0.95)
+    M["ballon"] = mat("M_Ballon", (0.62, 0.42, 0.06), 0.45)
+    M["linge"] = mat("M_Linge", (0.55, 0.56, 0.58), 0.9)
     M["nain_bleu"] = mat("M_Nain_Bleu", (0.06, 0.12, 0.3), 0.55)
     M["nain_barbe"] = mat("M_Nain_Barbe", (0.7, 0.7, 0.66), 0.8)
     M["nain_peau"] = mat("M_Nain_Peau", (0.6, 0.38, 0.28), 0.6)
@@ -341,6 +348,8 @@ def herbes(M, pas, hasard):
     def libre(x, y, marge):
         if PERRON[0] - marge < x < PERRON[1] + marge and y < PERRON[2] + marge:
             return False
+        if abs(x - BAC_SABLE.x) < 0.85 + marge and abs(y - BAC_SABLE.y) < 0.85 + marge:
+            return False
         return all(math.hypot(x - p.x, y - p.y) > 0.24 + marge for p in pas)
     for _ in range(4200):
         x, y = hasard.uniform(-2.5, L + 0.3), hasard.uniform(0.1, Y_CLOTURE + 0.8)
@@ -464,41 +473,196 @@ def balancoire(M):
 
 
 def brouette(M):
-    """La brouette, retournée sur quatre bûches : dessous, le noir total. Les
-    brancards vers la maison : le bord côté balançoire reste net."""
+    """La brouette, sur sa roue et ses pieds, pleine de terre : dessous, le noir
+    total. Les brancards vers la maison : le bord côté balançoire reste net.
+    Tout est OBJ, sans collision : jardin.gd la pose sur un corps qui roule."""
     c = BROUETTE
-    haut, bas = 0.6, 0.18
-    # La caisse, évasée vers le sol : une coque d'un centimètre et demi.
+    haut, bas = 0.56, 0.22
+    muet = dict(collection="OBJ", traversable=1)      # arrête la lumière, pas les corps
     bm = bmesh.new()
-    for (dedans, sens) in ((0.0, 1), (0.015, -1)):
+    for (dedans, sens) in ((0.0, 1), (0.015, -1)):                            # la caisse, évasée vers le haut
         rond = lambda x, y, z: [bm.verts.new(c + V((sx * (x - dedans), sy * (y - dedans), z))) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-        a, b = rond(0.24, 0.36, haut - dedans), rond(0.33, 0.49, bas)
-        for f in [a] + [(b[k], b[(k + 1) % 4], a[(k + 1) % 4], a[k]) for k in range(4)]:
+        b, a = rond(0.23, 0.34, bas + dedans), rond(0.33, 0.48, haut)
+        for f in [b[::-1]] + [(b[k], b[(k + 1) % 4], a[(k + 1) % 4], a[k]) for k in range(4)]:
             bm.faces.new(f if sens > 0 else tuple(f)[::-1])
-    for (x, y, lx, ly) in ((0, 0.49, 0.7, 0.03), (0, -0.49, 0.7, 0.03), (0.33, 0, 0.03, 1.0), (-0.33, 0, 0.03, 1.0)):
-        boite(bm, c + V((x, y, bas + 0.012)), (lx, ly, 0.026))                # le bord roulé
-    objet("OBJ_Brouette_Caisse", bm, [M["metal_vert"]], collection="OBJ")
-    # Quatre bûches la tiennent : la flaque passe entre elles.
+    for (x, y, lx, ly) in ((0, 0.48, 0.69, 0.03), (0, -0.48, 0.69, 0.03), (0.33, 0, 0.03, 0.98), (-0.33, 0, 0.03, 0.98)):
+        boite(bm, c + V((x, y, haut)), (lx, ly, 0.026))                       # le bord roulé
+    objet("OBJ_Brouette_Caisse", bm, [M["metal_vert"]], **muet)
+    # La terre et les feuilles qu'on y a oubliées : le dessus est plein.
+    hasard = random.Random(17)
     bm = bmesh.new()
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            cylindre(bm, c + V((sx * 0.29, sy * 0.45, bas / 2)), 0.045, 0.04, bas, seg=9)
-    objet("SET_Brouette_Buches", bm, [M["ecorce"]], lisse=True)
-    # La roue, en l'air, dans sa fourche.
+    ellipsoide(bm, c + V((0, 0, haut - 0.07)), (0.31, 0.45, 0.11), seg=18, anneaux=8)
+    objet("OBJ_Brouette_Terre", bm, [M["humus"]], lisse=True, **muet)
+    bm = bmesh.new()
+    for _ in range(46):
+        x, y = hasard.uniform(-0.24, 0.24), hasard.uniform(-0.36, 0.36)
+        une_feuille(bm, c + V((x, y, haut - 0.07 + 0.115 * math.sqrt(max(0.0, 1 - (x / 0.31) ** 2 - (y / 0.45) ** 2)))),
+                    V((hasard.uniform(-0.4, 0.4), hasard.uniform(-0.4, 0.4), 1)).normalized(), 0.07, hasard)
+    objet("OBJ_Brouette_Feuilles", bm, [M["feuilles_mortes"]], collection="OBJ", sans_collision=1, sans_ombre=1)
     roue, fer, bois = bmesh.new(), bmesh.new(), bmesh.new()
-    axe = c + V((0.0, -0.12, haut + 0.13))
-    tour = [axe + V((0, math.cos(math.tau * k / 20), math.sin(math.tau * k / 20))) * 0.16 for k in range(21)]
+    axe = c + V((0.0, 0.33, 0.15))
+    tour = [axe + V((0, math.cos(math.tau * k / 20), math.sin(math.tau * k / 20))) * 0.12 for k in range(21)]
     tige(roue, tour, 0.03, 0.03, 8)
     for k in range(6):
         a = math.tau * k / 6
-        tige(fer, [axe, axe + V((0, math.cos(a), math.sin(a))) * 0.145], 0.007, 0.007, 5)
+        tige(fer, [axe, axe + V((0, math.cos(a), math.sin(a))) * 0.11], 0.007, 0.007, 5)
     cylindre(fer, axe, 0.02, 0.02, 0.2, rot=orienter(V((1, 0, 0))), seg=8)
     for sx in (-1, 1):
-        tige(fer, [axe + V((sx * 0.09, 0, 0)), c + V((sx * 0.14, 0.16, haut)), c + V((sx * 0.2, -0.34, haut + 0.01))], 0.012, 0.012, 7)
-        tige(bois, [c + V((sx * 0.2, -0.3, haut + 0.02)), c + V((sx * 0.27, -0.62, haut - 0.1)), c + V((sx * 0.3, -1.12, 0.33))], 0.02, 0.018, 8)
-    objet("OBJ_Brouette_Pneu", roue, [M["caoutchouc"]], collection="OBJ", lisse=True)
-    objet("OBJ_Brouette_Roue", fer, [M["metal"]], collection="OBJ", lisse=True)
-    objet("OBJ_Brouette_Brancards", bois, [M["bois_gris"]], collection="OBJ", lisse=True)
+        tige(fer, [c + V((sx * 0.2, -0.16, bas)), c + V((sx * 0.22, -0.24, 0.0)), c + V((sx * 0.22, -0.34, 0.0)), c + V((sx * 0.2, -0.4, bas + 0.06))], 0.013, 0.013, 7)
+        tige(bois, [axe + V((sx * 0.09, 0, 0)), c + V((sx * 0.21, -0.3, bas - 0.01)), c + V((sx * 0.29, -0.62, 0.4)), c + V((sx * 0.3, -1.05, 0.5))], 0.02, 0.018, 8)
+    objet("OBJ_Brouette_Pneu", roue, [M["caoutchouc"]], lisse=True, **muet)
+    objet("OBJ_Brouette_Roue", fer, [M["metal"]], lisse=True, **muet)
+    objet("OBJ_Brouette_Brancards", bois, [M["bois_gris"]], lisse=True, **muet)
+
+
+def chariot(M):
+    """Le chariot d'un enfant : un plateau rouge, des ridelles pleines, son timon
+    et des jouets dedans. Haut de 50 cm : au projecteur, son ombre fait 1,4 m."""
+    c = CHARIOT
+    muet = dict(collection="OBJ", traversable=1)      # arrête la lumière, pas les corps
+    bm = bmesh.new()
+    boite(bm, c + V((0, 0, 0.15)), (0.4, 0.44, 0.06))
+    boite(bm, c + V((0, 0, 0.185)), (0.42, 0.46, 0.015))
+    objet("OBJ_Chariot_Plateau", bm, [M["rouge"]], **muet)
+    bm = bmesh.new()
+    for k in range(3):                                                         # trois planches par côté
+        z = 0.235 + 0.082 * k
+        for s in (-1, 1):
+            boite(bm, c + V((s * 0.19, 0, z)), (0.02, 0.42, 0.08))
+            boite(bm, c + V((0, s * 0.21, z)), (0.38, 0.02, 0.08))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            boite(bm, c + V((sx * 0.175, sy * 0.195, 0.31)), (0.03, 0.03, 0.25))
+    objet("OBJ_Chariot_Ridelles", bm, [M["cloture"]], **muet)
+    pneus, fer = bmesh.new(), bmesh.new()
+    for sx in (-1, 1):
+        for sy in (-0.15, 0.15):
+            q = c + V((sx * 0.215, sy, 0.075))
+            cylindre(pneus, q, 0.075, 0.075, 0.035, rot=orienter(V((1, 0, 0))), seg=18)
+            cylindre(fer, q, 0.035, 0.035, 0.045, rot=orienter(V((1, 0, 0))), seg=12)
+    # Le timon, retombé dans l'herbe côté maison.
+    tige(fer, [c + V((0, -0.2, 0.13)), c + V((0.03, -0.34, 0.1)), c + V((0.08, -0.66, 0.02))], 0.01, 0.01, 7)
+    tige(fer, [c + V((0.01, -0.68, 0.02)), c + V((0.15, -0.64, 0.02))], 0.013, 0.013, 7)
+    objet("OBJ_Chariot_Roues", pneus, [M["caoutchouc"]], lisse=True, **muet)
+    objet("OBJ_Chariot_Fer", fer, [M["metal"]], collection="OBJ", lisse=True, sans_ombre=1, sans_collision=1)
+    # Dedans : un ours, un ballon, des cubes, qui dépassent.
+    ours, ballon, cubes = bmesh.new(), bmesh.new(), bmesh.new()
+    o = c + V((-0.07, 0.02, 0.4))
+    ellipsoide(ours, o, (0.09, 0.08, 0.1), seg=14, anneaux=9)
+    ellipsoide(ours, o + V((0, -0.01, 0.13)), (0.07, 0.065, 0.065), seg=14, anneaux=9)
+    for sx in (-1, 1):
+        ellipsoide(ours, o + V((sx * 0.055, 0, 0.185)), (0.026, 0.016, 0.026), seg=9, anneaux=6)
+        ellipsoide(ours, o + V((sx * 0.095, -0.03, 0.03)), (0.03, 0.035, 0.065), seg=9, anneaux=6)
+    ellipsoide(ours, o + V((0, -0.065, 0.115)), (0.03, 0.025, 0.024), seg=9, anneaux=6)
+    ellipsoide(ballon, c + V((0.09, 0.09, 0.42)), (0.085, 0.085, 0.085), seg=18, anneaux=12)
+    for (x, y, z, a) in ((0.09, -0.1, 0.42, 0.4), (0.03, -0.14, 0.4, 1.1), (0.12, -0.03, 0.4, 0.9)):
+        boite(cubes, c + V((x, y, z)), (0.07, 0.07, 0.07), rot=Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(0.3, 4, "X"))
+    boite(cubes, c + V((0, 0, 0.3)), (0.35, 0.39, 0.12))                       # le fond du tas : rien ne passe au travers
+    objet("OBJ_Chariot_Ours", ours, [M["ours"]], lisse=True, **muet)
+    objet("OBJ_Chariot_Ballon", ballon, [M["ballon"]], lisse=True, **muet)
+    objet("OBJ_Chariot_Cubes", cubes, [M["nain_bleu"]], **muet)
+
+
+def jeux(M):
+    """Ce que l'enfant a laissé dehors : un bac à sable et ses jouets. À gauche de
+    l'allée, au premier plan ; bas : leurs ombres restent loin du chemin."""
+    c, d = BAC_SABLE, 0.75
+    hasard = random.Random(41)
+    bm = bmesh.new()
+    for s in (-1, 1):
+        for z in (0.045, 0.125):
+            tige(bm, [c + V((-d - 0.09, s * d, z)), c + V((d + 0.09, s * d, z))], 0.045, 0.045, 9)
+            tige(bm, [c + V((s * d, -d - 0.09, z + 0.004)), c + V((s * d, d + 0.09, z + 0.004))], 0.045, 0.045, 9)
+    objet("SET_Bac_Rondins", bm, [M["bois_gris"]], lisse=True)
+    bm = bmesh.new()
+    n = 22
+    vs = [[bm.verts.new(c + V((d * (2 * i / n - 1), d * (2 * j / n - 1),
+                              0.075 + 0.018 * math.sin(i * 0.9 + 0.4 * j) * math.cos(j * 0.7) + hasard.uniform(-0.004, 0.004))))
+           for j in range(n + 1)] for i in range(n + 1)]
+    for i in range(n):
+        for j in range(n):
+            bm.faces.new((vs[i][j], vs[i + 1][j], vs[i + 1][j + 1], vs[i][j + 1]))
+    objet("SET_Bac_Sable", bm, [M["sable"]], lisse=True, sans_ombre=1)
+    # Un château que la pluie a fondu, un seau, une pelle, un moule.
+    bm = bmesh.new()
+    for (x, y, l, h) in ((-0.25, 0.2, 0.16, 0.19), (0.03, 0.3, 0.12, 0.13), (-0.02, 0.05, 0.12, 0.12), (-0.33, -0.06, 0.1, 0.09)):
+        # Une tour ronde, tombée en tas autour de son pied.
+        profil = ((1.9, 0.0), (1.45, 0.022), (1.05, 0.06), (0.86, 0.62), (0.8, 0.94), (0.62, 1.0))
+        ronds = [[bm.verts.new(c + V((x + math.cos(math.tau * k / 16) * l * u * hasard.uniform(0.95, 1.05),
+                                      y + math.sin(math.tau * k / 16) * l * u * hasard.uniform(0.95, 1.05), 0.07 + h * w))) for k in range(16)] for u, w in profil]
+        for p, q in zip(ronds, ronds[1:]):
+            for k in range(16):
+                bm.faces.new((p[k], p[(k + 1) % 16], q[(k + 1) % 16], q[k]))
+        bm.faces.new(ronds[-1])
+    objet("SET_Bac_Chateau", bm, [M["sable"]], sans_collision=1)
+    rouge, bleu = bmesh.new(), bmesh.new()
+    cylindre(rouge, c + V((0.38, -0.2, 0.155)), 0.075, 0.1, 0.16, rot=Matrix.Rotation(1.25, 4, "X"), seg=16)
+    tige(bleu, [c + V((0.3, 0.32, 0.09)), c + V((0.42, 0.1, 0.33))], 0.012, 0.012, 7)
+    boite(bleu, c + V((0.275, 0.37, 0.085)), (0.09, 0.13, 0.014), rot=Matrix.Rotation(0.4, 4, "Z"))
+    objet("SET_Bac_Seau", rouge, [M["rouge"]], lisse=True, sans_collision=1)
+    objet("SET_Bac_Pelle", bleu, [M["nain_bleu"]], lisse=True, sans_collision=1)
+    bm = bmesh.new()                                                            # un ballon perdu dans l'herbe
+    ellipsoide(bm, V((2.7, 3.35, 0.115)), (0.115, 0.115, 0.115), seg=20, anneaux=14)
+    objet("SET_Ballon", bm, [M["ballon"]], lisse=True)
+
+
+def etendoir(M):
+    """À droite, un étendoir et son linge oublié sous l'orage."""
+    c = ETENDOIR
+    hasard = random.Random(43)
+    bm = bmesh.new()
+    for s in (-1, 1):
+        q = c + V((0, s * 1.35, 0))
+        tige(bm, [q + V((0, 0, -0.05)), q + V((0, 0, 1.75))], 0.03, 0.028, 9)
+        tige(bm, [q + V((-0.32, 0, 1.7)), q + V((0.32, 0, 1.7))], 0.02, 0.02, 7)
+    fils = bmesh.new()
+    creux = lambda u: 1.7 - 0.07 * (1 - u * u)
+    for x in (-0.28, 0.28):
+        tige(fils, [c + V((x, 1.35 * u, creux(u))) for u in (-1, -0.6, -0.2, 0.2, 0.6, 1)], 0.005, 0.005, 5)
+    objet("SET_Etendoir", bm, [M["metal_vert"]], lisse=True)
+    objet("SET_Etendoir_Fils", fils, [M["M_Plinthe"]], sans_collision=1, sans_ombre=1)
+    # Un drap et deux serviettes, gonflés par le vent.
+    for nom, x, y0, y1, h, m in (("Drap", -0.28, -0.95, 0.35, 1.05, "linge"), ("Serviette", -0.28, 0.5, 1.0, 0.6, "volet"), ("Torchon", 0.28, -0.6, -0.15, 0.5, "rouge")):
+        bm = bmesh.new()
+        n, k = 14, 10
+        vs = [[bm.verts.new(c + V((x + 0.09 * math.sin(2.4 * j / k) * (0.6 + 0.4 * math.sin(i * 0.8 + 1)) + 0.012 * math.sin(i * 1.1) * j / k,
+                                  y0 + (y1 - y0) * i / n, creux((y0 + (y1 - y0) * i / n) / 1.35) - h * j / k))) for j in range(k + 1)] for i in range(n + 1)]
+        for i in range(n):
+            for j in range(k):
+                f = (vs[i][j], vs[i + 1][j], vs[i + 1][j + 1], vs[i][j + 1])
+                bm.faces.new(f)
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.008)
+        objet("SET_Linge_" + nom, bm, [M[m]], lisse=True, traversable=1)
+
+
+def parterres(M):
+    """Des fleurs couchées par la pluie, au pied de la façade et de la clôture.
+    Sans ombre, comme l'herbe."""
+    hasard = random.Random(47)
+    muet = dict(sans_collision=1, sans_ombre=1)
+    terre, vert, fleurs, pierres = (bmesh.new() for _ in range(4))
+    for (x0, x1, y0, y1) in ((0.2, 4.1, 0.12, 0.62), (-0.4, 2.2, Y_CLOTURE - 0.62, Y_CLOTURE - 0.12)):
+        boite(terre, V(((x0 + x1) / 2, (y0 + y1) / 2, 0.008)), (x1 - x0, y1 - y0, 0.024))
+        bord = y1 + 0.05 if y0 < 1 else y0 - 0.05
+        x = x0
+        while x < x1:                                                          # la bordure de cailloux
+            q = hasard.uniform(0.045, 0.075)
+            ellipsoide(pierres, V((x, bord + hasard.uniform(-0.015, 0.015), 0.015)), (q, q * 0.8, q * 0.6), seg=8, anneaux=5)
+            x += q * 1.9
+        for _ in range(int((x1 - x0) * 11)):
+            p = V((hasard.uniform(x0 + 0.08, x1 - 0.08), hasard.uniform(y0 + 0.08, y1 - 0.08), 0.0))
+            h = hasard.uniform(0.16, 0.38)
+            tete = p + V((-0.35 * h, hasard.uniform(-0.2, 0.2) * h, h))
+            tige(vert, [p, p.lerp(tete, 0.55) + V((0.03, 0, 0.03)), tete], 0.006, 0.004, 5)
+            for _k in range(6):
+                une_feuille(vert, p.lerp(tete, hasard.uniform(0.05, 0.6)), V((hasard.uniform(-1, 1), hasard.uniform(-1, 1), 0.8)).normalized(), 0.085, hasard)
+            for k in range(6):
+                a = math.tau * k / 6
+                une_feuille(fleurs, tete + V((math.cos(a), math.sin(a), 0)) * 0.026, V((math.cos(a) * 0.5 - 0.4, math.sin(a) * 0.5, 1)).normalized(), 0.05, hasard)
+    objet("SET_Parterre_Terre", terre, [M["humus"]], **muet)
+    objet("SET_Parterre_Pierres", pierres, [M["pierre"]], lisse=True, **muet)
+    _normales(objet("SET_Parterre_Tiges", vert, [M["feuilles"]], **muet), lambda p: V((-0.3, 0, 1)))
+    _normales(objet("SET_Parterre_Fleurs", fleurs, [M["fleurs"]], **muet), lambda p: V((-0.3, 0, 1)))
 
 
 def nain(M):
@@ -931,6 +1095,10 @@ def construire():
     facade(M)
     balancoire(M)
     brouette(M)
+    chariot(M)
+    jeux(M)
+    etendoir(M)
+    parterres(M)
     nain(M)
     niche(M)
     haie(M)
