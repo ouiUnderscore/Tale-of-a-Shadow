@@ -5,29 +5,32 @@ extends SceneTree
 ## téléportation. Les trajets viennent de navigation.gd (le chemin le moins
 ## exposé à la lumière), les actions de chaque pièce sont écrites ici.
 ##
-## Mise au point d'une pièce, sans fenêtre (arrivée comme en jouant) :
+## Un morceau à la fois (voir MORCEAUX), sans fenêtre pour la mise au point :
 ##     godot --headless --path . -s res://tools/video/pilote_demo.gd -- cuisine
-## La vidéo complète (Movie Maker : 30 images/s, son capté dans le fichier) :
-##     godot --path . --write-movie demo.avi --fixed-fps 30 --resolution 1280x720 \
-##           -s res://tools/video/pilote_demo.gd
+## Filmé (Movie Maker : 30 images/s, son capté dans le fichier) : voir
+## tools/video/filmer.sh. Sans argument : toute la démo d'un trait.
 
 const NAV := preload("res://tools/video/navigation.gd")
 const L := "res://scenes/levels/"
-const TEST_LEVEL := preload("res://scripts/levels/test_level.gd")
+const P := "res://scenes/prototypes/"
+const MAISON := P + "salon_refonte.tscn"
 const ACTIONS := [&"move_right", &"move_left", &"move_back", &"move_forward"]
 
 var niveau: Node
+var piece: Node
 var ombre: ShadowController
 var nav: RefCounted
-## Pièce seule (mise au point) : on s'arrête à sa sortie.
+## Un seul morceau : on s'arrête à l'arrivée dans la pièce suivante.
 var seul := ""
 var morts := 0
-var _t0 := 0
-var _trace := 0
+var rates := 0
 var trace := false
+var _images := 0
+var _trace := 0
 
 
 func _initialize() -> void:
+	physics_frame.connect(func(): _images += 1)
 	_jouer.call_deferred()
 
 
@@ -35,96 +38,66 @@ func _jouer() -> void:
 	var args := OS.get_cmdline_user_args()
 	Monde.chemin = "user://pilote.cfg"
 	Monde.reinitialiser()
-	if args.size() > 0:
-		seul = args[0]
-		var cle := seul + ".tscn"
-		var depart: String = L + seul + ".tscn"
-		if seul.contains("#"):
-			depart = L + seul.get_slice("#", 0) + ".tscn"
-			cle = seul.get_slice("#", 0) + ".tscn#" + seul.get_slice("#", 1)
-		var a: Dictionary = TEST_LEVEL.ARRIVEE.get(cle, TEST_LEVEL.ARRIVEE.get(seul.get_slice("#", 0) + ".tscn", {}))
-		# Premières visites du salon et du hall (« salon#Entree_Hall »,
-		# « hall#Entree_Salon#1 ») : rien de retrouvé, fusible sur la cuisine.
-		if seul == "salon#Entree_Hall" or seul.ends_with("#1"):
-			a = {"capacites": [], "fusible": &"cuisine"}
-		# Retour de la cave : le fusible est sur le salon.
-		if seul == "cuisine#Entree_Cave":
-			a = {"capacites": [&"etirer"], "morceaux": [&"goutte_hotte"], "fusible": &"salon"}
-		if seul.get_slice_count("#") > 2:
-			visites[seul.get_slice("#", 0) + "#" + seul.get_slice("#", 1)] = int(seul.get_slice("#", 2)) - 1
-		var entree := seul.get_slice("#", 1) if seul.contains("#") else String(ENTREES.get(seul, ""))
-		if entree != "":
-			Monde.passer("", depart, StringName(entree))
-		for c in a.get("capacites", []):
-			Monde.capacites.append(c)
-		for m in a.get("morceaux", []):
-			Monde.morceaux.append(m)
-		Monde.sauvegarder()
-		if a.has("fusible"):
-			Monde.poser_fusible(a["fusible"])
-		change_scene_to_file(depart)
-	else:
-		change_scene_to_file(L + "chambre.tscn")
-	_t0 = Time.get_ticks_msec()
+	seul = args[0] if args.size() > 0 else ""
+	var depart: Dictionary = MORCEAUX[seul if seul != "" else "chambre"]
+	if depart.get("etirer", false):
+		Monde.recuperer(&"etirer", &"etirer")
+	if depart.has("entree"):
+		Monde.passer("", depart.scene, depart.entree)
+	change_scene_to_file(depart.scene)
 	var vue: Node = null
+	var pieces := 0
 	while true:
 		await process_frame
 		if current_scene == null or current_scene == vue or not current_scene.has_node("Shadow"):
 			continue
+		pieces += 1
 		vue = current_scene
 		niveau = current_scene
+		piece = niveau.get_node_or_null("Piece")
 		ombre = niveau.get_node("Shadow")
 		await _frames(2)
-		var piece := String(niveau.scene_file_path.get_file().get_basename())
-		var entree := String(Monde.entree)
-		_log("arrivée : %s par %s" % [piece, entree])
-		if seul != "" and vue != null and piece != seul.get_slice("#", 0):
-			_log("sortie atteinte vers %s : %d mort(s), %.0f s" % [piece, morts, (Time.get_ticks_msec() - _t0) / 1000.0])
+		var passage := "%s#%s" % [niveau.scene_file_path.get_file().get_basename(), Monde.entree]
+		_log("arrivée : %s" % passage)
+		if (seul != "" and pieces > 1) or visites.has(passage):
+			_log("FIN : %d mort(s)" % morts)
 			quit(0 if morts == 0 else 1)
 			return
-		var passage := piece + "#" + entree
-		# La démo finie repart de la chambre : la partie est jouée.
-		if passage == "chambre#" and visites.has(passage):
-			_log("FIN DE LA PARTIE : %d mort(s), %.0f s" % [morts, (Time.get_ticks_msec() - _t0) / 1000.0])
-			await _attendre(2.0)
-			quit(0 if morts == 0 else 1)
-			return
+		visites[passage] = true
 		ombre.died.connect(_sur_mort)
-		visites[passage] = visites.get(passage, 0) + 1
-		var plan := PLANS.get(passage + "#" + str(visites[passage]), PLANS.get(passage, "")) as String
-		if plan == "" and seul != "":
-			plan = PLANS.get(passage + "#" + str(2 if Monde.courant(&"salon") else 1), "")
-		if plan == "" or not has_method(plan):
+		if not PLANS.has(passage):
 			_log("pas de plan pour %s" % passage)
 			quit(1)
 			return
-		await call(plan)
+		await call(PLANS[passage])
+		if is_instance_valid(niveau) and current_scene == niveau:
+			_log("PLAN FINI SANS SORTIR")
+			quit(1)
+			return
 
 
-## Le plan de chaque passage : « pièce#entrée », suivi du numéro de la
-## visite quand on repasse par la même porte.
+## Le plan de chaque passage : « scène#entrée ».
 const PLANS := {
 	"chambre#": "_chambre",
-	"hall#Entree_Chambre": "_hall_palier",
-	"salon#Entree_Hall": "_salon_fausse_piste",
-	"hall#Entree_Salon#1": "_hall_vers_bain",
-	"salle_de_bain#Entree_Palier": "_salle_de_bain",
-	# La descente (la bonde → le robinet) est un film sans ombre : la boucle
-	# l'attend sans plan.
-	"cuisine#Entree_Evier": "_cuisine",
-	"cave#Entree_Cuisine": "_cave",
-	"cuisine#Entree_Cave": "_cuisine_vers_arche",
-	"salon#Entree_Cuisine": "_salon_retour",
-	"hall#Entree_Salon#2": "_hall_vers_jardin",
+	"salon_refonte#Entree_Chambre": "_etage",
+	"salon_refonte#Entree_Bain": "_bain",
+	"cuisine_refonte#Entree_Bonde": "_cuisine",
+	"salon_refonte#Entree_Cuisine": "_cave_puis_salon",
+	"salon_refonte#Entree_Cave": "_salon",
 	"jardin#Entree_Hall": "_jardin",
 }
 var visites := {}
 
-
-## Entrée d'arrivée par défaut des pièces, en mise au point.
-const ENTREES := {
-	"hall": "Entree_Chambre", "salle_de_bain": "Entree_Palier",
-	"cuisine": "Entree_Evier", "cave": "Entree_Cuisine", "salon": "Entree_Cuisine", "jardin": "Entree_Hall",
+## Les morceaux de la vidéo, filmés un par un : où l'on démarre, ce que
+## l'ombre sait déjà. Chacun s'arrête à l'arrivée dans la pièce suivante.
+const MORCEAUX := {
+	"chambre": {"scene": L + "chambre.tscn"},
+	"etage": {"scene": MAISON, "entree": &"Entree_Chambre"},
+	"bain": {"scene": MAISON, "entree": &"Entree_Bain"},
+	"cuisine": {"scene": P + "cuisine_refonte.tscn", "entree": &"Entree_Bonde"},
+	"cave": {"scene": MAISON, "entree": &"Entree_Cuisine", "etirer": true},
+	"salon": {"scene": MAISON, "entree": &"Entree_Cave", "etirer": true},
+	"jardin": {"scene": L + "jardin.tscn", "entree": &"Entree_Hall", "etirer": true},
 }
 
 
@@ -158,261 +131,519 @@ func _chambre() -> void:
 	await pousser(Vector3(0.0, 0.0, -1.0), 3.0)
 
 
-## Le palier : la cinématique de l'œil, puis l'escalier, marche à marche,
-## jusqu'à la porte du salon (le perron brûle, la porte d'entrée attendra).
-func _hall_palier() -> void:
+## L'étage, puis le hall : on descend voir la porte d'entrée, l'eau arrive ;
+## on remonte jusque sous la porte de la salle de bain.
+const HALL := AABB(Vector3(0.25, -0.05, -5.95), Vector3(4.9, 1.0, 5.7))
+
+
+func _etage() -> void:
 	await _attendre_controle()
-	_carte(ZONE_HALL)
-	await aller(Vector3(0.15, 0.0, -1.4), 0.05)
-	await pousser(Vector3(-1.0, 0.0, 0.0), 4.0)
+	await suite([Vector2(5.95, 5.4), Vector2(5.95, 0.6), Vector2(5.1, 0.55)])
+	await vers(1.9, 0.6)
+	_carte(HALL)
+	await aller(piece._m(3.3, 5.6), 0.06)
+	await _attendre_controle(60.0)
+	await _attendre(1.0)
+	nav.remesurer()
+	await aller(piece._m(1.6, 0.6), 0.06)
+	await monter(Vector2(5.1, 0.55))
+	await monter(Vector2(5.95, 0.6))
+	await monter(Vector2(5.95, 5.4))
+	await vers(6.98, 5.45)
+	await _bain()
 
 
-const ZONE_HALL := AABB(Vector3(-0.6, -0.05, -7.1), Vector3(7.7, 3.6, 7.0))
-const ZONE_SALON := AABB(Vector3(-0.6, -0.05, -5.2), Vector3(8.3, 2.6, 5.3))
-
-
-## Le salon, la fausse piste : jusque sous le canapé, d'où l'on voit l'arche
-## et la lumière de la cuisine qui barre le sol ; puis retour au hall.
-func _salon_fausse_piste() -> void:
+## La salle de bain : la baignoire (le noir), debout, l'eau chaude ; la
+## vapeur voile le grand miroir ; on traverse, on grimpe au lavabo, et en
+## flaque on coule dans la bonde.
+func _bain() -> void:
 	await _attendre_controle()
-	_carte(ZONE_SALON)
-	await aller(Vector3(2.85, 0.0, -2.6), 0.05)
-	await _attendre(2.0)
-	await aller(Vector3(0.25, 0.0, -2.1), 0.05)
-	await pousser(Vector3(-1.0, 0.0, 0.0), 4.0)
-
-
-## Le hall, deuxième passage : remonter l'escalier d'un saut par marche,
-## jusqu'à la porte de la salle de bain, sur le palier.
-func _hall_vers_bain() -> void:
-	await _attendre_controle()
-	_carte(ZONE_HALL)
-	await aller(Vector3(6.0, 2.8, -5.45), 0.05)
-	await pousser(Vector3(1.0, 0.0, 0.0), 4.0)
-
-
-## La salle de bain : la marche du bain, le rebord, le fond de la baignoire
-## (le noir) ; debout, l'eau chaude ; la vapeur embue le miroir et la bande
-## pâlit ; on la traverse debout, on grimpe (marchepied, tiroir, plan), et
-## en flaque on coule dans la bonde. Les gestes de test_salle_de_bain.
-func _salle_de_bain() -> void:
-	await _attendre_controle()
-	_carte(AABB(Vector3(-0.2, -0.05, -3.9), Vector3(5.5, 2.0, 3.9)))
-	await aller(Vector3(0.22, 0.0, -1.95), 0.04)
+	await droit(_b(1.4, -1.6), 0.05, 6.0)
+	await droit(_b(1.47, -1.95), 0.03, 4.0)
 	for z in [-2.2, -2.38, -2.5]:
-		await droit(Vector3(0.22, 0.0, z), 0.03, 1.2, true)
+		await droit(_b(1.47, z), 0.03, 1.0, true)
 		await _attendre(0.25)
-	await droit(Vector3(0.35, 0.0, -2.85), 0.04, 3.0)
-	await _attendre(0.6)
+	await droit(_b(2.7, -2.85), 0.04, 4.0)
+	await _attendre(1.0)
 	await se_transformer(ShadowController.Form.HUMAN)
-	await droit(Vector3(0.2, 0.0, -2.82), 0.03, 1.5)
-	var mitigeur := niveau.find_child("Mitigeur", true, false)
-	await _attendre_que(func(): return ombre.focus_activate == mitigeur, 1.0)
+	await droit(_b(1.65, -2.85), 0.03, 3.0)
 	await appui(&"interact")
 	await _attendre_controle()
-	# La vapeur monte, le reflet pâlit (8 s) : on regarde.
-	await _attendre(8.5)
-	await droit(Vector3(0.25, 0.0, -2.36), 0.04, 1.2, true)
-	await droit(Vector3(0.6, 0.0, -1.85), 0.05, 2.5)
-	await droit(Vector3(4.0, 0.0, -1.85), 0.05, 8.0)
+	var bain: Node = piece.bain
+	_log("eau chaude : %s" % bain._ouverte())
+	await _attendre_que(func(): return bain.buee > 0.98, 30.0)
+	_log("grand miroir voilé")
+	await _attendre(0.5)
+	await droit(_b(1.5, -2.3), 0.04, 1.4, true)
+	await droit(_b(1.9, -1.85), 0.05, 2.5)
+	await droit(_b(4.0, -1.85), 0.05, 6.0)
 	for x in [4.3, 4.55, 4.72, 4.85]:
-		await droit(Vector3(x, 0.0, -1.85), 0.03, 1.0, true)
+		await droit(_b(x, -1.85), 0.03, 1.0, true)
 		await _attendre(0.25)
 	await se_transformer(ShadowController.Form.FLAT)
-	await droit(Vector3(4.96, 0.0, -1.85), 0.01, 3.0)
+	await droit(_b(4.96, -1.85), 0.01, 3.0)
+	await _attendre(3.0)
 
 
-const ZONE_CUISINE := AABB(Vector3(-0.3, -0.05, -4.1), Vector3(5.0, 1.6, 4.1))
-
-
-## La cuisine : le robinet crache l'ombre dans le bac ; d'abri en abri sur
-## le plan jusqu'à l'interrupteur (l'ombre de la boîte à pain) ; la hotte
-## éteinte, la goutte derrière le faitout rend « s'étirer » ; sous la table,
-## debout, on pousse le tabouret ; du bord de la table, on s'étire d'ombre
-## en ombre jusqu'à la porte de la cave.
+## La cuisine : du bac au sol ; le banc poussé au buffet, le morceau ; le
+## frigo ouvert, l'ombre du balai ; jusque dans le placard, le seau dehors ;
+## le seau tiré par son ombre, et l'on s'étire sous la porte de la cave.
 func _cuisine() -> void:
+	await _attendre(1.0)
 	await _attendre_controle()
-	_carte(ZONE_CUISINE)
-	await aller(Vector3(3.18, 0.9, -3.88), 0.04)
-	var inter := niveau.find_child("Interrupteur_Hotte", true, false)
-	await _attendre_que(func(): return ombre.focus_activate == inter, 1.0)
-	await appui(&"interact")
-	await _attendre(1.2)
-	nav.remesurer()
-	# La goutte, libérée de la lumière, fuit : on la poursuit jusqu'à
-	# l'acculer.
-	var goutte := niveau.find_child("Goutte_Hotte", true, false) as Node3D
-	var t0 := 0.0
-	while t0 < 20.0 and not Monde.a(&"etirer") and is_instance_valid(goutte) and not ombre.is_dead:
-		_pousser_vers(goutte.global_position - ombre.global_position)
-		await physics_frame
-		t0 += get_physics_frame_time()
-	_relacher()
-	_log("goutte %s en %.1f s, encre %.2f" % ["prise" if Monde.a(&"etirer") else "MANQUÉE", t0, ombre.ink])
-	await _attendre_controle()
-	nav.remesurer()
-	# Descendre du plan par la chaise repoussée contre lui : l'assise, à
-	# l'ombre du dossier, puis dessous ; de là, sous la table.
-	await aller(Vector3(3.3, 0.0, -3.17), 0.05)
-	await aller(Vector3(2.6, 0.0, -2.3), 0.05)
-	# Le tabouret, poussé de derrière jusqu'où son ombre rejoint celles de la
-	# table et du buffet.
-	var corps := niveau.find_child("Tabouret_Corps", true, false) as Node3D
-	var prise := corps.get_node("Prise")
-	var but := Vector3(3.25, 0.0, -1.65)
-	var sens := (but - corps.global_position).normalized()
-	# Debout sous la table, puis tout droit le long de la table jusque
-	# derrière lui : la pénombre y reste sous le seuil de brûlure (on ne
-	# pourrait pas s'y transformer), et la carte, qui ne voit pas le
-	# tabouret, faisait des détours où l'ombre retombait à plat.
-	# Un éclair par la fenêtre toutes les 7 s : trop bref pour brûler, mais
-	# il remet à plat l'ombre debout. On se lève juste après l'un d'eux.
-	var piece := niveau.get_node("Piece")
-	var fin_eclair := 0.0
-	for d in piece.motif_eclair:
-		fin_eclair += d
-	while not (piece._t_eclair > fin_eclair + 0.05 and piece._t_eclair < fin_eclair + 0.3):
-		await physics_frame
+	await saut_vers(8.85, 5.42)
+	for i in 4:
+		if ombre.global_position.y < 0.1:
+			break
+		await saut_vers(8.55, 5.15)
+	_log("au sol : %s" % _ou())
+	await _nav_cuisine(Vector2(7.42, 3.5))
 	await se_transformer(ShadowController.Form.HUMAN)
-	await droit(Vector3(3.0, 0.0, -2.3), 0.03, 4.0)
-	await droit(Vector3(3.3, 0.0, -2.3), 0.03, 4.0)
-	await droit(Vector3(3.55, 0.0, -2.2), 0.03, 4.0)
-	await droit(corps.global_position - sens * 0.3, 0.03, 4.0)
-	await droit(corps.global_position - sens * 0.14, 0.03, 3.0)
-	var t_prise := 0.0
-	while t_prise < 2.0 and ombre.focus_move != prise:
-		_pousser_vers(corps.global_position - ombre.global_position)
-		await physics_frame
-		t_prise += get_physics_frame_time()
-	_relacher()
+	await vers(7.45, 4.52)
+	await _tourner_vers(piece.banc)
+	await appui(&"grab")
+	await deplacer(piece.banc, Vector2(7.3, 3.2))
+	await deplacer(piece.banc, Vector2(7.02, 3.2))
+	await appui(&"grab")
+	var b := _plan(piece.banc)
+	await vers(b.x + 0.32, b.y)
+	await saut_vers(b.x, b.y)
+	await saut_vers(6.64, 3.07)
+	await _attendre(0.5)
+	await _attendre_controle(60.0)
+	_log("s'étirer : %s" % Monde.a(&"etirer"))
+	await saut_vers(7.4, 3.2)
+	await se_transformer(ShadowController.Form.FLAT)
+	await _nav_cuisine(Vector2(9.8, 3.95))
+	await se_transformer(ShadowController.Form.HUMAN)
+	await vers(9.8, 3.75)
+	await appui(&"interact")
+	await _attendre(1.5)
+	await _attendre_controle(80.0)
+	_log("frigo ouvert : %s" % piece.frigo_ouvert)
+	await vers(8.92, 4.54)
+	await _attendre(1.2)
+	await tenir_etirer()
+	await main_vers(piece._m(7.65, 5.55), 9.0)
+	await lacher_etirer()
+	await vers(7.66, 5.8)
+	await _attendre(0.8)
+	await se_transformer(ShadowController.Form.HUMAN)
+	for q in [Vector2(7.92, 5.88), Vector2(8.16, 5.78), Vector2(8.16, 5.6)]:
+		await vers(q.x, q.y)
+	await appui(&"interact")
+	await _attendre(0.5)
+	await _attendre_controle(30.0)
+	await se_transformer(ShadowController.Form.FLAT)
+	for q in [Vector2(8.2, 5.5), Vector2(8.3, 5.31), Vector2(8.8, 5.25), Vector2(9.1, 4.9), Vector2(8.95, 4.6)]:
+		await vers(q.x, q.y)
+	await _attendre(1.0)
+	await _attendre_controle()
+	await tenir_etirer()
+	await main_vers(piece._m(8.36, 4.92), 3.0)
 	await appui(&"grab")
 	var t := 0.0
-	while t < 6.0 and Vector2(but.x - corps.global_position.x, but.z - corps.global_position.z).length() > 0.03:
-		_pousser_vers(but - corps.global_position)
+	while t < 5.0 and _plan(piece.seau).y > 4.82:
+		_pousser_vers(Vector3(0, 0, 1))
 		await physics_frame
 		t += get_physics_frame_time()
 	_relacher()
 	await appui(&"grab")
-	_log("tabouret à %s (but %s), tenu %s" % [corps.global_position.snapped(Vector3.ONE * 0.01), but, ombre.held != null])
-	await se_transformer(ShadowController.Form.FLAT)
-	_carte(ZONE_CUISINE)
-	await aller(Vector3(2.9, 0.0, -2.0), 0.03)
-	# Un temps pour regarder l'ombre du tabouret. (S'étirer aussitôt après
-	# avoir lâché le tabouret fait planter Godot : bug noté dans A_FAIRE.)
+	await lacher_etirer()
+	await _attendre(1.6)
+	await _attendre_controle()
+	_log("l'ombre du seau sous la porte : %s" % piece.ombre_sous_la_porte())
+	await tenir_etirer()
+	await main_vers(piece._m(6.1, 5.8), 12.0)
+	await lacher_etirer()
+	await vers(6.0, 5.7)
+	await _attendre(3.0)
+
+
+func _nav_cuisine(but: Vector2) -> void:
+	var o: Vector3 = piece._m(6.4, 6.0)
+	_carte(AABB(Vector3(o.x, -0.05, o.z), Vector3(4.6, 1.3, 4.0)))
+	await aller(piece._m(but.x, but.y), 0.05)
+
+
+const RETOUR := [Vector3(4.72, 0, -3.2), Vector3(4.6, 0, -2.9), Vector3(3.8, 0, -3.0), Vector3(1.6, 0, -3.2), Vector3(1.12, 0, -2.75), Vector3(1.15, 0, -0.45), Vector3(0.7, 0, -0.1), Vector3(0.53, 0, 0.0)]
+const COIN := Vector3(4.8, 0.0, -3.44)
+
+
+func _cave_puis_salon() -> void:
+	await _attendre_controle()
+	# Premier aller : la porte du hall est verrouillée.
+	await vers(5.65, 5.42)
+	await _attendre(1.5)
+	await _attendre_controle()
+	await _au_tableau()
+	await _fusible_sur(&"cave")
+	await _remonter()
+	await vers(5.6, 5.42)
 	await _attendre(1.0)
-	await s_etirer()
-	await pousser(Vector3(1.0, 0.0, 0.0), 3.0)
+	await tenir_etirer()
+	var t := 0.0
+	while t < 8.0 and ombre.etiree and not (ombre._dirige._cible and ombre._dirige._cible.arrachable):
+		_pousser_vers(Vector3(-1, 0, 0))
+		await physics_frame
+		t += get_physics_frame_time()
+	await appui(&"grab")
+	await lacher_etirer()
+	await _attendre(3.0)
+	_log("porte de la cave ouverte : %s" % piece.cave_ouverte)
+	# Le hall et le salon dans le noir : il faut la télé. Deuxième aller.
+	for q in [Vector2(5.65, 5.6), Vector2(5.25, 5.6), Vector2(4.9, 5.4)]:
+		await vers(q.x, q.y)
+	await _attendre(1.0)
+	await _attendre_controle(40.0)
+	await _attendre(1.0)
+	for q in [Vector2(5.25, 5.6), Vector2(5.93, 5.55)]:
+		await vers(q.x, q.y)
+	await _au_tableau()
+	await _fusible_sur(&"salon")
+	await _remonter()
+	for q in [Vector2(5.65, 5.6), Vector2(5.25, 5.6), Vector2(4.9, 5.4)]:
+		await vers(q.x, q.y)
+	await _salon()
 
 
-const ZONE_CAVE := AABB(Vector3(-0.3, -0.05, -4.3), Vector3(5.6, 3.2, 4.3))
-
-
-## La cave : descendre l'escalier, par l'ombre du ballon jusqu'au coin du
-## tableau (noir total) ; debout, trois sauts sur le marchepied ; le fusible
-## sur le salon (la cuisine et le perron s'éteignent) ; remonter en flaque,
-## un saut par marche, et sous la porte.
-func _cave() -> void:
-	await _attendre_controle()
-	_carte(ZONE_CAVE)
-	await aller(Vector3(4.8, 0.0, -3.44), 0.05)
-	await _attendre(0.3)
+func _au_tableau() -> void:
+	await vers(5.93, 5.4)
+	await vers(5.93, 2.12, 14.0)
+	# Lampe allumée, on longe les caisses, comme pour remonter.
+	var trajet: Array = RETOUR.duplicate() if piece.fusible == &"cave" else [Vector3(1.4, 0, -0.35), Vector3(1.5, 0, -1.95), Vector3(4.35, 0, -2.0), Vector3(4.35, 0, -2.95), Vector3(4.75, 0, -3.0)]
+	if piece.fusible == &"cave":
+		trajet.reverse()
+	for c: Vector3 in trajet + [COIN]:
+		if not await droit(_c(c), 0.04, 6.0):
+			_log("  cave : pas arrivé à %s, on est à %s" % [c, (ombre.global_position - _c(Vector3.ZERO)).snapped(Vector3.ONE * 0.01)])
+	_log("au tableau : %s, encre %.2f" % [_ou(), ombre.ink])
+	await _attendre(0.7)
 	await se_transformer(ShadowController.Form.HUMAN)
-	await grimper(Vector3(0.0, 0.0, -1.0), 0.78, 6)
-	var tableau := niveau.find_child("Tableau", true, false)
-	await _attendre_que(func(): return ombre.focus_activate == tableau, 1.0)
-	# Cuisine → cave (l'ampoule s'allume, le coin du tableau reste noir) → salon.
+	for i in 3:
+		await droit(_c(Vector3(4.8, 0.0, -3.95)), 0.03, 0.75, true)
+		await _attendre(0.35)
+
+
+func _fusible_sur(circuit: StringName) -> void:
 	for k in 3:
-		await appui(&"interact")
-		await _attendre(1.5)
-		_log("fusible sur %s" % Monde.fusible())
-		if Monde.fusible() == &"salon":
-			break
-	await se_transformer(ShadowController.Form.FLAT)
-	await _attendre(0.5)
-	_carte(ZONE_CAVE)
-	await aller(Vector3(0.475, 0.0, -0.1), 0.04)
-	# Un saut par marche, dans l'axe de l'escalier (gestes de test_cave).
-	for k in range(11, -1, -1):
-		var m := Vector3(0.475, 0.0, -(3.15 - 0.26 * k + 0.13)) if k > 0 else Vector3(0.475, 0.0, -3.5)
-		await droit(m, 0.04, 1.0, true)
-		await _attendre(0.2)
-	_log("en haut de l'escalier : %s" % ombre.global_position.snapped(Vector3.ONE * 0.01))
-	await pousser(Vector3(-1.0, 0.0, 0.0), 4.0)
-
-
-## La cuisine éteinte : de la porte de la cave à l'arche, dans le noir.
-func _cuisine_vers_arche() -> void:
-	await _attendre_controle()
-	_carte(ZONE_CUISINE)
-	await aller(Vector3(0.3, 0.0, -0.85), 0.05)
-	await pousser(Vector3(-1.0, 0.0, 0.0), 4.0)
-
-
-## Le salon, le courant revenu : le lustre tue sous les pales. Par l'ombre du
-## canapé, dessous ; au bout, sous l'accoudoir, la télécommande : deux
-## chaînes plus loin, la neige ; la télé domine et l'ombre du canapé file
-## vers la porte du hall : on s'y étire.
-func _salon_retour() -> void:
-	await _attendre_controle()
-	_carte(ZONE_SALON)
-	await aller(Vector3(3.5, 0.0, -3.35), 0.05)
-	await droit(Vector3(2.85, 0.0, -3.35), 0.04, 3.0)
-	await droit(Vector3(2.85, 0.0, -2.1), 0.04, 4.0)
-	await droit(Vector3(2.8, 0.0, -2.8), 0.03, 3.0)
-	var telecommande := niveau.find_child("Telecommande", true, false)
-	await _attendre_que(func(): return ombre.focus_activate == telecommande, 1.0)
-	# Film → météo → dessin animé → neige.
-	for k in 4:
-		if StringName(Monde.lire("salon/chaine", "film")) == &"neige":
+		if piece.fusible == circuit:
 			break
 		await appui(&"interact")
 		await _attendre(1.2)
-	await droit(Vector3(2.85, 0.0, -2.1), 0.04, 3.0)
-	await _attendre(0.8)
-	await s_etirer()
-	await pousser(Vector3(-1.0, 0.0, 0.0), 4.0)
+		await _attendre_controle(40.0)
+	_log("fusible sur %s" % piece.fusible)
+	await _attendre(0.5)
 
 
-## Le hall, le perron éteint : la lampe de secours, posée au sol, garde la
-## porte d'entrée. Derrière elle, dans son ombre, on se redresse et on la
-## tourne vers le mur ; puis sous la porte, dehors.
-func _hall_vers_jardin() -> void:
-	await _attendre_controle()
-	_carte(ZONE_HALL)
-	await aller(Vector3(4.75, 0.0, -5.25), 0.04)
-	await se_transformer(ShadowController.Form.HUMAN)
-	var tourner := niveau.find_child("Tourner_Lampe", true, false)
-	await _attendre_que(func(): return ombre.focus_activate == tourner, 1.0)
-	await appui(&"interact")
-	await _attendre_controle()
-	await _attendre(1.0)
-	_log("lampe tournée : %s" % niveau.get_node("Piece").lampe_tournee())
+func _remonter() -> void:
 	await se_transformer(ShadowController.Form.FLAT)
-	nav.remesurer()
-	await aller(Vector3(2.0, 0.0, -4.9), 0.05)
-	await droit(Vector3(2.9, 0.0, -6.5), 0.03, 8.0)
-	await pousser(Vector3(0.0, 0.0, -1.0), 2.0)
+	await droit(_c(COIN), 0.05, 3.0)
+	for c: Vector3 in RETOUR:
+		await droit(_c(c), 0.04, 8.0)
+	await monter(Vector2(5.93, 5.4))
+	_log("remontée : %s, encre %.2f" % [_ou(), ombre.ink])
 
 
-## Le jardin, l'examen, au rythme de l'orage (cycle de 14 s : le
-## projecteur, le noir, l'éclair). Dans le noir, de la porte jusque sous la
-## brouette ; l'éclair passe ; au projecteur, on s'étire le long de l'ombre
-## de la balançoire ; le projecteur éteint, à pied jusqu'à la niche ;
-## l'éclair passe ; au projecteur, on s'étire sous le portillon : la fin.
-## Les gestes de test_jardin.
+## Le salon : dans les noirs du film, le pouf, l'écharpe, la porte ouverte ;
+## le dessin animé pour le fauteuil, la météo pour l'antenne ; puis l'ombre du
+## portemanteau jusque sous la porte d'entrée.
+func _salon() -> void:
+	await _attendre_controle(40.0)
+	for q in [Vector2(3.6, 4.6), Vector2(1.8, 4.3), Vector2(0.5, 4.6), Vector2(-0.2, 4.6)]:
+		await vers(q.x, q.y)
+	await _attendre_controle()
+	# On regarde le film une fois, puis on part au noir suivant.
+	await noir_du_film()
+	await vers(-0.35, 4.2)
+	await _attendre(0.3)
+	await se_transformer(ShadowController.Form.HUMAN)
+	var p := _plan(piece.pouf)
+	await vers(p.x - 0.05, p.y - 0.4)
+	await saut_vers(p.x + 0.08, p.y - 0.02)
+	await appui(&"interact")
+	await _attendre(1.2)
+	_log("écharpe tirée : %s" % piece.deverrouillee)
+	await vers(-0.3, 4.2, 1.5)
+	await se_transformer(ShadowController.Form.FLAT)
+	await vers(-0.2, 4.6)
+	await noir_du_film()
+	await vers(-0.6, 5.05)
+	await se_transformer(ShadowController.Form.HUMAN)
+	await _tourner_vers(piece.pouf)
+	await appui(&"grab")
+	var t := 0.0
+	while t < 4.0 and _plan(piece.pouf).y > 3.65:
+		_pousser_vers(Vector3(0, 0, 1))
+		await physics_frame
+		t += get_physics_frame_time()
+	_relacher()
+	await appui(&"grab")
+	await _attendre(0.4)
+	await se_transformer(ShadowController.Form.FLAT)
+	await vers(-0.18, 4.6)
+	await vers(0.5, 4.3)
+	_log("porte du salon ouverte : %s, encre %.2f" % [piece.porte_ouverte, ombre.ink])
+	await noir_du_film()
+	for q in [Vector2(-0.18, 4.25), Vector2(-0.24, 3.67), Vector2(-0.9, 3.3), Vector2(-2.75, 2.75)]:
+		await vers(q.x, q.y)
+	await zapper(&"dessin")
+	await _attendre(1.0)
+	await au_fauteuil()
+	await tenir_etirer()
+	await _attendre(0.7)
+	await appui(&"grab")
+	t = 0.0
+	while t < 5.0:
+		_pousser_vers(Vector3(0, 0, 1))
+		await physics_frame
+		t += get_physics_frame_time()
+	_relacher()
+	await appui(&"grab")
+	await lacher_etirer()
+	_log("fauteuil avancé de %.2f m" % (piece.fauteuil.global_position.z - piece.fauteuil.get_node("Prise").origine.z))
+	await du_fauteuil_au_canape()
+	await zapper(&"meteo")
+	await _attendre(1.0)
+	await au_fauteuil()
+	await tenir_etirer()
+	t = 0.0
+	while t < 16.0 and ombre.etiree and not (ombre._dirige._cible and ombre._dirige._cible.arrachable):
+		_pousser_vers(Vector3(0, 0, -1))
+		await physics_frame
+		t += get_physics_frame_time()
+	_relacher()
+	await appui(&"grab")
+	await lacher_etirer()
+	await _attendre(2.5)
+	await _attendre_controle(30.0)
+	_log("antenne tombée : %s" % piece.antenne_tombee)
+	await du_fauteuil_au_canape()
+	for q in [Vector2(-2.7, 2.6), Vector2(-0.9, 3.3), Vector2(-0.24, 3.67), Vector2(-0.18, 4.25), Vector2(0.5, 4.2),
+			Vector2(1.8, 4.3), Vector2(2.5, 4.75), Vector2(2.62, 5.48)]:
+		await vers(q.x, q.y)
+	_log("à l'ombre du portemanteau : %s, encre %.2f" % [_ou(), ombre.ink])
+	await _attendre(1.2)
+	await tenir_etirer()
+	await main_vers(piece._m(3.95, 5.93), 6.0)
+	await main_vers(piece._m(4.35, 6.6), 5.0)
+	await lacher_etirer()
+	await _attendre(3.0)
+
+
+func zapper(chaine: StringName) -> void:
+	for k in 4:
+		if piece.chaine == chaine:
+			break
+		await appui(&"interact")
+		await _attendre(1.3)
+	_log("chaîne : %s" % piece.chaine)
+
+
+## De la télécommande au fauteuil, par les ombres du canapé et de la malle.
+func au_fauteuil() -> void:
+	for q in [Vector2(-3.5, 2.8), Vector2(-3.6, 3.05), Vector2(-4.0, 3.2)]:
+		await vers(q.x, q.y)
+	await reprendre_encre()
+	for q in [Vector2(-4.6, 3.42), Vector2(-4.55, 3.9)]:
+		await vers(q.x, q.y)
+	_log("à la malle, chaîne %s : %s, encre %.2f" % [piece.chaine, _ou(), ombre.ink])
+	await reprendre_encre()
+	if _plan(piece.fauteuil).y > 4.0:      # à sa place : une halte dans l'ombre des livres
+		await vers(-4.6, 4.25)
+		await vers(-4.95, 4.38)
+		await reprendre_encre()
+	for q in [Vector2(-5.6, 4.62), Vector2(-5.8, 5.0)]:
+		await vers(q.x, q.y)
+	_log("au fauteuil : %s, encre %.2f" % [_ou(), ombre.ink])
+	await _attendre(1.2)
+
+
+func reprendre_encre() -> void:
+	await _attendre_que(func(): return ombre.ink > 0.99, 8.0)
+
+
+func du_fauteuil_au_canape() -> void:
+	for q in [Vector2(-4.55, 4.2), Vector2(-4.6, 3.6)]:
+		await vers(q.x, q.y)
+	await reprendre_encre()
+	for q in [Vector2(-4.4, 3.25), Vector2(-4.0, 3.2), Vector2(-3.6, 3.05), Vector2(-3.5, 2.8), Vector2(-2.75, 2.75)]:
+		await vers(q.x, q.y)
+	_log("au canapé : %s, encre %.2f" % [_ou(), ombre.ink])
+	await _attendre(1.0)
+
+
+## Attend que l'écran passe au noir, au film (8 s de noir, 4 s de scène).
+func noir_du_film() -> void:
+	var cycle: float = piece.film_noir + piece.film_jour
+	await _attendre_que(func(): return fmod(piece._temps, cycle) > piece.film_noir, cycle + 1.0)
+	await _attendre_que(func(): return fmod(piece._temps, cycle) < 1.0, piece.film_jour + 1.0)
+	await _attendre(0.15)
+
+
+## Le jardin, au rythme de l'orage : dans le noir jusque sous la brouette ; au
+## projecteur, on s'étire le long de la balançoire ; dans le noir, la niche ;
+## au projecteur, on s'étire sous le portillon : la fin.
 func _jardin() -> void:
 	await _attendre_controle()
-	var piece := niveau.get_node("Piece")
-	await droit(Vector3(6.75, 0.0, -2.9), 0.05, 10.0)
-	await droit(Vector3(7.2, 0.0, -2.9), 0.04, 3.0)
-	await _attendre_cycle(piece, 0.2)
-	await s_etirer()
+	await droit(Vector3(6.75, 0.0, -3.1), 0.05, 10.0)
+	await droit(Vector3(7.2, 0.0, -3.1), 0.04, 3.0)
+	await _attendre_cycle(piece, 0.4)
+	await etirer_a_gauche()
 	await _attendre_cycle(piece, piece.duree_projecteur + 0.1)
 	await droit(Vector3(3.67, 0.0, -10.6), 0.05, 10.0)
-	await _attendre_cycle(piece, 0.2)
-	await s_etirer()
+	await _attendre_cycle(piece, 0.4)
+	await etirer_a_gauche()
+	if piece_active():
+		await droit(Vector3(3.0, 0.0, -11.75), 0.05, 2.0)
+		await droit(Vector3(3.0, 0.0, -12.8), 0.05, 4.0)
 	# La fin de la démo : la caméra lève les yeux vers l'œil, le noir.
-	await _attendre(20.0)
+	await _attendre(25.0)
+
+
+func piece_active() -> bool:
+	return is_instance_valid(ombre) and ombre.is_physics_processing()
+
+
+func etirer_a_gauche() -> void:
+	Input.action_press(&"etirer")
+	Input.action_press(&"move_left")
+	await _attendre(0.2)
+	await _attendre_que(func(): return not piece_active() or ombre.is_dead or not ombre.etiree, 10.0)
+	Input.action_release(&"etirer")
+	Input.action_release(&"move_left")
+	await _attendre(0.4)
+	if is_instance_valid(ombre):
+		_log("étirée jusqu'à %s, encre %.2f" % [_ou(), ombre.ink])
+
+
+# --- Gestes en cotes de la carte -----------------------------------------------
+
+func _b(x: float, z: float) -> Vector3:
+	return Vector3(x + 6.53, 2.8, z - 2.8)
+
+
+func _c(p: Vector3) -> Vector3:
+	return p + Vector3(5.4, -2.4, -2.0)
+
+
+## La place d'un objet, en cotes de la carte.
+func _plan(o: Node3D) -> Vector2:
+	var o0: Vector3 = piece._m(0.0, 0.0)
+	return Vector2(o.global_position.x - o0.x, o0.z - o.global_position.z)
+
+
+func _ou() -> String:
+	if not is_instance_valid(ombre):
+		return "(partie)"
+	var q := _plan(ombre) if piece.has_method(&"_m") else Vector2(ombre.global_position.x, -ombre.global_position.z)
+	return "(%.2f ; %.2f ; h %.2f)" % [q.x, q.y, ombre.global_position.y]
+
+
+func vers(x: float, y: float, max_s := 6.0) -> bool:
+	if not is_instance_valid(ombre):
+		return false
+	var ok := await droit(piece._m(x, y), 0.03, max_s)
+	if not ok and is_instance_valid(ombre):
+		_log("  PAS ARRIVÉ à (%.2f ; %.2f) : %s, encre %.2f" % [x, y, _ou(), ombre.ink])
+		rates += 1
+		if rates >= 4:
+			_log("ABANDON")
+			quit(1)
+	return ok
+
+
+func suite(points: Array) -> void:
+	for q: Vector2 in points:
+		await vers(q.x, q.y, 14.0)
+
+
+func saut_vers(x: float, y: float) -> void:
+	Input.action_press(&"jump")
+	await get_root().get_tree().physics_frame
+	var t := 0.0
+	while t < 0.9 and is_instance_valid(ombre):
+		var d: Vector3 = piece._m(x, y) - ombre.global_position
+		d.y = 0.0
+		if d.length() < 0.03:
+			break
+		_pousser_vers(d)
+		await physics_frame
+		t += get_physics_frame_time()
+	Input.action_release(&"jump")
+	_relacher()
+	await _attendre(0.5)
+
+
+## L'escalier, en flaque : un saut par marche.
+func monter(but: Vector2) -> void:
+	for i in 1200:
+		if not is_instance_valid(ombre) or ombre.is_dead:
+			break
+		var d: Vector3 = piece._m(but.x, but.y) - ombre.global_position
+		d.y = 0.0
+		if d.length() < 0.05:
+			break
+		_pousser_vers(d)
+		if i % 24 == 12:
+			Input.action_press(&"jump")
+		elif i % 24 == 18:
+			Input.action_release(&"jump")
+		await physics_frame
+	Input.action_release(&"jump")
+	_relacher()
+	await _attendre(0.2)
+
+
+func _tourner_vers(o: Node3D) -> void:
+	await _attendre_que(func(): return ombre.focus_move != null, 0.4)
+	if ombre.focus_move == null:
+		await pousser(o.global_position - ombre.global_position, 0.25)
+
+
+## Pousse ce qu'on tient jusqu'à `but`.
+func deplacer(o: Node3D, but: Vector2) -> void:
+	var t := 0.0
+	while t < 10.0 and ombre.held != null:
+		var d := but - _plan(o)
+		if d.length() < 0.03:
+			break
+		_pousser_vers(Vector3(d.x, 0.0, -d.y))
+		await physics_frame
+		t += get_physics_frame_time()
+	_relacher()
+	_log("  poussé à %s (but %s), tenu %s" % [_plan(o).snapped(Vector2.ONE * 0.01), but, ombre.held != null])
+
+
+func tenir_etirer() -> void:
+	Input.action_press(&"etirer")
+	await _attendre(0.25)
+	if not ombre.etiree:
+		_log("  ON NE S'ÉTIRE PAS en %s (lumière %.3f)" % [_ou(), ombre.light_level])
+
+
+## Dirige la main étirée, jusqu'à y être ou jusqu'à ce que la flaque passe.
+func main_vers(cible: Vector3, max_s: float) -> void:
+	var t := 0.0
+	while t < max_s and is_instance_valid(ombre) and ombre.etiree:
+		var d := cible - ombre.global_position
+		d.y = 0.0
+		if d.length() < 0.03:
+			break
+		_pousser_vers(d)
+		await physics_frame
+		t += get_physics_frame_time()
+	_relacher()
+	await _attendre(0.2)
+
+
+func lacher_etirer() -> void:
+	_relacher()
+	await _attendre(0.5)
+	Input.action_release(&"etirer")
+	await _attendre(0.8)
+	if is_instance_valid(ombre):
+		_log("  main lâchée : %s, encre %.2f" % [_ou(), ombre.ink])
 
 
 ## Attend que le cycle du jardin passe l'instant `t`.
@@ -458,22 +689,23 @@ func _dump_carte(bas := false) -> void:
 		print("%6.2f %s   %s" % [nav.bornes.position.z + (k + 0.5) * nav.pas, h, l])
 
 
-## Attend la fin des cinématiques et des actions qui bloquent les commandes.
+## Attend d'avoir la main une demi-seconde d'affilée : deux plans, ou un plan
+## puis un dessin, peuvent se suivre.
 func _attendre_controle(max_s := 30.0) -> void:
-	await _attendre(0.3)
-	await _attendre_que(func(): return not ombre.is_in_action() \
-			and niveau.find_children("Cinematique*", "", true, false).is_empty(), max_s)
-	await _attendre(0.2)
+	var libre := 0
+	for i in int(max_s * Engine.physics_ticks_per_second):
+		await physics_frame
+		if not is_instance_valid(ombre):
+			return
+		var prise := not ombre.visible or ombre.is_in_action() or niveau.find_child("Cinematique*", true, false) != null
+		libre = 0 if prise else libre + 1
+		if libre > 30:
+			return
+	_log("LES COMMANDES NE REVIENNENT PAS (%.0f s)" % max_s)
 
 
 ## Quadrille la pièce pour la forme actuelle (humaine : plus de place, sauts
 ## plus hauts).
-## Pièges connus, retirés des cartes : le socle sous les placards de la
-## cuisine (la flaque se coince sur son rebord, dans la lumière).
-const INTERDITS := {
-	"cuisine": [AABB(Vector3(0.9, 0.05, -3.65), Vector3(3.7, 0.15, 0.3))],
-}
-
 
 func _carte(zone: AABB, humain := false, pas := 0.05) -> void:
 	nav = NAV.new()
@@ -490,8 +722,6 @@ func _carte(zone: AABB, humain := false, pas := 0.05) -> void:
 	_log("corps : rayon %.3f, hauteur %.3f" % [nav.rayon, nav.garde])
 	var t := Time.get_ticks_msec()
 	nav.construire(ombre, zone, pas)
-	for z in INTERDITS.get(String(niveau.scene_file_path.get_file().get_basename()), []):
-		nav.interdire(z)
 	_log("carte %dx%d en %d ms" % [nav.nx, nav.nz, Time.get_ticks_msec() - t])
 
 
@@ -501,6 +731,8 @@ func aller(cible: Vector3, tolerance := 0.05, essais := 3) -> bool:
 		var ok := await _aller_une_fois(cible, tolerance)
 		if ok or not is_instance_valid(ombre) or ombre.is_dead:
 			return ok
+		if ombre.is_in_action():
+			return false      # une scène a pris la main : à l'appelant d'attendre
 		_log("  nouvel essai vers %s" % cible)
 	return false
 
@@ -539,7 +771,7 @@ func suivre(c: Array) -> bool:
 	var ecoule := 0.0
 	var derniere := ombre.global_position
 	while idx < c.size():
-		if not is_instance_valid(ombre) or ombre.is_dead:
+		if not is_instance_valid(ombre) or ombre.is_dead or ombre.is_in_action():
 			_relacher()
 			return false
 		var p: Vector3 = c[idx][0]
@@ -631,10 +863,17 @@ func _pousser_vers(dir: Vector3) -> void:
 		return
 	var droite := cam.global_basis.x
 	var avant := -cam.global_basis.z
+	# La caméra vient de changer, touche tenue : le jeu garde l'ancienne orientation.
+	if is_instance_valid(ombre) and ombre._last_camera != null and cam != ombre._last_camera:
+		droite = ombre._input_basis.x
+		avant = -ombre._input_basis.z
+	elif cam is FixedCamera and is_instance_valid(ombre) and ombre.etiree:
+		avant = (cam as FixedCamera).regard_du_plan()
+		droite = avant.cross(Vector3.UP)
 	droite.y = 0.0
 	avant.y = 0.0
 	if avant.length() < 0.01:
-		avant = cam.global_basis.y
+		avant = -cam.global_basis.y
 		avant.y = 0.0
 	dir = dir.normalized()
 	var v := Vector2(dir.dot(droite.normalized()), -dir.dot(avant.normalized())).normalized()
@@ -682,13 +921,6 @@ func droit(cible: Vector3, tolerance: float, max_s: float, sauter := false) -> b
 	Input.action_release(&"jump")
 	_relacher()
 	return ok
-
-
-## S'étire d'ombre en ombre (touche de « s'étirer »), jusqu'au bout du glissé.
-func s_etirer() -> void:
-	await appui(&"etirer")
-	await _attendre_que(func(): return not ombre.glisse(), 10.0)
-	_log("étiré jusqu'à %s" % ombre.global_position.snapped(Vector3.ONE * 0.01))
 
 
 ## Prend son élan vers `cible` et saute quand il en reste `dist_saut` à
@@ -757,7 +989,7 @@ func appui(action: StringName, relacher_stick := true) -> void:
 
 
 func _attendre(s: float) -> void:
-	await create_timer(s).timeout
+	await _frames(int(ceil(s * Engine.physics_ticks_per_second)))
 
 
 func _attendre_que(cond: Callable, max_s: float) -> bool:
@@ -777,6 +1009,6 @@ func _frames(n: int) -> void:
 
 
 func _log(s: String) -> void:
-	print("[%6.1f] %s" % [(Time.get_ticks_msec() - _t0) / 1000.0, s])
+	print("[%6.1f] %s" % [_images / float(Engine.physics_ticks_per_second), s])
 
 
