@@ -2,9 +2,10 @@ class_name FinDemo
 extends Node
 ## Fin de la démo, sous le portillon du jardin (la forêt n'est pas encore
 ## faite). Zéro texte, deux plans :
-## 1. l'ombre est passée ; la caméra quitte le cadrage du jeu, monte un peu
-##    et lève les yeux vers la forêt : l'œil de la tempête luit entre les
-##    arbres ; noir ;
+## 1. l'ombre est passée. À la lisière, son corps est là, debout, en poussière,
+##    comme derrière la vitre de la porte. Il se défait et file entre les arbres,
+##    vers l'œil de la tempête ; on le suit des yeux, l'œil brille ; noir. (Sans
+##    `corps`, la caméra quitte le cadrage du jeu et lève les yeux.)
 ## 2. le dernier plan (prévu dans docs/maison_tutoriel.md) : l'œil de la
 ##    tempête, de face, qui se rapproche lentement ; l'orage s'éloigne, noir,
 ##    puis la démo repart du début (la chambre).
@@ -14,6 +15,15 @@ extends Node
 
 signal fini
 
+## Plan 1 : le corps tient debout, puis il file jusqu'à l'œil.
+@export var duree_corps := 3.4
+@export var duree_vol := 3.6
+## Où la caméra se pose, depuis la flaque : bas, juste derrière elle.
+@export var recul_corps := 1.2
+@export var hauteur_corps := 0.45
+## Dans le noir, la flaque se retrouve à cette distance du corps, côté portillon :
+## la même image, où que le joueur soit sorti.
+@export var face_au_corps := Vector3(-0.65, 0.02, 1.8)
 ## Plan 1 : durée du regard vers la forêt, montée de la caméra.
 @export var duree_regard := 4.5
 @export var hausse_regard := 1.2
@@ -37,6 +47,8 @@ signal fini
 ## Scène où repart la démo ("" : rester sur le noir, pour les tests).
 @export_file("*.tscn") var scene_retour := ""
 
+## Les pieds du corps, dans le monde (INF : pas de corps).
+var corps := Vector3.INF
 var camera: Camera3D
 ## 1 ou 2 : le plan en cours (0 avant de commencer).
 var plan := 0
@@ -45,6 +57,9 @@ var _pos_depart: Vector3
 var _pos_fin: Vector3
 var _vise_depart: Vector3
 var _oeil: Vector3
+var _ombre: Node3D
+var _silhouette: Array[GPUParticles3D] = []
+var _trainee: GPUParticles3D
 var _fov_depart: float
 
 
@@ -54,8 +69,9 @@ func _init() -> void:
 
 
 ## `oeil` : l'œil de la tempête, sur le ciel.
-func jouer(oeil: Vector3) -> void:
+func jouer(oeil: Vector3, ombre: Node3D = null) -> void:
 	_oeil = oeil
+	_ombre = ombre
 	var depart := get_viewport().get_camera_3d()
 	# Les zones de caméra du niveau ne reprennent plus la main.
 	for zone in get_parent().find_children("*", "CameraZone", true, false):
@@ -86,8 +102,18 @@ func jouer(oeil: Vector3) -> void:
 
 	plan = 1
 	var t := create_tween()
-	t.tween_method(_regarder, 0.0, 1.0, duree_regard)
-	t.parallel().tween_property(_noir, "color:a", 1.0, duree_coupe * 0.5).set_delay(duree_regard - duree_coupe * 0.5)
+	if corps != Vector3.INF and _ombre:
+		t.tween_property(_noir, "color:a", 1.0, 0.25)
+		t.tween_callback(_poser_corps)
+		t.tween_interval(0.35)      # la poussière prend forme dans le noir
+		t.tween_property(_noir, "color:a", 0.0, 0.6)
+		t.tween_interval(duree_corps - 0.6)
+		t.tween_callback(_defaire)
+		t.tween_method(_suivre, 0.0, 1.0, duree_vol)
+		t.parallel().tween_property(_noir, "color:a", 1.0, duree_coupe * 0.5).set_delay(duree_vol - duree_coupe * 0.5)
+	else:
+		t.tween_method(_regarder, 0.0, 1.0, duree_regard)
+		t.parallel().tween_property(_noir, "color:a", 1.0, duree_coupe * 0.5).set_delay(duree_regard - duree_coupe * 0.5)
 	t.tween_callback(_plan_oeil)
 	t.tween_property(_noir, "color:a", 0.0, duree_coupe * 0.5)
 	t.parallel().tween_method(_approcher, 0.0, 1.0, duree_oeil)
@@ -96,6 +122,109 @@ func jouer(oeil: Vector3) -> void:
 	t.parallel().tween_property(_noir, "color:a", 1.0, duree_fondu).set_trans(Tween.TRANS_SINE).set_delay(duree_oeil - duree_fondu)
 	t.tween_interval(noir_tenu)
 	t.tween_callback(_terminer)
+
+
+## La flaque au premier plan, son corps à la lisière. Un enfant.
+func _poser_corps() -> void:
+	var ici := corps + face_au_corps
+	_ombre.placer(ici, Vector3(corps.x, ici.y, corps.z))
+	var p := EssaiPorte.poussiere(Vector3.ONE, 3000)
+	_silhouette_enfant(p.process_material as ParticleProcessMaterial)
+	p.preprocess = 1.8
+	p.visibility_aabb = AABB(Vector3(-1, -0.5, -1), Vector3(2, 3, 2))
+	add_child(p)
+	p.global_position = corps
+	p.look_at(p.global_position + (ici - corps) * Vector3(1, 0, 1), Vector3.UP)
+	p.emitting = true
+	_silhouette.append(p)
+	var vers := (corps - ici) * Vector3(1, 0, 1)
+	_pos_depart = ici - vers.normalized() * recul_corps + Vector3.UP * hauteur_corps
+	# Un peu de côté : la flaque ne cache pas le corps.
+	_pos_depart += vers.normalized().cross(Vector3.UP) * -0.35
+	_pos_fin = _pos_depart + Vector3.UP * 0.25
+	_vise_depart = corps + Vector3.UP * 0.4
+	_fov_depart = 50.0
+	camera.near = 0.02
+	_suivre(0.0)
+
+
+## Les grains naissent dans la forme d'un enfant debout, les bras le long du
+## corps : [milieu bas, milieu haut, rayon bas, rayon haut, part des grains].
+func _silhouette_enfant(pm: ParticleProcessMaterial) -> void:
+	var formes := [
+		[Vector3(0, 1.04, 0), Vector3(0, 1.11, 0), 0.09, 0.115, 0.22],      # la tête
+		[Vector3(0, 0.5, 0), Vector3(0, 0.82, 0), 0.1, 0.13, 0.3],          # le buste
+		[Vector3(0, 0.82, 0), Vector3(0, 0.96, 0), 0.145, 0.045, 0.09],     # les épaules, le cou
+		[Vector3(-0.2, 0.5, 0), Vector3(-0.145, 0.83, 0), 0.028, 0.042, 0.085],
+		[Vector3(0.2, 0.5, 0), Vector3(0.145, 0.83, 0), 0.028, 0.042, 0.085],
+		[Vector3(-0.075, 0.03, 0), Vector3(-0.06, 0.55, 0), 0.04, 0.06, 0.11],
+		[Vector3(0.075, 0.03, 0), Vector3(0.06, 0.55, 0), 0.04, 0.06, 0.11]]
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = 5
+	var image := Image.create(64, 32, false, Image.FORMAT_RGBF)
+	for i in 64 * 32:
+		var tirage := hasard.randf()
+		var f: Array = formes[-1]
+		for g in formes:
+			tirage -= g[4]
+			if tirage <= 0.0:
+				f = g
+				break
+		var h := hasard.randf()
+		# Racine : réparti sur toute la largeur, pas ramassé au milieu.
+		var r := lerpf(f[2], f[3], h) * sqrt(hasard.randf())
+		var a := hasard.randf() * TAU
+		var ou: Vector3 = (f[0] as Vector3).lerp(f[1], h) + Vector3(cos(a) * r, sin(a) * r * (1.0 if f == formes[0] else 0.25), 0.0)
+		ou += Vector3(hasard.randfn(0.0, 0.012), hasard.randfn(0.0, 0.012), 0.0)      # un bord flou
+		image.set_pixel(i % 64, i / 64, Color(ou.x, ou.y, ou.z))
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINTS
+	pm.emission_point_texture = ImageTexture.create_from_image(image)
+	pm.emission_point_count = 64 * 32
+	pm.scale_min = 0.3
+	pm.scale_max = 0.85
+	pm.initial_velocity_max = 0.02
+
+
+## Il se défait : ce qui restait debout s'éteint, une traînée part vers l'œil.
+func _defaire() -> void:
+	for p in _silhouette:
+		p.emitting = false
+		(p.process_material as ParticleProcessMaterial).gravity = (_oeil - corps).normalized() * 1.6
+	_trainee = EssaiPorte.poussiere(Vector3(0.16, 0.3, 0.12), 2600)
+	_trainee.local_coords = false
+	_trainee.lifetime = 1.3
+	_trainee.visibility_aabb = AABB(Vector3(-20, -20, -20), Vector3(40, 40, 40))
+	add_child(_trainee)
+	_trainee.global_position = corps + Vector3.UP * 0.8
+	_trainee.emitting = true
+	Son.jouer(&"disparition", corps, -8.0, 0.0)
+
+
+## Le vol (0 : le corps, 1 : dans l'œil) ; le regard suit.
+func _suivre(k: float) -> void:
+	var depart := corps + Vector3.UP * 0.8
+	# Il rase le sol entre les troncs, puis monte.
+	var coude := depart.lerp(_oeil, 0.35)
+	coude.y = depart.y + 0.7
+	var e := k * k * (1.6 - 0.6 * k)
+	var ou := depart.lerp(coude, e).lerp(coude.lerp(_oeil, e), e)
+	if _trainee:
+		_trainee.global_position = ou
+		# Loin, des grains plus gros : on les perdrait.
+		var m := _trainee.process_material as ParticleProcessMaterial
+		m.scale_min = lerpf(0.6, 3.0, e)
+		m.scale_max = lerpf(1.8, 7.0, e)
+	var regard := smoothstep(0.0, 1.0, k)
+	camera.global_position = _pos_depart.lerp(_pos_fin, regard)
+	camera.look_at(_vise_depart.lerp(ou if k < 1.0 else _oeil, smoothstep(0.0, 0.5, k)), Vector3.UP)
+	camera.fov = _fov_depart
+	_exalter(smoothstep(0.6, 1.0, k))
+
+
+func _exalter(x: float) -> void:
+	for piece in get_parent().find_children("*", "Node3D", false, false):
+		if piece.has_method(&"exalter_oeil"):
+			piece.call(&"exalter_oeil", x)
 
 
 ## Plan 1 (0 : le cadrage du jeu, 1 : les yeux levés vers la forêt).
@@ -111,6 +240,9 @@ func _regarder(k: float) -> void:
 ## Coupe, dans le noir : le plan 2 commence.
 func _plan_oeil() -> void:
 	plan = 2
+	_exalter(0.0)
+	if _trainee:
+		_trainee.visible = false
 	_approcher(0.0)
 	# Le point d'orgue : un coup de tonnerre sur l'œil, puis l'orage s'éloigne
 	# et le silence tient pendant le noir.

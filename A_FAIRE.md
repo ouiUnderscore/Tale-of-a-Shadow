@@ -14,7 +14,7 @@ Le parcours de la maison est repris de zéro (`docs/refonte_maison.md`), et **le
 - [ ] « S'étirer » doit être nécessaire et se voir : la cuisine est faite (le balai ; à essayer). Le jardin aussi (à pied, on y brûle ; à essayer). Reste à vérifier le salon.
 - [x] Repartir par la bonde n'efface plus la maison : fusible, portes, antenne et meubles sont notés dans `Monde` (24/12).
 - [ ] Chasse aux bugs du 24/12 (faite, à essayer) : lâcher l'étirement là où la flaque tient la laisse sur place ; livres tombés au salon, sans lesquels on mourait entre la malle et le fauteuil. Détail dans `docs/journal.md`.
-- [ ] Retours de l'audit vidéo du 24/12, dans cet ordre : le hall plus lisible (fait, à essayer) ; un dessin de la flaque qui coule dans la bonde et ressort au robinet (fait, à essayer) ; moins de halo au frigo (fait, à essayer) ; faire jouer quelqu'un qui n'a jamais vu le jeu ; le jardin (énigme et décor faits, à essayer) ; la fin (la poussière du corps passe le portillon, puis l'œil) ; les fenêtres, la cave.
+- [ ] Retours de l'audit vidéo du 24/12, dans cet ordre : le hall plus lisible (fait, à essayer) ; un dessin de la flaque qui coule dans la bonde et ressort au robinet (fait, à essayer) ; moins de halo au frigo (fait, à essayer) ; faire jouer quelqu'un qui n'a jamais vu le jeu ; le jardin (énigme et décor faits, à essayer) ; la fin (le corps en poussière file vers l'œil : fait, à essayer) ; les fenêtres, la cave.
 
 Tout ce qui suit décrit l'ancien parcours, sauf la chambre et le jardin.
 
@@ -152,7 +152,7 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 - [x] Embellir : canapé en velours (Poly Haven), coussins arrondis, plaid de laine à carreaux ; tapis à médaillon (un simple plan : sa tranche scintillait) ; par la baie, la nuit d'orage, les arbres couchés par le vent et la pluie ; rideaux sur tringle ; au-dessus de la télé, un phare sous l'orage. Les ombres du lustre sont nettes (une ampoule de 2 cm, onze fois agrandie, donnait des bords larges et grenus). Images dessinées par `tools/textures/tapis_salon.py`, `vue_baie.py`, `tableau_phare.py`.
 
 **Jardin :**
-- [x] La fin de la démo (17/12) : sous le portillon, la forêt n'existant pas encore, deux plans sans texte (`scripts/levels/fin_demo.gd`). La caméra quitte le jeu et lève les yeux vers la forêt, l'œil de la tempête luit entre les arbres ; noir ; puis l'œil de face, qui se rapproche ; l'orage s'éloigne, noir, et la démo repart de la chambre (monde remis à zéro). Vérifié par `test_jardin`. Capture `2026-12-17_jardin_fin_demo.png`.
+- [x] La fin de la démo (17/12) : sous le portillon, la forêt n'existant pas encore, deux plans sans texte (`scripts/levels/fin_demo.gd`). La caméra quitte le jeu et lève les yeux vers la forêt, l'œil de la tempête luit entre les arbres ; noir ; puis l'œil de face, qui se rapproche ; l'orage s'éloigne, noir, et la démo repart de la chambre (monde remis à zéro). Vérifié par `test_jardin`. Capture `2026-12-17_jardin_fin_demo.png`. Depuis le 25/12, le premier plan montre le corps en poussière, à la lisière, qui file vers l'œil : `2026-12-25_jardin_fin.jpg`.
 - [ ] Combiner tout ce qui a été appris (abris, rythme des éclairs, mur, s'étirer).
 - [ ] Embellir la pelouse : herbe, flaques d'eau, gouttes sur les objets.
 

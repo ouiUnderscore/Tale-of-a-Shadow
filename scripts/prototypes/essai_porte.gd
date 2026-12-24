@@ -29,7 +29,7 @@ func jouer(cin: Cinematique) -> void:
 		vitre.emission_energy_multiplier = vitre0 * v
 	# Une tête, des épaules : c'est nous, en poussière.
 	for f in [[Vector3(0.0, 0.1, 0.0), Vector3(0.105, 0.125, 0.004), 420], [Vector3(0.0, -0.17, 0.0), Vector3(0.24, 0.13, 0.004), 620]]:
-		var p := _creer_poussiere(f[1], f[2])
+		var p := poussiere(f[1], f[2])
 		add_child(p)
 		p.global_position = milieu + f[0]
 		_poussiere.append(p)
@@ -84,8 +84,9 @@ func _attendre(d: float) -> Signal:
 	return get_tree().create_timer(d).timeout
 
 
-## La poussière du prologue (prologue_eclair.gd), retenue par la vitre.
-func _creer_poussiere(etendue: Vector3, combien: int) -> GPUParticles3D:
+## La poussière du prologue (prologue_eclair.gd), retenue par la vitre. Sert aussi à la
+## fin de la démo (fin_demo.gd).
+static func poussiere(etendue: Vector3, combien: int) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.name = "PoussiereCorps"
 	p.amount = combien

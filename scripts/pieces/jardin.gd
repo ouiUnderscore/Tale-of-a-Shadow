@@ -29,6 +29,9 @@ extends Piece
 ## Repère de la pièce (Godot) : façade à z = 0 (côté caméra), clôture à
 ## z = -12, sol à y = 0.
 
+## Dans la percée de la lisière, face au portillon (le sol y est à -0,15).
+const CORPS_FIN := Vector3(4.3, -0.15, -15.3)
+
 const TEMPETE := preload("res://shaders/tempete_vitre.gdshader")
 
 @export_group("Rythme")
@@ -345,6 +348,21 @@ func point_oeil() -> Vector3:
 	var marque := find_child("Oeil_Tempete", true, false) as Node3D
 	var m := to_local(marque.global_position) if marque else centre_ciel + Vector3(taille_ciel.x * 0.2, taille_ciel.y * 0.2, 0.0)
 	return to_global(Vector3(m.x, m.y, centre_ciel.z))
+
+
+## La fin de la démo : plus de projecteur, la nuit seule. Rend l'endroit, à la
+## lisière, où le corps nous attend en poussière (FinDemo).
+func finir() -> Vector3:
+	rythme_actif = false
+	oeil_noir = Vector2(3.0, 0.4)
+	appliquer(0.0)
+	_regler_oeil(1.0)
+	return to_global(CORPS_FIN)
+
+
+## L'œil brille plus fort quand il emporte le corps (0 : comme d'habitude).
+func exalter_oeil(x: float) -> void:
+	_ciel.set_shader_parameter(&"intensite", lerpf(1.6, 2.6, x))
 
 
 ## Le ciel d'orage, l'œil de la tempête au-dessus de la forêt.

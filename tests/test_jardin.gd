@@ -253,14 +253,18 @@ func _run() -> void:
 		var oeil: Vector3 = _piece.call(&"point_oeil")
 		var vu_plan2 := false
 		var face := 0.0
-		for i in 60 * 16:
+		var corps := false
+		for i in 60 * 24:
 			await physics_frame
+			if fin.plan == 1 and fin._silhouette.size() > 0 and fin._noir.color.a < 0.1:
+				corps = corps or fin.camera.is_position_in_frustum(fin.corps + Vector3.UP) and fin.camera.is_position_in_frustum(_ombre.global_position)
 			if fin.plan == 2 and not vu_plan2:
 				vu_plan2 = true
 				await _frames(10)
 				face = (-fin.camera.global_basis.z).dot((oeil - fin.camera.global_position).normalized())
 			if finie[0]:
 				break
+		_check(corps, "plan 1 : la flaque et, à la lisière, son corps en poussière dans la même image")
 		_check(vu_plan2 and face > 0.999, "plan 2 : la caméra regarde l'œil de la tempête, de face (%.4f)" % face)
 		_check(finie[0], "la fin se termine (noir), sans texte")
 		_check(_niveau.find_children("*", "Label", true, false).all(func(l): return not (l as Label).is_visible_in_tree() or l.name == "Key"),

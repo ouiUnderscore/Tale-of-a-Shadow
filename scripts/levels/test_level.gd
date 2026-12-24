@@ -238,7 +238,10 @@ func _fin_demo() -> void:
 			cible = piece.call(&"point_oeil")
 	var fin := FinDemo.new()
 	add_child(fin)
-	fin.jouer(cible)
+	for piece in find_children("*", "Node3D", false, false):
+		if piece.has_method(&"finir"):
+			fin.corps = piece.call(&"finir")
+	fin.jouer(cible, _shadow)
 
 
 ## Quitte la pièce vers `scene` (arrivée sur le nœud `entree`) : l'ombre

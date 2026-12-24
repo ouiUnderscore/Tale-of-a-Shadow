@@ -299,6 +299,13 @@ Touche 9. Même décor (`scenes/levels/jardin.tscn`, `scripts/pieces/jardin.gd`)
 4. Dans le noir, jusqu'à la niche.
 5. Au projecteur, dans l'ombre de la niche, puis sous le portillon.
 
+**La fin** (25/12)
+1. Passé le portillon, un bref noir. La flaque est à la lisière ; devant elle, son corps, debout, en poussière, comme derrière la vitre de la porte.
+2. Il se défait et file entre les arbres jusque dans l'œil, qui brille plus fort.
+3. L'œil de face, le tonnerre, le noir, comme avant. L'œil ne change pas : on ne dit pas ce qu'il est.
+
+Le sous-bois et un sapin sont écartés face au portillon : on voit le corps, puis l'œil au-dessus.
+
 **Les choix**
 - L'éclair ne brûle plus : il reste dans le ciel et n'éclaire pas le sol. Cela remplace la décision du 16/12.
 - La touche est celle de la maison (maintenir et diriger). Le jardin avait gardé l'ancienne.

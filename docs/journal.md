@@ -1302,3 +1302,13 @@ fait, et la correction.
 - Dans le premier décor, la brouette ne faisait d'ombre qu'à l'écran : on brûlait dessous. Rejouer l'énigme l'a montré.
 - Son château de sable ressemblait à des beignets.
 - Elle a trouvé un moyen de se passer de la brouette ; il est gardé, décidé ensemble.
+
+## 25/12 : une fin qui dit où va le corps
+
+**La demande.** L'audit trouvait la fin abrupte : on passait le portillon, on voyait l'œil, noir.
+
+**Ce qui est fait.** À la lisière, la flaque retrouve son corps en poussière. Il se défait et file dans l'œil de la tempête. `docs/screens/2026-12-25_jardin_fin.jpg`.
+
+**Ce que l'IA a mal fait.**
+- Dans sa première image, un buisson cachait tout ; dans la deuxième, la caméra était derrière les planches du portillon.
+- Le corps ressemblait à quatre boules empilées, puis à un pictogramme.

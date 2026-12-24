@@ -97,7 +97,7 @@ ETENDOIR = V((10.1, 8.2, 0.0))             # à droite : son ombre part vers la 
 HAIE = (7.6, 10.8, Y_CLOTURE - 0.9, Y_CLOTURE - 0.1, 1.3)  # x0, x1, y0, y1, hauteur : contre la clôture, à droite, loin du portillon (son ombre ne rejoint pas le passage)
 # La forêt, puis les arbres du voisin : x, y, hauteur. Une trouée, au milieu,
 # laisse voir l'œil de la tempête au-dessus du portillon.
-SAPINS = [(-5.5, 16.5, 9), (-3.4, 14.6, 7.5), (-1.2, 16.8, 9.5), (1.1, 14.9, 7), (2.9, 17.8, 6.5), (4.2, 15.3, 6.5),
+SAPINS = [(-5.5, 16.5, 9), (-3.4, 14.6, 7.5), (-1.2, 16.8, 9.5), (1.1, 14.9, 7), (2.9, 17.8, 6.5), (2.5, 15.6, 6.5),
           (6.7, 17.0, 3.6), (9.6, 14.9, 7.2), (11.6, 16.2, 9), (13.8, 14.9, 8), (-4.4, 20.5, 11), (0.2, 21.0, 11.5),
           (4.4, 21.8, 6.0), (10.2, 20.6, 11.5), (13.4, 20.4, 11),
           (13.2, 11.4, 6.5), (15.0, 8.6, 8.5), (13.4, 6.4, 5.5), (15.6, 4.6, 7.5), (13.6, 1.6, 6.5), (16.6, 0.8, 9), (17.0, 11.6, 9.5)]
@@ -920,7 +920,7 @@ def foret(M):
     for (x, y, h) in SAPINS[15:]:                                             # chez le voisin
         sapin(troncs, verts, x, y, 0.0, h, hasard)
     # Trois arbres morts, à la lisière.
-    for (x, y, h) in [(-0.4, 13.9, 4.6), (4.2, 13.8, 5.4), (8.3, 13.7, 4.2)]:
+    for (x, y, h) in [(-0.4, 13.9, 4.6), (2.2, 13.9, 5.4), (8.3, 13.7, 4.2)]:
         tronc = tordue((x, y, -0.2), (x + hasard.uniform(-0.6, 0.6), y + 0.3, h), 7, 0.16, hasard)
         tige(troncs, tronc, 0.14, 0.02, 9)
         for i in range(2, 7):
@@ -939,7 +939,10 @@ def foret(M):
     for i in range(17):
         x = -4.0 + i * 1.0 + hasard.uniform(-0.3, 0.3)
         r = hasard.uniform(0.4, 0.72)
-        boules.append(((x, Y_CLOTURE + 1.55 + hasard.uniform(0, 0.6), r * 0.55 - 0.15), (r, 0.42, r * 0.85)))
+        recul = hasard.uniform(0, 0.6)
+        # Face au portillon, une percée : à la fin, on y voit le corps, puis l'œil.
+        if not 2.6 < x < 5.2:
+            boules.append(((x, Y_CLOTURE + 1.55 + recul, r * 0.55 - 0.15), (r, 0.42, r * 0.85)))
     masse("SET_Foret_Sous_Bois", M, boules, 230, 0.15, hasard, "feuilles_sombres", -0.3, sans_ombre=1)
 
 
