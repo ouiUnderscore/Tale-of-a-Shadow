@@ -245,6 +245,8 @@ var _tween_etirement: Tween
 ## jamais servi pour de bon) : en tâche de fond, l'ombre cherche si un
 ## étirement depuis sa place la mènerait jusqu'à une sortie de la pièce.
 var sonder_etirement: bool = false
+## La main étirée grimpe aux murs où l'ombre grimpe (EtirementDirige).
+var etirer_murs: bool = false
 ## Vrai quand cet étirement existe : le HUD montre alors la touche.
 var indice_etirer: bool = false
 ## L'aperçu (22/12 : on ne savait pas où l'étirement allait mener) : à
@@ -1031,7 +1033,7 @@ func _update_halo() -> void:
 	var k := lerpf(sol, goutte, _gather)
 	var sx := k / (1.0 + coulee * 0.35)
 	var sz := k * (1.0 + coulee)
-	_halo.basis = Basis(Vector3.UP, _visual.rotation.y).scaled(Vector3(sx, k, sz) * echelle)
+	_halo.basis = (Basis(Vector3.UP, _visual.rotation.y) if is_zero_approx(_visual.rotation.x) else _visual.basis.orthonormalized()).scaled(Vector3(sx, k, sz) * echelle)
 	_halo.position = _halo_base_position.lerp(_air_drop.position, _gather)
 	# Plus il fait noir, plus le halo se refroidit et respire lentement ;
 	# complètement dans le noir total (on peut s'y redresser).
@@ -1554,10 +1556,14 @@ func _aller_etiree(sol: Vector3) -> void:
 
 
 ## La flaque étirée est un trait dans la direction `sens` (mesure et visuel).
-func orienter_etirement(sens: Vector3) -> void:
+## Sur un mur de normale `n`, la tache est à plat contre lui.
+func orienter_etirement(sens: Vector3, n := Vector3.UP) -> void:
 	_sens_etire = sens
 	_sensor.ligne = _sens_etire
-	_visual.rotation.y = atan2(-_sens_etire.x, -_sens_etire.z)
+	if n == Vector3.UP:
+		_visual.rotation = Vector3(0.0, atan2(-_sens_etire.x, -_sens_etire.z), 0.0)
+	else:
+		_visual.rotation = _base_mur(n).get_euler()
 	_spirit.rotation.y = _visual.rotation.y
 
 

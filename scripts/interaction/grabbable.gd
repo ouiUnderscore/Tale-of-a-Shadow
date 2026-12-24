@@ -5,6 +5,17 @@ extends Interactable
 ## Le parent doit être un CharacterBody3D : c'est lui qui est déplacé,
 ## avec ses collisions (il bute contre les murs et les meubles).
 
+## La main étirée le touche et lui donne un coup (voir `arrachable`).
+signal arrache
+
+## Trop léger pour être tenu : la main étirée le fait tomber.
+var arrachable := false
+## Il ne roule que le long de `axe` (unitaire), de 0 à `course` mètres depuis
+## `origine`. ZERO : il va partout.
+var axe := Vector3.ZERO
+var course := 0.0
+var origine := Vector3.ZERO
+
 
 func _init() -> void:
 	self.action = Action.MOVE
@@ -18,6 +29,11 @@ func get_prompt() -> String:
 
 func get_body() -> CharacterBody3D:
 	return get_parent() as CharacterBody3D
+
+
+## L'endroit permis le plus proche de `p`.
+func borner(p: Vector3) -> Vector3:
+	return p if axe == Vector3.ZERO else origine + axe * clampf((p - origine).dot(axe), 0.0, course)
 
 
 ## Debout, avec les mains ; ou de loin, par son ombre (EtirementDirige).

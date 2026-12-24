@@ -324,6 +324,27 @@ Sur la neige, traverser le salon à découvert tue ; par l'ombre du pouf poussé
 
 La météo devait envoyer l'ombre à côté de la porte. Le calcul de la carte dit non : où que soit la lumière sur l'écran, l'ombre couvre tout le seuil.
 
+**L'antenne et la main qui grimpe (24/12, construit, à essayer).** Remplace le tableau des chaînes ci-dessus : deux chaînes seulement servaient, et tout se jouait au sol. Les deux allers-retours au tableau restent.
+
+La neige n'est plus une chaîne. Une antenne est posée au bord de la bibliothèque, son câble descend jusqu'à la télé. Si elle tombe, la télé n'a plus que de la neige.
+
+| Chaîne | D'où vient la lumière | Hauteur de l'ombre du fauteuil sur la bibliothèque | Rôle |
+|---|---|---|---|
+| Film (au départ) | le milieu de l'écran, la nuit puis le jour | 0,94 m, où que soit le fauteuil | on passe pendant la nuit |
+| Dessin animé | un feu de camp, en bas | 1 m, puis 1,5 m, fauteuil rapproché | l'ombre grimpe, calme ; pas assez haut |
+| Météo | un soleil qui glisse en bas, 8 s l'aller-retour | de 1,3 à 2 m, fauteuil rapproché | au plus haut, la main touche l'antenne |
+| Neige (sans antenne) | tout l'écran, forte | | la sortie |
+
+1. Du canapé, la nuit, on gagne l'ombre de la malle ; la nuit suivante, celle du fauteuil.
+2. De derrière, on saisit le fauteuil par son ombre et on le pousse vers la télé. Il roule droit, 1,20 m au plus. Plus il est près de l'écran, plus son ombre est haute.
+3. La main monte dans cette ombre, le long des livres. Si l'ombre baisse, la main redescend avec elle.
+4. En haut, A : l'antenne tombe. Un plan montre la télé, puis l'ombre du portemanteau dans le hall.
+
+- *Grimper* : pousser vers le mur monte, tirer redescend. La flaque ne passe pas au bout, la main ne fait que toucher. Au salon seulement (`ombre.etirer_murs`) ; à étendre si ça plaît.
+- Le dessin animé aide sans être obligatoire : on peut pousser le fauteuil pendant la météo.
+- Une lumière basse éclaire moins le pouf : la météo et le dessin animé sont plus forts qu'avant, sinon on y tenait debout.
+- Captures : `docs/screens/2026-12-24_salon_main.png`, `docs/screens/2026-12-24_salon_antenne.png`.
+
 **Pas encore là** : la porte de la cuisine est fixe, puisque la pièce derrière n'est pas refaite. Son mur extérieur manque aussi : il est remplacé par un écran invisible.
 
 ## La carte (23/12, validée)

@@ -67,23 +67,40 @@ const JET_APRES := 0.25
 const Fuite := preload("res://scripts/prototypes/fuite.gd")
 ## Ce que donne la télécommande, dans l'ordre. Elle n'éteint pas la télé : le
 ## noir ne se trouve qu'au tableau.
-const CHAINES: Array[StringName] = [&"film", &"dessin", &"meteo", &"neige"]
-const DOSSIER := "res://assets/levels/salon/salon_chaine_%s_diff.jpg"
+## La neige n'en est pas une : c'est la télé sans antenne.
+const CHAINES: Array[StringName] = [&"film", &"dessin", &"meteo"]
+const IMAGES := {
+	&"film": "res://assets/levels/salon/salon_chaine_film_diff.jpg",
+	&"dessin": "res://assets/levels/salon_refonte/chaine_dessin_diff.jpg",
+	&"meteo": "res://assets/levels/salon_refonte/chaine_meteo_diff.jpg",
+	&"neige": "res://assets/levels/salon/salon_chaine_neige_diff.jpg",
+}
 ## La lumière de la télé, par chaîne ; `exposition` : l'œil s'y habitue quand on
 ## est au salon (part de l'exposition de la pièce ; le capteur n'en dépend pas),
 ## mais pas trop : une lumière faible doit rester sombre à l'écran. Pour le
+## `bas` : la lumière vient du bas de l'écran (le feu du dessin animé, le soleil
+## de la météo), et les ombres grimpent aux murs. Rasante, elle éclaire moins le
+## sol et le pouf : il lui faut plus de force. Pour le
 ## film, l'œil ne bouge pas : on voit la nuit et le jour. Même la plus sombre fait retomber en
 ## flaque sur le pouf ; seule la neige porte une ombre franche jusqu'à l'entrée.
 const REGLAGES := {
 	&"film": {"energie": 9.0, "couleur": Color(0.4, 0.5, 1.0), "ecran": 0.35, "exposition": 0.38},
-	&"meteo": {"energie": 6.0, "couleur": Color(0.6, 0.8, 0.95), "ecran": 0.6, "exposition": 0.5},
-	&"dessin": {"energie": 5.6, "couleur": Color(1.0, 0.85, 0.6), "ecran": 0.6, "exposition": 0.5},
+	&"meteo": {"energie": 12.6, "bas": true, "couleur": Color(0.6, 0.8, 0.95), "ecran": 0.6, "exposition": 0.38},
+	&"dessin": {"energie": 10.5, "bas": true, "couleur": Color(1.0, 0.85, 0.6), "ecran": 0.6, "exposition": 0.38},
 	&"neige": {"energie": 18.0, "couleur": Color(0.92, 0.95, 1.0), "ecran": 0.9, "exposition": 0.32},
 }
 ## Le film : REGLAGES donne ses scènes de nuit, ceci ses scènes de jour. On
 ## traverse pendant la nuit ; le jour, aussi fort que la neige, on s'abrite.
 const FILM_JOUR := {"energie": 20.0, "couleur": Color(0.75, 0.82, 1.0), "ecran": 0.9}
-const COULEURS_DESSIN := [Color(1.0, 0.85, 0.6), Color(0.6, 0.85, 1.0), Color(0.75, 1.0, 0.6), Color(1.0, 0.6, 0.6)]
+## Le feu du dessin animé.
+const COULEURS_DESSIN := [Color(1.0, 0.8, 0.5), Color(1.0, 0.72, 0.42), Color(1.0, 0.86, 0.58), Color(1.0, 0.76, 0.46)]
+## Hauteur de la lumière quand elle vient du bas de l'écran (m), et le soleil de la
+## météo : d'un bout à l'autre du bandeau (y du salon), un aller-retour en
+## `soleil_tour` secondes, en s'arrêtant un peu à chaque bout.
+const TELE_BAS := 0.62
+const SOLEIL := [0.8, 1.8]
+## Le fauteuil roule de ça vers la télé (m) : son ombre atteint alors l'antenne.
+const COURSE_FAUTEUIL := 1.2
 const FOND_BAIE := preload("res://assets/levels/salon/salon_vue_baie_fond_diff_1k.jpg")
 const LANTERNE := {
 	true: preload("res://assets/levels/salon_refonte/vue_lanterne_allumee_1k.png"),
@@ -111,6 +128,9 @@ const RAYON_POUF := 0.25
 @export var film_coupe: float = 0.15
 ## Au salon, le pouf éclairé, avant que la flaque ait une idée (s).
 @export var delai_aide: float = 50.0
+@export var soleil_tour: float = 8.0
+## Au salon, une ombre large de deux fois ça se découpe encore (m).
+@export var demi_largeur_salon: float = 6.0
 ## La lueur de la vitre d'entrée, perron allumé.
 @export var lueur_vitre: float = 0.8
 
@@ -121,9 +141,18 @@ var deverrouillee := false
 var porte_ouverte := false
 var reussi := false
 var pouf: CharacterBody3D
+var fauteuil: CharacterBody3D
+## L'antenne est tombée : la télé n'a plus que de la neige.
+var antenne_tombee := false
 var angle_porte := 0.0
 
 var _tele: OmniLight3D
+var _tele_y := 0.0
+var _tele_h := 0.0
+var _ecran_x := 0.0
+var _demi_largeur := 0.7
+var _soleil: MeshInstance3D
+var _antenne: CharacterBody3D
 var _terrasse: OmniLight3D
 var _perron: OmniLight3D
 var _ampoule: OmniLight3D
@@ -199,6 +228,10 @@ func _preparer() -> void:
 	_recenser()
 	_preparer_porte()
 	_preparer_pouf()
+	_demi_largeur = ombre.etirer_demi_largeur
+	_preparer_fauteuil()
+	_preparer_antenne()
+	_preparer_soleil()
 	_preparer_telecommande()
 	_cave()
 	_hall()
@@ -279,9 +312,11 @@ func appliquer() -> void:
 	_tele.visible = vu and fusible == &"salon"
 	_tele.light_energy = r.energie
 	_tele.light_color = r.couleur
-	_mat_ecran.albedo_texture = load(DOSSIER % chaine)
+	_mat_ecran.albedo_texture = load(IMAGES[chaine])
 	_mat_ecran.albedo_color = Color(r.ecran, r.ecran, r.ecran) if _tele.visible else Color(0.015, 0.015, 0.02)
 	_mat_ecran.uv1_offset = Vector3.ZERO
+	_soleil.visible = _tele.visible and chaine == &"meteo"
+	_placer_la_lumiere()
 	_ecran.set_surface_override_material(0, _mat_ecran)
 	var entree := fusible == &"entree"
 	_terrasse.visible = vu and entree
@@ -306,7 +341,8 @@ func _sur_telecommande(_o: ShadowController) -> void:
 	var cible := centre(find_child("OBJ_Telecommande", true, false) as MeshInstance3D)
 	await get_tree().create_timer(ombre.geste_vers(cible)).timeout
 	Son.jouer(&"action_cle", cible, -8.0, 0.1)
-	chaine = CHAINES[(CHAINES.find(chaine) + 1) % CHAINES.size()]
+	if not antenne_tombee:
+		chaine = CHAINES[(CHAINES.find(chaine) + 1) % CHAINES.size()]
 	appliquer()
 	_en_geste = false
 
@@ -342,6 +378,7 @@ func _process(delta: float) -> void:
 	if _tele == null or not _tele.visible:
 		return
 	_temps += delta
+	_placer_la_lumiere()
 	var energie: float = REGLAGES[chaine].energie
 	match chaine:
 		&"film":
@@ -355,8 +392,22 @@ func _process(delta: float) -> void:
 			_mat_ecran.uv1_offset = Vector3(randf(), randf(), 0.0)
 			_tele.light_energy = energie * randf_range(0.93, 1.0)
 		&"dessin":
-			_tele.light_color = COULEURS_DESSIN[int(_temps / 1.6) % COULEURS_DESSIN.size()]
+			_tele.light_color = COULEURS_DESSIN[int(_temps / 0.35) % COULEURS_DESSIN.size()]
 			_tele.light_energy = energie * (1.05 + 0.05 * sin(_temps * 2.3))
+
+
+## La lumière part de ce qui brille à l'écran : son milieu, le feu en bas, ou le
+## soleil qui glisse. Au bout de sa course, il s'attarde : l'ombre est au plus haut.
+func _placer_la_lumiere() -> void:
+	var y := _tele_y
+	var h := _tele_h
+	if REGLAGES[chaine].get("bas", false):
+		h = TELE_BAS
+	if chaine == &"meteo":
+		var t := clampf(-1.25 * cos(_temps * TAU / soleil_tour), -1.0, 1.0)
+		y = 1.0 + lerpf(SOLEIL[0], SOLEIL[1], 0.5 + 0.5 * t)
+		_soleil.global_position = Vector3(_ecran_x + 0.004, h, -y)
+	_tele.global_position = Vector3(_tele.global_position.x, h, -y)
 
 
 ## Où en est la scène du film : 0, la nuit ; 1, le plein jour.
@@ -401,6 +452,8 @@ func angle_libre() -> float:
 func _physics_process(delta: float) -> void:
 	if ombre == null or _pivot == null:
 		return
+	# Poussé à la main aussi, le fauteuil ne roule que droit.
+	fauteuil.global_position = (fauteuil.get_node("Prise") as Grabbable).borner(fauteuil.global_position)
 	if deverrouillee:
 		var avant := angle_porte
 		angle_porte = move_toward(angle_porte, angle_libre(), vitesse_porte * delta)
@@ -583,6 +636,9 @@ func _changer_de_lieu(nouveau: StringName) -> void:
 	if nouveau == lieu or nouveau == &"":
 		return
 	lieu = nouveau
+	# Au salon, l'ombre grimpe aux murs, et celle du fauteuil y est très large.
+	ombre.etirer_murs = lieu == &"salon"
+	ombre.etirer_demi_largeur = demi_largeur_salon if lieu == &"salon" else _demi_largeur
 	_en_haut = ombre.global_position.y > 2.4
 	var depart := ETAGE if _en_haut else _m(4.9, 5.2, 0.02)
 	match lieu:
@@ -698,6 +754,10 @@ func _plan_ombre() -> void:
 	cin.name = "CinematiqueOmbre"
 	niveau.add_child(cin)
 	cin.demarrer(cam)
+	if lieu == &"salon":
+		# L'antenne vient de tomber : d'abord la télé, qui n'a plus que de la neige.
+		cin.plan(_m(-4.7, 3.5, 1.5), _m(-6.6, 2.3, 0.85), 0.9, 50.0)
+		await get_tree().create_timer(1.7).timeout
 	_oeil_hall = true
 	cin.plan(_m(2.6, 3.4, 1.5), _m(2.1, 5.3, 0.5), 1.2, 52.0)
 	await get_tree().create_timer(1.7).timeout
@@ -761,6 +821,117 @@ func _preparer_pouf() -> void:
 	zone.position.y = 0.12
 	prise.add_child(zone)
 	pouf.add_child(prise)
+
+
+## Le fauteuil, sur ses roulettes : il roule vers la télé, et revient. On le pousse
+## par son ombre, de derrière ; plus il approche de l'écran, plus elle est haute.
+func _preparer_fauteuil() -> void:
+	var visuel := find_child("SET_Fauteuil", true, false) as MeshInstance3D
+	var boite := visuel.global_transform * visuel.get_aabb()
+	fauteuil = CharacterBody3D.new()
+	fauteuil.name = "Fauteuil"
+	fauteuil.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	fauteuil.collision_layer = PHYS_MONDE
+	fauteuil.collision_mask = PHYS_MONDE
+	add_child(fauteuil)
+	fauteuil.global_position = boite.get_center() * Vector3(1, 0, 1)
+	retenir_depart(fauteuil)
+	for nom in ["SET_Fauteuil", "SET_Fauteuil_Coussin", "SET_Fauteuil_Pieds"]:
+		var m := find_child(nom, true, false) as Node3D
+		m.reparent(fauteuil)
+		for c in m.find_children("*", "CollisionObject3D", true, false):
+			(c as CollisionObject3D).collision_layer = PHYS_OCCULTEUR
+	var forme := CollisionShape3D.new()
+	var pave := BoxShape3D.new()
+	pave.size = Vector3(boite.size.x - 0.04, boite.end.y - 0.09, boite.size.z - 0.04)
+	forme.shape = pave
+	forme.position.y = 0.08 + pave.size.y * 0.5
+	fauteuil.add_child(forme)
+	var prise := Grabbable.new()
+	prise.name = "Prise"
+	prise.prompt_height = 0.95
+	prise.origine = fauteuil.global_position
+	prise.axe = Vector3(0, 0, 1)         # vers la télé
+	prise.course = COURSE_FAUTEUIL
+	var zone := _sphere(0.55)
+	zone.position.y = 0.2
+	prise.add_child(zone)
+	fauteuil.add_child(prise)
+
+
+## L'antenne, au bord de la bibliothèque : la main étirée la fait tomber.
+func _preparer_antenne() -> void:
+	var visuel := find_child("OBJ_Antenne", true, false) as MeshInstance3D
+	_antenne = CharacterBody3D.new()
+	_antenne.name = "Antenne"
+	_antenne.collision_layer = PHYS_MONDE
+	_antenne.collision_mask = 0
+	add_child(_antenne)
+	_antenne.global_position = visuel.global_position
+	var forme := CollisionShape3D.new()
+	var pave := BoxShape3D.new()
+	pave.size = Vector3(0.3, 0.07, 0.14)
+	forme.shape = pave
+	forme.position.y = 0.035
+	_antenne.add_child(forme)
+	for nom in ["OBJ_Antenne", "OBJ_Antenne_Brins"]:
+		(find_child(nom, true, false) as Node3D).reparent(_antenne)
+	var prise := Grabbable.new()
+	prise.name = "Prise"
+	prise.arrachable = true
+	prise.prompt_height = 0.3
+	prise.arrache.connect(_tomber_antenne)
+	_antenne.add_child(prise)
+
+
+## Elle bascule, tombe devant le meuble ; la télé perd l'image.
+func _tomber_antenne() -> void:
+	if antenne_tombee:
+		return
+	antenne_tombee = true
+	_antenne.get_node("Prise").queue_free()
+	_antenne.collision_layer = 0
+	var p := _antenne.global_position
+	var sol := Vector3(p.x + 0.1, 0.06, p.z + 0.42)
+	var t := create_tween()
+	t.tween_property(_antenne, "rotation:x", 0.9, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.parallel().tween_property(_antenne, "global_position", p + Vector3(0.0, 0.02, 0.1), 0.35)
+	t.tween_property(_antenne, "global_position:y", sol.y, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.parallel().tween_property(_antenne, "global_position:z", sol.z, 0.55)
+	t.parallel().tween_property(_antenne, "global_position:x", sol.x, 0.55)
+	t.parallel().tween_property(_antenne, "rotation", Vector3(1.75, 0.5, 0.0), 0.55)
+	t.tween_callback(func() -> void:
+		Son.jouer(&"livre_choc", sol, -4.0, 0.1)
+		chaine = &"neige"
+		appliquer())
+
+
+## Le soleil de la météo : un disque qui brille, devant l'écran.
+func _preparer_soleil() -> void:
+	_tele_y = -_tele.global_position.z
+	_tele_h = _tele.global_position.y
+	_ecran_x = (_ecran.global_transform * _ecran.get_aabb()).end.x
+	var degrade := Gradient.new()
+	degrade.offsets = PackedFloat32Array([0.0, 0.55, 0.62, 1.0])
+	degrade.colors = PackedColorArray([Color(1.0, 0.95, 0.75), Color(1.0, 0.85, 0.4), Color(1.0, 0.7, 0.25, 0.35), Color(1.0, 0.6, 0.2, 0.0)])
+	var image := GradientTexture2D.new()
+	image.gradient = degrade
+	image.fill = GradientTexture2D.FILL_RADIAL
+	image.fill_from = Vector2(0.5, 0.5)
+	image.fill_to = Vector2(1.0, 0.5)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = image
+	var disque := QuadMesh.new()
+	disque.size = Vector2(0.15, 0.15)
+	disque.material = mat
+	_soleil = MeshInstance3D.new()
+	_soleil.name = "Soleil"
+	_soleil.mesh = disque
+	_soleil.rotation.y = PI / 2
+	_soleil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_soleil)
 
 
 ## Sur l'accoudoir : du sol, ou de dessous le canapé, la flaque y tend un bras.

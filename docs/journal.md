@@ -1172,3 +1172,14 @@ fait, et la correction.
 - Elle avait proposé le remplacement sans voir que le placard serait vide : plus aucune raison d'y aller.
 - Sous le seau, la main croyait passer sous une porte, et la flaque se reformait juste derrière lui.
 - Le seau était trop mince : il fallait le poser au centimètre près.
+
+## 24/12 : au salon, la main grimpe aux murs
+
+**La demande.** « On a besoin au final que de deux chaînes, c'est dommage », et plus de verticalité dans le puzzle.
+
+**Ce qui est fait.** L'ombre du fauteuil grimpe sur la bibliothèque quand la lumière vient du bas de l'écran. La main étirée monte dedans et fait tomber l'antenne : c'est comme ça qu'on obtient la neige. Les hauteurs ont été mesurées dans le jeu avant de proposer l'énigme.
+
+**Ce que l'IA a mal fait.**
+- Elle avait supposé qu'on atteindrait le fauteuil pendant une scène de nuit : on y brûlait. Un calcul du chemin le moins coûteux a donné la place d'un meuble relais, la malle.
+- La main se bloquait entre deux rangées de livres, puis dérivait de 75 cm sur le côté parce que la caméra est de biais.
+- Au premier rendu, le halo de la main restait à plat, et le feu du dessin animé éclairait en bleu.

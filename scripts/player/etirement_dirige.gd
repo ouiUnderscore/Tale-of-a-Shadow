@@ -20,6 +20,11 @@ extends Node3D
 ## la main reste dans son ombre. Le fil, lui, doit rester à l'abri : il casse si
 ## l'objet qu'on emporte le découvre.
 ##
+## Au pied d'un mur où l'ombre grimpe (`ombre.etirer_murs`), la main grimpe avec
+## elle : pousser vers le mur monte, tirer redescend. Si l'ombre baisse, la main
+## redescend avec elle. La flaque, elle, ne passe pas au bout : en haut, la main
+## ne peut que toucher ou faire tomber quelque chose.
+##
 ## Il faut une ombre franche : là où l'on part, la lumière cachée brûlerait, et
 ## l'ombre se découpe (de la lumière des deux côtés, à moins de `ombre.etirer_demi_largeur`).
 ## L'ombre d'un objet, oui ; le noir d'une pièce derrière son mur, non : sinon,
@@ -69,6 +74,17 @@ const RAIL_PAS := 0.025
 const PORTEE_PRISE := 0.75
 ## Vitesse d'un objet tenu, sur celle de la main.
 const LENTEUR_PRISE := 0.45
+## Sur un mur : vitesse et largeur du fil, sur celles du sol ; creux permis dans la
+## paroi (des livres en retrait), et distance où la main touche le mur (m).
+const LENTEUR_MUR := 0.45
+const LARGEUR_MUR := 1.7
+const CREUX_MUR := 0.13
+const CONTACT_MUR := 0.05
+## Un vide entre deux morceaux de paroi, l'un dessus, l'autre dessous (le haut d'une
+## rangée de livres), n'arrête pas la main s'il ne dépasse pas ça (m).
+const VIDE_MUR := 0.4
+## L'ombre baisse : la main descend au plus de cela en une image (m).
+const MAREE := 0.12
 ## Temps passé au bout avant que la flaque y passe.
 const DELAI_BOUT := 0.12
 
@@ -109,6 +125,10 @@ var _point_prise := Vector3.INF
 var _source_prise := Vector3.ZERO
 var _contour: ShaderMaterial
 var _entoure: Node3D
+## Le mur où la main grimpe : sa normale (ZERO : elle est au sol), et le point du
+## sol d'où elle est partie, dernier coude du fil.
+var _mur := Vector3.ZERO
+var _pied := Vector3.ZERO
 ## Dernier point avant un jour trop fin (INF : pas dans un jour).
 var _avant_jour := Vector3.INF
 var _jour_franchi := false   # la flaque entière a eu la place, de l'autre côté
@@ -167,6 +187,7 @@ func commencer() -> bool:
 	_au_bout = 0.0
 	_avant_jour = Vector3.INF
 	_rompu = 0
+	_mur = Vector3.ZERO
 	phase = Phase.ENTRER
 	return true
 
@@ -192,6 +213,7 @@ func ancre() -> Vector3:
 
 ## Une image d'étirement. Faux quand la flaque a repris sa forme.
 func physique(delta: float) -> bool:
+	capteur.normale = Vector3.UP
 	match phase:
 		Phase.ENTRER:
 			_tete = _tete.move_toward(_fil[0], ombre.vitesse_tension * 3.0 * delta)
@@ -208,8 +230,10 @@ func physique(delta: float) -> bool:
 				return false
 			if phase == Phase.REVENIR:
 				_tete = _point_du_trajet(_mesurer(_trajet) - _parcouru)
-	ombre.global_position = _tete + Vector3.UP * _hauteur_sol
-	ombre.orienter_etirement(_sens)
+	var n := _mur if _au_mur(_tete) else Vector3.UP
+	ombre.global_position = _tete + n * _hauteur_sol
+	ombre.orienter_etirement(_sens, n)
+	capteur.normale = n      # la lumière que reçoit la main, sur son mur
 	_dessiner()
 	return true
 
@@ -217,6 +241,9 @@ func physique(delta: float) -> bool:
 ## Coupe court (mort, retour au départ) : la flaque reste où elle est.
 func arreter() -> void:
 	phase = Phase.REPOS
+	_mur = Vector3.ZERO
+	capteur.normale = Vector3.UP
+	ombre.orienter_etirement(_sens)
 	_decrocher()
 	_viser(null)
 	guide = Vector3.INF
@@ -260,6 +287,8 @@ func _tendre(delta: float) -> void:
 	if not guidee and not Input.is_action_pressed(&"etirer"):
 		_lacher(_bout_atteint())
 		return
+	if _mur != Vector3.ZERO:
+		_suivre_la_maree()
 	if not _fil_tient() or _trop_pale():
 		_rompu += 1
 		if _rompu > 3:
@@ -281,6 +310,13 @@ func _tendre(delta: float) -> void:
 			_au_bout = 0.0
 			_tirer(voulu, ombre.vitesse_tension * LENTEUR_PRISE * delta)
 			return
+	if _mur == Vector3.ZERO and ombre.etirer_murs and not guidee and voulu != Vector3.ZERO:
+		_toucher_le_mur(voulu.normalized())
+	if _mur != Vector3.ZERO:
+		_au_bout = 0.0
+		if phase == Phase.TENDRE:
+			_grimper(voulu, ombre.vitesse_tension * LENTEUR_MUR * delta)
+		return
 	if voulu != Vector3.ZERO:
 		var pas := ombre.vitesse_tension * delta * minf(voulu.length(), 1.0)
 		var par := voulu if guidee else _par_ou(voulu.normalized())
@@ -382,6 +418,117 @@ func _ouverte(dir: Vector3) -> bool:
 	return true
 
 
+# --- Grimper à un mur ------------------------------------------------------------------
+
+## Vrai si `p` est sur le mur, pas au sol.
+func _au_mur(p: Vector3) -> bool:
+	return _mur != Vector3.ZERO and p.y > _pied.y + 0.01
+
+
+## La main bute contre un mur où l'ombre continue : elle s'y pose.
+func _toucher_le_mur(dir: Vector3) -> void:
+	var espace := capteur.get_world_3d().direct_space_state
+	var ici := _tete + Vector3.UP * 0.03
+	var q := PhysicsRayQueryParameters3D.create(ici, ici + dir * CONTACT_MUR, ombre.collision_mask, [ombre.get_rid()])
+	var touche := espace.intersect_ray(q)
+	if touche.is_empty() or absf(touche.normal.y) > 0.3:
+		return
+	var n := ((touche.normal as Vector3) * Vector3(1, 0, 1)).normalized()
+	if dir.dot(-n) < 0.6:
+		return
+	var p: Vector3 = touche.position
+	for h: float in [0.0, 0.1, 0.3]:      # un mur, pas une marche
+		if not _tient_au_mur(p + Vector3.UP * h, n):
+			return
+	_fil.append(_tete)
+	_pied = _tete
+	_mur = n
+	_tete = p
+	_cap = Vector3.UP
+
+
+## Vrai si la main tient en `p` sur le mur de normale `n` : une paroi derrière, et
+## l'ombre portée dessus.
+func _tient_au_mur(p: Vector3, n: Vector3) -> bool:
+	if _paroi(p, n) == null and not (_paroi_pres(p, n, 1.0) and _paroi_pres(p, n, -1.0)):
+		return false
+	capteur.normale = n
+	var tient := capteur.apport_libre(_lumiere, p) >= ombre.seuil_brulure and _chemin.tient(_lumiere, p, n)
+	capteur.normale = Vector3.UP
+	return tient
+
+
+func _paroi_pres(p: Vector3, n: Vector3, sens: float) -> bool:
+	var d := 0.04
+	while d <= VIDE_MUR:
+		if _paroi(p + Vector3.UP * sens * d, n) != null:
+			return true
+		d += 0.04
+	return false
+
+
+## Le point de la paroi derrière `p`, ou null s'il n'y en a pas.
+func _paroi(p: Vector3, n: Vector3) -> Variant:
+	var q := PhysicsRayQueryParameters3D.create(p + n * 0.03, p - n * CREUX_MUR, ombre.collision_mask, [ombre.get_rid()])
+	var touche := capteur.get_world_3d().direct_space_state.intersect_ray(q)
+	return null if touche.is_empty() else touche.position
+
+
+## Vers le mur, on monte ; de côté, on longe ; en arrière, on redescend au pied.
+func _grimper(voulu: Vector3, pas: float) -> void:
+	if voulu == Vector3.ZERO:
+		return
+	var travers := Vector3.UP.cross(_mur).normalized()
+	var monte := -voulu.dot(_mur)
+	var cote := voulu.dot(travers)
+	if absf(monte) > absf(cote) * 1.7:
+		cote = 0.0      # la caméra est un peu de biais : une touche monte tout droit
+	var vers := Vector3.UP * monte + travers * cote
+	if monte < -0.3:
+		if _tete.y - _pied.y < 0.05:
+			_mur = Vector3.ZERO
+			_tete = _pied
+			_fil.remove_at(_fil.size() - 1)
+			return
+		if _tete.y - _pied.y < 0.4:
+			vers = _pied - _tete      # on rejoint le pied, même parti de côté
+			vers -= _mur * vers.dot(_mur)
+			vers = vers.normalized()
+	var essais: Array[Vector3] = [vers, Vector3.UP * monte, travers * cote]
+	if monte > 0.5:
+		essais.append(travers * _cote_plus_haut(travers))
+	for v in essais:
+		if v.length() < 0.2 or not _tient_au_mur(_tete + v * pas, _mur):
+			continue
+		_tete += v * pas
+		_cap = _cap.slerp(v.normalized(), 0.2).normalized() if _cap.dot(v) > -0.9 * v.length() else v.normalized()
+		return
+
+
+## De quel côté l'ombre monte plus haut, tout près : 1, -1, ou 0 si nulle part.
+func _cote_plus_haut(travers: Vector3) -> float:
+	var ouverts := {1.0: true, -1.0: true}
+	for k in range(1, int(DETOUR / PAS_DETOUR) + 1):
+		for s: float in ouverts.keys():
+			var p := _tete + travers * s * k * PAS_DETOUR
+			if not _tient_au_mur(p, _mur):
+				ouverts.erase(s)
+			elif _tient_au_mur(p + Vector3.UP * 0.05, _mur):
+				return s
+	return 0.0
+
+
+## L'ombre du mur baisse avec la lumière qui bouge : la main descend avec elle.
+func _suivre_la_maree() -> void:
+	var d := 0.0
+	while d <= MAREE:
+		var p := _tete + Vector3.DOWN * d
+		if p.y <= _pied.y or _tient_au_mur(p, _mur):
+			_tete = p
+			return
+		d += 0.01
+
+
 # --- Saisir un objet par son ombre -------------------------------------------------
 
 ## Cherche l'objet à portée de la main, et le saisit ou le lâche à la touche.
@@ -399,7 +546,9 @@ func _choisir_prise() -> void:
 
 ## L'objet qui se pousse dont l'ombre couvre la main, ou qu'elle touche.
 func _a_portee() -> Grabbable:
-	var cache := capteur.ce_qui_cache(_lumiere, _tete)
+	var grimpe := _mur != Vector3.ZERO
+	# Sur un mur, on ne saisit que ce qu'on touche.
+	var cache := {} if grimpe else capteur.ce_qui_cache(_lumiere, _tete)
 	var g := _grabbable_de(cache.get("collider"))
 	if g:
 		_point_prise = cache.position
@@ -409,12 +558,12 @@ func _a_portee() -> Grabbable:
 	boule.radius = PORTEE_PRISE * ombre.echelle
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = boule
-	q.transform = Transform3D(Basis.IDENTITY, _tete + Vector3.UP * boule.radius)
+	q.transform = Transform3D(Basis.IDENTITY, _tete + (Vector3.ZERO if grimpe else Vector3.UP * boule.radius))
 	q.collision_mask = ombre.collision_mask
 	q.exclude = [ombre.get_rid()]
-	for r in capteur.get_world_3d().direct_space_state.intersect_shape(q, 8):
+	for r in capteur.get_world_3d().direct_space_state.intersect_shape(q, 64 if grimpe else 8):
 		g = _grabbable_de(r.collider)
-		if g:
+		if g and (g.arrachable or not grimpe):
 			_point_prise = Vector3.INF
 			return g
 	return null
@@ -434,6 +583,12 @@ static func _grabbable_de(n: Variant) -> Grabbable:
 
 
 func _accrocher() -> void:
+	if _cible.arrachable:
+		# Trop léger pour tenir : il tombe, et la main revient.
+		var touche := _cible
+		_lacher(false)
+		touche.arrache.emit()
+		return
 	_prise = _cible
 	_contour.set_shader_parameter(&"force", 1.6)
 	Son.jouer(&"glisse_flaque", _prise.global_position, -14.0, 0.1)
@@ -454,7 +609,8 @@ func _tirer(voulu: Vector3, pas: float) -> void:
 	var avant := corps.global_position
 	corps.move_and_collide(voulu * pas)
 	var fait := (corps.global_position - avant) * Vector3(1, 0, 1)
-	corps.global_position = avant + fait
+	corps.global_position = _prise.borner(avant + fait)
+	fait = corps.global_position - avant
 	if fait.length() < 1e-5:
 		return
 	var vers := _tete + fait
@@ -587,6 +743,13 @@ func _libre(a: Vector3, b: Vector3) -> bool:
 func _fil_tient() -> bool:
 	var pts := _points()
 	_segment = (_segment + 1) % (pts.size() - 1)
+	if _mur != Vector3.ZERO:
+		if not _libre_au_mur(_tete):
+			return false
+		pts.remove_at(pts.size() - 1)
+		if pts.size() < 2:
+			return true
+		_segment %= pts.size() - 1
 	if _rompu > 0:
 		for i in pts.size() - 1:
 			if not _libre(pts[i], pts[i + 1]):
@@ -595,16 +758,32 @@ func _fil_tient() -> bool:
 	return _libre(pts[_segment], pts[_segment + 1])
 
 
+## Vrai si le fil monte du pied à `p` sans quitter l'ombre du mur.
+func _libre_au_mur(p: Vector3) -> bool:
+	capteur.normale = _mur
+	var bas := _pied + Vector3.UP * 0.03 + _mur * (p - _pied).dot(_mur)
+	var n := int(bas.distance_to(p) / PAS_FIL)
+	var libre := true
+	for i in range(1, n + 1):
+		libre = libre and capteur.dans_ombre_de(_lumiere, bas.lerp(p, float(i) / (n + 1)))
+	capteur.normale = Vector3.UP
+	return libre
+
+
 ## La lumière cachée ne brûlerait plus : l'ombre est trop pâle pour porter la
 ## tête (la même condition que pour partir). La lumière a baissé, ou l'on
 ## s'éloigne trop d'elle.
 func _trop_pale() -> bool:
+	if _mur != Vector3.ZERO:
+		return not _tient_au_mur(_tete, _mur) and _tete.y > _pied.y + 0.04
 	return capteur.apport_libre(_lumiere, _tete) < ombre.seuil_brulure
 
 
 ## Plus d'ombre devant : le bout. « Devant », c'est là où l'on pousse, si c'est à
 ## peu près à l'opposé de la lumière ; sinon, l'opposé de la lumière.
 func _bout_atteint() -> bool:
+	if _mur != Vector3.ZERO:
+		return false   # la flaque ne tient pas là-haut : elle ne fait que tendre la main
 	if longueur() < ombre.etirement_min or _dans_le_jour():
 		return _jour_traverse()
 	if _prise or _marche.dot(_sens) < -0.3:
@@ -774,9 +953,10 @@ func _dessiner() -> void:
 ## quand le corps suit.
 func _main(m: ImmediateMesh, tete: Vector3, large: float) -> void:
 	var temps := Time.get_ticks_msec() / 1000.0
+	var axe := _mur if _au_mur(tete) else Vector3.UP
 	for k in 3:
 		var a := deg_to_rad(30.0 * (k - 1))
-		var d := _cap.rotated(Vector3.UP, a)
+		var d := _cap.rotated(axe, a)
 		var long := large * (0.75 if phase == Phase.PASSER else 0.6 + 0.2 * sin(temps * 7.0 + k * 1.7))
 		var base := tete + d * large * 0.25
 		_bande(m, PackedVector3Array([base, base + d * long]), large * 0.2, large * 0.14, large * 0.05)
@@ -796,13 +976,16 @@ func _bande(m: ImmediateMesh, pts: PackedVector3Array, debut: float, milieu: flo
 		var d := a.distance_to(b)
 		if d < 1e-4:
 			continue
-		var cote := (b - a).normalized().cross(Vector3.UP)
+		# Au mur, la bande est dans son plan, et plus large : on la voit de loin.
+		var mur := _au_mur(a) or _au_mur(b)
+		var normale := _mur if mur else Vector3.UP
+		var cote := (b - a).normalized().cross(normale)
 		var n := maxi(int(d / 0.05), 2)
 		for k in n + 1:
 			var s := fait + d * k / n
 			var w := lerpf(debut, milieu, smoothstep(0.0, transition, s))
-			w = lerpf(w, bout, 1.0 - smoothstep(0.0, transition, l - s)) * 0.5
-			var p := a.lerp(b, float(k) / n) + Vector3.UP * 0.007
+			w = lerpf(w, bout, 1.0 - smoothstep(0.0, transition, l - s)) * (LARGEUR_MUR if mur else 1.0) * 0.5
+			var p := a.lerp(b, float(k) / n) + normale * 0.007
 			m.surface_set_uv(Vector2(s, 0.0))
 			m.surface_add_vertex(p - cote * w)
 			m.surface_set_uv(Vector2(s, 1.0))

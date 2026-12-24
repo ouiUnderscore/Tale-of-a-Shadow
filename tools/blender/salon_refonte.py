@@ -53,6 +53,9 @@ PORTE = (3.2, 4.0, 2.05)                    # y0, y1 (charnière), hauteur
 JOUR = 0.065                                # la flaque (6 cm) y passe juste
 BAIE = (3.6, 6.5, 0.45, 2.25)
 POUF = (6.45, 3.6, 0.25, 0.38)              # x, y, rayon, hauteur
+FAUTEUIL = (0.55, 1.33, 2.95, 3.7)          # il roule vers la télé (salon_refonte.gd)
+MALLE = (2.0, 2.35, 0.5, 0.36, 0.38)         # x, y, tailles
+ANTENNE = (1.2, 4.72, 2.0)                 # sur la bibliothèque, au bord
 POIGNEE = (PORTE[0] + 0.08, 1.0)            # y, z
 TELE = V((0.5, YTV, 0.9))
 TERRASSE = V((6.0, 6.0, 2.0))
@@ -196,7 +199,7 @@ def pouf(M):
 
 def fauteuil(M):
     """Un fauteuil rembourré, dos à la bibliothèque, un coussin dessus."""
-    x0, x1, y0, y1 = 0.5, 1.28, 2.95, 3.7
+    x0, x1, y0, y1 = FAUTEUIL
     xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
     bm = bmesh.new()
     coussin(bm, V((xm, ym, 0.2)), (x1 - x0 - 0.04, y1 - y0 - 0.02, 0.26), 0.03)
@@ -208,12 +211,41 @@ def fauteuil(M):
     bm = bmesh.new()
     for x in (x0 + 0.08, x1 - 0.08):
         for y in (y0 + 0.07, y1 - 0.07):
-            cylindre(bm, V((x, y, 0.04)), 0.02, 0.014, 0.08, seg=10)
-    objet("SET_Fauteuil_Pieds", bm, [M["M_Bois_Meuble"]])
+            cylindre(bm, V((x, y, 0.06)), 0.013, 0.013, 0.05, seg=10)
+            cylindre(bm, V((x, y, 0.028)), 0.028, 0.028, 0.02, rot=orienter(V((1, 0, 0))), seg=18)
+    objet("SET_Fauteuil_Pieds", bm, [M["laiton"]])
     bm = bmesh.new()
     coussin(bm, V((xm + 0.03, y1 - 0.27, 0.6)), (0.34, 0.12, 0.33), 0.055,
             rot=Matrix.Rotation(math.radians(-20), 4, "X") @ Matrix.Rotation(math.radians(9), 4, "Y"))
     objet("SET_Fauteuil_Coussin", bm, [M["echarpe"]], lisse=True, sans_collision=1)
+
+
+def antenne(M):
+    """L'antenne de la télé, en haut de la bibliothèque : un socle, deux brins
+    en V. Son câble descend le long du meuble jusqu'à la télé."""
+    x, y, z = ANTENNE
+    bm = bmesh.new()
+    coussin(bm, V((x, y, z + 0.035)), (0.2, 0.12, 0.07), 0.02)
+    o = objet("OBJ_Antenne", bm, [M["faience"]], collection="OBJ", lisse=True, sans_collision=1)
+    bm = bmesh.new()
+    for s in (-1, 1):
+        u = V((s * 0.55, 0.0, 1.0)).normalized()
+        pied = V((x + s * 0.03, y, z + 0.07))
+        cylindre(bm, pied + u * 0.14, 0.006, 0.006, 0.28, rot=orienter(u), seg=8)
+        cylindre(bm, pied + u * 0.38, 0.0035, 0.0035, 0.22, rot=orienter(u), seg=8)
+        ellipsoide(bm, pied + u * 0.5, (0.01, 0.01, 0.01), seg=10, anneaux=6)
+    ellipsoide(bm, V((x, y - 0.062, z + 0.035)), (0.02, 0.008, 0.02), seg=14, anneaux=8)
+    b = objet("OBJ_Antenne_Brins", bm, [M["laiton"]], collection="OBJ", lisse=True, sans_collision=1)
+    for q in (o, b):
+        S["autour"](q, V((x, y, z)))
+    # Le câble : sur le meuble, le long de son flanc, puis au pied du mur.
+    xb = S["BIBLIO"][0] - 0.012
+    pts = [V(p) for p in ((x - 0.1, y + 0.03, z + 0.012), (x - 0.35, y + 0.08, z + 0.008), (xb, y + 0.05, z + 0.008), (xb, y + 0.05, 0.1),
+                          (xb, P - 0.03, 0.1), (0.03, P - 0.03, 0.1), (0.03, 2.3, 0.1), (0.1, 2.0, 0.51), (0.18, 1.65, 0.515))]
+    bm = bmesh.new()
+    for a, b in zip(pts, pts[1:]):
+        cylindre(bm, (a + b) / 2, 0.006, 0.006, (b - a).length + 0.008, rot=orienter((b - a).normalized()), seg=8)
+    objet("SET_Cable_Antenne", bm, [M["plastique_noir"]], lisse=True, sans_collision=1, sans_ombre=1)
 
 
 def buffet(M):
@@ -297,6 +329,34 @@ def petits_meubles(M):
     objet("SET_Plante", bm, [M["feuille"]], lisse=True)
 
 
+def malle(M):
+    """Une vieille malle, entre la table basse et le fauteuil : son ombre sert
+    d'étape entre le canapé et lui."""
+    x, y, lx, ly, h = MALLE
+    bm = bmesh.new()
+    boite(bm, V((x, y, 0.13)), (lx, ly, 0.24))
+    n = 10                                              # le couvercle, bombé
+    a = [[bm.verts.new((x + s * lx / 2, y - ly / 2 * math.cos(math.pi * k / n), 0.255 + (h - 0.255) * math.sin(math.pi * k / n) ** 0.7))
+          for k in range(n + 1)] for s in (-1, 1)]
+    for k in range(n):
+        bm.faces.new([a[0][k], a[1][k], a[1][k + 1], a[0][k + 1]])
+    bm.faces.new(a[0]); bm.faces.new(a[1])
+    bm.faces.new([a[0][0], a[1][0], a[1][n], a[0][n]])
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    objet("SET_Malle", bm, [M["M_Bois_Meuble"]])
+    bm = bmesh.new()
+    for s in (-0.32, 0.32):                             # les sangles et la serrure
+        for k in range(n):
+            t0, t1 = math.pi * k / n, math.pi * (k + 1) / n
+            p, q = [V((x + s * lx, y - (ly / 2 + 0.003) * math.cos(t), 0.258 + (h - 0.255) * math.sin(t) ** 0.7)) for t in (t0, t1)]
+            u = (q - p).normalized()
+            boite(bm, (p + q) / 2, (0.035, 0.008, (q - p).length + 0.004), rot=orienter(u))
+        for cy in (-1, 1):
+            boite(bm, V((x + s * lx, y + cy * (ly / 2 + 0.003), 0.13)), (0.035, 0.008, 0.25))
+    boite(bm, V((x, y - ly / 2 - 0.006, 0.245)), (0.06, 0.014, 0.07))
+    objet("SET_Malle_Ferrures", bm, [M["laiton"]], sans_collision=1)
+
+
 def tapis(M):
     x0, x1, y0, y1 = 0.75, 3.35, 0.15, 2.45
     bm = bmesh.new()
@@ -326,6 +386,10 @@ def construire():
     S["BIBLIO"] = (0.55, 2.75, P - 0.38, 2.0)
     S["BAIE"] = BAIE
     S["bibliotheque"](M)
+    # Une plinthe : la main étirée monte sur le meuble, elle ne glisse pas dessous.
+    bx0, bx1, by0, _ = S["BIBLIO"]
+    cube("SET_Bibliotheque_Plinthe", bx0, bx1, by0, by0 + 0.03, 0.0, 0.05, M["M_Bois_Meuble"])
+    antenne(M)
     S["baie"](M)
     gros_oeuvre(M)
     porte(M)
@@ -333,6 +397,7 @@ def construire():
     fauteuil(M)
     buffet(M)
     petits_meubles(M)
+    malle(M)
     tapis(M)
     # La télé (circuit du salon), devant l'écran ; la lanterne de la terrasse
     # (circuit de l'entrée), qu'on voit par la baie.

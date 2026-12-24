@@ -4,7 +4,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://tests/test_salon_refonte.gd
 ## Deux allers-retours au fusible : sur la cave, la lanterne et la télé éteintes,
 ## on ouvre la porte dans le noir ; sur le salon, on cherche la chaîne dont
-## l'ombre atteint l'entrée. Et les raccourcis qui ne doivent pas marcher.
+## l'ombre atteint l'entrée : la neige, en faisant tomber l'antenne. Et les raccourcis qui ne doivent pas marcher.
 ## Cotes de la carte : y vers la façade.
 
 const SCENE := "res://scenes/prototypes/salon_refonte.tscn"
@@ -18,6 +18,7 @@ var _piece: Node
 var _ombre: ShadowController
 var _capteur: LightSensor
 var _fins: Array[bool] = []
+var _haut := 0.0
 
 
 func _initialize() -> void:
@@ -116,11 +117,11 @@ func _run() -> void:
 	_piece.chaine = &"film"
 	_piece.appliquer()
 	await _frames(60)
-	for i in 4:
+	for i in 3:
 		await _appui(&"interact")
 		await _frames(50)
 		_check(_piece._tele.visible, "la télécommande change de chaîne sans éteindre (%s)" % _piece.chaine)
-	_check(_piece.chaine == &"film", "quatre appuis : on est revenu au film")
+	_check(_piece.chaine == &"film" and not _piece.antenne_tombee, "trois appuis : on est revenu au film")
 
 	print("== Fusible sur la cave : l'entrée et le salon éteints")
 	_piece.poser_fusible(&"cave")
@@ -187,13 +188,49 @@ func _run() -> void:
 	_piece._plan_vu = false
 	for c in [&"film", &"dessin", &"meteo"]:
 		_check(not await _sortir_par_l_ombre(c), "chaîne « %s » : on n'atteint pas la porte d'entrée" % c)
-	_poser(-2.75, 2.75)
-	_piece.chaine = &"meteo"
-	_piece.appliquer()
+	print("== L'antenne")
+	await _chaine(&"film")
+	_poser(-4.2, 2.5)
 	await _frames(60)
-	await _appui(&"interact")
+	_piece._temps = 0.0
+	await _aller(-4.45, 2.7)
+	await _aller(-4.35, 3.7)
+	await _frames(70)
+	_check(_ombre.light_level < 0.02 and not _ombre.is_dead, "du canapé, la nuit, à l'abri de la malle (encre %.2f)" % _ombre.ink)
+	_piece._temps = 0.0
+	creux = 1.0
+	for but in [Vector2(-4.7, 4.4), Vector2(-5.0, 4.7), Vector2(-5.8, 5.0)]:
+		await _aller(but.x, but.y)
+		creux = minf(creux, _ombre.ink)
+	_check(not _ombre.is_dead and _x() < -5.6, "la nuit d'après, derrière le fauteuil (encre au plus bas %.2f)" % creux)
+	_check((await _tendre_la_main(&"meteo", 700)).x < 1.3, "le fauteuil à sa place, la météo ne suffit pas (main à %.2f m)" % _haut)
+	await _chaine(&"dessin")
+	Input.action_press(&"etirer")
+	await _frames(20)
+	await _appui(&"grab")
+	_check(_ombre._dirige._prise != null, "par son ombre, on saisit le fauteuil")
+	for i in 260:
+		_diriger(Vector3(0, 0, 1))
+		await physics_frame
+	_relacher()
+	var roule: float = _piece.fauteuil.global_position.z - _piece.fauteuil.get_node("Prise").origine.z
+	_check(roule > 1.15 and roule < 1.21, "il roule vers la télé, et s'arrête (%.2f m)" % roule)
+	await _appui(&"grab")
+	Input.action_release(&"etirer")
 	await _frames(60)
-	_check(_piece.chaine == &"neige" and _piece.lieu == &"salon", "un appui : la neige")
+	_check((await _tendre_la_main(&"film", 200)).x < 1.0, "sur le film, son ombre ne grimpe pas (main à %.2f m)" % _haut)
+	var m := await _tendre_la_main(&"dessin", 260)
+	_check(m.x > 1.35 and m.x < 1.6 and m.y == 0.0, "sur le dessin animé, elle grimpe, pas assez (main à %.2f m)" % m.x)
+	m = await _tendre_la_main(&"meteo", 800)
+	_check(m.y == 1.0, "sur la météo, au plus haut, la main touche l'antenne (%.2f m)" % m.x)
+	_check(m.z > 0.2, "entre-temps, l'ombre a baissé et la main avec elle (de %.2f m)" % m.z)
+	await _frames(70)
+	_check(_piece.antenne_tombee and _piece.chaine == &"neige", "l'antenne tombe : la télé n'a plus que de la neige")
+	_check(_capteur.normale == Vector3.UP and not _ombre.etiree, "la main est revenue")
+	for i in 60:
+		await physics_frame
+		if _ombre.is_in_action():
+			break
 	_check(_ombre.is_in_action(), "un plan court montre l'ombre du portemanteau")
 	for i in 700:
 		await physics_frame
@@ -201,6 +238,14 @@ func _run() -> void:
 			break
 	_check(not _ombre.is_in_action(), "puis les commandes reviennent")
 	var encre := 1.0
+	for but in [Vector2(-5.3, 4.2), Vector2(-4.7, 3.6), Vector2(-4.4, 2.9), Vector2(-4.1, 2.6), Vector2(-2.75, 2.75)]:
+		await _aller(but.x, but.y, 400)
+		encre = minf(encre, _ombre.ink)
+	_check(not _ombre.is_dead and _ombre.focus_activate != null, "du fauteuil au canapé, sur la neige (encre au plus bas %.2f)" % encre)
+	await _appui(&"interact")
+	await _frames(60)
+	_check(_piece.chaine == &"neige", "sans antenne, la télécommande n'y change rien")
+	encre = 1.0
 	for but in CHEMIN_RETOUR:
 		await _aller(but.x, but.y, 400)
 		encre = minf(encre, _ombre.ink)
@@ -250,6 +295,44 @@ func _sortir_par_l_ombre(c: StringName) -> bool:
 	await _frames(60)
 	_ombre.invincible = false
 	return _y() > 6.0 or _piece.reussi
+
+
+## Se met sur la chaîne `c`, au début de son tour.
+func _chaine(c: StringName) -> void:
+	_piece.chaine = c
+	_piece._temps = 0.0
+	_piece.appliquer()
+	await _frames(20)
+	_piece._temps = 0.0
+
+
+## De derrière le fauteuil, sur la chaîne `c`, pousse la main vers la bibliothèque
+## pendant `images`. x : sa hauteur au plus haut ; y : 1 si elle a touché
+## l'antenne (elle la fait tomber) ; z : la plus grande baisse en route.
+func _tendre_la_main(c: StringName, images: int) -> Vector3:
+	await _chaine(c)
+	Input.action_press(&"etirer")
+	await _frames(10)
+	var r := Vector3.ZERO
+	for i in images:
+		_diriger(Vector3(0, 0, -1))
+		await physics_frame
+		var main: Vector3 = _ombre.main_etiree()
+		if main == Vector3.INF:
+			break
+		r.x = maxf(r.x, main.y)
+		r.z = maxf(r.z, r.x - main.y)
+		var g: Grabbable = _ombre._dirige._cible
+		if g and g.arrachable:
+			r.y = 1.0
+			break
+	_relacher()
+	if r.y == 1.0:
+		await _appui(&"grab")
+	Input.action_release(&"etirer")
+	await _frames(50)
+	_haut = r.x
+	return r
 
 
 ## La lumière sur le dessus du pouf, au centre.
