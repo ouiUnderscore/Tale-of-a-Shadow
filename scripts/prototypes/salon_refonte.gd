@@ -81,17 +81,18 @@ const IMAGES := {
 ## `bas` : la lumière vient du bas de l'écran (le feu du dessin animé, le soleil
 ## de la météo), et les ombres grimpent aux murs. Rasante, elle éclaire moins le
 ## sol et le pouf : il lui faut plus de force. Pour le
-## film, l'œil ne bouge pas : on voit la nuit et le jour. Même la plus sombre fait retomber en
-## flaque sur le pouf ; seule la neige porte une ombre franche jusqu'à l'entrée.
+## film, l'œil s'ouvre pendant les noirs. Toutes font retomber en flaque sur le
+## pouf ; seule la neige porte une ombre franche jusqu'à l'entrée.
 const REGLAGES := {
-	&"film": {"energie": 9.0, "couleur": Color(0.4, 0.5, 1.0), "ecran": 0.35, "exposition": 0.38},
+	&"film": {"energie": 0.0, "couleur": Color(0.4, 0.5, 1.0), "ecran": 0.02, "exposition": 0.38},
 	&"meteo": {"energie": 12.6, "bas": true, "couleur": Color(0.6, 0.8, 0.95), "ecran": 0.6, "exposition": 0.38},
 	&"dessin": {"energie": 10.5, "bas": true, "couleur": Color(1.0, 0.85, 0.6), "ecran": 0.6, "exposition": 0.38},
 	&"neige": {"energie": 18.0, "couleur": Color(0.92, 0.95, 1.0), "ecran": 0.9, "exposition": 0.32},
 }
-## Le film : REGLAGES donne ses scènes de nuit, ceci ses scènes de jour. On
-## traverse pendant la nuit ; le jour, aussi fort que la neige, on s'abrite.
-const FILM_JOUR := {"energie": 20.0, "couleur": Color(0.75, 0.82, 1.0), "ecran": 0.9}
+## Le film : entre deux scènes, l'écran est noir (REGLAGES), et le salon avec :
+## on traverse, on se redresse, on monte sur le pouf. Pendant une scène (ceci),
+## on s'abrite ; trop faible pour porter une ombre jusqu'à la porte d'entrée.
+const FILM_JOUR := {"energie": 7.0, "couleur": Color(0.75, 0.82, 1.0), "ecran": 0.9}
 ## Le feu du dessin animé.
 const COULEURS_DESSIN := [Color(1.0, 0.8, 0.5), Color(1.0, 0.72, 0.42), Color(1.0, 0.86, 0.58), Color(1.0, 0.76, 0.46)]
 ## Hauteur de la lumière quand elle vient du bas de l'écran (m), et le soleil de la
@@ -118,14 +119,10 @@ const RAYON_POUF := 0.25
 @export var exposition_cave: float = 1.2
 ## L'œil, dans la salle de bain.
 @export var exposition_bain: float = 0.75
-## Les scènes du film (s) : nuit, jour, et le passage de l'une à l'autre.
-@export var film_nuit: float = 3.6
-@export var film_jour: float = 2.2
+## Le film (s) : le noir entre deux scènes, la scène, et le passage de l'un à l'autre.
+@export var film_noir: float = 8.0
+@export var film_jour: float = 4.0
 @export var film_passage: float = 0.35
-## Le jour est monté en plans courts, coupés de noir : l'ombre qu'il porte ne
-## dure jamais assez pour s'étirer jusqu'à l'entrée.
-@export var film_plan: float = 0.55
-@export var film_coupe: float = 0.15
 ## Au salon, le pouf éclairé, avant que la flaque ait une idée (s).
 @export var delai_aide: float = 50.0
 @export var soleil_tour: float = 8.0
@@ -363,6 +360,8 @@ func _regler_exposition(delta: float) -> void:
 		part = 0.75
 	elif (lieu == &"salon" or _oeil_maison) and _tele.visible:
 		part = REGLAGES[chaine].exposition
+		if chaine == &"film":
+			part = lerpf(1.0, part, jour_du_film())
 	elif _oeil_maison:
 		part = 1.0
 	elif lieu == &"cave" or lieu == &"palier":
@@ -416,13 +415,11 @@ func _placer_la_lumiere() -> void:
 	_tele.global_position = Vector3(_tele.global_position.x, h, -y)
 
 
-## Où en est la scène du film : 0, la nuit ; 1, le plein jour.
+## Où en est le film : 0, le noir ; 1, la scène en plein jour.
 func jour_du_film() -> float:
-	var t := fmod(_temps, film_nuit + film_jour)
-	if t > film_nuit and fmod(t - film_nuit, film_plan + film_coupe) > film_plan:
-		return 0.0
-	return smoothstep(film_nuit - film_passage, film_nuit, t) \
-			* (1.0 - smoothstep(film_nuit + film_jour - film_passage, film_nuit + film_jour, t))
+	var t := fmod(_temps, film_noir + film_jour)
+	return smoothstep(film_noir - film_passage, film_noir, t) \
+			* (1.0 - smoothstep(film_noir + film_jour - film_passage, film_noir + film_jour, t))
 
 
 # --- La porte et le pouf ------------------------------------------------------------

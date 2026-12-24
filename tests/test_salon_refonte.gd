@@ -89,6 +89,7 @@ func _run() -> void:
 	await _frames(5)
 	for c in _piece.CHAINES:
 		_piece.chaine = c
+		_piece._temps = _piece.film_noir + 0.1 if c == &"film" else 0.0      # pendant une scène
 		_piece.appliquer()
 		await _frames(3)
 		haut = _haut_pouf()
@@ -96,7 +97,8 @@ func _run() -> void:
 	_piece.chaine = &"film"
 	_piece.appliquer()
 	PenseeAVenir.actives = true
-	_check(not await _sur_le_pouf(), "on n'y tient pas debout non plus, même sur le film")
+	_piece._temps = _piece.film_noir - 1.0
+	_check(not await _sur_le_pouf(), "on n'y tient pas debout non plus, pendant une scène du film")
 	await _forme_plate()
 	_poser(-0.2, 4.6)
 	_check(await _pensee() == &"pouf_eclaire", "revenue à l'ombre, elle dessine le pouf en pleine lumière")
@@ -127,16 +129,21 @@ func _run() -> void:
 		_check(_piece._tele.visible, "la télécommande change de chaîne sans éteindre (%s)" % _piece.chaine)
 	_check(_piece.chaine == &"film" and not _piece.antenne_tombee, "trois appuis : on est revenu au film")
 
-	print("== Fusible sur la cave : l'entrée et le salon éteints")
-	_piece.poser_fusible(&"cave")
-	await _frames(5)
-	_check(_haut_pouf() < 0.001, "le salon est dans le noir total")
+	print("== Le film : entre deux scènes, le noir")
+	await _forme_plate()
+	_poser(-0.2, 4.6)
+	await _noir_du_film()
+	_check(_haut_pouf() < 0.001 and _piece._tele.visible, "entre deux scènes, le salon est dans le noir total, télé allumée")
 	_check(await _debout(-0.35, 4.2), "au pied de la porte, on se redresse")
 	_check(_ombre.focus_activate == null, "du sol, l'écharpe est trop haute")
+	await _forme_plate()
+	_poser(-0.2, 4.6)
+	await _noir_du_film()
 	_check(await _sur_le_pouf(), "debout sur le pouf (y %.2f)" % _ombre.global_position.y)
 	_check(_ombre.focus_activate != null and _ombre.focus_activate.can_interact(_ombre), "l'écharpe est à portée")
 	await _appui(&"interact")
 	await _frames(80)
+	_check(_piece.jour_du_film() == 0.0, "le tout dans un seul noir (il reste %.1f s)" % (_piece.film_noir - fmod(_piece._temps, _piece.film_noir + _piece.film_jour)))
 	_check(_piece.deverrouillee and not _piece.porte_ouverte, "la porte s'entrouvre et bute sur le pouf (%.0f°)" % _piece.angle_porte)
 	_piece.chaine = &"neige"
 	_piece.poser_fusible(&"salon")
@@ -144,8 +151,10 @@ func _run() -> void:
 	var s := _seuil()
 	_check(s.max() < 0.1, "entrouverte, rien n'arrive à l'entrée (%.3f)" % s.max())
 	_piece.chaine = &"film"
-	_piece.poser_fusible(&"cave")
-	await _frames(5)
+	_piece.appliquer()
+	await _forme_plate()
+	_poser(-0.2, 4.6)
+	await _noir_du_film()
 	_check(await _debout(-0.6, 5.05), "derrière le pouf, côté baie")
 	await _appui(&"grab")
 	_check(_ombre.held != null, "on saisit le pouf")
@@ -157,6 +166,7 @@ func _run() -> void:
 	_relacher()
 	await _appui(&"grab")
 	await _frames(100)
+	print("        reste de noir : %.1f s" % (_piece.film_noir - fmod(_piece._temps, _piece.film_noir + _piece.film_jour)))
 	_check(_piece.porte_ouverte, "le pouf poussé, la porte s'ouvre en grand (%.0f°)" % _piece.angle_porte)
 	_check(absf(_ombre.global_position.y) < 0.05 and not _ombre.is_dead, "sans coincer l'ombre")
 
@@ -170,13 +180,13 @@ func _run() -> void:
 		await _aller(but.x, but.y, 400)
 		creux = minf(creux, _ombre.ink)
 	_check(not _ombre.is_dead and _ombre.focus_activate != null and _ombre.focus_activate.name == "Telecommande",
-			"pendant une scène de nuit, du hall à la télécommande (encre au plus bas %.2f)" % creux)
+			"pendant un noir, du hall à la télécommande (encre au plus bas %.2f)" % creux)
 	var nuit := [0.0, 0.0]
 	for k in 2:
-		_piece._temps = [0.5, _piece.film_nuit + 0.2][k]
+		_piece._temps = [0.5, _piece.film_noir + 0.2][k]
 		await _frames(3)
 		nuit[k] = _lumiere(-1.0, 4.2)
-	_check(nuit[1] > nuit[0] * 2.5, "le film : la nuit %.2f, le jour %.2f sur le passage" % nuit)
+	_check(nuit[0] < 0.001 and nuit[1] > 0.3, "le film : le noir %.2f, la scène %.2f sur le passage" % nuit)
 	# Au soleil du film, à découvert : de la télécommande à la porte, tout droit.
 	_poser(-2.75, 2.75)
 	_piece.chaine = &"neige"
@@ -192,6 +202,7 @@ func _run() -> void:
 	_piece._plan_vu = false
 	for c in [&"film", &"dessin", &"meteo"]:
 		_check(not await _sortir_par_l_ombre(c), "chaîne « %s » : on n'atteint pas la porte d'entrée" % c)
+		_check(not await _sortir_par_l_ombre(c, Vector2(3.9, 5.85)), "chaîne « %s » : ni du pied de la porte" % c)
 	print("== L'antenne")
 	await _chaine(&"film")
 	_poser(-4.2, 2.5)
@@ -261,13 +272,16 @@ func _run() -> void:
 	_check(not _ombre.is_dead and _x() > 0.3, "de la télécommande au hall, porte ouverte, à pied (x %.2f, y %.2f, encre au plus bas %.2f)" % [_x(), _y(), encre])
 	s = _seuil()
 	_check(s.min() < 0.001 or s.count(0.0) > 8, "l'ombre du portemanteau couvre le seuil (%d points sur 19)" % s.count(0.0))
-	_poser(1.8, 4.3)
-	await _frames(70)
+	await _aller(1.8, 4.3, 300)         # à pied depuis la porte du salon, sans rien sauter
 	await _aller(2.5, 4.75)
 	await _aller(2.62, 5.48)
 	_check(not _ombre.is_dead and _ombre.ink > 0.4, "on rejoint l'ombre du portemanteau (encre %.2f)" % _ombre.ink)
 	await _frames(60)
 	_check(_ombre.light_level < 0.02, "on y est à l'abri (%.3f)" % _ombre.light_level)
+	for q in [Vector2(3.4, 5.6), Vector2(3.7, 5.8), Vector2(3.9, 5.85), Vector2(4.2, 5.85), Vector2(2.62, 5.48)]:
+		_poser(q.x, q.y)
+		await _frames(20)
+		_check(_ombre._dirige.possible(), "on peut s'étirer depuis (%.2f, %.2f)" % [q.x, q.y])
 	_fins.clear()
 	Input.action_press(&"etirer")
 	await _frames(3)
@@ -285,15 +299,15 @@ func _run() -> void:
 
 ## S'étirer dans l'ombre du portemanteau, sur la chaîne `c`, sans craindre la
 ## lumière : vrai si l'on passe sous la porte d'entrée.
-func _sortir_par_l_ombre(c: StringName) -> bool:
+func _sortir_par_l_ombre(c: StringName, depart := Vector2(2.62, 5.48)) -> bool:
 	_ombre.invincible = true
 	_piece.chaine = c
-	_piece._temps = _piece.film_nuit + 0.1      # au début d'une scène de jour
+	_piece._temps = _piece.film_noir + 0.1      # au début d'une scène de jour
 	_piece.appliquer()
 	_piece.reussi = false
-	_poser(2.62, 5.48)
+	_poser(depart.x, depart.y)
 	await _frames(20)
-	_piece._temps = _piece.film_nuit
+	_piece._temps = _piece.film_noir
 	Input.action_press(&"etirer")
 	await _frames(3)
 	print("        %s : étirée %s" % [c, _ombre.etiree])
@@ -304,6 +318,13 @@ func _sortir_par_l_ombre(c: StringName) -> bool:
 	await _frames(60)
 	_ombre.invincible = false
 	return _y() > 6.0 or _piece.reussi
+
+
+## Le film, à l'instant où l'écran devient noir.
+func _noir_du_film() -> void:
+	await _frames(20)
+	_piece._temps = 0.0
+	await _frames(2)
 
 
 ## Se met sur la chaîne `c`, au début de son tour.

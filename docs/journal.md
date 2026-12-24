@@ -1207,3 +1207,15 @@ fait, et la correction.
 - Le nouveau feuillage est d'abord sorti tacheté de noir : les petites faces étaient tournées vers l'intérieur.
 - Les sapins cachaient l'œil de la tempête, le seul repère qui dit où aller.
 - Une vieille cale invisible au pied de la balançoire bloquait la main, une fois les pieds amincis.
+
+## 24/12 : le portemanteau infranchissable
+
+**La demande.** « J'arrive pas à passer le portemanteau. »
+
+**Ce qui est fait.** On peut s'étirer de partout dans l'ombre du portemanteau, jusqu'au pied de la porte d'entrée. À la télé, le film a maintenant un vrai noir entre deux scènes : c'est le moment de monter sur le pouf.
+
+**Ce que l'IA a mal fait.**
+- Le test s'étirait toujours depuis le même point, au pied du portemanteau. Un joueur suit l'ombre jusqu'à la porte, et là la touche ne faisait rien. Deux causes : un mur ne comptait pas comme un bord d'ombre, et la lune passait avant la télé.
+- Elle avait d'abord accusé un manque d'abri sur le trajet et proposé un meuble de plus. La mesure à pied a montré que c'était faux.
+- Sa première correction ouvrait un raccourci : sur le film, on sortait sans faire tomber l'antenne. Le test des autres chaînes, étendu au pied de la porte, l'a attrapé.
+- Sa nouvelle règle du mur laissait aussi s'étirer dans le grand noir du frigo. Les tests de la cuisine l'ont vu : elle ne vaut plus que pour une ombre étroite.

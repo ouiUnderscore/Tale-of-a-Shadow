@@ -93,6 +93,21 @@ func lumiere_dominante(position: Vector3) -> Light3D:
 	return meilleure
 
 
+## Les lumières qui donneraient au moins `mini` au sol en `position` sans
+## obstacle, de la plus forte à la plus faible.
+func lumieres(position: Vector3, mini: float) -> Array[Light3D]:
+	var forces := {}
+	for l in capteur.get_tree().get_nodes_in_group(LightSensor.LIGHT_GROUP):
+		if l is Light3D:
+			var f := capteur.apport_libre(l as Light3D, position)
+			if f >= mini:
+				forces[l] = f
+	var liste: Array[Light3D] = []
+	liste.assign(forces.keys())
+	liste.sort_custom(func(a: Light3D, b: Light3D) -> bool: return forces[a] > forces[b])
+	return liste
+
+
 ## Direction (horizontale, unitaire) dans laquelle l'ombre portée par
 ## `lumiere` s'étend en `position` ; ZERO si elle ne s'étend pas.
 func sens(lumiere: Light3D, position: Vector3) -> Vector3:

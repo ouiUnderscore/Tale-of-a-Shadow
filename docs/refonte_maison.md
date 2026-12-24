@@ -350,7 +350,7 @@ La télécommande n'éteint plus la télé. Dans l'ordre :
 | Météo | faible, fixe | l'ombre se voit jusqu'à l'entrée, mais trop pâle pour s'y étirer |
 | Neige | forte, fixe | la bonne |
 
-Sur la neige, traverser le salon à découvert tue ; par l'ombre du pouf poussé, on garde les trois quarts de l'encre. Une règle de « s'étirer » s'ajoute pour toutes les pièces : si la lumière baisse sous ce qui brûle, l'ombre pâlit et la tête revient à l'ancre. Les scènes de jour du film sont en plans courts, coupés de noir : l'ombre n'y dure pas assez pour atteindre l'entrée.
+Sur la neige, traverser le salon à découvert tue ; par l'ombre du pouf poussé, on garde les trois quarts de l'encre. Une règle de « s'étirer » s'ajoute pour toutes les pièces : si la lumière baisse sous ce qui brûle, l'ombre pâlit et la tête revient à l'ancre. Les scènes du film sont trop faibles (7, contre 18 pour la neige) pour porter une ombre jusqu'à l'entrée.
 
 La météo devait envoyer l'ombre à côté de la porte. Le calcul de la carte dit non : où que soit la lumière sur l'écran, l'ombre couvre tout le seuil.
 
@@ -360,7 +360,7 @@ La neige n'est plus une chaîne. Une antenne est posée au bord de la bibliothè
 
 | Chaîne | D'où vient la lumière | Hauteur de l'ombre du fauteuil sur la bibliothèque | Rôle |
 |---|---|---|---|
-| Film (au départ) | le milieu de l'écran, la nuit puis le jour | 0,94 m, où que soit le fauteuil | on passe pendant la nuit |
+| Film (au départ) | le milieu de l'écran : 8 s de noir complet, puis une scène de 4 s | 0,94 m pendant une scène | dans le noir, on se redresse, on monte sur le pouf, on tire l'écharpe |
 | Dessin animé | un feu de camp, en bas | 1 m, puis 1,5 m, fauteuil rapproché | l'ombre grimpe, calme ; pas assez haut |
 | Météo | un soleil qui glisse en bas, 8 s l'aller-retour | de 1,3 à 2 m, fauteuil rapproché | au plus haut, la main touche l'antenne |
 | Neige (sans antenne) | tout l'écran, forte | | la sortie |
@@ -405,7 +405,8 @@ Dessinée et calculée par `tools/plans/carte_maison.py`, avec la formule du cap
 | Ombre du tabouret, au départ | n'atteint pas la porte | il faut le pousser |
 
 **Réglages que la carte impose**
-- La chaîne « film » passe de 0,6 à 9 : plus sombre, on tiendrait debout sur le pouf et on sauterait le deuxième passage.
+- *(remplacé le 24/12)* La chaîne « film » est noire entre deux scènes : c'est là qu'on monte sur le pouf, sans éteindre la télé.
+- Une ombre étroite (0,55 m au plus) bordée par un mur se découpe aussi. Sans ça, au pied de la porte d'entrée, dans l'ombre du portemanteau, on ne pouvait pas s'étirer.
 - Le frigo passe de 12 à 16, sa lampe à 34 cm du sol, sous le haut du tabouret.
 - On ne s'étire que dans une ombre dont la lumière brûle (0,1 ou plus).
 

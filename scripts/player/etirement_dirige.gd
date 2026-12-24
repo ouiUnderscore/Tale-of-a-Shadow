@@ -55,6 +55,10 @@ const PAS_APERCU := 0.05
 ## Pas de la recherche du bord de l'ombre (m) : plus fin que la plus mince
 ## bande de lumière entre deux ombres.
 const PAS_BORD := 0.015
+## Une ombre bordée par un mur se découpe si elle est étroite : du mur à la
+## lumière, pas plus que ça (m). Au pied de la porte d'entrée, 0,51 ; le grand
+## noir de la porte du frigo, 0,59, n'en est pas une.
+const LARGEUR_BORDEE := 0.55
 ## Au bout, la flaque entière se pose à cette distance du bord, au plus (m).
 const RETRAIT := 0.3
 ## La main regarde jusqu'où l'ombre continue (m), et dans quelles directions (degrés).
@@ -260,25 +264,52 @@ func _depart(ici: Vector3) -> Variant:
 	# On entre dans l'ombre avec l'épaisseur de la flaque : pas question
 	# d'attraper, à travers un jour, le noir de l'autre côté d'une porte.
 	_chemin.epaisseur = 0.0
-	_lumiere = _chemin.lumiere_dominante(ici)
-	if _lumiere == null:
-		return null
+	# La plus forte d'abord ; si son ombre ne se découpe pas ici, la suivante (la
+	# lune, au pied de la porte d'entrée, cachait l'ombre que fait la télé).
+	for l in _chemin.lumieres(ici, ombre.seuil_brulure):
+		_lumiere = l
+		var debut: Variant = _decoupe(ici)
+		if debut != null:
+			return debut
+	return null
+
+
+## Où entrer, depuis `ici`, dans l'ombre que fait `_lumiere`, si elle se découpe.
+func _decoupe(ici: Vector3) -> Variant:
 	var debut: Variant = _chemin.depart(_lumiere, ici)
 	if debut == null or capteur.apport_libre(_lumiere, debut) < ombre.seuil_brulure:
 		return null
 	var cote := _chemin.sens(_lumiere, debut).cross(Vector3.UP)
-	return debut if _eclaire_vers(debut, cote) and _eclaire_vers(debut, -cote) else null
+	var g := _eclaire_vers(debut, cote)
+	var d := _eclaire_vers(debut, -cote)
+	if maxf(g, d) < INF:
+		return debut
+	# Un mur vaut un bord : l'ombre qui longe une porte se découpe entre elle et
+	# la lumière (celle du portemanteau, au pied de la porte d'entrée).
+	var largeur := minf(g + _mur_vers(debut, -cote), d + _mur_vers(debut, cote))
+	return debut if largeur <= LARGEUR_BORDEE else null
 
 
-## Vrai si `_lumiere` éclaire le sol à moins de `ombre.etirer_demi_largeur` vers `cote`.
-func _eclaire_vers(p: Vector3, cote: Vector3) -> bool:
+## À quelle distance `_lumiere` éclaire le sol vers `cote` ; INF si c'est à plus
+## de `ombre.etirer_demi_largeur`.
+func _eclaire_vers(p: Vector3, cote: Vector3) -> float:
 	var d := PAS_BORD
 	while d <= ombre.etirer_demi_largeur:
 		var q := p + cote * d
 		if capteur.apport_libre(_lumiere, q) >= ombre.seuil_brulure and not capteur.dans_ombre_de(_lumiere, q):
-			return true
+			return d
 		d += PAS_BORD
-	return false
+	return INF
+
+
+## À quelle distance un mur (ou une porte) borde le sol vers `cote` ; INF s'il
+## est à plus de LARGEUR_BORDEE.
+func _mur_vers(p: Vector3, cote: Vector3) -> float:
+	var haut := Vector3.UP * ombre.max_step_height * 1.5
+	var q := PhysicsRayQueryParameters3D.create(p + haut, p + haut + cote * LARGEUR_BORDEE,
+			ombre.collision_mask, [ombre.get_rid()] as Array[RID])
+	var touche := capteur.get_world_3d().direct_space_state.intersect_ray(q)
+	return INF if touche.is_empty() else (p + haut).distance_to(touche.position)
 
 
 func _tendre(delta: float) -> void:
