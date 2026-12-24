@@ -51,7 +51,7 @@ const TEMPETE := preload("res://shaders/tempete_vitre.gdshader")
 @export var centre_ciel := Vector3(5.5, 6.0, -27.0)
 @export var pluie := true
 ## Part du faisceau du projecteur dans la brume (1 = réglage de Godot).
-@export var brume_projecteur := 0.3
+@export var brume_projecteur := 0.18
 
 var _projecteur: Light3D
 var _branche: Node3D
@@ -68,7 +68,6 @@ var _portillon: Node3D
 
 func _preparer() -> void:
 	_poser_bords()
-	_caler_portique()
 	_env = (niveau.get_node("WorldEnvironment") as WorldEnvironment).environment
 	_portillon = find_child("OBJ_Portillon", true, false) as Node3D
 	_projecteur = find_child("LUM_Projecteur", true, false) as Light3D
@@ -255,24 +254,6 @@ func _preparer_verre() -> void:
 	_verre.emission_enabled = true
 	_verre.emission = Color(1.0, 0.96, 0.85)
 	verre.material_override = _verre
-
-
-## Les poteaux du portique sont penchés : au pied, un vide de 2 cm où la tête
-## étirée se glisserait comme sous une porte. Une cale le bouche.
-func _caler_portique() -> void:
-	for x in [7.15, 9.35]:
-		for cote in [-1.0, 1.0]:
-			var cale := StaticBody3D.new()
-			cale.name = "Cale"
-			cale.collision_layer = PHYS_MONDE
-			cale.collision_mask = 0
-			var forme := CollisionShape3D.new()
-			var b := BoxShape3D.new()
-			b.size = Vector3(0.14, 0.1, 0.2)
-			forme.shape = b
-			cale.add_child(forme)
-			add_child(cale)
-			cale.position = Vector3(x, 0.05, -4.45 + cote * 0.72)
 
 
 ## Bords du jardin, à gauche et à droite : des murs invisibles, sans ombre.

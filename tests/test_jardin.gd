@@ -11,7 +11,7 @@ const HALL := "res://scenes/levels/hall.tscn"
 const PORTE := Vector3(6.05, 0.0, -0.3)
 ## Les abris en noir total : sous le banc, sous la brouette, dans la niche.
 const SOUS_BANC := Vector3(7.25, 0.0, -0.35)
-const SOUS_BROUETTE := Vector3(7.2, 0.0, -2.9)
+const SOUS_BROUETTE := Vector3(7.2, 0.0, -3.1)
 const NICHE := Vector3(3.67, 0.0, -10.6)
 ## À découvert : le perron devant la porte, le milieu de la pelouse.
 const PERRON := Vector3(6.05, 0.0, -0.8)
@@ -87,6 +87,17 @@ func _run() -> void:
 			"SET_Niche", "SET_Nain", "SET_Haie", "SET_Cloture", "OBJ_Portillon", "OBJ_Branche", "OBJ_Projecteur",
 			"SET_Lampe_Perron"]:
 		_check(_niveau.find_child(nom, true, false) != null, "%s est là" % nom)
+	# Les pans du toit : hauts au faîte, bas au bord.
+	var toit := _niveau.find_child("SET_Niche_Toit", true, false) as MeshInstance3D
+	var faite := -1.0
+	var bord := 9.0
+	for s in toit.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		var q: Vector3 = toit.global_transform * s
+		if absf(q.x - NICHE.x) < 0.05:
+			faite = maxf(faite, q.y)
+		elif absf(q.x - NICHE.x) > 0.35:
+			bord = minf(bord, q.y)
+	_check(faite > bord + 0.2, "le toit de la niche est à l'endroit (faîte %.2f m, bord %.2f m)" % [faite, bord])
 	var cam := _niveau.get_viewport().get_camera_3d() as FixedCamera
 	_check(cam != null and cam.follow_on_rail and cam.rail_moves_aim, "un travelling : la caméra, de côté, suit l'ombre sur un rail")
 	var cam_depart := cam.global_position
@@ -129,6 +140,13 @@ func _run() -> void:
 	await _aller(Vector3(3.0, 0.0, -12.6), int(_piece.periode * 60.0) * 2)
 	_check(_morte and not _dehors, "tout droit de la porte au portillon, on brûle")
 
+	# --- La même ombre, à pied : trop mince pour la flaque ---
+	await _poser(Vector3(7.0, 0.0, -3.85))
+	_piece.appliquer(0.0)
+	for q in [Vector3(7.05, 0, -4.1), Vector3(6.8, 0, -5.0), Vector3(6.45, 0, -7.0), BOUT_BALANCOIRE]:
+		await _aller(q, 400)
+	_check(_morte and _ombre.global_position.z > -6.5, "à pied le long de l'ombre d'un tube, on brûle : il faut s'étirer (z %.1f)" % _ombre.global_position.z)
+
 	# --- La solution, au rythme du jardin ---
 	_ombre.respawn()
 	await _frames(3)
@@ -136,7 +154,7 @@ func _run() -> void:
 	await _poser(PORTE)
 	_piece.appliquer(_piece.depart_cycle)
 	# 1. Dans le noir, de la porte jusque sous la brouette.
-	await _aller(Vector3(6.75, 0.0, -2.9), 600)
+	await _aller(Vector3(6.75, 0.0, -3.1), 600)
 	await _aller(SOUS_BROUETTE, 200)
 	_check(not _morte and not projecteur.visible, "dans le noir, de la porte à la brouette (t = %.1f s)" % _piece._t)
 	# 2. Au projecteur, on s'étire soi-même.

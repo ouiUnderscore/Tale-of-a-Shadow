@@ -574,7 +574,7 @@ La chaîne météo rappelle l'objectif principal, sans un mot.
 - **L'échec** : tout droit de la porte au portillon, on brûle (projecteur ou éclair).
 - **Dehors, l'ombre retrouve sa taille** : 0,225 avec la goutte de la cuisine ; elle marche à 0,58 m/s, d'où des noirs de 6 s et des abris à 2,5 m au plus. Le jour sous le portillon fait 10 cm.
 - *Choix pris en le réglant* :
-  - les montants de la balançoire sont des poteaux de 14 cm : l'ombre d'un tube de 8 cm était trop fine pour s'y étirer ;
+  - les montants de la balançoire sont des poteaux de 14 cm : l'ombre d'un tube de 8 cm était trop fine pour s'y étirer (changé le 24/12 : des tubes de 4,4 cm, exprès trop fins pour la flaque) ;
   - la haie et l'ombre des piquets : derrière la clôture, elles faisaient une grande zone d'ombre que « s'étirer » explorait en entier (3,7 s avant de partir) ; la haie est passée à droite, et le fossé arrête l'exploration (0,9 s).
 
 *Réalisé : embellissement (16/12).* Décor seulement, les formes qui jouent (banc, brouette, portique, niche, clôture, portillon) sont inchangées :

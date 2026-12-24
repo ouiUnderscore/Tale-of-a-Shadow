@@ -9,8 +9,8 @@ Le parcours de la maison est repris de zéro (`docs/refonte_maison.md`), et **le
 - [ ] Choisir à l'écoute le bruit du tuyau qui lâche (le plan n'a que le robinet), et ceux de l'eau et du tabouret.
 - [ ] Ensuite seulement, supprimer les anciennes pièces (encore dans le dépôt, sous Maj+6 à 0) : scènes, scripts, tests, assets ; déménager d'abord ce que les nouvelles en reprennent (`salle_de_bain.gd`, `descente.gd`, `bras_robinet.gd`, builders, vues des fenêtres, chaînes de la télé) ; sortir les nouvelles de `prototypes/`.
 - [ ] Retours du 24/12, dans cet ordre : salon et fusible (refaits, à essayer) ; l'arrivée d'eau (refaite : en flaque, on se hisse à la vanne, elle cède ; à essayer) ; la salle de bain (refaite : un petit miroir que la fuite voile ; à essayer) ; de la cuisine à la cave (refait : on voit d'où l'on sort ; à essayer) ; la cuisine (refaite : elle bute, réfléchit en trois dessins, essaie ; à essayer) ; le jardin (refait : où aller, une seule règle, la même touche ; à essayer).
-- [ ] Retours du deuxième essai complet (24/12), dans cet ordre : « s'étirer » avec une seule touche et la main qui saisit par l'ombre (faits, à essayer dans la cuisine) ; le salon (fait, à essayer : l'ombre du fauteuil grimpe sur la bibliothèque, la main y monte et fait tomber l'antenne ; touche 7, puis sous la porte du salon) ; les dessins (faits, à essayer : douze feuilles à l'encre, le problème quand on bute, l'idée 75 s plus tard si l'on est encore bloqué) ; le jardin (décor à refaire, toit de la niche à l'envers).
-- [ ] « S'étirer » doit être nécessaire et se voir : la cuisine est faite (le balai ; à essayer). Ensuite, le jardin (on le traverse encore à pied en perdant la moitié de l'encre : amincir les montants de la balançoire), puis vérifier le salon.
+- [ ] Retours du deuxième essai complet (24/12), dans cet ordre : « s'étirer » avec une seule touche et la main qui saisit par l'ombre (faits, à essayer dans la cuisine) ; le salon (fait, à essayer : l'ombre du fauteuil grimpe sur la bibliothèque, la main y monte et fait tomber l'antenne ; touche 7, puis sous la porte du salon) ; les dessins (faits, à essayer : douze feuilles à l'encre, le problème quand on bute, l'idée 75 s plus tard si l'on est encore bloqué) ; le jardin (fait, à essayer, touche 9 : décor refait, niche à l'endroit, pieds de balançoire trop fins pour passer sans s'étirer).
+- [ ] « S'étirer » doit être nécessaire et se voir : la cuisine est faite (le balai ; à essayer). Le jardin aussi (à pied, on y brûle ; à essayer). Reste à vérifier le salon.
 - [ ] Revenir à la cuisine par la bonde après la cave remet la maison à son état d'arrivée (fusible, verrou) : à garder ou à noter dans `Monde`.
 
 Tout ce qui suit décrit l'ancien parcours, sauf la chambre et le jardin.
@@ -208,7 +208,7 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 - [ ] La flaque trop petite dans les grandes pièces (caméra plus proche, yeux visibles) : à décider ensemble (le liseré, la taille).
 - [ ] Le hall : un second cadrage pour l'escalier, de la lune sur les murs, un meuble.
 - [ ] Meubles-boîtes (salon, cuisine) : chanfreins, poignées, sans changer les silhouettes.
-- [ ] Jardin : arbres et haie CC0, herbe en touffes.
+- [x] Jardin : arbres, haie et herbe en touffes (24/12, faits dans `tools/blender/jardin.py`, sans asset externe).
 - [ ] Murs de la cave : salissure et humidité en bas ; pénombre plus douce au soupirail (à vérifier avec `test_cave`).
 - [ ] Triangles noirs des murs coupés.
 - [ ] Animations manquantes : sous une porte, onde de l'étirement, geste de saisie, montée des marches.

@@ -40,6 +40,7 @@ Propriétés personnalisées : voir couloir.py et piece_post_import.gd.
 """
 import math
 import os
+import random
 
 import bmesh
 import bpy
@@ -86,10 +87,18 @@ VISE_PROJECTEUR = V((4.2, 7.5, 0.0))
 ENERGIE_PROJECTEUR = 40.0
 # Ce qui fait de l'ombre, du perron au portillon.
 BALANCOIRE = V((8.25, 4.45, 0.0))          # centre du portique (barre le long de x)
-BROUETTE = V((7.2, 2.9, 0.0))              # le premier abri, à 2,5 m du banc ; un pied du portique dans son ombre
+TUBE_PORTIQUE = 0.022                      # rayon des tubes : leur ombre doit rester plus fine que la flaque
+BROUETTE = V((7.2, 3.14, 0.0))              # le premier abri, à 2,5 m du banc ; un pied du portique dans son ombre
 NAIN = V((8.8, 8.0, 0.0))
 NICHE = V((3.67, 10.54, 0.0))              # la niche du chien, près du portillon : son ombre passe dessous ; ouverte vers la maison
 HAIE = (7.6, 10.8, Y_CLOTURE - 0.9, Y_CLOTURE - 0.1, 1.3)  # x0, x1, y0, y1, hauteur : contre la clôture, à droite, loin du portillon (son ombre ne rejoint pas le passage)
+# La forêt, puis les arbres du voisin : x, y, hauteur. Une trouée, au milieu,
+# laisse voir l'œil de la tempête au-dessus du portillon.
+SAPINS = [(-5.5, 16.5, 9), (-3.4, 14.6, 7.5), (-1.2, 16.8, 9.5), (1.1, 14.9, 7), (2.9, 17.8, 6.5), (4.2, 15.3, 6.5),
+          (6.7, 17.0, 3.6), (9.6, 14.9, 7.2), (11.6, 16.2, 9), (13.8, 14.9, 8), (-4.4, 20.5, 11), (0.2, 21.0, 11.5),
+          (4.4, 21.8, 6.0), (10.2, 20.6, 11.5), (13.4, 20.4, 11),
+          (13.2, 11.4, 6.5), (15.0, 8.6, 8.5), (13.4, 6.4, 5.5), (15.6, 4.6, 7.5), (13.6, 1.6, 6.5), (16.6, 0.8, 9), (17.0, 11.6, 9.5)]
+X_PALISSADE = 11.4                         # celle du voisin, à droite : elle ferme le jardin
 ARBRE = V((10.6, 4.0, 0.0))                 # sa branche passe devant le détecteur
 # Les éclairs : depuis la forêt, haut, un peu de la droite ; les choses
 # jettent une ombre courte vers la maison.
@@ -115,12 +124,21 @@ def materiaux():
         tex.image = image_teintee(tex.image, "M_Facade_Jardin_diff", (0.62, 0.6, 0.56))
     M["facade"] = bpy.data.materials["M_Facade"]
     M["herbe"] = _texture_teintee("M_Herbe", "leafy_grass", (0.55, 0.62, 0.5))
-    M["dalle"] = _texture_teintee("M_Dalle", "rock_pitted_mossy", (0.3, 0.33, 0.34))
+    M["dalle"] = _texture_teintee("M_Dalle", "rock_pitted_mossy", (0.42, 0.44, 0.44))
     M["humus"] = _texture_teintee("M_Humus", "forest_ground_04", (0.3, 0.3, 0.28))
-    M["feuilles"] = mat("M_Feuillage", (0.035, 0.065, 0.03), 0.9)
-    M["feuilles_sombres"] = mat("M_Feuillage_Sombre", (0.02, 0.04, 0.025), 0.9)
-    M["haie"] = mat("M_Haie", (0.03, 0.06, 0.028), 0.9)
-    M["pierre"] = _texture_teintee("M_Pierre", "rock_pitted_mossy", (0.45, 0.47, 0.47))
+    M["feuilles"] = mat("M_Feuillage", (0.06, 0.105, 0.045), 0.75)
+    M["feuilles_sombres"] = mat("M_Feuillage_Sombre", (0.03, 0.058, 0.032), 0.85)
+    M["coeur"] = mat("M_Feuillage_Coeur", (0.008, 0.016, 0.01), 1.0)
+    M["sapin"] = mat("M_Sapin", (0.022, 0.045, 0.034), 0.9)
+    M["brins"] = mat("M_Brins", (0.075, 0.11, 0.045), 0.8)
+    M["brins_secs"] = mat("M_Brins_Secs", (0.15, 0.14, 0.07), 0.85)
+    for n in ("brins", "brins_secs"):          # vus de dos, ils feraient des points noirs
+        M[n].use_backface_culling = True
+    M["feuilles_mortes"] = mat("M_Feuilles_Mortes", (0.2, 0.1, 0.035), 0.8)
+    M["fleurs"] = mat("M_Fleurs", (0.42, 0.4, 0.5), 0.7)
+    M["terre_cuite"] = mat("M_Terre_Cuite", (0.3, 0.12, 0.06), 0.8)
+    M["caoutchouc"] = mat("M_Caoutchouc", (0.02, 0.02, 0.022), 0.85)
+    M["pierre"] = _texture_teintee("M_Pierre", "rock_pitted_mossy", (0.8, 0.86, 0.92))
     M["bois_gris"] = _texture_teintee("M_Bois_Gris", "rough_wood", (0.75, 0.72, 0.68))
     M["cloture"] = _texture_teintee("M_Cloture", "white_planks_clean", (0.62, 0.62, 0.6))
     M["ecorce"] = mat_texture("M_Ecorce", "bark_brown_02")
@@ -129,6 +147,7 @@ def materiaux():
     M["metal_vert"] = _texture_teintee("M_Metal_Rouille", "rusty_metal_02", (0.4, 0.42, 0.38))
     M["zinc"] = mat("M_Zinc", (0.32, 0.33, 0.34), 0.45, 0.8)
     M["tuile"] = mat_texture("M_Tuile", "roof_tiles_14")
+    M["ardoise"] = _texture_teintee("M_Ardoise", "rough_wood", (0.3, 0.33, 0.4))
     M["plastique_noir"] = mat("M_Plastique_Noir", (0.03, 0.03, 0.035), 0.5)
     M["vitre"] = M["M_Vitre_Nuit"]
     M["verre_projecteur"] = mat("M_Verre_Projecteur", (0.6, 0.6, 0.55), 0.15)
@@ -137,7 +156,7 @@ def materiaux():
     M["nain_bleu"] = mat("M_Nain_Bleu", (0.06, 0.12, 0.3), 0.55)
     M["nain_barbe"] = mat("M_Nain_Barbe", (0.7, 0.7, 0.66), 0.8)
     M["nain_peau"] = mat("M_Nain_Peau", (0.6, 0.38, 0.28), 0.6)
-    TUILES.update({"M_Facade": 2.0, "M_Herbe": 1.2, "M_Dalle": 0.45, "M_Humus": 2.0,
+    TUILES.update({"M_Facade": 2.0, "M_Herbe": 1.9, "M_Dalle": 0.45, "M_Humus": 2.0,
                    "M_Pierre": 0.5, "M_Bois_Gris": 0.8, "M_Cloture": 1.0, "M_Ecorce": 1.0,
                    "M_Metal_Rouille": 0.8, "M_Tuile": 1.5})
     return M
@@ -163,25 +182,201 @@ def _lumiere(nom, genre, p, direction, couleur, taille, flou, **props):
     return o
 
 
+# --- Végétal, tiges, planches ---------------------------------------------------
+
+def _normales(o, sens):
+    """Normales choisies (et non celles des petites faces) : un feuillage
+    s'éclaire comme une masse, une pelouse comme un sol."""
+    me = o.data
+    me.normals_split_custom_set([tuple(sens(me.vertices[l.vertex_index].co).normalized()) for l in me.loops])
+
+
+def feuilles(bm, centre, rayons, n, taille, hasard, bas=-1.0):
+    """`n` feuilles en losange plié, surtout vers le bord d'un ellipsoïde,
+    tournées vers le dehors ; rien sous `bas` (part du rayon)."""
+    c, r = V(centre), V(rayons)
+    for _ in range(n):
+        while True:
+            d = V((hasard.gauss(0, 1), hasard.gauss(0, 1), hasard.gauss(0, 1))).normalized()
+            if d.z > bas:
+                break
+        p = c + V((d.x * r.x, d.y * r.y, d.z * r.z)) * hasard.uniform(0.78, 1.08)
+        dehors = (d + V((hasard.uniform(-0.6, 0.6), hasard.uniform(-0.6, 0.6), hasard.uniform(-0.3, 0.6)))).normalized()
+        une_feuille(bm, p, dehors, taille * hasard.uniform(0.7, 1.3), hasard)
+
+
+def une_feuille(bm, p, dehors, t, hasard):
+    long = dehors.cross(V((hasard.uniform(-1, 1), hasard.uniform(-1, 1), hasard.uniform(-1, 1)))).normalized()
+    large = dehors.cross(long)
+    a, b = bm.verts.new(p - long * t * 0.5), bm.verts.new(p + long * t * 0.5 - dehors * t * 0.12)
+    g, d = bm.verts.new(p - large * t * 0.27 + dehors * t * 0.08), bm.verts.new(p + large * t * 0.27 + dehors * t * 0.08)
+    for f in ((a, b, d), (a, g, b)):
+        bm.faces.new(f)
+
+
+def masse(nom, M, boules, densite, taille, hasard, matiere="feuilles", bas=-0.6, **props):
+    """Un feuillage : un cœur sombre par boule, et des feuilles tout autour."""
+    coeur, bord = bmesh.new(), bmesh.new()
+    centre = V((0, 0, 0))
+    for (c, r) in boules:
+        ellipsoide(coeur, V(c), tuple(x * 0.82 for x in r), seg=9, anneaux=6)
+        feuilles(bord, c, r, int(densite * (r[0] * r[1] + r[1] * r[2] + r[0] * r[2])), taille, hasard, bas)
+        centre += V(c) / len(boules)
+    objet(nom + "_Coeur", coeur, [M["coeur"]], lisse=True, sans_collision=1, **props)
+    o = objet(nom, bord, [M[matiere]], lisse=True, sans_collision=1, **props)
+
+    def sens(p):
+        proche = min(boules, key=lambda b: (V(b[0]) - p).length / max(b[1]))
+        return (p - V(proche[0])).normalized() + V((0, 0, 0.35))
+    _normales(o, sens)
+    return o
+
+
+def tige(bm, points, r0, r1, seg=8):
+    """Un tube le long de `points`, de rayon r0 à r1 : tronc, branche, tuyau."""
+    pts = [V(p) for p in points]
+    ronds = []
+    ref = V((0.31, 0.95, 0.07)).normalized()
+    for i, p in enumerate(pts):
+        axe = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        if abs(axe.dot(ref)) > 0.95:
+            ref = V((1, 0, 0))
+        u = axe.cross(ref).normalized()
+        v = axe.cross(u)
+        r = r0 + (r1 - r0) * i / (len(pts) - 1)
+        ronds.append([bm.verts.new(p + (u * math.cos(math.tau * k / seg) + v * math.sin(math.tau * k / seg)) * r) for k in range(seg)])
+    for a, b in zip(ronds, ronds[1:]):
+        for k in range(seg):
+            bm.faces.new((a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]))
+    bm.faces.new(ronds[0][::-1])
+    bm.faces.new(ronds[-1])
+
+
+def tordue(a, b, n, ecart, hasard):
+    """Des points de a à b, qui serpentent un peu."""
+    a, b = V(a), V(b)
+    return [a.lerp(b, i / n) + (V((0, 0, 0)) if i in (0, n) else
+            V((hasard.uniform(-ecart, ecart), hasard.uniform(-ecart, ecart), hasard.uniform(-ecart, ecart) * 0.5)))
+            for i in range(n + 1)]
+
+
+def sapin(bois, vert, x, y, z, h, hasard):
+    """Un sapin : des étages de branches tombantes, au bord déchiré."""
+    tige(bois, [(x, y, z), (x, y, z + h * 0.95)], 0.02 * h, 0.01, 7)
+    etages = int(h * 1.7)
+    for e in range(etages):
+        u = e / etages
+        zb = z + h * (0.16 + 0.84 * u)
+        r = h * 0.21 * (1.0 - u) ** 0.85 + 0.12
+        n = 11 if u < 0.6 else 7
+        tour = hasard.uniform(0, math.tau)
+        for k in range(n):
+            a = tour + math.tau * k / n + hasard.uniform(-0.2, 0.2)
+            d, cote = V((math.cos(a), math.sin(a), 0)), V((-math.sin(a), math.cos(a), 0))
+            rr = r * hasard.uniform(0.75, 1.15)
+            o = V((x, y, zb))
+            q = [o + V((0, 0, 0.1 * r)), o + d * rr * 0.55 + cote * rr * 0.3 - V((0, 0, rr * 0.22)),
+                 o + d * rr * 0.62 - V((0, 0, rr * 0.12)), o + d * rr * 0.55 - cote * rr * 0.3 - V((0, 0, rr * 0.22)),
+                 o + d * rr - V((0, 0, rr * 0.5))]
+            vs = [vert.verts.new(p) for p in q]
+            for f in ((0, 2, 1), (0, 3, 2), (1, 2, 4), (2, 3, 4)):
+                vert.faces.new([vs[i] for i in f])
+
+
+def brins(bm, x, y, n, h, etale, hasard):
+    """Une touffe d'herbe ; chaque brin montre sa face à la caméra (de côté)."""
+    for _ in range(n):
+        a = hasard.uniform(0, math.tau)
+        p = V((x + math.cos(a) * etale * hasard.random(), y + math.sin(a) * etale * hasard.random(), 0.0))
+        l, hh = h * hasard.uniform(0.07, 0.12), h * hasard.uniform(0.6, 1.2)
+        penche = V((hasard.uniform(-0.5, 0.5), hasard.uniform(-0.5, 0.5), 0)) * hh
+        cote = V((hasard.uniform(-0.4, 0.4), -1, 0)).normalized() * l
+        bm.faces.new([bm.verts.new(p + cote), bm.verts.new(p + penche + V((0, 0, hh))), bm.verts.new(p - cote)])
+
+
+def pierre_plate(bm, x, y, r, h, hasard, n=8):
+    """Une dalle irrégulière, aux bords adoucis."""
+    tour = hasard.uniform(0, math.tau)
+    bords = [(tour + math.tau * k / n + hasard.uniform(-0.15, 0.15), r * hasard.uniform(0.8, 1.15)) for k in range(n)]
+    anneau = lambda f, z: [bm.verts.new((x + math.cos(a) * q * f, y + math.sin(a) * q * f, z)) for a, q in bords]
+    bas, haut, plat = anneau(1.0, -0.01), anneau(0.98, h * 0.6), anneau(0.88, h)
+    for u, w in ((bas, haut), (haut, plat)):
+        for k in range(n):
+            bm.faces.new((u[k], u[(k + 1) % n], w[(k + 1) % n], w[k]))
+    bm.faces.new(plat)
+
+
 # --- Sol, façade, perron ------------------------------------------------------
 
 def sols(M):
     L = LARGEUR
+    hasard = random.Random(11)
     cube("SET_Pelouse", -1.0, L + 1.0, 0.0, Y_CLOTURE + 0.9, -0.2, 0.0, M["herbe"])
+    # Autour, au même niveau, ce que la caméra voit sans qu'on y aille.
+    for i, (xa, xb) in enumerate([(-9.0, -1.0), (L + 1.0, L + 9.0)]):
+        cube(f"SET_Abords_{i}", xa, xb, -1.0, Y_CLOTURE + 0.9, -0.2, 0.0, M["herbe"], sans_collision=1, sans_ombre=1)
     # Passé la clôture, une bande d'herbe puis le fossé (15 cm) au bord de la
     # forêt : « s'étirer » n'explore pas au-delà (plus bas qu'une marche),
     # sinon l'ombre des piquets, qui couvre toute la lisière, se calcule trop
     # longtemps.
-    cube("SET_Sol_Foret", -6.0, L + 6.0, Y_CLOTURE + 0.9, Y_CLOTURE + 14.0, -0.3, -0.15, M["humus"])
-    # L'allée : des pas japonais du perron au portillon (décor, à ras).
+    cube("SET_Sol_Foret", -9.0, L + 9.0, Y_CLOTURE + 0.9, Y_CLOTURE + 14.0, -0.3, -0.15, M["humus"])
+    # L'allée : des pierres plates du perron au portillon (décor, à ras).
     a = V(((PERRON[0] + PERRON[1]) / 2 - 0.6, PERRON[2] + 0.4, 0.0))
     b = V(((PORTILLON[0] + PORTILLON[1]) / 2, Y_CLOTURE - 0.5, 0.0))
     bm = bmesh.new()
-    n = 14
-    for i in range(n + 1):
-        p = a.lerp(b, i / n) + V((0.12 * math.sin(i * 1.7), 0.0, 0.006))
-        cylindre(bm, p, 0.22, 0.22, 0.012, seg=10)
+    n = 15
+    pas = [a.lerp(b, i / n) + V((0.12 * math.sin(i * 1.7), 0.0, 0.0)) for i in range(n + 1)]
+    for p in pas:
+        pierre_plate(bm, p.x, p.y, hasard.uniform(0.2, 0.27), 0.014, hasard)
     objet("SET_Allee", bm, [M["dalle"]], sans_collision=1, sans_ombre=1)
+    herbes(M, pas, hasard)
+
+
+def herbes(M, pas, hasard):
+    """Des brins courts sur la pelouse (la flaque doit s'y voir), hauts là où
+    la tondeuse ne passe pas : le long des murs, de la clôture, des pieds."""
+    L = LARGEUR
+    vert, sec = bmesh.new(), bmesh.new()
+
+    def libre(x, y, marge):
+        if PERRON[0] - marge < x < PERRON[1] + marge and y < PERRON[2] + marge:
+            return False
+        return all(math.hypot(x - p.x, y - p.y) > 0.24 + marge for p in pas)
+    for _ in range(4200):
+        x, y = hasard.uniform(-2.5, L + 0.3), hasard.uniform(0.1, Y_CLOTURE + 0.8)
+        if libre(x, y, 0.0):
+            brins(sec if hasard.random() < 0.16 else vert, x, y, 5, hasard.uniform(0.03, 0.055), 0.07, hasard)
+    # Autour des pierres.
+    for p in pas:
+        for _ in range(7):
+            a = hasard.uniform(0, math.tau)
+            brins(vert, p.x + math.cos(a) * 0.27, p.y + math.sin(a) * 0.27, 6, 0.06, 0.05, hasard)
+
+    def haute(x, y, h):
+        if libre(x, y, 0.02) and not PORTILLON[0] - 0.05 < x < PORTILLON[1] + 0.05:
+            brins(sec if hasard.random() < 0.3 else vert, x, y, 7, h, 0.07, hasard)
+    for _ in range(420):                                                     # la clôture
+        haute(hasard.uniform(-1.0, L + 0.3), Y_CLOTURE + hasard.uniform(-0.16, 0.2), hasard.uniform(0.12, 0.3))
+    for _ in range(260):                                                     # la façade
+        haute(hasard.uniform(-3.0, L + 0.3), hasard.uniform(0.03, 0.2), hasard.uniform(0.08, 0.22))
+    for _ in range(260):                                                     # la palissade
+        haute(X_PALISSADE - hasard.uniform(0.03, 0.25), hasard.uniform(0.0, Y_CLOTURE), hasard.uniform(0.12, 0.32))
+    for (c, r) in ((ARBRE, 0.32), (NAIN, 0.2)):
+        for _ in range(26):
+            a = hasard.uniform(0, math.tau)
+            haute(c.x + math.cos(a) * r, c.y + math.sin(a) * r, 0.14)
+    for nom, bm, m in (("SET_Herbe_Brins", vert, "brins"), ("SET_Herbe_Seche", sec, "brins_secs")):
+        _normales(objet(nom, bm, [M[m]], sans_collision=1, sans_ombre=1), lambda p: V((-0.25, 0, 1)))
+    # Les feuilles arrachées par le vent, sous l'arbre et contre la clôture.
+    bm = bmesh.new()
+    for k in range(260):
+        if k % 2:
+            x, y = ARBRE.x + hasard.gauss(-0.9, 0.9), ARBRE.y + hasard.gauss(0.6, 1.3)
+        else:
+            x, y = hasard.uniform(-0.8, L), Y_CLOTURE - abs(hasard.gauss(0.1, 0.5))
+        if x < X_PALISSADE - 0.05 and y > 0.1:
+            une_feuille(bm, V((x, y, 0.02)), V((hasard.uniform(-0.3, 0.3), hasard.uniform(-0.3, 0.3), 1)).normalized(), 0.055, hasard)
+    _normales(objet("SET_Feuilles_Mortes", bm, [M["feuilles_mortes"]], sans_collision=1, sans_ombre=1), lambda p: V((0, 0, 1)))
 
 
 def facade(M):
@@ -191,10 +386,19 @@ def facade(M):
     x0, x1, h = PORTE
     # La façade, percée de la porte (la caméra, de côté, la voit), et
     # l'avancée du toit.
-    mur_perce("SET_Facade", ("y", -EP, 0.0), -1.0, L + 1.0, -0.1, H, [(x0, x1, -0.1, h)], M["facade"])
-    cube("SET_Toit", -1.0, L + 1.0, -3.0, 0.6, H, H + 0.2, M["tuile"])
+    mur_perce("SET_Facade", ("y", -EP, 0.0), -7.0, L + 1.0, -0.1, H, [(x0, x1, -0.1, h)], M["facade"])
+    cube("SET_Toit", -7.0, L + 1.0, -3.0, 0.6, H, H + 0.2, M["tuile"])
     # La porte, vue du dehors (fermée, le jour dessous), et le sol du hall.
     cube("OBJ_Porte_Entree", x0, x1, -0.07, -0.03, JOUR_PORTE, h, M["M_Porte"], collection="OBJ")
+    bm = bmesh.new()                                                         # ses panneaux, sa poignée, sa boîte aux lettres
+    for (xa, xb, za, zb) in [(x0 + 0.12, x0 + 0.41, 0.2, 0.85), (x1 - 0.41, x1 - 0.12, 0.2, 0.85),
+                             (x0 + 0.12, x0 + 0.41, 1.12, 1.95), (x1 - 0.41, x1 - 0.12, 1.12, 1.95)]:
+        boite(bm, V(((xa + xb) / 2, -0.024, (za + zb) / 2)), (xb - xa, 0.012, zb - za))
+    objet("OBJ_Porte_Entree_Panneaux", bm, [M["M_Porte"]], collection="OBJ", sans_collision=1, sans_ombre=1)
+    bm = bmesh.new()
+    boite(bm, V(((x0 + x1) / 2, -0.024, 0.98)), (0.26, 0.012, 0.07))
+    ellipsoide(bm, V((x1 - 0.07, 0.01, 1.0)), (0.028, 0.028, 0.028), seg=10, anneaux=6)
+    objet("OBJ_Porte_Entree_Ferrures", bm, [M["zinc"]], collection="OBJ", lisse=True, sans_collision=1, sans_ombre=1)
     cube("SET_Hall_Sol", x0 - 0.1, x1 + 0.1, -1.0, -EP, -0.05, 0.0, M["M_Sol_Parquet"])
     bm = bmesh.new()
     for (xa, xb, za, zb) in [(x0 - 0.08, x0, 0.0, h + 0.08), (x1, x1 + 0.08, 0.0, h + 0.08),
@@ -212,12 +416,19 @@ def facade(M):
     # Le banc, contre la façade, à gauche de la porte : dessous, le noir.
     bx0, bx1, by0, by1, bh = BANC
     bm = bmesh.new()
-    boite(bm, V(((bx0 + bx1) / 2, (by0 + by1) / 2, bh - 0.025)), (bx1 - bx0, by1 - by0, 0.05))
+    boite(bm, V(((bx0 + bx1) / 2, (by0 + by1) / 2, bh - 0.035)), (bx1 - bx0, by1 - by0, 0.03))
+    for k in range(4):                                                       # les lattes de l'assise
+        boite(bm, V(((bx0 + bx1) / 2, by0 + 0.05 + 0.093 * k, bh - 0.008)), (bx1 - bx0 + 0.04, 0.082, 0.024))
     # Quatre pieds aux coins : la flaque passe entre eux.
     for x in (bx0 + 0.04, bx1 - 0.04):
         for y in (by0 + 0.04, by1 - 0.04):
             boite(bm, V((x, y, (bh - 0.05) / 2)), (0.05, 0.05, bh - 0.05))
-    boite(bm, V(((bx0 + bx1) / 2, by0 + 0.03, bh + 0.3)), (bx1 - bx0, 0.04, 0.35))   # le dossier
+    for z in (bh + 0.16, bh + 0.28, bh + 0.4):                               # le dossier, trois lattes
+        boite(bm, V(((bx0 + bx1) / 2, by0 + 0.03, z)), (bx1 - bx0, 0.03, 0.1))
+    for x in (bx0 + 0.06, bx1 - 0.06):                                       # montants et accoudoirs
+        boite(bm, V((x, by0 + 0.01, bh + 0.22)), (0.05, 0.03, 0.48))
+        boite(bm, V((x, (by0 + by1) / 2, bh + 0.2)), (0.06, by1 - by0, 0.03))
+        boite(bm, V((x, by1 - 0.03, bh + 0.1)), (0.04, 0.04, 0.2))
     # La planche de devant (un banc-coffre) : un jour dessous, où la flaque se
     # glisse ; l'éclair, qui vient de la forêt en biais, n'y passe pas.
     boite(bm, V(((bx0 + bx1) / 2, by1 - 0.015, (0.14 + bh) / 2)), (bx1 - bx0, 0.03, bh - 0.14))
@@ -227,88 +438,136 @@ def facade(M):
 # --- Ce qui fait de l'ombre ---------------------------------------------------
 
 def balancoire(M):
-    """Le portique de la balançoire, en bois : deux A en poteaux épais (leur
-    ombre est assez large pour s'y étirer), la poutre en haut, deux sièges.
-    Le projecteur en tire une ombre très longue vers la clôture."""
+    """Le portique de la balançoire : deux A en tubes d'acier, une poutre de bois.
+    Au projecteur, l'ombre d'un tube est plus étroite que la flaque : il faut
+    s'étirer pour la suivre. Celle de la poutre est assez large pour s'y poser."""
     c = BALANCOIRE
-    demi, h, ecart, e = 1.1, 2.1, 0.75, 0.14
+    demi, h, ecart, e, r = 1.1, 2.1, 0.75, 0.14, TUBE_PORTIQUE
     bm = bmesh.new()
     for sx in (-demi, demi):
         haut = c + V((sx, 0.0, h))
         for sy in (-ecart, ecart):
-            pied = c + V((sx, sy, 0.0))
-            boite(bm, (pied + haut) / 2, (e, e, (haut - pied).length), rot=orienter(haut - pied, V((1, 0, 0))))
+            tige(bm, [c + V((sx, sy, 0.0)) + (c + V((sx, sy, 0.0)) - haut) * 0.04, haut], r, r, 10)   # planté dans le sol
+        cylindre(bm, c + V((sx, 0.0, h)), 0.085, 0.085, 0.1, rot=orienter(V((1, 0, 0))), seg=12)      # le manchon
+    objet("SET_Balancoire_Pieds", bm, [M["metal_vert"]], lisse=True)
+    bm = bmesh.new()
     boite(bm, c + V((0.0, 0.0, h)), (2 * demi + 0.3, e, e))
     objet("SET_Balancoire_Portique", bm, [M["bois_gris"]])
-    bm = bmesh.new()
-    for sx in (-0.5, 0.5):
+    cordes, planches = bmesh.new(), bmesh.new()
+    for (sx, penche) in ((-0.5, 0.0), (0.5, 0.09)):                          # l'une pend de travers
         for dx in (-0.2, 0.2):
-            cylindre(bm, c + V((sx + dx, 0.0, (h + 0.45) / 2)), 0.008, 0.008, h - 0.45, seg=6)
-        boite(bm, c + V((sx, 0.0, 0.43)), (0.46, 0.18, 0.03))
-    objet("SET_Balancoire_Sieges", bm, [M["rouge"]])
+            tige(cordes, [c + V((sx + dx, 0.0, h - 0.06)), c + V((sx + dx, 0.0, 0.43 + penche * dx / 0.2))], 0.008, 0.008, 6)
+            ellipsoide(cordes, c + V((sx + dx, 0.0, 0.42 + penche * dx / 0.2)), (0.018, 0.018, 0.018), seg=8, anneaux=5)
+        boite(planches, c + V((sx, 0.0, 0.445)), (0.48, 0.18, 0.026), rot=Matrix.Rotation(-math.atan2(penche, 0.2), 4, "Y"))
+    objet("SET_Balancoire_Cordes", cordes, [M["M_Plinthe"]], lisse=True)
+    objet("SET_Balancoire_Sieges", planches, [M["rouge"]])
 
 
 def brouette(M):
-    """La brouette, renversée sur ses brancards : dessous, le noir total."""
+    """La brouette, retournée sur quatre bûches : dessous, le noir total. Les
+    brancards vers la maison : le bord côté balançoire reste net."""
     c = BROUETTE
+    haut, bas = 0.6, 0.18
+    # La caisse, évasée vers le sol : une coque d'un centimètre et demi.
     bm = bmesh.new()
-    # La caisse, retournée (ouverte vers le sol), posée sur le bord.
-    boite(bm, c + V((0.0, 0.0, 0.58)), (0.62, 0.95, 0.04))
-    for sx in (-0.31, 0.31):
-        boite(bm, c + V((sx, 0.0, 0.38)), (0.03, 0.95, 0.4))
-    for sy in (-0.47, 0.47):
-        boite(bm, c + V((0.0, sy, 0.38)), (0.62, 0.03, 0.4))
+    for (dedans, sens) in ((0.0, 1), (0.015, -1)):
+        rond = lambda x, y, z: [bm.verts.new(c + V((sx * (x - dedans), sy * (y - dedans), z))) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        a, b = rond(0.24, 0.36, haut - dedans), rond(0.33, 0.49, bas)
+        for f in [a] + [(b[k], b[(k + 1) % 4], a[(k + 1) % 4], a[k]) for k in range(4)]:
+            bm.faces.new(f if sens > 0 else tuple(f)[::-1])
+    for (x, y, lx, ly) in ((0, 0.49, 0.7, 0.03), (0, -0.49, 0.7, 0.03), (0.33, 0, 0.03, 1.0), (-0.33, 0, 0.03, 1.0)):
+        boite(bm, c + V((x, y, bas + 0.012)), (lx, ly, 0.026))                # le bord roulé
     objet("OBJ_Brouette_Caisse", bm, [M["metal_vert"]], collection="OBJ")
+    # Quatre bûches la tiennent : la flaque passe entre elles.
     bm = bmesh.new()
-    # La roue et les brancards côté maison : le bord côté balançoire reste net.
-    cylindre(bm, c + V((0.0, -0.62, 0.2)), 0.2, 0.2, 0.08, rot=orienter(V((1, 0, 0))), seg=16)
-    for sx in (-0.22, 0.22):
-        a, b = c + V((sx, -0.55, 0.2)), c + V((sx * 1.3, -1.15, 0.75))
-        cylindre(bm, (a + b) / 2, 0.022, 0.022, (b - a).length, rot=orienter(b - a), seg=8)
-    objet("OBJ_Brouette_Roue", bm, [M["metal"]], collection="OBJ", lisse=True)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            cylindre(bm, c + V((sx * 0.29, sy * 0.45, bas / 2)), 0.045, 0.04, bas, seg=9)
+    objet("SET_Brouette_Buches", bm, [M["ecorce"]], lisse=True)
+    # La roue, en l'air, dans sa fourche.
+    roue, fer, bois = bmesh.new(), bmesh.new(), bmesh.new()
+    axe = c + V((0.0, -0.12, haut + 0.13))
+    tour = [axe + V((0, math.cos(math.tau * k / 20), math.sin(math.tau * k / 20))) * 0.16 for k in range(21)]
+    tige(roue, tour, 0.03, 0.03, 8)
+    for k in range(6):
+        a = math.tau * k / 6
+        tige(fer, [axe, axe + V((0, math.cos(a), math.sin(a))) * 0.145], 0.007, 0.007, 5)
+    cylindre(fer, axe, 0.02, 0.02, 0.2, rot=orienter(V((1, 0, 0))), seg=8)
+    for sx in (-1, 1):
+        tige(fer, [axe + V((sx * 0.09, 0, 0)), c + V((sx * 0.14, 0.16, haut)), c + V((sx * 0.2, -0.34, haut + 0.01))], 0.012, 0.012, 7)
+        tige(bois, [c + V((sx * 0.2, -0.3, haut + 0.02)), c + V((sx * 0.27, -0.62, haut - 0.1)), c + V((sx * 0.3, -1.12, 0.33))], 0.02, 0.018, 8)
+    objet("OBJ_Brouette_Pneu", roue, [M["caoutchouc"]], collection="OBJ", lisse=True)
+    objet("OBJ_Brouette_Roue", fer, [M["metal"]], collection="OBJ", lisse=True)
+    objet("OBJ_Brouette_Brancards", bois, [M["bois_gris"]], collection="OBJ", lisse=True)
 
 
 def nain(M):
-    """Le nain de jardin, près de la haie : manteau bleu, barbe, bonnet."""
+    """Le nain de jardin, près de la haie : bottes, manteau, barbe, bonnet."""
     c = NAIN
-    bm = bmesh.new()
-    ellipsoide(bm, c + V((0.0, 0.0, 0.16)), (0.13, 0.12, 0.17), seg=14, anneaux=8)
-    objet("SET_Nain", bm, [M["nain_bleu"]], lisse=True)
-    bm = bmesh.new()
-    ellipsoide(bm, c + V((0.0, 0.0, 0.34)), (0.085, 0.085, 0.085), seg=12, anneaux=8)
-    ellipsoide(bm, c + V((0.0, -0.08, 0.35)), (0.025, 0.025, 0.025), seg=8, anneaux=5)   # le nez
-    objet("SET_Nain_Visage", bm, [M["nain_peau"]], lisse=True)
-    bm = bmesh.new()
-    ellipsoide(bm, c + V((0.0, -0.06, 0.25)), (0.08, 0.05, 0.1), seg=12, anneaux=8)
-    objet("SET_Nain_Barbe", bm, [M["nain_barbe"]], lisse=True, sans_collision=1)
-    bm = bmesh.new()
-    cylindre(bm, c + V((0.0, 0.0, 0.48)), 0.09, 0.0, 0.22, seg=12)
-    objet("SET_Nain_Bonnet", bm, [M["rouge"]], lisse=True)
+    corps, peau, barbe, bonnet, bottes = (bmesh.new() for _ in range(5))
+    cylindre(corps, c + V((0, 0, 0.17)), 0.125, 0.085, 0.24, seg=16)
+    ellipsoide(corps, c + V((0, 0, 0.29)), (0.09, 0.08, 0.05), seg=14, anneaux=7)
+    for sx in (-1, 1):
+        tige(corps, [c + V((sx * 0.08, 0, 0.29)), c + V((sx * 0.135, -0.03, 0.22)), c + V((sx * 0.09, -0.1, 0.17))], 0.034, 0.03, 9)
+        ellipsoide(peau, c + V((sx * 0.08, -0.11, 0.165)), (0.026, 0.026, 0.026), seg=9, anneaux=6)
+        ellipsoide(bottes, c + V((sx * 0.055, -0.04, 0.03)), (0.045, 0.075, 0.035), seg=10, anneaux=6)
+    cylindre(bottes, c + V((0, 0, 0.18)), 0.116, 0.112, 0.022, seg=16)           # la ceinture
+    ellipsoide(peau, c + V((0, 0, 0.365)), (0.072, 0.07, 0.07), seg=14, anneaux=8)
+    ellipsoide(peau, c + V((0, -0.077, 0.36)), (0.022, 0.024, 0.02), seg=9, anneaux=6)
+    for (x, z, rr) in ((0, 0.28, 0.06), (-0.035, 0.31, 0.042), (0.035, 0.31, 0.042), (0, 0.22, 0.036)):
+        ellipsoide(barbe, c + V((x, -0.06, z)), (rr, rr * 0.7, rr * 1.15), seg=10, anneaux=7)
+    tige(bonnet, [c + V((0, 0, 0.395)), c + V((0, 0.005, 0.47)), c + V((0.012, 0.03, 0.55)), c + V((0.03, 0.075, 0.6))], 0.085, 0.012, 14)
+    for nom, bm, m in (("SET_Nain", corps, "nain_bleu"), ("SET_Nain_Visage", peau, "nain_peau"), ("SET_Nain_Bonnet", bonnet, "rouge"),
+                       ("SET_Nain_Bottes", bottes, "caoutchouc")):
+        objet(nom, bm, [M[m]], lisse=True)
+    objet("SET_Nain_Barbe", barbe, [M["nain_barbe"]], lisse=True, sans_collision=1)
 
 
 def niche(M):
-    """La niche du chien, vide, sur ses pieds : ouverte vers la maison
-    (l'éclair vient de la forêt), dedans le noir total ; la flaque passe
-    sous les parois (sous le fond, l'ombre de la niche file au portillon)."""
+    """La niche du chien, vide, sur ses pieds : ouverte vers la maison, dedans le
+    noir total ; la flaque passe sous les parois (sous le fond, l'ombre de la
+    niche file au portillon)."""
     c = NICHE
     l, p, h, j = 0.7, 0.8, 0.6, 0.1          # j : la niche est sur des pieds, un jour sous les parois
     m = (h + j) / 2
+    faite = h + 0.25
     bm = bmesh.new()
     boite(bm, c + V((0.0, p / 2 - 0.02, m)), (l, 0.04, h - j))                 # le fond, côté forêt
     for sx in (-1, 1):
         boite(bm, c + V((sx * (l / 2 - 0.02), 0.0, m)), (0.04, p, h - j))     # les côtés
     for sx in (-1, 1):                                                         # la façade, autour de l'entrée
         boite(bm, c + V((sx * (l / 2 - 0.09), -p / 2 + 0.02, m)), (0.18, 0.04, h - j))
-    boite(bm, c + V((0.0, -p / 2 + 0.02, h - 0.06)), (l, 0.04, 0.12))
+    boite(bm, c + V((0.0, -p / 2 + 0.02, h - 0.03)), (l, 0.04, 0.06))
+    for sx in (-1, 1):                                                         # l'entrée finit en arc
+        boite(bm, c + V((sx * 0.13, -p / 2 + 0.02, h - 0.08)), (0.11, 0.04, 0.1), rot=Matrix.Rotation(sx * math.radians(38), 4, "Y"))
     for sx in (-1, 1):                                                         # les pieds
         for sy in (-1, 1):
             boite(bm, c + V((sx * (l / 2 - 0.03), sy * (p / 2 - 0.03), j / 2)), (0.05, 0.05, j))
     objet("SET_Niche", bm, [M["bois_gris"]])
+    # Les planches, clouées à clin sur les côtés et le fond.
     bm = bmesh.new()
+    for k in range(5):
+        z = j + 0.05 + 0.1 * k
+        for sx in (-1, 1):
+            boite(bm, c + V((sx * (l / 2 + 0.006), 0.0, z)), (0.014, p + 0.02, 0.092), rot=Matrix.Rotation(sx * 0.09, 4, "Y"))
+        boite(bm, c + V((0.0, p / 2 + 0.006, z)), (l, 0.014, 0.092), rot=Matrix.Rotation(-0.09, 4, "X"))
+    objet("SET_Niche_Planches", bm, [M["cloture"]], sans_collision=1)
+    # Le toit : deux pans qui descendent du faîte, et quatre rangs de bardeaux.
+    pans, bardeaux = bmesh.new(), bmesh.new()
+    hasard = random.Random(3)
     for sx in (-1, 1):
-        boite(bm, c + V((sx * 0.2, 0.0, h + 0.13)), (0.46, p + 0.12, 0.03),
-              rot=Matrix.Rotation(sx * math.radians(-35), 4, "Y"))
-    objet("SET_Niche_Toit", bm, [M["tuile"]])
+        pente = Matrix.Rotation(sx * math.radians(35), 4, "Y")
+        boite(pans, c + V((sx * 0.2, 0.0, h + 0.13)), (0.48, p + 0.12, 0.025), rot=pente)
+        for rang in range(4):
+            u = 0.05 + 0.115 * rang                                          # depuis le faîte, le long du pan
+            for k in range(7):
+                y = -p / 2 - 0.05 + (p + 0.1) * (k + (0.5 if rang % 2 else 0.25)) / 7.0
+                pos = V((sx * (u * math.cos(math.radians(35)) + 0.02), min(y, p / 2 + 0.01), faite + 0.032 - u * math.sin(math.radians(35))))
+                boite(bardeaux, c + pos, (0.135, (p + 0.1) / 7 - 0.008, 0.012),
+                      rot=Matrix.Rotation(sx * math.radians(31 + hasard.uniform(-2, 2)), 4, "Y"))
+    boite(bardeaux, c + V((0, 0, faite + 0.045)), (0.07, p + 0.14, 0.022))      # le faîtage
+    objet("SET_Niche_Toit", pans, [M["bois_gris"]])
+    objet("SET_Niche_Bardeaux", bardeaux, [M["ardoise"]], sans_collision=1)
     # Les pignons, devant et derrière : le toit repose sur la niche.
     bm = bmesh.new()
     for sy in (-1, 1):
@@ -316,18 +575,45 @@ def niche(M):
         for e in (-0.02, 0.02):                       # deux faces, une de chaque côté
             vs = [bm.verts.new((c.x + dx, y + e, c.z + z)) for dx, z in ((-l / 2, h), (l / 2, h), (0.0, h + 0.24))]
             bm.faces.new(vs if e > 0 else vs[::-1])
-    objet("SET_Niche_Pignons", bm, [M["bois_gris"]], sans_collision=1)
+    objet("SET_Niche_Pignons", bm, [M["cloture"]], sans_collision=1)
+    # La gamelle, et la chaîne qui ne retient plus personne.
+    bm = bmesh.new()
+    g = c + V((-0.62, -0.42, 0.0))
+    cylindre(bm, g + V((0, 0, 0.025)), 0.1, 0.075, 0.05, seg=16)
+    pts = [c + V((-0.3, -0.42, 0.012)) + V((-0.1 * k, -0.1 * math.sin(k * 0.9) - 0.05 * k, 0)) for k in range(9)]
+    for a, b in zip(pts, pts[1:]):
+        for k in range(3):
+            q = a.lerp(b, k / 3)
+            boite(bm, q, (0.032, 0.012 if k % 2 else 0.022, 0.012), rot=orienter(b - a, V((0, 0, 1))) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+    objet("SET_Niche_Gamelle", bm, [M["zinc"]], sans_collision=1, sans_ombre=1)
 
 
 def haie(M):
+    """La haie : un volume plein, qui fait l'ombre, et des feuilles qui l'habillent."""
     x0, x1, y0, y1, h = HAIE
+    hasard = random.Random(21)
     bm = bmesh.new()
-    n = 7
-    for i in range(n):
-        x = x0 + (x1 - x0) * (i + 0.5) / n
-        ellipsoide(bm, V((x, (y0 + y1) / 2, h / 2)), ((x1 - x0) / n * 0.75, (y1 - y0) / 2, h / 2), seg=12, anneaux=8)
-    boite(bm, V(((x0 + x1) / 2, (y0 + y1) / 2, h * 0.45)), (x1 - x0 - 0.1, y1 - y0 - 0.1, h * 0.9))
-    objet("SET_Haie", bm, [M["haie"]], lisse=True)
+    boite(bm, V(((x0 + x1) / 2, (y0 + y1) / 2, h * 0.47)), (x1 - x0 - 0.1, y1 - y0 - 0.1, h * 0.94))
+    objet("SET_Haie", bm, [M["coeur"]])
+    # Des feuilles sur toutes ses faces, en bosses, plus un liseré de pousses en haut.
+    bm = bmesh.new()
+    bosse = lambda a, z: 0.08 + 0.05 * math.sin(a * 5.3) + 0.04 * math.sin(z * 7.0 + a * 2.0)
+    for _ in range(5200):
+        q = hasard.random()
+        x, y, z = hasard.uniform(x0, x1), hasard.uniform(y0, y1), h * hasard.uniform(0.02, 1.0)
+        if q < 0.45:
+            p, d = V((x, y0 - bosse(x, z), z)), V((0, -1, 0.25))              # vers la maison
+        elif q < 0.65:
+            p, d = V((x0 - bosse(y, z), y, z)), V((-1, 0, 0.25))              # vers la caméra
+        elif q < 0.7:
+            p, d = V((x1 + bosse(y, z), y, z)), V((1, 0, 0.25))
+        else:
+            p, d = V((x, y, h + bosse(x, y) + abs(hasard.gauss(0, 0.05)))), V((-0.2, -0.2, 1))
+        d = d + V((hasard.uniform(-0.5, 0.5), hasard.uniform(-0.5, 0.5), hasard.uniform(-0.3, 0.5)))
+        une_feuille(bm, p, d.normalized(), 0.085 * hasard.uniform(0.7, 1.3), hasard)
+    o = objet("SET_Haie_Feuilles", bm, [M["feuilles"]], sans_collision=1, sans_ombre=1)
+    milieu = V(((x0 + x1) / 2, (y0 + y1) / 2, h * 0.4))
+    _normales(o, lambda p: V(((p.x - milieu.x) * 0.3, p.y - milieu.y, p.z - milieu.z)))
 
 
 def cloture(M):
@@ -335,54 +621,106 @@ def cloture(M):
     passe). Deux piliers de part et d'autre."""
     L, y, h = LARGEUR, Y_CLOTURE, HAUTEUR_CLOTURE
     a, b = PORTILLON
+    hasard = random.Random(5)
+
+    def piquet(bm, x, z0, z1, penche=0.0):
+        """Une planche au bout pointu."""
+        d = 0.04
+        pts = [(-d, z0), (d, z0), (d, z1 - 0.05), (0, z1), (-d, z1 - 0.05)]
+        tour = Matrix.Rotation(penche, 4, "Y")
+        faces = [[bm.verts.new(V((x, y, z0)) + tour @ V((px, e, pz - z0))) for px, pz in pts] for e in (-0.0125, 0.0125)]
+        bm.faces.new(faces[0])
+        bm.faces.new(faces[1][::-1])
+        for k in range(5):
+            bm.faces.new((faces[0][(k + 1) % 5], faces[0][k], faces[1][k], faces[1][(k + 1) % 5]))
     bm = bmesh.new()
-    for (xa, xb) in [(-1.0, a - 0.08), (b + 0.08, L + 1.0)]:
+    for (xa, xb) in [(-3.0, a - 0.08), (b + 0.08, L + 1.0)]:
         n = int((xb - xa) / 0.16)
         for i in range(n):
             x = xa + 0.08 + i * (xb - xa - 0.08) / n
-            boite(bm, V((x, y, h / 2)), (0.08, 0.025, h))
-        for z in (0.3, h - 0.2):
+            piquet(bm, x, 0.0, h + hasard.uniform(-0.03, 0.03), hasard.gauss(0, 0.02))
+        for z in (0.3, h - 0.25):
             boite(bm, V(((xa + xb) / 2, y - 0.03, z)), (xb - xa, 0.025, 0.07))
     objet("SET_Cloture", bm, [M["cloture"]])
-    bm = bmesh.new()
+    piliers, chapeaux = bmesh.new(), bmesh.new()
     for x in (a - 0.05, b + 0.05):
-        boite(bm, V((x, y, (h + 0.2) / 2)), (0.1, 0.1, h + 0.2))
-    objet("SET_Piliers_Portillon", bm, [M["pierre"]])
+        boite(piliers, V((x, y, (h + 0.2) / 2)), (0.1, 0.1, h + 0.2))
+        boite(chapeaux, V((x, y, h + 0.215)), (0.17, 0.17, 0.035))
+        ellipsoide(chapeaux, V((x, y, h + 0.29)), (0.06, 0.06, 0.06), seg=12, anneaux=8)
+    objet("SET_Piliers_Portillon", piliers, [M["pierre"]])
+    objet("SET_Piliers_Chapeaux", chapeaux, [M["pierre"]], lisse=False)
     bm = bmesh.new()
-    n = 5
+    n = 6
     for i in range(n):
-        x = a + 0.06 + i * (b - a - 0.12) / (n - 1)
-        boite(bm, V((x, y, (h - 0.1 + JOUR_PORTILLON) / 2)), (0.07, 0.025, h - 0.1 - JOUR_PORTILLON))
+        u = i / (n - 1)
+        piquet(bm, a + 0.06 + u * (b - a - 0.12), JOUR_PORTILLON, h - 0.1 + 0.16 * math.sin(math.pi * u))       # le haut en arche
     for z in (0.3, h - 0.3):
         boite(bm, V(((a + b) / 2, y - 0.03, z)), (b - a, 0.025, 0.07))
+    p, q = V((a + 0.05, y - 0.045, 0.32)), V((b - 0.05, y - 0.045, h - 0.32))
+    boite(bm, (p + q) / 2, (0.05, 0.015, (q - p).length), rot=orienter(q - p, V((0, 1, 0))) @ Matrix.Rotation(math.pi / 2, 4, "Z"))
     objet("OBJ_Portillon", bm, [M["cloture"]], collection="OBJ")
+
+
+def palissade(M):
+    """Chez le voisin, à droite : de hautes planches, du lierre, ses arbres. Loin
+    des chemins d'ombre ; elle ferme le jardin, qui flottait dans le noir."""
+    x, h = X_PALISSADE, 1.75
+    hasard = random.Random(9)
+    bm = bmesh.new()
+    y = -0.02
+    while y < Y_CLOTURE:
+        l = hasard.uniform(0.13, 0.17)
+        boite(bm, V((x + 0.05, y + l / 2, (h + hasard.uniform(-0.05, 0.05)) / 2)), (0.022, l - 0.008, h), rot=Matrix.Rotation(hasard.gauss(0, 0.006), 4, "X"))
+        y += l
+    for z in (0.35, 1.4):
+        boite(bm, V((x + 0.085, Y_CLOTURE / 2, z)), (0.05, Y_CLOTURE, 0.09))
+    objet("SET_Palissade", bm, [M["bois_gris"]])
+    bm = bmesh.new()
+    for k in range(7):
+        y0 = hasard.uniform(5.0, 11.8)
+        for _ in range(110):
+            z = hasard.random() ** 0.8 * (h + 0.1)
+            une_feuille(bm, V((x + 0.02, y0 + hasard.gauss(0, 0.16 + 0.22 * z), z)),
+                        V((-1, hasard.uniform(-0.5, 0.5), hasard.uniform(-0.2, 0.7))).normalized(), 0.085, hasard)
+    _normales(objet("SET_Lierre_Palissade", bm, [M["feuilles_sombres"]], sans_collision=1, sans_ombre=1), lambda p: V((-1, 0, 0.5)))
 
 
 def arbre(M):
     """L'arbre près de la façade : sa branche, que le vent agite, passe
     devant le détecteur du projecteur (jardin.gd la fait bouger)."""
     c = ARBRE
+    hasard = random.Random(31)
     bm = bmesh.new()
-    cylindre(bm, c + V((0.0, 0.0, 1.9)), 0.16, 0.12, 3.8, seg=12)
+    tige(bm, [c, c + V((0.02, 0.02, 0.35)), c + V((-0.05, 0.03, 1.4)), c + V((0.03, 0.05, 2.5)), c + V((0.0, 0.1, 3.7))], 0.17, 0.11, 12)
+    for k in range(5):                                                       # les racines
+        a = math.tau * k / 5 + 0.4
+        d = V((math.cos(a), math.sin(a), 0))
+        tige(bm, [c + d * 0.08 + V((0, 0, 0.34)), c + d * 0.2 + V((0, 0, 0.1)), c + d * 0.42 + V((0, 0, -0.03))], 0.075, 0.03, 7)
     objet("SET_Arbre_Tronc", bm, [M["ecorce"]], lisse=True)
     bm = bmesh.new()
-    for (dx, dy, dz, r) in [(0.3, 0.6, 4.4, (1.05, 1.05, 0.85)), (-0.2, 0.2, 4.2, (0.75, 0.7, 0.65)),
-                            (0.7, 0.9, 4.6, (0.7, 0.7, 0.6)), (0.1, 1.0, 4.9, (0.6, 0.55, 0.5))]:
-        ellipsoide(bm, c + V((dx, dy, dz)), r, seg=14, anneaux=8)
-    objet("SET_Arbre_Houppier", bm, [M["feuilles"]], lisse=True, sans_collision=1)
-    # Les grosses branches, du tronc au houppier.
-    bm = bmesh.new()
-    for b in (V((0.6, 0.9, 4.3)), V((-0.3, 0.3, 4.1)), V((0.2, 1.0, 4.7))):
-        a = c + V((0.0, 0.0, 3.0))
-        cylindre(bm, (a + c + b) / 2, 0.07, 0.04, (c + b - a).length, rot=orienter(c + b - a), seg=8)
+    boules = []
+    for (dx, dy, dz, r) in [(0.3, 0.6, 4.4, 0.95), (-0.55, 0.3, 4.15, 0.7), (0.75, 1.2, 4.7, 0.75), (0.0, 1.3, 5.0, 0.7),
+                            (0.6, -0.1, 4.9, 0.65), (-0.35, 1.5, 4.35, 0.6)]:
+        cible = c + V((dx, dy, dz))
+        boules.append((tuple(cible), (r, r, r * 0.78)))
+        tige(bm, tordue(c + V((0, 0.08, 3.0 + 0.1 * hasard.random())), cible, 5, 0.07, hasard), 0.06, 0.018, 7)
     objet("SET_Arbre_Branches", bm, [M["ecorce"]], lisse=True, sans_collision=1)
+    masse("SET_Arbre_Houppier", M, boules, 330, 0.14, hasard)
     # La branche : de l'arbre vers le projecteur, avec ses feuilles. Son
     # origine est au tronc (jardin.gd la fait osciller autour).
-    bm = bmesh.new()
     a, b = V((0, 0, 0)), PROJECTEUR + V((0.5, 0.25, 0.2)) - (c + V((0, 0, 3.4)))
-    cylindre(bm, (a + b) / 2, 0.05, 0.025, (b - a).length, rot=orienter(b - a), seg=8)
-    for t in (0.55, 0.8, 1.0):
-        ellipsoide(bm, a.lerp(b, t) + V((0, 0, 0.08)), (0.3, 0.25, 0.18), seg=10, anneaux=6)
+    axe = tordue(a, b, 6, 0.06, hasard)
+    bm = bmesh.new()
+    tige(bm, axe, 0.05, 0.012, 8)
+    for i in (2, 3, 4, 5):
+        for s in (-1, 1):
+            d = V((hasard.uniform(-0.2, 0.2), s * hasard.uniform(0.2, 0.35), hasard.uniform(0.02, 0.2)))
+            tige(bm, [axe[i], axe[i] + d], 0.014, 0.005, 5)
+    for i in range(330):
+        u = hasard.uniform(0.3, 1.04)
+        k = min(int(u * 6), 5)
+        p = axe[k].lerp(axe[k + 1], min(u * 6 - k, 1.0)) + V((hasard.gauss(0, 0.07), hasard.gauss(0, 0.15), hasard.gauss(0.03, 0.09)))
+        une_feuille(bm, p, V((hasard.uniform(-0.6, 0.6), hasard.uniform(-0.6, 0.6), 1)).normalized(), 0.11, hasard)
     o = objet("OBJ_Branche", bm, [M["feuilles"]], collection="OBJ", sans_collision=1, lisse=True)
     o.location = c + V((0, 0, 3.4))
 
@@ -408,59 +746,135 @@ def projecteur(M):
 
 
 def foret(M):
-    """Derrière la clôture, la lisière : troncs et houppiers en plusieurs
-    masses, deux verts (décor, sans ombre : seul le jardin joue)."""
-    import random
+    """Derrière la clôture, la forêt : des sapins serrés, quelques arbres nus et
+    tordus, des buissons ; et les arbres du voisin, à droite. Décor, sans ombre :
+    seul le jardin joue."""
     hasard = random.Random(7)
-    troncs, clairs, sombres = bmesh.new(), bmesh.new(), bmesh.new()
-    for (x, y, h) in [(-2.0, 14.5, 8), (1.2, 16.0, 9), (4.0, 14.2, 7.5), (6.8, 15.5, 9.5),
-                      (9.5, 14.0, 8), (12.5, 15.2, 9), (2.6, 19.0, 10), (8.0, 19.5, 10),
-                      (-4.0, 18.0, 9), (14.0, 19.0, 10), (5.2, 22.0, 11), (-0.5, 21.5, 10.5),
-                      (11.0, 22.5, 11)]:
-        r = hasard.uniform(0.16, 0.26)
-        cylindre(troncs, V((x, y, h / 2)), r, r * 0.7, h, seg=10)
-        for k in range(4):
-            cible = clairs if (k + int(x)) % 3 else sombres
-            centre = V((x + hasard.uniform(-0.9, 0.9), y + hasard.uniform(-0.6, 0.6),
-                        h * hasard.uniform(0.62, 0.9)))
-            rr = hasard.uniform(1.0, 1.6)
-            ellipsoide(cible, centre, (rr, rr, rr * hasard.uniform(0.7, 1.0)), seg=12, anneaux=7)
-    # Les buissons de la lisière, devant les troncs.
-    for i in range(14):
-        x = -2.0 + i * 1.0 + hasard.uniform(-0.3, 0.3)
-        ellipsoide(sombres, V((x, Y_CLOTURE + 1.6 + hasard.uniform(0, 0.6), 0.2)),
-                   (hasard.uniform(0.5, 0.8), 0.45, hasard.uniform(0.45, 0.7)), seg=10, anneaux=6)
+    troncs, verts = bmesh.new(), bmesh.new()
+    for (x, y, h) in SAPINS[:15]:
+        sapin(troncs, verts, x, y, -0.15, h, hasard)
+    for (x, y, h) in SAPINS[15:]:                                             # chez le voisin
+        sapin(troncs, verts, x, y, 0.0, h, hasard)
+    # Trois arbres morts, à la lisière.
+    for (x, y, h) in [(-0.4, 13.9, 4.6), (4.2, 13.8, 5.4), (8.3, 13.7, 4.2)]:
+        tronc = tordue((x, y, -0.2), (x + hasard.uniform(-0.6, 0.6), y + 0.3, h), 7, 0.16, hasard)
+        tige(troncs, tronc, 0.14, 0.02, 9)
+        for i in range(2, 7):
+            for _ in range(2):
+                a = hasard.uniform(0, math.tau)
+                l = (8 - i) * 0.24
+                bout = tronc[i] + V((math.cos(a) * l, math.sin(a) * l * 0.6, l * hasard.uniform(0.2, 0.8)))
+                branche = tordue(tronc[i], bout, 4, 0.08, hasard)
+                tige(troncs, branche, 0.045, 0.008, 6)
+                tige(troncs, [branche[2], branche[2] + V((hasard.uniform(-0.4, 0.4), 0.1, hasard.uniform(0.15, 0.5)))], 0.016, 0.004, 5)
     objet("SET_Foret_Troncs", troncs, [M["ecorce"]], lisse=True, sans_collision=1, sans_ombre=1)
-    objet("SET_Foret_Houppiers", clairs, [M["feuilles"]], lisse=True, sans_collision=1, sans_ombre=1)
-    objet("SET_Foret_Sous_Bois", sombres, [M["feuilles_sombres"]], lisse=True, sans_collision=1, sans_ombre=1)
+    o = objet("SET_Foret_Sapins", verts, [M["sapin"]], sans_collision=1, sans_ombre=1)
+    pieds = [V((x, y, 0)) for x, y, _h in SAPINS]
+    _normales(o, lambda p: (lambda d: V((d.x, d.y, 0.7)))(min((V((p.x, p.y, 0)) - q for q in pieds), key=lambda d: d.length).normalized()))
+    boules = []
+    for i in range(17):
+        x = -4.0 + i * 1.0 + hasard.uniform(-0.3, 0.3)
+        r = hasard.uniform(0.4, 0.72)
+        boules.append(((x, Y_CLOTURE + 1.55 + hasard.uniform(0, 0.6), r * 0.55 - 0.15), (r, 0.42, r * 0.85)))
+    masse("SET_Foret_Sous_Bois", M, boules, 230, 0.15, hasard, "feuilles_sombres", -0.3, sans_ombre=1)
 
 
 def details(M):
-    """Ce qui habille sans jouer (sans ombre, sans collision) : fenêtres et
-    volets de la façade, gouttière. Pas de flaques sur la pelouse : des
-    taches sombres sur le sol se liraient comme des ombres."""
+    """Ce qui habille sans jouer (sans ombre, sans collision) : soubassement,
+    fenêtres à petits carreaux, volets à lattes, gouttière, plante grimpante,
+    pots. Pas de flaques sur la pelouse : des taches sombres sur le sol se
+    liraient comme des ombres."""
     L, H = LARGEUR, HAUTEUR_FACADE
-    vitres, cadres, volets = bmesh.new(), bmesh.new(), bmesh.new()
-    for (xa, xb, za, zb) in [(1.4, 2.6, 0.9, 2.2), (9.3, 10.3, 0.9, 2.2),
-                             (1.4, 2.6, 3.3, 4.6), (5.4, 6.7, 3.3, 4.6), (9.3, 10.3, 3.3, 4.6)]:
-        boite(vitres, V(((xa + xb) / 2, 0.01, (za + zb) / 2)), (xb - xa, 0.02, zb - za))
-        for (ca, cb, da, db) in [(xa - 0.07, xa, za, zb), (xb, xb + 0.07, za, zb),
-                                 (xa - 0.07, xb + 0.07, zb, zb + 0.07), (xa - 0.12, xb + 0.12, za - 0.06, za)]:
+    hasard = random.Random(17)
+    muet = {"sans_collision": 1, "sans_ombre": 1}
+    vitres, cadres, volets, pierres = (bmesh.new() for _ in range(4))
+    fenetres = [(-2.6, -1.4, 0.9, 2.2), (1.4, 2.6, 0.9, 2.2), (9.3, 10.3, 0.9, 2.2),
+                (-2.6, -1.4, 3.3, 4.6), (1.4, 2.6, 3.3, 4.6), (5.4, 6.7, 3.3, 4.6), (9.3, 10.3, 3.3, 4.6)]
+    for (xa, xb, za, zb) in fenetres:
+        xm, zm, l, h = (xa + xb) / 2, (za + zb) / 2, xb - xa, zb - za
+        boite(vitres, V((xm, 0.01, zm)), (l, 0.02, h))
+        for (ca, cb, da, db) in [(xa - 0.06, xa, za, zb), (xb, xb + 0.06, za, zb), (xa - 0.06, xb + 0.06, zb, zb + 0.06), (xa, xb, za - 0.03, za + 0.03)]:
             boite(cadres, V(((ca + cb) / 2, 0.035, (da + db) / 2)), (cb - ca, 0.07, db - da))
-        boite(cadres, V(((xa + xb) / 2, 0.03, (za + zb) / 2)), (0.04, 0.06, zb - za))     # le meneau
-        for sx in (-1, 1):                                                                 # les volets, ouverts
-            x = (xa - 0.07 - (xb - xa) / 4) if sx < 0 else (xb + 0.07 + (xb - xa) / 4)
-            boite(volets, V((x, 0.025, (za + zb) / 2)), ((xb - xa) / 2, 0.03, zb - za))
-    objet("SET_Fenetres", vitres, [M["vitre_facade"]], sans_collision=1, sans_ombre=1)
-    objet("SET_Fenetres_Cadres", cadres, [M["M_Plinthe"]], sans_collision=1, sans_ombre=1)
-    objet("SET_Volets", volets, [M["volet"]], sans_collision=1, sans_ombre=1)
+        boite(cadres, V((xm, 0.034, zm)), (0.055, 0.066, h))                                # le montant
+        for k in (1, 2):                                                                    # les petits bois
+            boite(cadres, V((xm, 0.027, za + h * k / 3)), (l, 0.05, 0.022))
+        for sx in (-1, 1):
+            boite(cadres, V((xm + sx * l / 4, 0.026, zm)), (0.02, 0.048, h))
+        boite(pierres, V((xm, 0.08, za - 0.08)), (l + 0.3, 0.16, 0.08))                      # l'appui
+        boite(pierres, V((xm, 0.022, zb + 0.15)), (l + 0.34, 0.044, 0.18))                   # le linteau
+        for sx in (-1, 1):                                                                   # les volets, ouverts
+            x = xm + sx * (l / 2 + 0.08 + l / 4)
+            for dx in (-1, 1):
+                boite(volets, V((x + dx * (l / 4 - 0.03), 0.035, zm)), (0.055, 0.035, h))
+            for z in (za + 0.035, zm, zb - 0.035):
+                boite(volets, V((x, 0.035, z)), (l / 2 - 0.02, 0.035, 0.07))
+            n = 20
+            for k in range(n):
+                z = za + 0.08 + (h - 0.16) * (k + 0.5) / n
+                if abs(z - zm) > 0.05:
+                    boite(volets, V((x, 0.034, z)), (l / 2 - 0.1, 0.01, 0.05), rot=Matrix.Rotation(math.radians(35), 4, "X"))
+    # Le soubassement, en pierres inégales, coupé à la porte ; les chaînes d'angle.
+    x0, x1, _h = PORTE
+    for (xa, xb) in ((-6.9, x0 - 0.1), (x1 + 0.1, L + 0.9)):
+        for rang, (za, zb) in enumerate(((0.0, 0.2), (0.2, 0.42))):
+            x = xa - 0.2 * rang
+            while x < xb:
+                l = hasard.uniform(0.28, 0.55)
+                a, b = max(x, xa), min(x + l, xb)
+                if b - a > 0.05:
+                    e = hasard.uniform(0.018, 0.035)
+                    boite(pierres, V(((a + b) / 2, e / 2, (za + zb) / 2)), (b - a - 0.014, e, zb - za - 0.014))
+                x += l
+    for k in range(int(2.2 / 0.24)):                                                       # autour de la porte
+        for (x, s) in ((x0 - 0.08, -1), (x1 + 0.08, 1)):
+            l = 0.26 if k % 2 else 0.17
+            boite(pierres, V((x + s * l / 2, 0.018, 0.12 + 0.24 * k)), (l, 0.036, 0.226))
+    boite(pierres, V(((x0 + x1) / 2, 0.022, 2.3)), (1.5, 0.044, 0.2))
+    objet("SET_Fenetres", vitres, [M["vitre_facade"]], **muet)
+    objet("SET_Fenetres_Cadres", cadres, [M["M_Plinthe"]], **muet)
+    objet("SET_Volets", volets, [M["volet"]], **muet)
+    objet("SET_Facade_Pierres", pierres, [M["pierre"]], **muet)
     # La gouttière, au bord du toit, et la descente, à gauche.
     bm = bmesh.new()
-    cylindre(bm, V((L / 2, 0.62, H - 0.02)), 0.07, 0.07, L + 2.0, rot=orienter(V((1, 0, 0))), seg=10)
-    cylindre(bm, V((-0.35, 0.09, H / 2)), 0.045, 0.045, H, seg=10)
-    a, b = V((-0.35, 0.09, H - 0.1)), V((-0.35, 0.6, H - 0.02))
-    cylindre(bm, (a + b) / 2, 0.045, 0.045, (b - a).length, rot=orienter(b - a), seg=10)
-    objet("SET_Gouttiere", bm, [M["zinc"]], lisse=True, sans_collision=1, sans_ombre=1)
+    cylindre(bm, V((L / 2 - 3.0, 0.62, H - 0.02)), 0.07, 0.07, L + 8.0, rot=orienter(V((1, 0, 0))), seg=10)
+    tige(bm, [(-0.35, 0.6, H - 0.02), (-0.35, 0.3, H - 0.2), (-0.35, 0.09, H - 0.45), (-0.35, 0.09, 0.2), (-0.35, 0.2, 0.08)], 0.045, 0.045, 10)
+    for z in (0.8, 2.4, 4.0):
+        cylindre(bm, V((-0.35, 0.09, z)), 0.056, 0.056, 0.04, seg=10)
+    objet("SET_Gouttiere", bm, [M["zinc"]], lisse=True, **muet)
+    # Une plante grimpante, du pied du mur jusque sous les fenêtres de l'étage.
+    tiges, feuil, fleurs = bmesh.new(), bmesh.new(), bmesh.new()
+    for k in range(9):
+        p = V((3.55 + hasard.uniform(-0.1, 0.1), 0.035, 0.0))
+        cap = hasard.uniform(-0.5, 0.75)
+        pts = [p.copy()]
+        for i in range(hasard.randint(13, 20)):
+            p = p + V((0.2 * math.sin(cap), 0.0, 0.2 * math.cos(cap)))
+            cap = cap * 0.86 + hasard.uniform(-0.34, 0.38)
+            if p.x < 2.95 or p.x > 5.3 or p.z > 4.9:
+                break
+            pts.append(p.copy())
+            for _ in range(7 + i // 2):
+                une_feuille(feuil, p + V((hasard.gauss(0, 0.13), hasard.uniform(0.0, 0.07), hasard.gauss(0, 0.13))),
+                            V((hasard.uniform(-0.7, 0.3), 1, hasard.uniform(-0.2, 0.7))).normalized(), 0.105, hasard)
+            if i > 5 and hasard.random() < 0.3:                                              # des grappes pâles
+                for j in range(9):
+                    ellipsoide(fleurs, p + V((hasard.gauss(0, 0.02), 0.08, -0.03 * j)), (0.024 * (1 - j / 12),) * 3, seg=5, anneaux=3)
+        if len(pts) > 2:
+            tige(tiges, pts, 0.026, 0.006, 6)
+    objet("SET_Glycine_Tiges", tiges, [M["ecorce"]], lisse=True, **muet)
+    _normales(objet("SET_Glycine_Feuilles", feuil, [M["feuilles"]], **muet), lambda p: V((-0.3, 1, 0.5)))
+    objet("SET_Glycine_Fleurs", fleurs, [M["fleurs"]], lisse=True, **muet)
+    # Deux pots, à gauche du perron, leurs plantes couchées par le vent.
+    pots, plante = bmesh.new(), bmesh.new()
+    for (x, y, r, h) in ((4.72, 0.24, 0.12, 0.22), (4.42, 0.2, 0.09, 0.16)):
+        cylindre(pots, V((x, y, h / 2)), r * 0.72, r, h, seg=16)
+        cylindre(pots, V((x, y, h - 0.02)), r * 1.12, r * 1.12, 0.04, seg=16)
+        for k in range(70):
+            a, u = hasard.uniform(0, math.tau), hasard.random()
+            p = V((x + math.cos(a) * r * u * 1.3 - 0.1 * u, y + math.sin(a) * r * u * 1.3, h + hasard.uniform(0.0, 0.2) * (1.2 - u * 0.6)))
+            une_feuille(plante, p, V((math.cos(a), math.sin(a), 0.8)).normalized(), 0.075, hasard)
+    objet("SET_Pots", pots, [M["terre_cuite"]], lisse=True)
+    _normales(objet("SET_Pots_Plantes", plante, [M["feuilles"]], **muet), lambda p: V((-0.2, 0.3, 1)))
 
 
 # --- Lumières et repères ------------------------------------------------------
@@ -521,6 +935,7 @@ def construire():
     niche(M)
     haie(M)
     cloture(M)
+    palissade(M)
     arbre(M)
     projecteur(M)
     foret(M)
@@ -530,7 +945,8 @@ def construire():
     bpy.ops.wm.save_as_mainfile(filepath=SORTIE)
     bpy.ops.file.make_paths_relative()
     bpy.ops.wm.save_mainfile()
-    print("[jardin] enregistré :", SORTIE, len(bpy.data.objects), "objets")
+    print("[jardin] enregistré :", SORTIE, len(bpy.data.objects), "objets,",
+          sum(len(o.data.loop_triangles) or sum(len(f.vertices) - 2 for f in o.data.polygons) for o in bpy.data.objects if o.type == "MESH"), "triangles")
 
 
 if __name__ == "__main__":

@@ -170,7 +170,7 @@ Même scène que le salon (touche 2). Décor : `tools/blender/hall_refonte.py`.
    Captures : `docs/screens/2026-12-24_cuisine_{bute,pensee,essaie,etirement}.png`.
    **L'étirement d'apprentissage** reste à faire par le joueur. L'ombre du balai, déjà en place, mène sous la porte du placard de gauche. Rien à déplacer, il faut juste s'étirer.
 
-   **La règle du pouvoir** (24/12) : la flaque est large, étirée elle est fine. Là où l'on doit s'étirer, l'ombre est trop mince pour la flaque : 2 à 4 cm. Avant, on pouvait passer à pied, et le pouvoir ne servait à rien. Le jardin et le salon restent à revoir avec cette règle.
+   **La règle du pouvoir** (24/12) : la flaque est large, étirée elle est fine. Là où l'on doit s'étirer, l'ombre est trop mince pour la flaque : 2 à 4 cm. Avant, on pouvait passer à pied, et le pouvoir ne servait à rien. Le jardin la suit aussi (24/12) ; le salon reste à revoir.
 
    **Le pouvoir se voit.**
    - Avant : l'ombre où l'on peut s'étirer s'éclaire, et un petit filet d'encre sort de la flaque.
@@ -304,6 +304,17 @@ Touche 9. Même décor (`scenes/levels/jardin.tscn`, `scripts/pieces/jardin.gd`)
 - **Pour tout le jeu** : bloquée, la tête étirée cherche à 50 cm au plus si l'ombre continue à côté. Au bout, la flaque se pose un peu en retrait du bord.
 
 Captures : `docs/screens/2026-12-24_jardin_{branche,noir,traversee}.png`.
+
+**Le décor refait** (24/12, à essayer), après « le jardin est vraiment moche » :
+- *Le vivant* : de vraies feuilles pour l'arbre, la haie et les buissons, de l'herbe en brins, une glycine sur la façade, des sapins et trois arbres morts en lisière. Une trouée laisse voir l'œil de la tempête au-dessus du portillon.
+- *Les bords* : une palissade et les arbres du voisin ferment le côté droit, qui donnait sur le vide.
+- *La façade* : fenêtres à petits carreaux, volets à lattes, soubassement en pierre, porte à panneaux.
+- *La niche* a son toit à l'endroit, des bardeaux, une gamelle et une chaîne. La brouette est posée sur quatre bûches, d'où le jour dessous.
+- L'herbe est courte là où l'on passe : la flaque doit s'y voir. Herbe, lierre et forêt ne font pas d'ombre.
+
+**S'étirer devient obligatoire.** Les pieds de la balançoire sont des tubes d'acier de 4,4 cm au lieu de poteaux de 14 cm : leur ombre, large de 3 à 6 cm, est trop mince pour la flaque. À pied, on brûle ; étiré, on passe. La poutre reste en bois et large : c'est là qu'on se pose. La brouette a avancé de 24 cm pour que son ombre touche le pied du portique.
+
+Captures : `docs/screens/2026-12-24_jardin_decor_{noir,projecteur,niche}.png`.
 
 ## La cave refaite (23/12, validée)
 Même scène (touche 6) : on y arrive de la cuisine, sur le palier. Décor : `tools/blender/cave_refonte.py`. Vérifié par `tests/test_cave_refonte.gd`.

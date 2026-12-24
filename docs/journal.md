@@ -1195,3 +1195,15 @@ fait, et la correction.
 - Plusieurs premiers cadrages coupaient l'essentiel : l'antenne, les pieds, le miroir.
 - Le dessin du pouf ne serait jamais apparu : il attendait qu'on monte dessus, alors qu'en pleine lumière on ne peut même pas se redresser à côté. Le test l'a montré.
 - Dans le dessin du hall, la flaque traversait la lumière sans brûler : le contraire de la règle du jeu.
+
+## 24/12 : le jardin
+
+**La demande.** « Le jardin est vraiment moche, un petit coup de Blender, et le toit de la niche est à l'envers. »
+
+**Ce qui est fait.** Tout le décor est refait par script : feuillages, herbe, forêt, façade, palissade, niche, brouette. Et la balançoire a des pieds si fins que leur ombre oblige à s'étirer.
+
+**Ce que l'IA a mal fait.**
+- Le toit de la niche était à l'envers depuis le 16/12 : un signe d'angle, jamais remarqué sur les captures. Un test le vérifie maintenant.
+- Le nouveau feuillage est d'abord sorti tacheté de noir : les petites faces étaient tournées vers l'intérieur.
+- Les sapins cachaient l'œil de la tempête, le seul repère qui dit où aller.
+- Une vieille cale invisible au pied de la balançoire bloquait la main, une fois les pieds amincis.
