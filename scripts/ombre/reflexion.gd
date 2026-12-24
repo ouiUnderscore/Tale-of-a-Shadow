@@ -84,8 +84,14 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func _enter_tree() -> void:
+	if _qui is ShadowController:
+		_qui.reflechit = true
+
+
 func _exit_tree() -> void:
 	if is_instance_valid(_qui) and _qui is ShadowController:
+		_qui.reflechit = false
 		_qui.yeux_caches = false
 
 
@@ -202,7 +208,7 @@ func _buste(p: Vector2, haut: float, large: float, regard: Vector2, yeux: float,
 ## Sa petite main, sous le menton ; un doigt tapote.
 func _main(p: Vector2, haut: float, u: float) -> void:
 	var coude := p + Vector2(1.0, 0.02) * _r
-	var menton := p + Vector2(0.14, -0.6 * haut) * _r
+	var menton := p + Vector2(0.2, -0.46 * haut) * _r
 	var bout := coude.lerp(menton, u)
 	var epaule := p + Vector2(0.72, -0.55 * haut) * _r
 	var bras := PackedVector2Array()

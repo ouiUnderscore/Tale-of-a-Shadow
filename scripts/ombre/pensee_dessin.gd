@@ -13,7 +13,7 @@ extends CanvasLayer
 ##   &"bras" : un morceau revient, le bras atteint la poignée.
 ##   &"etirer" : trop large pour l'ombre du balai ; on s'étire, et l'on passe.
 ##   &"seau" : la main tire le seau, son ombre mène sous la porte.
-##   &"noir" : la lanterne puis la télé s'éteignent ; on se redresse, on ouvre.
+##   &"noir" : l'image de la télé, le noir, l'image, le noir : on se redresse, on ouvre.
 ##   &"fauteuil" : le fauteuil avance, son ombre grandit, la main monte.
 ##   &"ombre_porte" : la télé éclaire le hall, l'ombre du portemanteau mène à la porte.
 ## La feuille est la vraie pièce, rendue par tools/blender/pensees.py et encrée par
@@ -148,7 +148,7 @@ func _etat() -> float:
 		&"pouf_eclaire":
 			return _u(3.0, 3.4)
 		&"noir":
-			return _u(0.7, 1.1) + _u(1.6, 2.1)
+			return 1.0 + _u(0.5, 0.65) - _u(1.2, 1.35) + _u(2.0, 2.15)
 		&"fauteuil":
 			return _saccade(4.0 * _u(1.6, 3.6)) + _u(4.0, 4.5)
 		&"ombre_porte":

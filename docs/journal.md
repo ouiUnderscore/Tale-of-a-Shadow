@@ -1227,3 +1227,13 @@ fait, et la correction.
 **Ce qui est fait.** Avant chaque dessin, un petit buste d'encre sort de la vraie flaque. Elle s'écrase et secoue la tête, met la main sous le menton, et un gribouillis tourne au-dessus d'elle : la feuille en sort. Après un problème, le gribouillis lui retombe dessus et elle soupire. Après une idée, il éclate en étoile et elle saute.
 
 **Ce que l'IA a mal fait.** Au premier rendu, elle était trop petite, la main lui cachait un œil, et l'étoile lui tombait sur le visage.
+
+## 24/12 : une chaîne, un besoin
+
+**La demande.** « Les chaînes de la télé sont inutilisées en majorité. »
+
+**Ce qui est fait.** Film : on monte sur le pouf dans ses noirs. Dessin animé : son feu ne bouge pas, on y tire le fauteuil par son ombre. Météo : le soleil monte l'ombre jusqu'à l'antenne. Neige : elle éclaire la sortie. Une seule règle suffit : quand la lumière bouge, l'ombre se dérobe sous la main.
+
+**Ce que l'IA a mal fait.**
+- Elle avait écrit elle-même que le dessin animé était « facultatif », sans voir que c'était le défaut.
+- Première version : un robot qui réappuie sans cesse gagnait encore 60 cm en 20 s. La main saisissait dès la première image, avant de savoir si la lumière était calme.

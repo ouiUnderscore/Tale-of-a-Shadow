@@ -233,7 +233,7 @@ Le ventilateur quitte le parcours. La tirette de l'ampoule, déjà faite, est ga
 2. La télécommande éteint la télé (après le film, la météo et le dessin animé). Dans le noir, on se redresse, on monte sur le pouf, on tire l'écharpe, puis on pousse le pouf : la porte s'ouvre.
 3. On rallume : la télé revient sur la neige, et un plan suit aussitôt l'ombre qui traverse le hall.
 
-Si l'on reste 50 secondes sans y penser, une autre bulle montre la télé éteinte et l'ombre debout sur le pouf. Mettre le fusible sur la cave fait toujours le noir au salon : l'ancienne solution marche encore.
+Si l'on reste 50 secondes sans y penser, un dessin montre la télé qui passe de l'image au noir, et l'ombre debout sur le pouf. Mettre le fusible sur la cave fait toujours le noir au salon : l'ancienne solution marche encore.
 
 ## Les dessins de la flaque (24/12, à essayer)
 Après le deuxième essai complet : les dessins au crayon étaient moches, et il en manquait pour montrer la situation avant le pouvoir. Ce sont maintenant des feuilles à l'encre : la vraie pièce, où seule l'ombre bouge.
@@ -362,7 +362,7 @@ La neige n'est plus une chaîne. Une antenne est posée au bord de la bibliothè
 | Chaîne | D'où vient la lumière | Hauteur de l'ombre du fauteuil sur la bibliothèque | Rôle |
 |---|---|---|---|
 | Film (au départ) | le milieu de l'écran : 8 s de noir complet, puis une scène de 4 s | 0,94 m pendant une scène | dans le noir, on se redresse, on monte sur le pouf, on tire l'écharpe |
-| Dessin animé | un feu de camp, en bas | 1 m, puis 1,5 m, fauteuil rapproché | l'ombre grimpe, calme ; pas assez haut |
+| Dessin animé | un feu de camp, en bas, qui ne bouge pas | 1 m, puis 1,5 m, fauteuil rapproché | la seule lumière calme : on tire le fauteuil par son ombre |
 | Météo | un soleil qui glisse en bas, 8 s l'aller-retour | de 1,3 à 2 m, fauteuil rapproché | au plus haut, la main touche l'antenne |
 | Neige (sans antenne) | tout l'écran, forte | | la sortie |
 
@@ -372,7 +372,7 @@ La neige n'est plus une chaîne. Une antenne est posée au bord de la bibliothè
 4. En haut, A : l'antenne tombe. Un plan montre la télé, puis l'ombre du portemanteau dans le hall.
 
 - *Grimper* : pousser vers le mur monte, tirer redescend. La flaque ne passe pas au bout, la main ne fait que toucher. Au salon seulement (`ombre.etirer_murs`) ; à étendre si ça plaît.
-- Le dessin animé aide sans être obligatoire : on peut pousser le fauteuil pendant la météo.
+- *Une chaîne, un besoin (24/12).* On ne tient un objet par son ombre que si la lumière est calme : quand elle bouge, l'ombre se dérobe sous la main. Le soleil de la météo glisse ; au film, l'image se retourne à chaque plan et la lune change de côté. En 20 s d'acharnement on y gagne moins de 20 cm, contre 1,20 m d'un trait sur le dessin animé. À la main, dans le noir du film, le fauteuil est trop lourd.
 - Une lumière basse éclaire moins le pouf : la météo et le dessin animé sont plus forts qu'avant, sinon on y tenait debout.
 - Captures : `docs/screens/2026-12-24_salon_main.png`, `docs/screens/2026-12-24_salon_antenne.png`.
 

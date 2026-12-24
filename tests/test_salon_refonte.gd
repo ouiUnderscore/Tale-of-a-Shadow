@@ -105,7 +105,7 @@ func _run() -> void:
 	_poser(-0.2, 4.6)
 	_check(await _pensee() == &"pouf_eclaire", "revenue à l'ombre, elle dessine le pouf en pleine lumière")
 	_check(_phases == ([0, 1, 2, 3] as Array[int]), "un problème : elle bute, réfléchit, regarde, soupire (%s)" % [_phases])
-	_check(not _ombre.yeux_caches, "puis ses vrais yeux reviennent")
+	_check(not _ombre.yeux_caches and not _ombre.reflechit, "puis ses vrais yeux et les touches reviennent")
 	PenseeAVenir.actives = false
 	await _frames(60)
 	_check(_ombre.light_level < 0.02, "derrière le pouf, noir total (%.3f)" % _ombre.light_level)
@@ -233,9 +233,18 @@ func _run() -> void:
 	_piece._pensee_antenne._temps = 99.0
 	_check(await _pensee() == &"fauteuil", "bien plus tard, l'idée du fauteuil")
 	PenseeAVenir.actives = false
+	for c in [&"film", &"meteo"]:
+		var gagne := await _s_obstiner(c)
+		_check(gagne < 0.45, "chaîne « %s » : l'ombre du fauteuil se dérobe (%.2f m en 20 s d'acharnement)" % [c, gagne])
+	await _chaine(&"film")
+	_check(await _debout(-5.8, 5.0), "dans le noir du film, debout derrière le fauteuil")
+	await _appui(&"grab")
+	_check(_ombre.held == null, "à la main, il est trop lourd")
+	await _forme_plate()
+	_poser(-5.8, 5.0)
 	await _chaine(&"dessin")
 	Input.action_press(&"etirer")
-	await _frames(20)
+	await _frames(45)
 	await _appui(&"grab")
 	_check(_ombre._dirige._prise != null, "par son ombre, on saisit le fauteuil")
 	for i in 260:
@@ -327,6 +336,41 @@ func _sortir_par_l_ombre(c: StringName, depart := Vector2(2.62, 5.48)) -> bool:
 	await _frames(60)
 	_ombre.invincible = false
 	return _y() > 6.0 or _piece.reussi
+
+
+## Vingt secondes à saisir et pousser le fauteuil dès que c'est possible, sur la
+## chaîne `c`. Renvoie ce qu'il a roulé (m), et le remet à sa place.
+func _s_obstiner(c: StringName) -> float:
+	var depart: Vector3 = _piece.fauteuil.global_position
+	_ombre.invincible = true
+	_piece.chaine = c
+	_piece._temps = _piece.film_noir
+	_piece.appliquer()
+	for i in 1200:
+		if not _ombre.etiree:
+			if i % 4 == 0:
+				Input.action_release(&"etirer")
+			elif i % 4 == 2:
+				Input.action_press(&"etirer")
+		elif _ombre._dirige._prise == null and _ombre._dirige._cible != null and i % 4 == 0:
+			Input.action_press(&"grab")
+		else:
+			Input.action_release(&"grab")
+		if _ombre._dirige._prise:
+			_diriger(Vector3(0, 0, 1))
+		else:
+			_relacher()
+		await physics_frame
+	Input.action_release(&"grab")
+	Input.action_release(&"etirer")
+	_relacher()
+	await _frames(60)
+	var gagne: float = _piece.fauteuil.global_position.z - depart.z
+	_piece.fauteuil.global_position = depart
+	_ombre.invincible = false
+	_poser(-5.8, 5.0)
+	await _frames(30)
+	return gagne
 
 
 ## Le film, à l'instant où l'écran devient noir.

@@ -29,6 +29,8 @@ var _capacites: Capacites
 var _ink_gauge: Control
 var _ink_bar: ProgressBar
 var _refusal_left: float = 0.0
+## Rangé le temps que l'ombre réfléchisse.
+var _range := false
 ## La touche de transformation : depuis quand l'état affiché dure.
 const DUREE_TOUCHE_FORME := 3.0
 var _etat_forme := -1
@@ -57,6 +59,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var pense := is_instance_valid(shadow) and shadow.reflechit
+	if pense != _range:
+		_range = pense
+		visible = not pense
 	_update_prompt()
 	_update_form_prompt(delta)
 	_update_possession()

@@ -319,6 +319,8 @@ var _drop_up: Vector3 = Vector3.UP
 ## pose de repos dans le repère de $Visual, sans son échelle.
 ## Le temps d'une mise en scène, un autre dessin porte ses yeux (Reflexion).
 var yeux_caches := false
+## Elle réfléchit (Reflexion) : le HUD range ses touches.
+var reflechit := false
 var _eyes: Node3D
 var _eyes_rest: Transform3D
 var _eyes_fear: float = 0.0

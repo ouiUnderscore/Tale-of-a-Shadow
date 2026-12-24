@@ -10,6 +10,8 @@ signal arrache
 
 ## Trop léger pour être tenu : la main étirée le fait tomber.
 var arrachable := false
+## Trop lourd pour ses mains : il ne se pousse que par son ombre.
+var par_son_ombre := false
 ## Il ne roule que le long de `axe` (unitaire), de 0 à `course` mètres depuis
 ## `origine`. ZERO : il va partout.
 var axe := Vector3.ZERO
@@ -38,7 +40,7 @@ func borner(p: Vector3) -> Vector3:
 
 ## Debout, avec les mains ; ou de loin, par son ombre (EtirementDirige).
 func can_interact(shadow: ShadowController) -> bool:
-	return super(shadow) or shadow.etiree
+	return shadow.etiree or (not par_son_ombre and super(shadow))
 
 
 func _interact(shadow: ShadowController) -> void:

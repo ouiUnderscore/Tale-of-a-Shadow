@@ -59,6 +59,10 @@ const PAS_BORD := 0.015
 ## lumière, pas plus que ça (m). Au pied de la porte d'entrée, 0,51 ; le grand
 ## noir de la porte du frigo, 0,59, n'en est pas une.
 const LARGEUR_BORDEE := 0.55
+## On ne tient un objet par son ombre que si la lumière est calme : plus vite que
+## ça (m/s), l'ombre se dérobe sous la main ; il faut ensuite un moment de calme (s).
+const LUMIERE_CALME := 0.06
+const CALME_MIN := 0.6
 ## Au bout, la flaque entière se pose à cette distance du bord, au plus (m).
 const RETRAIT := 0.3
 ## La main regarde jusqu'où l'ombre continue (m), et dans quelles directions (degrés).
@@ -127,6 +131,9 @@ var _prise: Grabbable
 ## Le point de l'objet qui fait l'ombre où est la main (repère monde) ; INF : elle le touche.
 var _point_prise := Vector3.INF
 var _source_prise := Vector3.ZERO
+## Depuis quand `_lumiere` ne bouge plus (s), et où elle était.
+var _calme := 0.0
+var _lumiere_avant := Vector3.INF
 var _contour: ShaderMaterial
 var _entoure: Node3D
 ## Le mur où la main grimpe : sa normale (ZERO : elle est au sol), et le point du
@@ -183,6 +190,7 @@ func commencer() -> bool:
 		return false
 	_hauteur_sol = ombre.global_position.y - ici.y
 	_fil = PackedVector3Array([debut])
+	_lumiere_avant = Vector3.INF
 	_tete = ici
 	_sens = _chemin.sens(_lumiere, debut)
 	_cap = _sens
@@ -336,6 +344,7 @@ func _tendre(delta: float) -> void:
 	if not _rail_fini and _explore.avancer(RAIL_BUDGET_US if not _explore.bout_sur() else RAIL_BUDGET_US / 2):
 		_rail_fini = true
 	if not guidee:
+		_sentir_la_lumiere(delta)
 		_choisir_prise()
 		if _prise:
 			_au_bout = 0.0
@@ -567,12 +576,28 @@ func _choisir_prise() -> void:
 	if _prise and not is_instance_valid(_prise):
 		_prise = null
 	if _prise == null:
-		_viser(_a_portee())
+		var g := _a_portee()
+		_viser(g if g == null or g.arrachable or _calme >= CALME_MIN else null)
 	if Input.is_action_just_pressed(&"grab"):
 		if _prise:
 			_decrocher()
 		elif _cible:
 			_accrocher()
+
+
+## La lumière bouge : l'objet nous échappe.
+func _sentir_la_lumiere(delta: float) -> void:
+	var ici := _lumiere.global_position
+	if _lumiere_avant == Vector3.INF:
+		_calme = 0.0
+	elif ici.distance_to(_lumiere_avant) > LUMIERE_CALME * delta:
+		_calme = 0.0
+	else:
+		_calme += delta
+	_lumiere_avant = ici
+	if _prise and _calme == 0.0:
+		_decrocher()
+		ombre.etirement_refuse.emit()
 
 
 ## L'objet qui se pousse dont l'ombre couvre la main, ou qu'elle touche.

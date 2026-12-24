@@ -92,6 +92,8 @@ const REGLAGES := {
 ## Le film : entre deux scènes, l'écran est noir (REGLAGES), et le salon avec :
 ## on traverse, on se redresse, on monte sur le pouf. Pendant une scène (ceci),
 ## on s'abrite ; trop faible pour porter une ombre jusqu'à la porte d'entrée.
+## À chaque plan, l'image se retourne : la lune saute d'un côté à l'autre, et les
+## ombres avec elle.
 const FILM_JOUR := {"energie": 7.0, "couleur": Color(0.75, 0.82, 1.0), "ecran": 0.9}
 ## Le feu du dessin animé.
 const COULEURS_DESSIN := [Color(1.0, 0.8, 0.5), Color(1.0, 0.72, 0.42), Color(1.0, 0.86, 0.58), Color(1.0, 0.76, 0.46)]
@@ -123,6 +125,9 @@ const RAYON_POUF := 0.25
 @export var film_noir: float = 8.0
 @export var film_jour: float = 4.0
 @export var film_passage: float = 0.35
+@export var film_plan: float = 0.8
+## De combien la lune est à côté du milieu de l'écran (m).
+@export var film_lune: float = 0.3
 ## Au salon, le pouf éclairé, avant que la flaque ait une idée (s).
 @export var delai_aide: float = 50.0
 @export var soleil_tour: float = 8.0
@@ -318,6 +323,7 @@ func appliquer() -> void:
 	_mat_ecran.albedo_texture = load(IMAGES[chaine])
 	_mat_ecran.albedo_color = Color(r.ecran, r.ecran, r.ecran) if _tele.visible else Color(0.015, 0.015, 0.02)
 	_mat_ecran.uv1_offset = Vector3.ZERO
+	_mat_ecran.uv1_scale = Vector3.ONE
 	_soleil.visible = _tele.visible and chaine == &"meteo"
 	_placer_la_lumiere()
 	_ecran.set_surface_override_material(0, _mat_ecran)
@@ -393,6 +399,7 @@ func _process(delta: float) -> void:
 			_tele.light_energy = lerpf(energie, FILM_JOUR.energie, jour)
 			_tele.light_color = (r.couleur as Color).lerp(FILM_JOUR.couleur, jour)
 			_mat_ecran.albedo_color = Color(ecran, ecran, ecran)
+			_mat_ecran.uv1_scale.x = cote_de_la_lune()
 		&"neige":
 			_mat_ecran.uv1_offset = Vector3(randf(), randf(), 0.0)
 			_tele.light_energy = energie * randf_range(0.93, 1.0)
@@ -408,11 +415,19 @@ func _placer_la_lumiere() -> void:
 	var h := _tele_h
 	if REGLAGES[chaine].get("bas", false):
 		h = TELE_BAS
+	if chaine == &"film":
+		y += film_lune * cote_de_la_lune()
 	if chaine == &"meteo":
-		var t := clampf(-1.25 * cos(_temps * TAU / soleil_tour), -1.0, 1.0)
+		var t := clampf(-1.05 * cos(_temps * TAU / soleil_tour), -1.0, 1.0)
 		y = 1.0 + lerpf(SOLEIL[0], SOLEIL[1], 0.5 + 0.5 * t)
 		_soleil.global_position = Vector3(_ecran_x + 0.004, h, -y)
 	_tele.global_position = Vector3(_tele.global_position.x, h, -y)
+
+
+## 1 : l'image à l'endroit ; -1 : retournée (un plan sur deux).
+func cote_de_la_lune() -> float:
+	var t := fmod(_temps, film_noir + film_jour)
+	return 1.0 if t < film_noir or int((t - film_noir) / film_plan) % 2 == 0 else -1.0
 
 
 ## Où en est le film : 0, le noir ; 1, la scène en plein jour.
@@ -865,7 +880,7 @@ func _preparer_pouf() -> void:
 
 
 ## Le fauteuil, sur ses roulettes : il roule vers la télé, et revient. On le pousse
-## par son ombre, de derrière ; plus il approche de l'écran, plus elle est haute.
+## par son ombre, de derrière, sous une lumière calme (le dessin animé) ; plus il approche de l'écran, plus elle est haute.
 func _preparer_fauteuil() -> void:
 	var visuel := find_child("SET_Fauteuil", true, false) as MeshInstance3D
 	var boite := visuel.global_transform * visuel.get_aabb()
@@ -894,6 +909,7 @@ func _preparer_fauteuil() -> void:
 	prise.origine = fauteuil.global_position
 	prise.axe = Vector3(0, 0, 1)         # vers la télé
 	prise.course = COURSE_FAUTEUIL
+	prise.par_son_ombre = true
 	var zone := _sphere(0.55)
 	zone.position.y = 0.2
 	prise.add_child(zone)
