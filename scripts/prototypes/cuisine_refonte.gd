@@ -18,7 +18,10 @@ const SEAU_LARGE := 1.22
 ## L'œil (exposition) et la nuit de la pièce (ambiance), frigo entrouvert puis
 ## grand ouvert. Rendu seulement : le capteur n'en dépend pas.
 @export var oeil_entrouvert := Vector2(1.7, 0.16)
-@export var oeil_ouvert := Vector2(0.85, 0.24)
+@export var oeil_ouvert := Vector2(0.55, 0.37)
+## Le halo autour de ce qui éblouit, de même : grand ouvert, le blanc du frigo
+## mangeait l'ombre du balai.
+@export var eclat := Vector2(0.25, 0.06)
 
 ## Sur le robinet, au sortir du tuyau : assez clair pour lire l'encre du bras.
 @export var oeil_robinet := Vector2(3.2, 0.3)
@@ -168,6 +171,7 @@ func _regler_oeil(part: float) -> void:
 		vise = oeil_but
 	_env.tonemap_exposure = lerpf(_env.tonemap_exposure, vise.x, part)
 	_env.ambient_light_energy = lerpf(_env.ambient_light_energy, vise.y, part)
+	_env.glow_intensity = lerpf(_env.glow_intensity, lerpf(eclat.x, eclat.y, x), part)
 
 
 func _process(delta: float) -> void:

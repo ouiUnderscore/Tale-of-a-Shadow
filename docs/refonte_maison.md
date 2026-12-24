@@ -154,6 +154,7 @@ Même scène que le salon (touche 2). Décor : `tools/blender/hall_refonte.py`.
 - Une bouteille et une cagette sont dans le faisceau ; leurs ombres vont ailleurs que vers la porte.
 - Une seule lumière, le frigo. La fenêtre montre la nuit et le perron, sans rien éclairer.
 - L'image s'adapte quand le frigo s'ouvre, comme un œil. La mesure de lumière n'en dépend pas.
+- Frigo grand ouvert, l'œil se ferme davantage et le halo disparaît presque (24/12) : le blanc du frigo attirait plus que l'ombre du balai. La lueur de nuit monte d'autant, les coins sombres restent lisibles.
 
 **Après le premier essai du parcours (23/12).** Le joueur est resté bloqué : il ne comprenait pas quoi faire et n'a pas vu qu'il avait le pouvoir.
 - **Saisir et pousser se voient** : l'ombre se tourne vers l'objet, y pose les mains, se penche pour pousser ou pour tirer.

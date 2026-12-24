@@ -1283,3 +1283,11 @@ fait, et la correction.
 **Ce qui est fait.** Une feuille à l'encre de plus, la maison en coupe : les vrais meubles de la salle de bain et de la cuisine, tranchés dans Blender, l'un au-dessus de l'autre. Le tuyau et la flaque sont dessinés en jeu. Il se joue après l'ouverture de l'eau chaude.
 
 **Ce que l'IA a mal fait.** Le tuyau avait la même couleur que le plancher tranché : on le perdait en plein milieu du trajet.
+
+## 24/12 : moins de halo au frigo
+
+**La demande.** Suite de l'audit : le frigo ouvert éblouit, on ne voit pas l'ombre du balai. Sans toucher à la lumière qui brûle.
+
+**Ce qui est fait.** Seule l'image change, frigo ouvert : le presque blanc passe de 5,2 % à 3,1 % de l'image, le noir reste à 30 %. Avant/après validé d'abord sur un essai à part : `docs/screens/2026-12-24_cuisine_frigo_avant_apres.jpg`.
+
+**Ce que l'IA a mal fait.** Ses premiers réglages baissaient l'éclat mais noircissaient la pièce (45 % de noir). L'ombre du balai, elle, n'est pas plus noire : à vérifier avec un nouveau joueur.
