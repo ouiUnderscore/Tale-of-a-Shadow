@@ -47,6 +47,16 @@ uniform float balancement = 0.006;
 // rien ne bouge.
 uniform float pied_proche = 0.66;
 
+// Un plan du milieu, en option (image avec alpha : le jardin), entre le décor
+// et le plan proche ; `milieu_eteint` quand la lumière du dehors est éteinte.
+uniform sampler2D milieu : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D milieu_eteint : source_color, filter_linear_mipmap, repeat_disable;
+uniform bool a_milieu = false;
+uniform float profondeur_milieu = 6.0;
+uniform float etendue_milieu = 3.2;
+// Étendue du plan proche (0 : celle du décor).
+uniform float etendue_proche = 0.0;
+
 varying vec3 pos_monde;
 
 float hash(vec2 p) {
@@ -68,9 +78,15 @@ vec2 derriere(vec2 m, vec3 vers_oeil, vec2 pc, float d) {
 	return m - (pente(vers_oeil) - pc) * d;
 }
 
-vec3 decor(vec2 m) {
-	vec2 uv = (m - taille * 0.5) / (taille * etendue) + 0.5;
+// Place dans l'image d'un plan qui couvre `e` fois la vitre.
+vec2 dans_image(vec2 m, float e) {
+	vec2 uv = (m - taille * 0.5) / (taille * e) + 0.5;
 	uv.y = 1.0 - uv.y;
+	return uv;
+}
+
+vec3 decor(vec2 m) {
+	vec2 uv = dans_image(m, etendue);
 	uv = clamp(uv, vec2(0.001), vec2(0.999));
 	return mix(texture(fond_eteint, uv).rgb, texture(fond, uv).rgb, perron);
 }
@@ -97,10 +113,15 @@ void fragment() {
 	vec2 pc = pente(normalize(CAMERA_POSITION_WORLD - centre_monde));
 
 	vec3 col = decor(derriere(m, vers_oeil, pc, profondeur));
+	vec4 mi = vec4(0.0);
+	if (a_milieu) {
+		vec2 uvm = clamp(dans_image(derriere(m, vers_oeil, pc, profondeur_milieu), etendue_milieu), vec2(0.001), vec2(0.999));
+		mi = mix(texture(milieu_eteint, uvm), texture(milieu, uvm), perron);
+		col = mix(col, mi.rgb, mi.a);
+	}
 	if (a_proche) {
 		vec2 mp = derriere(m, vers_oeil, pc, profondeur_proche);
-		vec2 uvp = (mp - taille * 0.5) / (taille * etendue) + 0.5;
-		uvp.y = 1.0 - uvp.y;
+		vec2 uvp = dans_image(mp, etendue_proche > 0.0 ? etendue_proche : etendue);
 		// Les cimes bougent, le pied reste : le vent pousse vers la droite.
 		uvp.x -= (sin(TIME * 1.3 + uvp.x * 5.0) * 0.6 + sin(TIME * 2.9 + uvp.x * 11.0) * 0.4)
 				* balancement * clamp((pied_proche - uvp.y) * 2.0, 0.0, 1.0);
@@ -109,6 +130,7 @@ void fragment() {
 	}
 	// Ce qui éclaire la pluie : la lueur du décor (chaude près du perron).
 	vec3 lumiere_loin = decor(derriere(m, vers_oeil, pc, profondeur * 0.5));
+	lumiere_loin = mix(lumiere_loin, mi.rgb, mi.a);
 	float lum = dot(lumiere_loin, vec3(0.3, 0.5, 0.2));
 
 	// La pluie dehors : trois plans, du plus proche au plus loin.

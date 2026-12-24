@@ -1312,3 +1312,13 @@ fait, et la correction.
 **Ce que l'IA a mal fait.**
 - Dans sa première image, un buisson cachait tout ; dans la deuxième, la caméra était derrière les planches du portillon.
 - Le corps ressemblait à quatre boules empilées, puis à un pictogramme.
+
+## 25/12 : la fenêtre du salon donne sur le vrai jardin
+
+**La demande.** Les fenêtres faisaient « image collée ».
+
+**Ce qui est fait.** Le vrai jardin du jeu est photographié en plans séparés (`tools/textures/vues_fenetres.gd`) : la forêt et l'orage, le jardin, la lanterne. Ils glissent l'un devant l'autre quand la caméra bouge. Avant/après : `docs/screens/2026-12-25_salon_fenetre_avant_apres.jpg`.
+
+**Ce que l'IA a mal fait.**
+- L'ancienne vue avait déjà de la profondeur et de la pluie : elle avait soigné l'effet, pas l'image, des arbres en forme de sucettes.
+- Première version : un ciel noir, puis une clôture bordée de blanc.

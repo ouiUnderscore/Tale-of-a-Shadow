@@ -97,7 +97,12 @@ const TELE_BAS := 0.62
 const SOLEIL := [0.8, 1.8]
 ## Le fauteuil roule de ça vers la télé (m) : son ombre atteint alors l'antenne.
 const COURSE_FAUTEUIL := 1.2
-const FOND_BAIE := preload("res://assets/levels/salon/salon_vue_baie_fond_diff_1k.jpg")
+## Le vrai jardin, photographié en plans séparés (tools/textures/vues_fenetres.gd).
+const FOND_BAIE := preload("res://assets/levels/salon_refonte/vue_baie_loin_1k.png")
+const JARDIN_BAIE := {
+	true: preload("res://assets/levels/salon_refonte/vue_baie_milieu_allumee_1k.png"),
+	false: preload("res://assets/levels/salon_refonte/vue_baie_milieu_eteinte_1k.png"),
+}
 const LANTERNE := {
 	true: preload("res://assets/levels/salon_refonte/vue_lanterne_allumee_1k.png"),
 	false: preload("res://assets/levels/salon_refonte/vue_lanterne_eteinte_1k.png"),
@@ -224,8 +229,10 @@ func _preparer() -> void:
 	_mat_ecran.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var baie := find_child("SET_Baie_Vitre", true, false) as MeshInstance3D
 	_vue = poser_vue(baie, FOND_BAIE, null, 0.45, LANTERNE[true])
-	_vue.set_shader_parameter(&"profondeur", 4.0)
-	_vue.set_shader_parameter(&"profondeur_proche", 1.0)
+	var plans := {profondeur = 14.0, etendue = 7.333, a_milieu = true, milieu = JARDIN_BAIE[true], milieu_eteint = JARDIN_BAIE[false],
+			profondeur_milieu = 6.0, etendue_milieu = 4.4, profondeur_proche = 1.0, etendue_proche = 1.3, balancement = 0.0}
+	for p in plans:
+		_vue.set_shader_parameter(p, plans[p])
 	_recenser()
 	_preparer_porte()
 	_preparer_pouf()
@@ -361,6 +368,7 @@ func appliquer() -> void:
 	_perron.visible = vu and entree
 	_mat_vitre.emission_enabled = entree
 	_vue.set_shader_parameter(&"proche", LANTERNE[entree])
+	_vue.set_shader_parameter(&"perron", 1.0 if entree else 0.0)
 	_allee.visible = vu and entree
 	_renvoi.visible = vu and entree
 	_vue_soupirail.set_shader_parameter(&"perron", 1.0 if entree else 0.0)
@@ -1189,6 +1197,7 @@ func _plan_courant(suivant: StringName) -> void:
 	await get_tree().create_timer(1.3).timeout
 	_terrasse.visible = false
 	_vue.set_shader_parameter(&"proche", LANTERNE[false])
+	_vue.set_shader_parameter(&"perron", 0.0)
 	Son.jouer(&"lampe_choc", _terrasse.global_position, -10.0, 0.1)
 	await get_tree().create_timer(1.4).timeout
 	poser_fusible(suivant)
