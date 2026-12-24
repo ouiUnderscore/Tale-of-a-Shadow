@@ -11,10 +11,12 @@ extends Piece
 ##   déclenche pas, mais la branche de l'arbre, quand le vent la rabat devant
 ##   le détecteur : il s'allume alors `duree_projecteur` secondes. En hauteur
 ##   et en biais, il brûle la pelouse et étire les ombres vers le portillon.
-## - Les éclairs viennent de la forêt : pendant l'éclat, tout ce qui est à
-##   découvert brûle ; seules les ombres des choses protègent.
-## Un cycle régulier (lisible) : rafale et projecteur, noir, éclair, noir. Les
-## noirs durent assez pour aller d'un abri à l'autre (2 à 2,5 m à 0,58 m/s).
+## - Les éclairs restent dans le ciel, loin derrière la forêt : ils n'éclairent
+##   pas le jardin et ne brûlent pas (24/12 : un seul danger se lit mieux).
+## Une règle : projecteur allumé, on s'étire dans les grandes ombres ; éteint,
+## on marche jusqu'à l'abri suivant (3 m au plus, à 0,58 m/s).
+## À la première arrivée, un plan montre le portillon, puis la branche, le
+## projecteur et les ombres qui s'allongent vers la sortie.
 ##
 ## Repère de la pièce (Godot) : façade à z = 0 (côté caméra), clôture à
 ## z = -12, sol à y = 0.
@@ -23,21 +25,26 @@ const TEMPETE := preload("res://shaders/tempete_vitre.gdshader")
 
 @export_group("Rythme")
 @export var rythme_actif := true
-## Durée d'un cycle : rafale, projecteur, noir, éclair, noir.
-@export var periode := 14.0
+## Durée d'un cycle : rafale, projecteur, noir (un éclair au loin).
+@export var periode := 20.0
 ## Le projecteur s'allume au début du cycle, quand la rafale rabat la branche.
-@export var duree_projecteur := 4.5
-## Où en est le cycle à l'arrivée : juste après une rafale, le temps de
-## gagner le dessous du banc avant l'éclair.
-@export var depart_cycle := 4.5
+## Assez pour s'étirer soi-même de la brouette au bout de la balançoire (6 m).
+@export var duree_projecteur := 12.0
+## Où en est le cycle à l'arrivée et après une mort : le projecteur vient de
+## s'éteindre, le temps de gagner la brouette.
+@export var depart_cycle := 12.0
 ## Début des éclairs dans le cycle, et leur suite (durée, niveau) : 0 noir,
-## 1 lueur d'annonce (sans danger), 2 éclat (brûle à découvert).
-@export var debut_eclair := 10.0
+## 1 lueur d'annonce, 2 éclat. Dans le ciel seulement.
+@export var debut_eclair := 14.0
 @export var motif_eclair: Array[Vector2] = [
 	Vector2(0.08, 1), Vector2(0.12, 0), Vector2(0.08, 1), Vector2(0.35, 0),
 	Vector2(0.15, 2), Vector2(0.08, 0), Vector2(0.25, 2)]
-## Énergie de la lueur d'annonce, en part de celle de l'éclat.
-@export var part_annonce := 0.02
+
+@export_group("L'œil")
+## Exposition et ambiance, projecteur éteint puis allumé : l'œil s'habitue au
+## noir. Rendu seulement, le capteur n'en dépend pas.
+@export var oeil_noir := Vector2(5.0, 0.55)
+@export var oeil_projecteur := Vector2(2.0, 0.12)
 
 @export_group("Ciel et pluie")
 @export var taille_ciel := Vector2(44.0, 20.0)
@@ -47,8 +54,6 @@ const TEMPETE := preload("res://shaders/tempete_vitre.gdshader")
 @export var brume_projecteur := 0.3
 
 var _projecteur: Light3D
-var _eclair: DirectionalLight3D
-var _energie_eclair := 7.5
 var _branche: Node3D
 var _repos_branche := Basis.IDENTITY
 var _t := 0.0
@@ -56,19 +61,25 @@ var _niveau_eclair := 0
 var _ciel: ShaderMaterial
 var _phase := 0.0
 var _verre: StandardMaterial3D
+var _etait_morte := false
+var _env: Environment
+var _portillon: Node3D
 
 
 func _preparer() -> void:
 	_poser_bords()
+	_caler_portique()
+	_env = (niveau.get_node("WorldEnvironment") as WorldEnvironment).environment
+	_portillon = find_child("OBJ_Portillon", true, false) as Node3D
 	_projecteur = find_child("LUM_Projecteur", true, false) as Light3D
 	if _projecteur:
 		# Moins de brume laiteuse dans le faisceau (rendu seulement : le
 		# capteur de lumière ne voit pas la brume).
 		_projecteur.light_volumetric_fog_energy = brume_projecteur
-	_eclair = find_child("LUM_Eclair", true, false) as DirectionalLight3D
-	if _eclair:
-		_energie_eclair = _eclair.light_energy
-		_eclair.directional_shadow_max_distance = 30.0
+	# L'orage est loin : son éclair n'éclaire pas le sol.
+	var eclair := find_child("LUM_Eclair", true, false)
+	if eclair:
+		eclair.free()
 	_branche = find_child("OBJ_Branche", true, false) as Node3D
 	if _branche:
 		_repos_branche = _branche.basis
@@ -82,17 +93,85 @@ func _preparer() -> void:
 func _entrer() -> void:
 	Son.ambiance(&"orage", -2.0, 1.5)
 	appliquer(depart_cycle)
+	ombre.sonder_etirement = true
+	if not Monde.lire("jardin/vu", false):
+		_plan_arrivee.call_deferred()
+
+
+## Une seule fois : où aller (le portillon, sous l'œil de la tempête), puis ce
+## qui se passe (la branche, le projecteur, les ombres vers la sortie). L'ombre
+## attend derrière la porte, puis se glisse dessous dans le noir.
+func _plan_arrivee() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	Monde.noter("jardin/vu", true)
+	ombre.bloquer_commandes(40.0)
+	ombre.visible = false
+	var mortelle := not ombre.invincible
+	ombre.invincible = true
+	var cin := Cinematique.new()
+	cin.name = "CinematiqueJardin"
+	niveau.add_child(cin)
+	cin.demarrer(cam)
+	cin.fov = 50.0
+	appliquer(depart_cycle)
+	_regler_oeil(1.0)
+	cin.couper(to_global(Vector3(5.6, 1.6, -1.2)), to_global(Vector3(3.6, 1.5, -12.0)))
+	cin.plan(to_global(Vector3(2.1, 0.95, -9.3)), to_global(Vector3(3.3, 1.0, -12.0)), 3.2, 50.0)
+	await get_tree().create_timer(3.9).timeout
+	# Le vent, la branche, le projecteur.
+	appliquer(periode - 1.0)
+	cin.fov = 60.0
+	cin.couper(to_global(Vector3(6.6, 3.0, -6.0)), to_global(Vector3(9.5, 3.7, -2.6)))
+	await get_tree().create_timer(2.3).timeout
+	# Les ombres, de la brouette au portillon.
+	cin.couper(to_global(Vector3(9.4, 3.6, -1.2)), to_global(Vector3(5.6, 0.0, -7.0)))
+	cin.plan(to_global(Vector3(7.6, 3.2, -4.0)), to_global(Vector3(4.2, 0.0, -9.6)), 2.6, 50.0)
+	await get_tree().create_timer(3.0).timeout
+	appliquer(duree_projecteur - 0.3)
+	await get_tree().create_timer(0.5).timeout
+	cin.terminer(1.0)
+	var porte := ombre.global_position
+	var dedans := porte + global_basis * Vector3(0.0, 0.0, 0.35)
+	ombre.global_position = dedans
+	ombre.visible = true
+	var t := create_tween()
+	t.tween_property(ombre, "global_position", porte, 1.0).set_trans(Tween.TRANS_SINE)
+	await t.finished
+	appliquer(depart_cycle)
+	ombre.invincible = not mortelle
+	ombre.debloquer_commandes()
 
 
 func _process(delta: float) -> void:
 	_phase += delta * 0.05
 	if _ciel:
 		_ciel.set_shader_parameter(&"phase", _phase)
+	_regler_oeil(1.0 - exp(-(6.0 if _projecteur and _projecteur.visible else 1.6) * delta))
 	if not active:
 		return
 	if rythme_actif:
+		var avant := projecteur_allume(_t)
 		_t = fmod(_t + delta, periode)
+		if projecteur_allume(_t) and not avant:
+			_noter_abri.call_deferred()
+	# Après une mort, le projecteur vient de s'éteindre : la porte est éclairée.
+	if _etait_morte and not ombre.is_dead:
+		_t = depart_cycle
+	_etait_morte = ombre.is_dead
 	appliquer(_t)
+
+
+## Le projecteur s'allume et l'ombre est à l'abri, dans le noir total : une
+## mort la ramènera ici, pas à la porte.
+func _noter_abri() -> void:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if not is_instance_valid(ombre) or ombre.is_dead or ombre.is_in_action() or ombre.etiree or not ombre.is_on_floor():
+		return
+	if _projecteur and _projecteur.visible and ombre.light_level < ombre.seuil_ombre_totale:
+		ombre.noter_depart(ombre.global_transform)
 
 
 ## Pose l'état du jardin `t` secondes après le début d'un cycle (les tests
@@ -106,9 +185,6 @@ func appliquer(t: float) -> void:
 		_verre.emission_energy_multiplier = 6.0 if allume else 0.0
 	var avant := _niveau_eclair
 	_niveau_eclair = niveau_eclair(t) if rythme_actif else 0
-	if _eclair:
-		_eclair.visible = _niveau_eclair > 0
-		_eclair.light_energy = _energie_eclair * (1.0 if _niveau_eclair == 2 else part_annonce)
 	if _ciel:
 		_ciel.set_shader_parameter(&"eclair", [0.0, 0.25, 1.0][_niveau_eclair])
 		_ciel.set_shader_parameter(&"trait", 1.0 if _niveau_eclair == 2 else 0.0)
@@ -117,6 +193,24 @@ func appliquer(t: float) -> void:
 			_ciel.set_shader_parameter(&"graine", randf() * 10.0)
 		get_tree().create_timer(0.7).timeout.connect(Son.jouer.bind(&"tonnerre", null, -3.0, 0.05))
 	_bouger_branche(t)
+	_bouger_portillon(t)
+
+
+func _regler_oeil(part: float) -> void:
+	if _env == null or _projecteur == null:
+		return
+	var vise := oeil_projecteur if _projecteur.visible else oeil_noir
+	_env.tonemap_exposure = lerpf(_env.tonemap_exposure, vise.x, part)
+	_env.ambient_light_energy = lerpf(_env.ambient_light_energy, vise.y, part)
+
+
+## Le portillon, entrouvert vers la forêt, bat un peu au vent : c'est une porte.
+func _bouger_portillon(t: float) -> void:
+	if _portillon == null:
+		return
+	var gond := Vector3(3.4, 0.0, -12.0)
+	var b := Basis(Vector3.UP, -deg_to_rad(24.0 + 6.0 * sin(t * 1.9)))
+	_portillon.transform = Transform3D(b, gond - b * gond)
 
 
 func projecteur_allume(t: float) -> bool:
@@ -161,6 +255,24 @@ func _preparer_verre() -> void:
 	_verre.emission_enabled = true
 	_verre.emission = Color(1.0, 0.96, 0.85)
 	verre.material_override = _verre
+
+
+## Les poteaux du portique sont penchés : au pied, un vide de 2 cm où la tête
+## étirée se glisserait comme sous une porte. Une cale le bouche.
+func _caler_portique() -> void:
+	for x in [7.15, 9.35]:
+		for cote in [-1.0, 1.0]:
+			var cale := StaticBody3D.new()
+			cale.name = "Cale"
+			cale.collision_layer = PHYS_MONDE
+			cale.collision_mask = 0
+			var forme := CollisionShape3D.new()
+			var b := BoxShape3D.new()
+			b.size = Vector3(0.14, 0.1, 0.2)
+			forme.shape = b
+			cale.add_child(forme)
+			add_child(cale)
+			cale.position = Vector3(x, 0.05, -4.45 + cote * 0.72)
 
 
 ## Bords du jardin, à gauche et à droite : des murs invisibles, sans ombre.

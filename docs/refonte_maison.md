@@ -151,7 +151,7 @@ Même scène que le salon (touche 2). Décor : `tools/blender/hall_refonte.py`.
 **La cuisine refaite (23/12, à essayer).** `scenes/prototypes/cuisine_refonte.tscn`, ou la touche 5 en jeu. Décor : `tools/blender/cuisine_refonte.py` ; vérifié par `tests/test_cuisine_refonte.gd`.
 - Mêmes cotes et même énigme que le prototype. Ce qui fait une ombre utile n'a pas bougé.
 - On arrive dans le bac de l'évier, et l'on en sort d'un saut.
-- Le tabouret est un petit tonneau plein. Une bouteille, une cagette et un seau sont dans le faisceau ; leurs ombres vont ailleurs que vers la porte.
+- Une bouteille et une cagette sont dans le faisceau ; leurs ombres vont ailleurs que vers la porte.
 - Une seule lumière, le frigo. La fenêtre montre la nuit et le perron, sans rien éclairer.
 - L'image s'adapte quand le frigo s'ouvre, comme un œil. La mesure de lumière n'en dépend pas.
 
@@ -163,15 +163,28 @@ Même scène que le salon (touche 2). Décor : `tools/blender/hall_refonte.py`.
 1. **Le morceau.** À l'arrivée, un court plan le montre sur le buffet. Dans le noir, on se redresse, on pousse le petit banc contre le buffet, on monte et on saute. Sans lui, la poignée du frigo est trop haute.
 2. **La bulle.** Un dessin d'enfant : le bras trop court pour la poignée du frigo, le morceau qui revient, le bras qui l'atteint. Puis la touche C se range à l'écran.
 3. **Le problème, la pensée, l'essai** (24/12). On ouvre le frigo, et une seule fois :
-   - la vraie flaque va au placard et bute deux fois sous sa porte, trop épaisse ;
-   - elle réfléchit, en trois dessins : elle bute ; un objet fait une ombre longue sous la porte ; elle s'y étire, toute fine, et passe ;
-   - elle s'étire un peu dans l'ombre du bidon, revient, et l'on reprend la main à cet endroit.
+   - la vraie flaque essaie deux fois de suivre l'ombre d'un balai : le trait est trop mince, elle déborde et se brûle ;
+   - elle réfléchit, en trois dessins : elle est plus large que l'ombre ; elle s'étire, toute fine ; elle tient dans l'ombre et passe sous la porte ;
+   - elle s'étire un peu dans l'ombre du balai, revient, et l'on reprend la main derrière la brosse.
 
-   Captures : `docs/screens/2026-12-24_cuisine_{bute,pensee,essaie}.png`.
-   **L'étirement d'apprentissage** reste à faire par le joueur. L'ombre du bidon, déjà en place, mène sous la porte du placard de gauche. Rien à déplacer, il faut juste s'étirer.
-4. **Le vrai passage.** Le tonneau est dans ce placard. On ouvre du dedans, on le sort en restant caché derrière lui, et son ombre atteint la porte de la cave.
+   Captures : `docs/screens/2026-12-24_cuisine_{bute,pensee,essaie,etirement}.png`.
+   **L'étirement d'apprentissage** reste à faire par le joueur. L'ombre du balai, déjà en place, mène sous la porte du placard de gauche. Rien à déplacer, il faut juste s'étirer.
 
-Le banc a des pieds fins et ne fait pas d'ombre : il ne remplace pas le tonneau. La porte du placard se rabat contre le meuble voisin, sinon elle couperait l'ombre. (`scripts/ombre/pensee_dessin.gd`, `morceau_pose.gd`.)
+   **La règle du pouvoir** (24/12) : la flaque est large, étirée elle est fine. Là où l'on doit s'étirer, l'ombre est trop mince pour la flaque : 2 à 4 cm. Avant, on pouvait passer à pied, et le pouvoir ne servait à rien. Le jardin et le salon restent à revoir avec cette règle.
+
+   **Le pouvoir se voit.**
+   - Avant : l'ombre où l'on peut s'étirer s'éclaire, et un petit filet d'encre sort de la flaque.
+   - Pendant : le corps reste sur place et se vide, un fil s'étire, une petite main tire au bout. La caméra s'approche.
+   - Après : si on lâche, tout revient d'un coup, comme un élastique. Si on arrive au bout, le corps rejoint la main.
+   - Sous une porte, la main finit de passer seule tant que C est tenu.
+
+   **Une seule touche** (après le deuxième essai complet : trop dur au clavier). La main prend la branche d'ombre la plus proche de la touche. Si elle bute, elle suit l'ombre jusqu'à son bout. Seule la touche opposée la fait reculer.
+
+   **Saisir par l'ombre** (à essayer). La main posée dans l'ombre d'un objet qui se pousse, ou contre lui, l'entoure de bleu et montre A. Une fois saisi, il copie nos gestes, et la main reste dans son ombre. A le repose, C lâché ramène tout. Le fil doit rester à l'abri.
+   - Capture : `docs/screens/2026-12-24_cuisine_prise.png`.
+4. **Le vrai passage** (24/12, le seau remplace le tonneau, à essayer). Le seau de zinc est rangé dans ce placard. On ouvre du dedans, et l'ombre le pousse dehors, à côté du trait du balai. De l'abri, on s'étire, on le saisit, on le tire en travers de la pièce : son ombre atteint la porte de la cave, et l'on s'y étire. Sans le placard, pas de seau : on apprend à s'étirer avant d'apprendre à saisir. Capture : `docs/screens/2026-12-24_cuisine_seau.png`.
+
+Le banc a des pieds fins et ne fait pas d'ombre : il ne remplace pas le seau. La porte du placard se rabat contre le meuble voisin, sinon elle couperait l'ombre. (`scripts/ombre/pensee_dessin.gd`, `morceau_pose.gd`.)
 
 *Reste à faire :* fermer l'arche entre le salon et la cuisine, sinon on évite les tuyaux.
 
@@ -251,6 +264,27 @@ Une seule séquence, sans écran de chargement (touche 3, par la bonde du lavabo
 Capture : `docs/screens/2026-12-23_tuyau_robinet.png`.
 
 R recommence la cuisine depuis le bac, sans rejouer le robinet. La séquence sert à n'importe quel évier : `Tuyau.partir(arbre, scène, provenance)` d'un côté, un `Robinet` posé sur le bec de l'autre.
+
+## Le jardin, repris (24/12, à essayer)
+Touche 9. Même décor (`scenes/levels/jardin.tscn`, `scripts/pieces/jardin.gd`), vérifié par `tests/test_jardin.gd`. Le joueur ne savait ni où aller, ni quoi faire.
+
+**Une règle.** Projecteur allumé (12 s), on s'étire dans les grandes ombres ; éteint (8 s), on marche jusqu'à l'abri suivant.
+
+**Le déroulé**
+1. **L'arrivée**, une seule fois : l'allée jusqu'au portillon, sous l'œil de la tempête ; la branche qui bat devant le projecteur ; il s'allume, les ombres s'allongent.
+2. Dans le noir, de la porte à la brouette.
+3. Au projecteur, on s'étire le long de l'ombre de la balançoire.
+4. Dans le noir, jusqu'à la niche.
+5. Au projecteur, dans l'ombre de la niche, puis sous le portillon.
+
+**Les choix**
+- L'éclair ne brûle plus : il reste dans le ciel et n'éclaire pas le sol. Cela remplace la décision du 16/12.
+- La touche est celle de la maison (maintenir et diriger). Le jardin avait gardé l'ancienne.
+- Un abri en noir total, quand le projecteur s'allume, devient le point de retour. Après une mort, le projecteur vient de s'éteindre.
+- L'image s'éclaircit dans le noir, comme un œil ; la mesure de lumière n'en dépend pas.
+- **Pour tout le jeu** : bloquée, la tête étirée cherche à 50 cm au plus si l'ombre continue à côté. Au bout, la flaque se pose un peu en retrait du bord.
+
+Captures : `docs/screens/2026-12-24_jardin_{branche,noir,traversee}.png`.
 
 ## La cave refaite (23/12, validée)
 Même scène (touche 6) : on y arrive de la cuisine, sur le palier. Décor : `tools/blender/cave_refonte.py`. Vérifié par `tests/test_cave_refonte.gd`.

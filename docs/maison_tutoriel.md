@@ -537,6 +537,8 @@ La chaîne météo rappelle l'objectif principal, sans un mot.
 
 **Jardin : l'examen**
 
+*Repris le 24/12 : l'éclair ne brûle plus, le rythme et la touche ont changé. Voir `docs/refonte_maison.md`.*
+
 **Décidé.**
 
 *Son rôle.* La sortie vers la forêt, de la porte d'entrée au portillon au bout de l'allée. C'est l'examen de la maison : il combine tout, sans rien apprendre de neuf, sauf une idée finale. Il remplace le jardin actuel (la traînée lumineuse d'abri en abri) ; on réutilise ce qui sert, comme les éclairs.

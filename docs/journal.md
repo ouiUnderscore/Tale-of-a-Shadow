@@ -1127,3 +1127,48 @@ fait, et la correction.
 - Son premier dessin arrivait sur le buffet, loin du placard : on voyait la réponse avant la question.
 - Sa première version montrait la flaque arrêtée par la lumière, alors que c'est la porte qui est trop basse.
 - La bulle cachait la flaque qui réfléchit.
+
+## 24/12 : le jardin, où aller et quoi faire
+
+**La demande.** « Le jardin, j'ai pas compris » : où aller, quoi faire.
+
+**Ce qui est fait.** Un plan montre le portillon, puis la branche qui déclenche le projecteur. Un seul danger au lieu de deux. La même touche que dans la maison.
+
+**Ce que l'IA a mal fait.**
+- Elle avait changé la commande « s'étirer » dans la maison et oublié le jardin.
+- Projecteur éteint, l'écran était presque noir : ses tests passaient, mais elle n'avait pas regardé l'image.
+- Son premier test échouait en visant de biais : en poussant tout droit, un joueur restait coincé contre le pied de la balançoire.
+
+## 24/12 : « s'étirer », pourquoi pas en flaque ?
+
+**La demande.** Le pouvoir n'est ni évident ni visuel : « on pourrait penser : pourquoi j'y arrive pas en flaque classique ? »
+
+**Ce qui est fait.** Dans la cuisine, un balai remplace le bidon. Son ombre est trop mince pour la flaque : entière, elle brûle ; étirée, elle tient. Le corps se vide, une main tire le fil, la caméra s'approche.
+
+**Ce que l'IA a mal fait.**
+- La remarque était juste : la flaque passait partout à pied, sans une brûlure dans la cuisine. Les tests vérifiaient que s'étirer marche, jamais que c'est utile.
+- Elle avait dessiné une main et un fil sans regarder de la caméra du joueur : ils faisaient quelques pixels.
+- En rapprochant la caméra, elle avait changé le sens des touches en plein étirement. Le test du jardin l'a montré.
+- L'indice ne s'allumait qu'à certains endroits de l'abri, à un centimètre près.
+
+## 24/12 : une seule touche, et la main qui saisit
+
+**La demande.** Après avoir joué toute la maison : « le pouvoir étirer est difficile à utiliser (surtout le clavier pour la diagonale) », et l'idée de Shikamaru, dans Naruto, dont l'ombre attrape les autres.
+
+**Ce qui est fait.** Une seule touche suffit pour suivre une ombre en biais. La main étirée saisit un objet par son ombre, et il copie nos gestes.
+
+**Ce que l'IA a mal fait.**
+- Elle a d'abord guidé la main au plus près de la touche : elle se coinçait dans les coins de l'abri, et la flaque se reformait là.
+- Elle avait posé le seau sur le chemin du tonneau, puis sur celui de la descente de l'évier. Les tests l'ont montré.
+- Derrière la porte de la cave, il manquait un sol : passé tout juste, on tombait dans le vide. Le défaut existait déjà avant le seau.
+
+## 24/12 : le seau remplace le tonneau
+
+**La demande.** « oui remplace le tonneau par le seau ».
+
+**Ce qui est fait.** Le seau est rangé dans le placard où l'on apprend à s'étirer. L'ombre le pousse dehors, puis on le saisit de loin par son ombre pour ouvrir la sortie.
+
+**Ce que l'IA a mal fait.**
+- Elle avait proposé le remplacement sans voir que le placard serait vide : plus aucune raison d'y aller.
+- Sous le seau, la main croyait passer sous une porte, et la flaque se reformait juste derrière lui.
+- Le seau était trop mince : il fallait le poser au centimètre près.
