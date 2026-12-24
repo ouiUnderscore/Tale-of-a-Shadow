@@ -266,6 +266,7 @@ Même scène (touche 3) : on part maintenant de l'étage, devant la chambre. Dé
 
 **Les choix**
 - Après une mort dans le grand reflet, ou 45 secondes sans avoir ouvert l'eau, une bulle dessine le problème, jamais la solution.
+- Une fois l'eau chaude ouverte, après le plan qui finit sur la bonde, la flaque se dessine (24/12) : la maison en coupe, elle coule du lavabo dans le tuyau, traverse le plancher et tombe du robinet dans l'évier de la cuisine. On sait ainsi que la bonde se passe, et où elle mène. Une seule fois, 7 secondes. Capture : `docs/screens/2026-12-24_bain_dessin_bonde.jpg`.
 - Un œil-de-bœuf au plafond éclaire le petit miroir : la même lune, le même angle que pour le grand.
 - La buée, la lune et la hauteur des marches sont celles de l'ancienne pièce : ça marchait. Ce qui change, c'est le plan (porte au fond à gauche, baignoire au milieu) et la douche visible dès l'entrée.
 - L'alcôve du lavabo dépasse de la cuisine de 1 m environ : dans les 4 m de la carte, la baignoire et le reflet se touchaient.

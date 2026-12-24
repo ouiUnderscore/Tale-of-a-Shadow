@@ -14,7 +14,7 @@ Le parcours de la maison est repris de zéro (`docs/refonte_maison.md`), et **le
 - [ ] « S'étirer » doit être nécessaire et se voir : la cuisine est faite (le balai ; à essayer). Le jardin aussi (à pied, on y brûle ; à essayer). Reste à vérifier le salon.
 - [x] Repartir par la bonde n'efface plus la maison : fusible, portes, antenne et meubles sont notés dans `Monde` (24/12).
 - [ ] Chasse aux bugs du 24/12 (faite, à essayer) : lâcher l'étirement là où la flaque tient la laisse sur place ; livres tombés au salon, sans lesquels on mourait entre la malle et le fauteuil. Détail dans `docs/journal.md`.
-- [ ] Retours de l'audit vidéo du 24/12, dans cet ordre : le hall plus lisible (fait, à essayer) ; un dessin de la flaque qui coule dans la bonde et ressort au robinet ; moins de halo au frigo ; faire jouer quelqu'un qui n'a jamais vu le jeu ; ensuite seulement le jardin, la fin, les fenêtres, la cave.
+- [ ] Retours de l'audit vidéo du 24/12, dans cet ordre : le hall plus lisible (fait, à essayer) ; un dessin de la flaque qui coule dans la bonde et ressort au robinet (fait, à essayer) ; moins de halo au frigo ; faire jouer quelqu'un qui n'a jamais vu le jeu ; ensuite seulement le jardin, la fin, les fenêtres, la cave.
 
 Tout ce qui suit décrit l'ancien parcours, sauf la chambre et le jardin.
 

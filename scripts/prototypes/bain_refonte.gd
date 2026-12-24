@@ -155,13 +155,14 @@ func _process(delta: float) -> void:
 		_penser()
 
 
-## La bulle ne dit que le problème : le miroir, son rayon, et nous qui butons.
-func _penser() -> void:
-	ombre.bloquer_commandes(12.0)
+## Le problème, le miroir et son rayon où l'on bute ; ou, l'eau ouverte, l'idée :
+## la bonde, et où elle mène.
+func _penser(dessin := &"miroir") -> void:
+	ombre.bloquer_commandes(14.0)
 	var bulle := PenseeDessin.new()
 	bulle.name = "Pensee"
 	add_child(bulle)
-	await bulle.jouer(&"miroir", ombre)
+	await bulle.jouer(dessin, ombre)
 	if is_instance_valid(ombre):
 		ombre.debloquer_commandes()
 
@@ -232,7 +233,11 @@ func _plan_buee() -> void:
 	cin.plan(ici * Vector3(4.2, 1.42, -1.6), ici * Vector3(4.98, 0.8, -1.85), 1.9, 46.0)
 	await _attendre(3.0)
 	await cin.terminer(1.2)
-	if is_instance_valid(ombre):
+	if not is_instance_valid(ombre):
+		return
+	if PenseeAVenir.actives and not ombre.is_dead:
+		await _penser(&"bonde")
+	else:
 		ombre.debloquer_commandes()
 
 

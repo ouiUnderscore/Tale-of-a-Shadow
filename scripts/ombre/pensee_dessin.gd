@@ -16,6 +16,7 @@ extends CanvasLayer
 ##   &"noir" : l'image de la télé, le noir, l'image, le noir : on se redresse, on ouvre.
 ##   &"fauteuil" : le fauteuil avance, son ombre grandit, la main monte.
 ##   &"ombre_porte" : la télé éclaire le hall, l'ombre du portemanteau mène à la porte.
+##   &"bonde" : la maison en coupe ; on coule dans le lavabo, on ressort au robinet de la cuisine.
 ## La feuille est la vraie pièce, rendue par tools/blender/pensees.py et encrée par
 ## tools/textures/pensees.py, une image par état ; seule l'ombre est dessinée ici.
 ##   await pensee.jouer(&"etirer", ombre)
@@ -28,7 +29,7 @@ const LUNE := Color(1.0, 0.86, 0.5)
 const DUREES := {
 	&"poignee_haute": 4.6, &"porte_eclairee": 4.6, &"miroir": 5.4, &"pouf_eclaire": 6.2,
 	&"antenne_haute": 5.4, &"porte_noire": 4.6,
-	&"bras": 6.0, &"etirer": 7.2, &"seau": 7.8, &"noir": 7.2, &"fauteuil": 7.6, &"ombre_porte": 7.0,
+	&"bras": 6.0, &"etirer": 7.2, &"seau": 7.8, &"noir": 7.2, &"fauteuil": 7.6, &"ombre_porte": 7.0, &"bonde": 7.0,
 }
 ## Ceux qui montrent ce qui bloque : la flaque s'y cogne d'abord, et soupire après.
 const PROBLEMES: Array[StringName] = [&"poignee_haute", &"porte_eclairee", &"miroir", &"pouf_eclaire", &"antenne_haute", &"porte_noire"]
@@ -39,6 +40,7 @@ const FONDS := {
 	&"pouf_eclaire": [&"noir", 2], &"noir": [&"noir", 3],
 	&"antenne_haute": [&"antenne", 1], &"fauteuil": [&"antenne", 6],
 	&"porte_noire": [&"porte", 1], &"ombre_porte": [&"porte", 2],
+	&"bonde": [&"bonde", 1],
 }
 ## Où tombent, sur la feuille (large de 1, haute de 0,625), les points de la pièce.
 const REPERES := {
@@ -49,6 +51,7 @@ const REPERES := {
 	&"noir": {&"sol": Vector2(0.645, 0.555), &"sol_2": Vector2(0.585, 0.465), &"pouf": Vector2(0.450, 0.385), &"echarpe": Vector2(0.655, 0.215)},
 	&"antenne": {&"nous": Vector2(0.503, 0.500), &"pied": Vector2(0.557, 0.461), &"bas": Vector2(0.561, 0.308), &"milieu": Vector2(0.562, 0.232), &"antenne": Vector2(0.571, 0.118), &"fauteuil": Vector2(0.431, 0.449), &"fauteuil_2": Vector2(0.285, 0.505)},
 	&"porte": {&"nous": Vector2(0.664, 0.484), &"seuil": Vector2(0.659, 0.375), &"dehors": Vector2(0.656, 0.345), &"manteau": Vector2(0.375, 0.435), &"trait": Vector2(0.500, 0.400), &"bout": Vector2(0.605, 0.368)},
+	&"bonde": {&"nous": Vector2(0.342, 0.136), &"trou": Vector2(0.342, 0.158), &"plancher": Vector2(0.342, 0.341), &"coude": Vector2(0.690, 0.341), &"bas": Vector2(0.690, 0.535), &"pied": Vector2(0.629, 0.535), &"cou": Vector2(0.629, 0.414), &"nez": Vector2(0.573, 0.414), &"bec": Vector2(0.573, 0.432), &"bac": Vector2(0.527, 0.512)},
 }
 
 var _fonds: Array[Texture2D] = []
@@ -299,6 +302,49 @@ func _dessin_ombre_porte() -> void:
 	_etire([r.manteau, r.trait, r.bout, r.dehors] as Array[Vector2], _u(3.6, 5.0), _u(5.2, 6.3), 0.044, 0.013, r.bout)
 
 
+## La maison en coupe : du lavabo, elle coule dans le tuyau, traverse le plancher,
+## remonte dans le robinet de la cuisine, et tombe en goutte dans l'évier.
+func _dessin_bonde() -> void:
+	var r: Dictionary = REPERES[&"bonde"]
+	var tuyau: Array[Vector2] = [r.trou, r.plancher, r.coude, r.bas, r.pied]
+	var robinet: Array[Vector2] = [r.pied, r.cou, r.nez, r.bec]
+	_trace(tuyau, 0.040, ENCRE)
+	_trace(robinet, 0.029, ENCRE)
+	_trace(tuyau, 0.026, PAPIER)
+	_trace(robinet, 0.017, PAPIER)
+	var tete := clampf((_t - 1.3) / 2.9, 0.0, 1.0)
+	var queue := clampf((_t - 2.1) / 2.9, 0.0, 1.0)
+	if tete > 0.0 and queue < 1.0:
+		var route: Array[Vector2] = tuyau + robinet.slice(1)
+		var larges := 0.0
+		var avant := _sur(route, queue)
+		for i in range(1, 61):
+			var u := lerpf(queue, tete, i / 60.0)
+			var p := _sur(route, u)
+			# Plus mince dans le robinet que dans le tuyau.
+			larges = 0.011 if p.x < (r.pied as Vector2).x + 0.004 and p.x > 0.5 else 0.019
+			larges *= 1.0 + 0.1 * sin(u * 60.0 - _t * 9.0)
+			_feuille.draw_line(avant, p, ENCRE, larges)
+			_feuille.draw_circle(p, larges * 0.5, ENCRE)
+			avant = p
+		if tete < 1.0:
+			for d in [-1.0, 1.0]:
+				_feuille.draw_circle(avant + Vector2(d * larges * 0.24, 0.0), larges * 0.16, PAPIER)
+	# Dans le lavabo, elle regarde le trou, se ramasse, et s'y vide.
+	var reste := 1.0 - _u(1.3, 2.3)
+	if reste > 0.05:
+		_encre((r.nous as Vector2).lerp(r.trou, 1.0 - reste), 0.044 * reste * (1.0 - 0.15 * sin(PI * _u(0.8, 1.3))), 0.0, r.plancher)
+	# Au bec, la goutte gonfle, tombe, et redevient nous.
+	var bout: Vector2 = r.bec
+	var fond := Vector2(bout.x, r.bac.y)
+	if _t > 4.2 and _t < 5.4:
+		var chute := pow(clampf((_t - 5.05) / 0.35, 0.0, 1.0), 2.0)
+		_feuille.draw_circle(bout.lerp(fond, chute) + Vector2(0.0, 0.008), 0.017 * _u(4.2, 5.0), ENCRE)
+	elif _t >= 5.4:
+		var etale := 1.0 - _u(5.4, 5.75)
+		_encre(fond.lerp(r.bac, _u(5.4, 5.9)), 0.040 * lerpf(0.6, 1.0, _u(5.4, 5.6)), 0.0, r.nez if _t < 6.2 else Vector2.INF, etale)
+
+
 ## Trop large pour l'ombre du balai, elle s'y brûle, deux fois ; elle s'étire, passe
 ## tout entière dans le trait, et file sous la porte.
 func _dessin_etirer() -> void:
@@ -383,6 +429,14 @@ func _fil(route: Array[Vector2], a: float, b: float, e: float) -> void:
 	for i in 24:
 		_feuille.draw_line(pts[i], pts[i + 1], ENCRE, larges[i])
 		_feuille.draw_circle(pts[i + 1], larges[i] * 0.5, ENCRE)
+
+
+## Un trait d'épaisseur `e`, coudes arrondis.
+func _trace(route: Array[Vector2], e: float, couleur: Color) -> void:
+	for i in range(1, route.size()):
+		_feuille.draw_line(route[i - 1], route[i], couleur, e)
+		if i < route.size() - 1:
+			_feuille.draw_circle(route[i], e * 0.5, couleur)
 
 
 ## La petite main, au bout.

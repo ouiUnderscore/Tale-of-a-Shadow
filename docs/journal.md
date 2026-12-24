@@ -1275,3 +1275,11 @@ fait, et la correction.
 **Ce qui est fait.** La caméra du hall est plus basse et plus proche, et suit la flaque sans perdre la porte d'entrée. La lueur bleue générale est plus forte dans le hall et l'escalier : l'image presque noire passe d'environ 70 % à 11 %. Le capteur ne la voit pas. Avant/après validé d'abord sur un essai à part : `docs/screens/2026-12-24_hall_avant_apres.jpg`.
 
 **Ce que l'IA a mal fait.** Son premier cadrage perdait la fenêtre de la porte d'entrée, le but du joueur, et la nuit devenait trop claire.
+
+## 24/12 : où mène la bonde
+
+**La demande.** Toujours d'après l'audit : rien ne disait que la flaque peut passer par la bonde, ni où l'on arrive. Un court dessin d'elle qui coule dans le tuyau et ressort au robinet.
+
+**Ce qui est fait.** Une feuille à l'encre de plus, la maison en coupe : les vrais meubles de la salle de bain et de la cuisine, tranchés dans Blender, l'un au-dessus de l'autre. Le tuyau et la flaque sont dessinés en jeu. Il se joue après l'ouverture de l'eau chaude.
+
+**Ce que l'IA a mal fait.** Le tuyau avait la même couleur que le plancher tranché : on le perdait en plein milieu du trajet.

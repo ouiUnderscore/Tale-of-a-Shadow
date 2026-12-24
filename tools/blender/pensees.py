@@ -13,6 +13,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Matrix, Vector as V
@@ -72,6 +73,57 @@ def bain():
         ob(n).location.x += 0.01            # collées au mur, elles y clignotent
 
 
+# La maison en coupe, pour la bonde : le lavabo au-dessus de l'évier.
+LAVABO = ("SET_Meuble_Lavabo", "SET_Plan_Lavabo", "SET_Vasque_Fond", "SET_Robinet_Lavabo", "OBJ_Miroir", "SET_Miroir_Cadre")
+EVIER = ("SET_Evier", "SET_Meubles", "SET_Plan_", "SET_Robinet", "OBJ_Robinet")
+ETAGE, COUPE = 1.62, 3.665
+
+
+def couper(o):
+    """Enlève ce qui est devant le plan de coupe, et rebouche la tranche."""
+    m = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    b = bmesh.new()
+    b.from_mesh(m)
+    b.transform(o.matrix_world)
+    g = b.verts[:] + b.edges[:] + b.faces[:]
+    r = bmesh.ops.bisect_plane(b, geom=g, plane_co=(0, COUPE, 0), plane_no=(0, -1, 0), clear_outer=True)
+    bmesh.ops.edgenet_fill(b, edges=[e for e in r["geom_cut"] if isinstance(e, bmesh.types.BMEdge)])
+    b.to_mesh(m)
+    b.free()
+    n = bpy.data.objects.new(o.name + "_Coupe", m)
+    bpy.context.scene.collection.objects.link(n)
+    o.hide_render = True
+
+
+def maison_en_coupe():
+    """Le lavabo, tourné face à nous et posé à l'étage ; l'évier dessous, son
+    robinet mis de profil. Les hauteurs sont resserrées pour tenir sur la feuille."""
+    for o in bpy.data.objects:
+        if not o.name.startswith(EVIER):
+            o.hide_render = True
+    with bpy.data.libraries.load(os.path.join(REPO, "blender", "Shadow_Bain_Refonte.blend")) as (_, la):
+        la.objects = list(LAVABO)
+    pose = Matrix.Translation((3.55, COUPE - 4.97, ETAGE)) @ Matrix.Rotation(math.radians(90), 4, "Z")
+    garde = [o for o in bpy.data.objects if o.name.startswith(EVIER) and o.type == "MESH" and o.name not in LAVABO]
+    for o in la.objects:
+        bpy.context.scene.collection.objects.link(o)
+        bpy.context.view_layer.update()
+        o.matrix_world = pose @ o.matrix_world
+        o.hide_render = False
+        garde.append(o)
+    profil = Matrix.Translation((2.9, 3.78, 0)) @ Matrix.Rotation(math.radians(-90), 4, "Z") @ Matrix.Translation((-2.45, -3.93, 0))
+    for n in ("SET_Robinet", "OBJ_Robinet_Poignee"):
+        ob(n).matrix_world = profil @ ob(n).matrix_world
+    # Le plancher entre les deux, et le mur du fond.
+    for nom, a, b in (("Plancher", (-2, COUPE, ETAGE - 0.16), (7, 4.0, ETAGE)), ("Mur", (-2, 4.0, -1), (7, 4.1, 5))):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=[(i + j) / 2 for i, j in zip(a, b)])
+        bpy.context.object.name = nom
+        bpy.context.object.scale = [j - i for i, j in zip(a, b)]
+    bpy.context.view_layer.update()
+    for o in garde:
+        couper(o)
+
+
 CUISINE, SALON = "Shadow_Cuisine_Refonte.blend", "Shadow_Salon_Refonte.blend"
 FRIGO, TELE, FEU = (4.1, 1.7, 0.34), (0.5, 1.3, 0.9), (0.5, 1.3, 0.62)
 VIDE = ("OBJ_Banc", "SET_Bouteille", "SET_Cagette", "SET_Legumes")
@@ -123,6 +175,12 @@ DESSINS = {
         "oeil": (2.6, 2.3, 1.75), "vise": (3.2, 5.4, 0.5), "champ": 58, "sans": (),
         "points": {"nous": (3.7, 4.9, 0.0), "seuil": (4.05, 5.9, 0.0), "dehors": (4.1, 6.08, 0.0), "manteau": (2.62, 5.45, 0.0), "trait": (3.4, 5.72, 0.0)},
     },
+    "bonde": {
+        "blend": CUISINE, "etats": [(maison_en_coupe, None)], "coupe": True,
+        "oeil": (2.35, -3.0, 2.0), "vise": (2.35, COUPE, 1.66), "champ": 34.5, "sans": (),
+        "points": {"trou": (1.7, COUPE, ETAGE + 0.68), "bord": (1.7, COUPE, ETAGE + 0.8), "plancher": (1.7, COUPE, ETAGE), "plancher_bas": (1.7, COUPE, ETAGE - 0.16),
+                   "pied": (2.9, 3.78, 0.9), "cou": (2.9, 3.78, 1.24), "bec": (2.63, 3.78, 1.17), "bac": (2.45, COUPE, 0.74), "bac_g": (2.1, COUPE, 0.74), "bac_d": (2.8, COUPE, 0.9)},
+    },
 }
 
 
@@ -160,6 +218,21 @@ def formes(t, sortie):
     t.links.new(a.outputs[0], b.inputs[0])
     t.links.new(c.outputs[0], b.inputs[1])
     t.links.new(b.outputs[0], e.inputs["Color"])
+    t.links.new(e.outputs[0], sortie.inputs["Surface"])
+
+
+def tranche(t, sortie):
+    """Blanc là où la coupe a tranché un objet, noir ailleurs."""
+    g = t.nodes.new("ShaderNodeNewGeometry")
+    x = t.nodes.new("ShaderNodeSeparateXYZ")
+    c = t.nodes.new("ShaderNodeMath")
+    c.operation = "COMPARE"
+    c.inputs[1].default_value = COUPE
+    c.inputs[2].default_value = 0.002
+    e = t.nodes.new("ShaderNodeEmission")
+    t.links.new(g.outputs["Position"], x.inputs[0])
+    t.links.new(x.outputs["Y"], c.inputs[0])
+    t.links.new(c.outputs[0], e.inputs["Strength"])
     t.links.new(e.outputs[0], sortie.inputs["Surface"])
 
 
@@ -214,7 +287,12 @@ def dessiner(nom, d, dossier):
         sc.view_settings.view_transform = "Standard"
         sc.render.image_settings.file_format = "PNG"
         fichier = nom if k == 0 else f"{nom}_{k + 1}"
-        for passe, noeuds, n in (("lumiere", argile, 16), ("formes", formes, 8)):
+        passes = [("lumiere", argile, 16), ("formes", formes, 8)] + ([("tranche", tranche, 8)] if d.get("coupe") else [])
+        for passe, noeuds, n in passes:
+            # Les meubles restent creux : on n'en voit que le contour.
+            for o in bpy.data.objects:
+                if passe == "tranche" and o.name.startswith(("SET_Meuble", "SET_Robinet")):
+                    o.hide_render = True
             bpy.context.view_layer.material_override = matiere(passe, noeuds)
             sc.cycles.samples = n
             sc.render.filepath = os.path.join(dossier, f"{fichier}_{passe}.png")

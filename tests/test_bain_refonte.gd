@@ -203,8 +203,16 @@ func _run() -> void:
 		avant = reflet.light_energy
 	_check(bain.buee > 0.99 and baisses >= 8, "le miroir s'embue, le reflet pâlit peu à peu (%d baisses)" % baisses)
 	_check(not bool(Monde.lire("bain/douche", false)), "sans toucher à la partie du joueur")
+	var idee: PenseeDessin = null
+	for i in 480:
+		await physics_frame
+		idee = bain.get_node_or_null("Pensee") as PenseeDessin
+		if idee:
+			break
+	_check(idee != null and idee._dessin == &"bonde", "puis la flaque se dessine dans le tuyau, jusqu'au robinet")
 
 	await _attendre_la_main()
+	_check(not _ombre.is_in_action() and not is_instance_valid(idee), "le dessin fini, elle rend la main")
 
 	print("== Jusqu'à la bonde")
 	var bande := 0.0
@@ -291,7 +299,7 @@ func _eclaire(bain: Node) -> int:
 
 
 func _attendre_la_main() -> void:
-	for i in 900:
+	for i in 1200:
 		await physics_frame
 		if not _ombre.is_in_action():
 			break

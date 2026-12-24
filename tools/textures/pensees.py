@@ -59,6 +59,11 @@ def encrer(dossier, nom):
     # Le lavis d'ombre : il fait des taches, et fonce au bord, comme une eau qui sèche.
     bord = np.clip(flou(eclaire, 7) * (1 - eclaire) * 2.2, 0, 1)
     image = melange(image, OMBRE, (1 - eclaire) * np.clip(0.66 + 0.4 * (taches - 0.5) + 0.2 * bord + 0.1 * (grain - 0.5), 0, 0.95))
+    # Ce que la coupe a tranché : un lavis clair, moins que le papier du tuyau dessiné par-dessus.
+    chemin = os.path.join(dossier, f"{nom}_tranche.png")
+    if os.path.exists(chemin):
+        t = trembler(np.asarray(Image.open(chemin).convert("L")).astype(float) / 255, 2.5, 1)
+        image = melange(image, PAPIER * 0.62 + OMBRE * 0.32, flou(t, 1.0) * 0.9)
     # La plume : un trait là où la forme change, plus ou moins appuyé.
     gx = np.abs(np.roll(formes, -1, 1) - np.roll(formes, 1, 1)).sum(-1)
     gy = np.abs(np.roll(formes, -1, 0) - np.roll(formes, 1, 0)).sum(-1)
