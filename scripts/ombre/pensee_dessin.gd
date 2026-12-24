@@ -3,8 +3,8 @@ extends CanvasLayer
 ## La flaque réfléchit : une bulle de papier au-dessus d'elle, où se dessine au
 ## crayon, comme par un enfant, ce qu'elle vient de comprendre. Sans un mot.
 ##   &"bras" : la poignée du frigo est trop haute ; un morceau revient, on l'atteint.
-##   &"etirer" : trois dessins. Trop épaisse, on bute sur la porte ; un objet fait
-##               une ombre longue ; on s'y étire, toute fine, et l'on passe.
+##   &"etirer" : trois dessins. Trop large pour un trait d'ombre, on se brûle ; on
+##               se tire en longueur ; toute fine, on y passe.
 ##   &"ombre_porte" : la porte d'entrée ; de la lumière venue d'une autre porte
 ##                    allonge l'ombre du portemanteau jusqu'à elle.
 ##   &"noir" : la lanterne puis la télé s'éteignent ; dans le noir, on se redresse et on ouvre.
@@ -156,46 +156,61 @@ func _flaque(p: Vector2, r: Vector2, content := false) -> void:
 		_feuille.draw_arc(p + Vector2(0.0, 0.01), 0.022, 0.3, PI - 0.3, 8, Color.WHITE, 0.007)
 
 
-## En trois dessins, l'un après l'autre : trop épaisse, on bute sur la porte ;
-## une ombre longue passe dessous ; on s'y étire, toute fine, et l'on passe.
+## En trois dessins, vus de haut : trop large pour le trait d'ombre, elle se
+## brûle ; elle se tire en longueur et devient fine ; fine, elle y passe.
 func _dessin_etirer() -> void:
 	var page := mini(int(_t / PAGE), 2)
 	var u := _t - page * PAGE
 	for i in 3:
 		_rond(Vector2(0.72 + 0.09 * i, 1.0), Vector2(0.018, 0.018), CRAYON, i == page)
-	var sol := 0.82
-	_ligne(Vector2(0.05, sol), Vector2(1.58, sol), CRAYON)
-	# La porte, avec son jour tout fin.
-	for a in [[1.14, 0.76, 1.14, 0.2], [1.24, 0.76, 1.24, 0.2], [1.14, 0.2, 1.24, 0.2], [1.14, 0.76, 1.24, 0.76]]:
-		_ligne(Vector2(a[0], a[1]), Vector2(a[2], a[3]), BRUN, 0.024)
-	if page == 0:
-		var x := 0.5
-		var choc := 0.0
-		for d in [0.4, 1.3]:
-			x += 0.52 * _u2(u, d, d + 0.4) - 0.3 * _u2(u, d + 0.55, d + 0.85)
-			choc = maxf(choc, _u2(u, d + 0.36, d + 0.42) * (1.0 - _u2(u, d + 0.55, d + 0.75)))
-		x = minf(x, 1.05)
-		_flaque(Vector2(x, sol - 0.055 - 0.02 * choc), Vector2(0.095 - 0.03 * choc, 0.055 + 0.025 * choc))
-		if choc > 0.1:
-			_piquant(Vector2(x + 0.02, sol - 0.08), choc)
-		return
-	# Un objet devant la lampe, et son ombre qui s'allonge jusque sous la porte.
-	_soleil(Vector2(0.16, 0.56), 0.6 + 0.4 * sin(_t * 5.0))
-	for a in [[0.4, sol, 0.4, 0.5], [0.5, sol, 0.5, 0.5], [0.4, 0.5, 0.5, 0.5]]:
-		_ligne(Vector2(a[0], a[1]), Vector2(a[2], a[3]), BRUN, 0.02)
-	var long := 1.5 if page == 2 else 0.6 + 0.9 * _u2(u, 0.4, 1.5)
-	_colorie(Vector2(0.52, sol + 0.02), Vector2(long, sol + 0.02), Vector2(long, sol + 0.09), Vector2(0.52, sol + 0.09), OMBRE, int(long * 22.0))
+	var y := 0.55
 	if page == 1:
+		# Une boule qu'on tire des deux côtés.
+		var tire := _u2(u, 0.5, 1.7)
+		var r := Vector2(lerpf(0.13, 0.5, tire), lerpf(0.13, 0.03, tire))
+		_rond(Vector2(0.8, y), r, CRAYON, true)
+		_yeux(Vector2(0.8 + r.x * 0.75 * tire, y))
+		for s in [-1.0, 1.0]:
+			var x: float = 0.8 + s * (r.x + 0.06)
+			_ligne(Vector2(x, y), Vector2(x + s * 0.12, y), OMBRE)
+			for d in [-0.04, 0.04]:
+				_ligne(Vector2(x + s * 0.12, y), Vector2(x + s * 0.07, y + d), OMBRE)
 		return
-	# Nous : toute fine le long de l'ombre, on passe dessous, on se rassemble.
-	var tete := lerpf(0.66, 1.42, _u2(u, 0.4, 1.5))
-	var queue := lerpf(0.66, 1.42, _u2(u, 1.6, 2.0))
-	if tete - queue > 0.02:
-		_feuille.draw_line(Vector2(queue, sol - 0.018), Vector2(tete, sol - 0.018), CRAYON, 0.026)
-		_rond(Vector2(queue, sol - 0.025), Vector2(0.05, 0.03), CRAYON, true)
-		_flaque(Vector2(tete, sol - 0.024), Vector2(0.065, 0.03))
+	# La lumière partout, sauf un trait, du balai à la porte.
+	_colorie(Vector2(0.34, 0.2), Vector2(1.24, 0.2), Vector2(1.24, 0.9), Vector2(0.34, 0.9), Color(JAUNE, 0.75), 17)
+	_feuille.draw_line(Vector2(0.3, y), Vector2(1.5, y), PAPIER, 0.09)
+	_feuille.draw_line(Vector2(0.3, y), Vector2(1.5, y), OMBRE, 0.05)
+	_colorie(Vector2(0.1, 0.36), Vector2(0.34, 0.36), Vector2(0.34, 0.74), Vector2(0.1, 0.74), OMBRE, 9)
+	for a in [[1.24, 0.2, 1.24, 0.5], [1.24, 0.6, 1.24, 0.9], [1.3, 0.2, 1.3, 0.5], [1.3, 0.6, 1.3, 0.9]]:
+		_ligne(Vector2(a[0], a[1]), Vector2(a[2], a[3]), BRUN, 0.022)
+	if page == 0:
+		var x := 0.22
+		var choc := 0.0
+		for d in [0.4, 1.4]:
+			x += 0.4 * _u2(u, d, d + 0.45) - 0.4 * _u2(u, d + 0.65, d + 0.9)
+			choc = maxf(choc, _u2(u, d + 0.3, d + 0.42) * (1.0 - _u2(u, d + 0.65, d + 0.85)))
+		_rond(Vector2(x, y), Vector2(0.1, 0.1) * (1.0 - 0.2 * choc), CRAYON, true)
+		_yeux(Vector2(x, y))
+		if choc > 0.1:
+			for s in [-1.0, 1.0]:
+				for i in 3:
+					var p := Vector2(x + 0.06 * (i - 1), y + s * 0.12)
+					_ligne(p, p + Vector2(0.03 * (i - 1), s * 0.07 * choc), Color(0.8, 0.2, 0.15), 0.012)
+		return
+	var tete := lerpf(0.22, 1.42, _u2(u, 0.3, 1.5))
+	var queue := lerpf(0.22, 1.42, _u2(u, 1.55, 1.95))
+	if tete - queue > 0.03:
+		_feuille.draw_line(Vector2(queue, y), Vector2(tete, y), CRAYON, 0.03)
+		_rond(Vector2(queue, y), Vector2(0.1, 0.1) * lerpf(1.0, 0.5, _u2(u, 0.3, 1.5)), CRAYON, true)
+		_rond(Vector2(tete, y), Vector2(0.045, 0.03), CRAYON, true)
+		_yeux(Vector2(tete, y))
 	else:
-		_flaque(Vector2(tete, sol - 0.055), Vector2(0.095, 0.055), u > 2.0)
+		_flaque(Vector2(tete, y), Vector2(0.1, 0.1), u > 2.0)
+
+
+func _yeux(p: Vector2) -> void:
+	for s in [-1.0, 1.0]:
+		_feuille.draw_circle(p + Vector2(s * 0.024, -0.004), 0.012, Color.WHITE)
 
 
 ## Le frigo entrouvert, sa poignée trop haute ; un morceau revient, le bras s'allonge.

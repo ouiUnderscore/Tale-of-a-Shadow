@@ -8,6 +8,9 @@ extends Camera3D
 ## jamais quitter son plan. Le passage d'un plan à l'autre est géré par des
 ## CameraZone (scripts/camera/camera_zone.gd).
 ##
+## Quand l'ombre s'étire (`main_etiree`), le champ se resserre sur elle et sur
+## sa main, puis se rouvre : de loin, un fil d'encre ne se voit pas.
+##
 ## `follow_on_rail` la fait en plus glisser sur son axe X local, comme une
 ## caméra de côté sur rail (façon Little Nightmares).
 
@@ -32,9 +35,18 @@ extends Camera3D
 ## de rester fixe (un panoramique).
 @export var rail_moves_aim: bool = false
 
+## Champ le plus serré pendant un étirement (degrés), et marge autour du corps
+## et de la main.
+const CHAMP_ETIRE := 20.0
+const MARGE_ETIRE := 9.0
+
 var _origin: Vector3
 var _rail_axis: Vector3
 var _current_aim: Vector3
+var _champ := 0.0        # le champ réglé dans la scène
+var _serre := 0.0        # 0 : plan normal, 1 : resserré sur l'étirement
+var _champ_serre := 0.0
+var _vise_etire := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -42,6 +54,7 @@ func _ready() -> void:
 	look_at(aim_point)
 	_rail_axis = global_basis.x.normalized()
 	_current_aim = aim_point
+	_champ = fov
 
 
 ## Recale instantanément la caméra (à appeler au moment de la coupe).
@@ -75,4 +88,29 @@ func _update(weight: float) -> void:
 
 	global_position = global_position.lerp(wanted_pos, weight)
 	_current_aim = _current_aim.lerp(wanted_aim, weight)
-	look_at(_current_aim)
+	_resserrer(weight, target_pos)
+
+
+## Le regard du plan normal, sans l'approche : c'est lui qui donne le sens des
+## touches, pour que « gauche » ne tourne pas pendant qu'on s'étire.
+func regard_du_plan() -> Vector3:
+	return _current_aim - global_position
+
+
+func _resserrer(weight: float, corps: Vector3) -> void:
+	var main: Vector3 = target.main_etiree() if target.has_method(&"main_etiree") else Vector3.INF
+	if main != Vector3.INF:
+		var milieu := (corps + main) * 0.5
+		var ecart := rad_to_deg((corps - global_position).angle_to(main - global_position))
+		var champ := clampf(ecart + MARGE_ETIRE * 2.0, CHAMP_ETIRE, _champ)
+		var neuf := _serre < 0.01
+		_vise_etire = milieu if neuf else _vise_etire.lerp(milieu, weight)
+		_champ_serre = champ if neuf else lerpf(_champ_serre, champ, weight)
+	if main == Vector3.INF and _serre == 0.0:
+		look_at(_current_aim)
+		return
+	_serre = lerpf(_serre, 0.0 if main == Vector3.INF else 1.0, weight)
+	if _serre < 0.002:
+		_serre = 0.0
+	fov = lerpf(_champ, _champ_serre, _serre)
+	look_at(_current_aim.lerp(_vise_etire, _serre))

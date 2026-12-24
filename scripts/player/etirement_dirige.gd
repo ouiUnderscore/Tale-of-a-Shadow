@@ -12,8 +12,16 @@ extends Node3D
 ##   de l'autre côté d'un jour trop fin : toute la flaque y passe.
 ## Étirée, elle n'a plus que `EPAISSEUR` : elle passe là où la flaque bute.
 ##
+## On ne dirige qu'à peu près : la main prend la branche d'ombre la plus proche de
+## la direction demandée, une seule touche suffit pour une ombre en biais.
+##
+## La main posée dans l'ombre d'un objet qui se pousse (Grabbable), ou contre
+## lui, le saisit (touche « saisir ») : tant qu'on tient, il copie nos gestes, et
+## la main reste dans son ombre. Le fil, lui, doit rester à l'abri : il casse si
+## l'objet qu'on emporte le découvre.
+##
 ## Il faut une ombre franche : là où l'on part, la lumière cachée brûlerait, et
-## l'ombre se découpe (de la lumière des deux côtés, à moins de `DEMI_LARGEUR`).
+## l'ombre se découpe (de la lumière des deux côtés, à moins de `ombre.etirer_demi_largeur`).
 ## L'ombre d'un objet, oui ; le noir d'une pièce derrière son mur, non : sinon,
 ## la télé allumée ferait de tout le hall une « ombre portée ».
 ## Rien n'est posé à la main, tout vient des lumières et des obstacles
@@ -34,8 +42,33 @@ const ECARTS: Array[float] = [0.0, 25.0, -25.0, 50.0, -50.0, 75.0, -75.0]
 const DEVANT: Array[float] = [0.0, 30.0, -30.0, 60.0, -60.0]
 ## Distance entre deux points vérifiés le long du fil (m).
 const PAS_FIL := 0.08
-## De quel côté qu'on regarde, l'ombre finit avant cette distance (m).
-const DEMI_LARGEUR := 0.7
+## Bloquée, la tête se décale de cette distance au plus, si l'ombre continue là (m).
+const DETOUR := 0.5
+const PAS_DETOUR := 0.04
+## Un pas du chemin éclairé d'avance (m).
+const PAS_APERCU := 0.05
+## Pas de la recherche du bord de l'ombre (m) : plus fin que la plus mince
+## bande de lumière entre deux ombres.
+const PAS_BORD := 0.015
+## Au bout, la flaque entière se pose à cette distance du bord, au plus (m).
+const RETRAIT := 0.3
+## La main regarde jusqu'où l'ombre continue (m), et dans quelles directions (degrés).
+const REGARD: Array[float] = [0.05, 0.1]
+const TOUR := 15
+## À quel point une branche doit répondre à la touche (cosinus).
+const REPOND := 0.15
+## Le chemin exploré de l'ombre guide la main quand elle bute. S'il en reste moins
+## que ça (m), elle est au bout.
+const RAIL_RESTE := 0.12
+## Images sans avancer avant de chercher ailleurs.
+const BLOQUEE := 10
+const RAIL_BUDGET_US := 2000
+## Le pas de cette exploration (m) : plus fin que la plus mince ombre où l'on passe.
+const RAIL_PAS := 0.025
+## La main saisit ce qu'elle touche à cette distance (échelle 1, m).
+const PORTEE_PRISE := 0.75
+## Vitesse d'un objet tenu, sur celle de la main.
+const LENTEUR_PRISE := 0.45
 ## Temps passé au bout avant que la flaque y passe.
 const DELAI_BOUT := 0.12
 
@@ -52,9 +85,33 @@ var _fil := PackedVector3Array()
 var _tete := Vector3.ZERO
 var _hauteur_sol := 0.0
 var _sens := Vector3.FORWARD
+## Où va la tête (la main la précède).
+var _cap := Vector3.FORWARD
+## Par où la main avance (ZERO : elle n'a pas encore bougé).
+var _marche := Vector3.ZERO
 var _au_bout := 0.0
+## L'exploration de l'ombre (la même que l'aperçu automatique).
+var _explore: CheminOmbre
+var _rail_fini := false
+## Ce que la main suit, et depuis combien d'images elle n'avance plus.
+var _route := PackedVector3Array()
+var _bloquee := 0
+var _repere := Vector3.INF
+## La direction où suivre l'ombre n'a mené à rien.
+var _vaine := Vector3.ZERO
+## La direction demandée quand la main s'est mise à suivre ce chemin (ZERO : elle ne le suit pas).
+var _suivi := Vector3.ZERO
+## L'objet à portée de la main, et celui qu'elle tient.
+var _cible: Grabbable
+var _prise: Grabbable
+## Le point de l'objet qui fait l'ombre où est la main (repère monde) ; INF : elle le touche.
+var _point_prise := Vector3.INF
+var _source_prise := Vector3.ZERO
+var _contour: ShaderMaterial
+var _entoure: Node3D
 ## Dernier point avant un jour trop fin (INF : pas dans un jour).
 var _avant_jour := Vector3.INF
+var _jour_franchi := false   # la flaque entière a eu la place, de l'autre côté
 ## Parcours du retour ou du passage : le fil figé, et l'avancée dessus (m).
 var _trajet := PackedVector3Array()
 var _parcouru := 0.0
@@ -90,6 +147,8 @@ func _ready() -> void:
 	add_child(_ancre)
 	_ruban.visible = false
 	_ancre.visible = false
+	_contour = ShaderMaterial.new()
+	_contour.shader = preload("res://shaders/contour_prise.gdshader")
 
 
 ## Commence l'étirement si la flaque touche une ombre franche.
@@ -102,6 +161,9 @@ func commencer() -> bool:
 	_fil = PackedVector3Array([debut])
 	_tete = ici
 	_sens = _chemin.sens(_lumiere, debut)
+	_cap = _sens
+	_marche = Vector3.ZERO
+	_explorer(debut)
 	_au_bout = 0.0
 	_avant_jour = Vector3.INF
 	_rompu = 0
@@ -119,6 +181,11 @@ func longueur() -> float:
 	return _mesurer(_points()) if phase != Phase.REPOS else 0.0
 
 
+## Où est la main, ou INF si l'ombre n'est pas étirée.
+func main() -> Vector3:
+	return _tete if phase != Phase.REPOS else Vector3.INF
+
+
 func ancre() -> Vector3:
 	return _fil[0] if _fil.size() > 0 else ombre.global_position
 
@@ -133,6 +200,8 @@ func physique(delta: float) -> bool:
 		Phase.TENDRE:
 			_tendre(delta)
 		Phase.REVENIR, Phase.PASSER:
+			# Un élastique : lent à partir, puis il claque.
+			_vitesse_trajet *= 1.0 + 7.0 * delta
 			_parcouru += _vitesse_trajet * delta
 			if _parcouru >= _mesurer(_trajet):
 				_terminer()
@@ -148,6 +217,8 @@ func physique(delta: float) -> bool:
 ## Coupe court (mort, retour au départ) : la flaque reste où elle est.
 func arreter() -> void:
 	phase = Phase.REPOS
+	_decrocher()
+	_viser(null)
 	guide = Vector3.INF
 	_ruban.visible = false
 	_ancre.visible = false
@@ -172,14 +243,14 @@ func _depart(ici: Vector3) -> Variant:
 	return debut if _eclaire_vers(debut, cote) and _eclaire_vers(debut, -cote) else null
 
 
-## Vrai si `_lumiere` éclaire le sol à moins de `DEMI_LARGEUR` vers `cote`.
+## Vrai si `_lumiere` éclaire le sol à moins de `ombre.etirer_demi_largeur` vers `cote`.
 func _eclaire_vers(p: Vector3, cote: Vector3) -> bool:
-	var d := 0.04
-	while d <= DEMI_LARGEUR:
+	var d := PAS_BORD
+	while d <= ombre.etirer_demi_largeur:
 		var q := p + cote * d
 		if capteur.apport_libre(_lumiere, q) >= ombre.seuil_brulure and not capteur.dans_ombre_de(_lumiere, q):
 			return true
-		d += 0.04
+		d += PAS_BORD
 	return false
 
 
@@ -199,17 +270,250 @@ func _tendre(delta: float) -> void:
 	var voulu := ombre.direction_voulue()
 	if guidee:
 		voulu = ((guide - _tete) * Vector3(1, 0, 1) / 0.05).limit_length()
+	elif voulu == Vector3.ZERO and _dans_le_jour() and not _jour_traverse():
+		# Engagée sous une porte, la main finit de passer d'elle-même.
+		voulu = ((_tete - _avant_jour) * Vector3(1, 0, 1)).normalized()
+	if not _rail_fini and _explore.avancer(RAIL_BUDGET_US if not _explore.bout_sur() else RAIL_BUDGET_US / 2):
+		_rail_fini = true
+	if not guidee:
+		_choisir_prise()
+		if _prise:
+			_au_bout = 0.0
+			_tirer(voulu, ombre.vitesse_tension * LENTEUR_PRISE * delta)
+			return
 	if voulu != Vector3.ZERO:
-		_avancer(voulu, ombre.vitesse_tension * delta * minf(voulu.length(), 1.0))
+		var pas := ombre.vitesse_tension * delta * minf(voulu.length(), 1.0)
+		var par := voulu if guidee else _par_ou(voulu.normalized())
+		if par != Vector3.ZERO:
+			_marche = par
+			_avancer(par, pas)
+		elif voulu.dot(_sens) > -REPOND:
+			_marche = _sens
+			_avancer(voulu, pas)
+		# Elle peut trembler contre un bord : on regarde si elle avance vraiment.
+		_bloquee += 1
+		if _tete.distance_to(_repere) > pas * 3.0:
+			_repere = _tete
+			_bloquee = 0
 	var arrive := _jour_traverse() or (voulu != Vector3.ZERO and _bout_atteint())
 	_au_bout = _au_bout + delta if arrive else 0.0
 	if _au_bout >= DELAI_BOUT:
 		_lacher(true)
 
 
+## Explore l'ombre depuis `debut`, un peu à chaque image (voir `_tendre`).
+func _explorer(debut: Vector3) -> void:
+	_explore = CheminOmbre.new(capteur, ombre.seuil_brulure, ombre.collision_mask,
+			ombre.max_step_height, [ombre.get_rid()] as Array[RID], ombre.echelle)
+	_explore.epaisseur = EPAISSEUR * ombre.echelle
+	_explore.tout_autour = true
+	_explore.pas = minf(_explore.pas, RAIL_PAS)
+	_explore.commencer(_lumiere, debut)
+	_rail_fini = false
+	_route = PackedVector3Array()
+	_bloquee = 0
+	_vaine = Vector3.ZERO
+	_suivi = Vector3.ZERO
+
+
+## Ce qui reste à parcourir de l'ombre, de la main jusqu'à son bout (m). 0 si l'on
+## ne sait pas, si l'ombre a changé, ou si elle ne fait plus que filer de côté.
+func _reste() -> float:
+	var route := _explore.chemin_depuis(_tete)
+	if route.is_empty() or not _chemin.tient(_lumiere, route[0], _chemin.sens(_lumiere, route[0])):
+		return 0.0
+	var l := _mesurer(route)
+	return l if _explore.gain(_tete) > l * 0.3 else 0.0
+
+
+## Tout droit si l'ombre y continue ; sinon, la branche qui répond bien à la
+## touche ; sinon, le chemin de l'ombre, si la touche pousse à peu près vers son
+## bout. Une fois dessus, on y reste tant que la touche ne change pas.
+func _par_ou(voulu: Vector3) -> Vector3:
+	if voulu.dot(_suivi) > 0.94:
+		while _route.size() > 0 and ((_route[0] - _tete) * Vector3(1, 0, 1)).length() < 0.012:
+			_route.remove_at(0)
+		if _route.size() > 0 and _bloquee < BLOQUEE:
+			return ((_route[0] - _tete) * Vector3(1, 0, 1)).normalized()
+		_vaine = voulu
+	_suivi = Vector3.ZERO
+	var par := _branche(voulu)
+	if (par.dot(voulu) > 0.75 and _bloquee < BLOQUEE) or voulu.dot(_vaine) > 0.94:
+		return par
+	var route := _explore.chemin_depuis(_tete)
+	if route.is_empty() and _bloquee >= BLOQUEE:
+		_explorer(_tete)   # un endroit que l'exploration n'a pas vu : elle repart d'ici
+		return par
+	if _reste() > RAIL_RESTE:
+		var bout := ((route[route.size() - 1] - _tete) * Vector3(1, 0, 1)).normalized()
+		if voulu.dot(bout) > -REPOND:
+			_suivi = voulu
+			_route = route
+			return ((_route[0] - _tete) * Vector3(1, 0, 1)).normalized() if _route[0].distance_to(_tete) > 0.012 else par
+	return par
+
+
+## Par où avancer quand on demande `voulu` : tout droit si l'ombre y continue,
+## sinon la branche la plus proche, plutôt du côté où l'on allait. ZERO : aucune.
+func _branche(voulu: Vector3) -> Vector3:
+	if _ouverte(voulu):
+		return voulu
+	var allant := _marche if _marche != Vector3.ZERO else _sens
+	var choix := Vector3.ZERO
+	var note := -INF
+	for k in 360 / TOUR:
+		var d := _sens.rotated(Vector3.UP, deg_to_rad(k * TOUR))
+		var repond := d.dot(voulu)
+		var suite := d.dot(allant)
+		if repond < REPOND:
+			continue
+		var n := repond + 0.35 * suite
+		if n > note and _ouverte(d):
+			note = n
+			choix = d
+	return choix
+
+
+## Vrai si l'ombre continue vers `dir`, assez loin pour s'y engager.
+func _ouverte(dir: Vector3) -> bool:
+	for r in REGARD:
+		if _pas_sur(_tete, dir * r) == null:
+			return false
+	return true
+
+
+# --- Saisir un objet par son ombre -------------------------------------------------
+
+## Cherche l'objet à portée de la main, et le saisit ou le lâche à la touche.
+func _choisir_prise() -> void:
+	if _prise and not is_instance_valid(_prise):
+		_prise = null
+	if _prise == null:
+		_viser(_a_portee())
+	if Input.is_action_just_pressed(&"grab"):
+		if _prise:
+			_decrocher()
+		elif _cible:
+			_accrocher()
+
+
+## L'objet qui se pousse dont l'ombre couvre la main, ou qu'elle touche.
+func _a_portee() -> Grabbable:
+	var cache := capteur.ce_qui_cache(_lumiere, _tete)
+	var g := _grabbable_de(cache.get("collider"))
+	if g:
+		_point_prise = cache.position
+		_source_prise = cache.origine
+		return g
+	var boule := SphereShape3D.new()
+	boule.radius = PORTEE_PRISE * ombre.echelle
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = boule
+	q.transform = Transform3D(Basis.IDENTITY, _tete + Vector3.UP * boule.radius)
+	q.collision_mask = ombre.collision_mask
+	q.exclude = [ombre.get_rid()]
+	for r in capteur.get_world_3d().direct_space_state.intersect_shape(q, 8):
+		g = _grabbable_de(r.collider)
+		if g:
+			_point_prise = Vector3.INF
+			return g
+	return null
+
+
+## Le Grabbable du corps poussable auquel appartient `n`, ou null.
+static func _grabbable_de(n: Variant) -> Grabbable:
+	var o := n as Node
+	while o:
+		if o is CharacterBody3D:
+			for e in o.get_children():
+				if e is Grabbable:
+					return e
+			return null
+		o = o.get_parent()
+	return null
+
+
+func _accrocher() -> void:
+	_prise = _cible
+	_contour.set_shader_parameter(&"force", 1.6)
+	Son.jouer(&"glisse_flaque", _prise.global_position, -14.0, 0.1)
+
+
+func _decrocher() -> void:
+	if _prise and phase == Phase.TENDRE:
+		_explorer(_tete)   # les ombres ont bougé
+	_prise = null
+	_contour.set_shader_parameter(&"force", 0.5)
+
+
+## L'objet copie nos gestes ; la main reste au même endroit de son ombre.
+func _tirer(voulu: Vector3, pas: float) -> void:
+	if voulu == Vector3.ZERO:
+		return
+	var corps := _prise.get_body()
+	var avant := corps.global_position
+	corps.move_and_collide(voulu * pas)
+	var fait := (corps.global_position - avant) * Vector3(1, 0, 1)
+	corps.global_position = avant + fait
+	if fait.length() < 1e-5:
+		return
+	var vers := _tete + fait
+	if _point_prise != Vector3.INF:
+		# L'ombre va plus vite que l'objet : on la projette depuis la lumière.
+		_point_prise += fait
+		var haut := _source_prise.y - _point_prise.y
+		if haut > 0.01:
+			vers = _source_prise + (_point_prise - _source_prise) * ((_source_prise.y - _tete.y) / haut)
+			vers.y = _tete.y
+	var p: Variant = _place_autour(vers)
+	if p == null and _a_portee() == _prise:
+		p = _tete   # l'objet a glissé sous la main : elle le tient encore
+	if p == null:
+		_decrocher()
+		return
+	var ancienne := _tete
+	_tete = p
+	_sens = _chemin.sens(_lumiere, _tete)
+	_tendre_fil(ancienne)
+	if _point_prise == Vector3.INF:
+		_a_portee()   # son ombre couvre peut-être la main, maintenant
+
+
+## `vers`, ou l'endroit le plus proche où la main tient (à moins de 6 cm).
+func _place_autour(vers: Vector3) -> Variant:
+	for r: float in [0.0, 0.02, 0.04, 0.06]:
+		for k in (1 if r == 0.0 else 8):
+			var p: Variant = _pas_sur(_tete, vers - _tete + Vector3.FORWARD.rotated(Vector3.UP, TAU * k / 8.0) * r)
+			if p != null:
+				return p
+	return null
+
+
+## Entoure l'objet visé, et montre sa touche.
+func _viser(g: Grabbable) -> void:
+	_cible = g
+	ombre.montrer_prise(g)
+	var corps: Node3D = g.get_body() if g else null
+	if corps == _entoure:
+		return
+	for paire in [[_entoure, null], [corps, _contour]]:
+		if is_instance_valid(paire[0]):
+			for m in (paire[0] as Node).find_children("*", "MeshInstance3D", true, false):
+				(m as MeshInstance3D).material_overlay = paire[1]
+	_entoure = corps
+
+
 ## Un pas de `d` mètres vers `voulu`, ou le long du bord de l'ombre.
 func _avancer(voulu: Vector3, d: float) -> void:
 	var dir := voulu.normalized()
+	if _essayer(dir, d):
+		return
+	var cote := _contourner(dir)
+	if cote != Vector3.ZERO:
+		_essayer(cote, d)
+
+
+func _essayer(dir: Vector3, d: float) -> bool:
 	for ecart in ECARTS:
 		var vers := _tete + dir.rotated(Vector3.UP, deg_to_rad(ecart)) * d * cos(deg_to_rad(ecart))
 		var p: Variant = _chemin.poser(_tete, vers)
@@ -220,11 +524,43 @@ func _avancer(voulu: Vector3, d: float) -> void:
 			continue
 		if _avant_jour == Vector3.INF and _barre(_tete, p):
 			_avant_jour = _tete
+			_jour_franchi = false
 		var avant := _tete
 		_tete = p
 		_sens = s
 		_tendre_fil(avant)
-		return
+		var bouge := (_tete - avant) * Vector3(1, 0, 1)
+		if bouge.length() > 1e-4:
+			_cap = _cap.slerp(bouge.normalized(), 0.2).normalized() if _cap.dot(bouge) > -0.9 * bouge.length() else bouge.normalized()
+		return true
+	return false
+
+
+## De quel côté l'ombre continue vers `dir`, tout près (un pied de meuble, le
+## coin où deux ombres se touchent) ; ZERO si elle ne continue nulle part.
+func _contourner(dir: Vector3, depuis := _tete) -> Vector3:
+	var travers := dir.cross(Vector3.UP).normalized()
+	var ici := {1.0: depuis, -1.0: depuis}
+	for k in int(DETOUR / PAS_DETOUR):
+		for s: float in ici.keys():
+			var p: Variant = _pas_sur(ici[s], travers * s * PAS_DETOUR)
+			if p == null:
+				ici.erase(s)
+				continue
+			ici[s] = p
+			var q: Variant = _pas_sur(p, dir * PAS_DETOUR)
+			if q != null and _pas_sur(q, dir * PAS_DETOUR) != null:
+				return travers * s
+	return Vector3.ZERO
+
+
+## Le point `pas` plus loin que `p`, si la tête y tient ; sinon null.
+func _pas_sur(p: Vector3, avance: Vector3) -> Variant:
+	var q: Variant = _chemin.poser(p, p + avance)
+	if q == null:
+		return null
+	var s := _chemin.sens(_lumiere, q)
+	return q if s != Vector3.ZERO and _chemin.tient(_lumiere, q, s) else null
 
 
 ## Le fil reste tendu : un coude disparaît dès que la ligne droite passe, un
@@ -266,18 +602,27 @@ func _trop_pale() -> bool:
 	return capteur.apport_libre(_lumiere, _tete) < ombre.seuil_brulure
 
 
-## Plus d'ombre devant, en s'éloignant de la lumière : le bout.
+## Plus d'ombre devant : le bout. « Devant », c'est là où l'on pousse, si c'est à
+## peu près à l'opposé de la lumière ; sinon, l'opposé de la lumière.
 func _bout_atteint() -> bool:
 	if longueur() < ombre.etirement_min or _dans_le_jour():
 		return _jour_traverse()
+	if _prise or _marche.dot(_sens) < -0.3:
+		return false   # on tient un objet, ou l'on revient sur ses pas
+	# Arrêtée dans un coin, alors que l'ombre continue ailleurs, ou qu'on ne le
+	# sait pas encore : ce n'est pas le bout.
+	if not _explore.bout_sur() or _reste() > RAIL_RESTE \
+			or (not _rail_fini and _explore.chemin_depuis(_tete).is_empty()):
+		return false
+	return _bloquee >= BLOQUEE or _ferme(_marche if _marche.dot(_sens) > 0.6 else _sens)
+
+
+## Vrai si l'ombre ne continue pas vers `dir`, même en se décalant un peu.
+func _ferme(dir: Vector3) -> bool:
 	for a in DEVANT:
-		var p: Variant = _chemin.poser(_tete, _tete + _sens.rotated(Vector3.UP, deg_to_rad(a)) * _chemin.pas)
-		if p == null:
-			continue
-		var s := _chemin.sens(_lumiere, p)
-		if s != Vector3.ZERO and _chemin.tient(_lumiere, p, s):
+		if _pas_sur(_tete, dir.rotated(Vector3.UP, deg_to_rad(a)) * _chemin.pas) != null:
 			return false
-	return true
+	return _contourner(dir) == Vector3.ZERO
 
 
 func _dans_le_jour() -> bool:
@@ -286,17 +631,24 @@ func _dans_le_jour() -> bool:
 
 ## Passée sous un jour trop fin, et assez de place pour la flaque entière.
 func _jour_traverse() -> bool:
-	if not _dans_le_jour() or not _tient_entiere(_tete):
+	if not _dans_le_jour():
 		return false
-	if _barre(_avant_jour, _tete):
-		return true
-	_avant_jour = Vector3.INF   # revenue du même côté
-	return false
+	if not _tient_entiere(_tete):
+		# Poussée ensuite dans un coin : `_lacher` la ramène là où elle tient.
+		return _jour_franchi and _barre(_avant_jour, _tete)
+	_jour_franchi = _barre(_avant_jour, _tete)
+	if not _jour_franchi:
+		_avant_jour = Vector3.INF   # revenue du même côté
+	return _jour_franchi
 
 
-## Vrai si la flaque entière buterait entre `a` et `b`.
+## Vrai si la flaque entière buterait entre `a` et `b`. Sous un objet qui se pousse,
+## non : ce n'est pas une porte, et la main ne fait que le traverser.
 func _barre(a: Vector3, b: Vector3) -> bool:
-	return not _rayon_libre(a, b, HAUTEUR_FLAQUE * ombre.echelle)
+	var haut := Vector3.UP * HAUTEUR_FLAQUE * ombre.echelle
+	var q := PhysicsRayQueryParameters3D.create(a + haut, b + haut, ombre.collision_mask, [ombre.get_rid()])
+	var touche := capteur.get_world_3d().direct_space_state.intersect_ray(q)
+	return not touche.is_empty() and _grabbable_de(touche.collider) == null
 
 
 func _rayon_libre(a: Vector3, b: Vector3, h: float) -> bool:
@@ -320,6 +672,8 @@ func _tient_entiere(p: Vector3) -> bool:
 
 ## Fin de la tension : la flaque passe au bout, ou revient à l'ancre.
 func _lacher(passe: bool) -> void:
+	_decrocher()
+	_viser(null)
 	_trajet = _points()
 	var l := _mesurer(_trajet)
 	if passe:
@@ -327,12 +681,28 @@ func _lacher(passe: bool) -> void:
 		var s := l
 		while s > 0.0 and not _tient_entiere(_point_du_trajet(s)):
 			s -= 0.02
+		# Entière, elle est plus large qu'étirée : un peu en retrait du bord aussi.
+		var retrait := s
+		while retrait > s - RETRAIT and retrait > 0.0 and _brule(_point_du_trajet(retrait)):
+			retrait -= 0.02
+		if retrait > 0.0 and not _brule(_point_du_trajet(retrait)) and _tient_entiere(_point_du_trajet(retrait)):
+			s = retrait
 		passe = s > 0.0
 		if passe:
 			_tete = _point_du_trajet(s)
 	_parcouru = 0.0
 	phase = Phase.PASSER if passe else Phase.REVENIR
-	_vitesse_trajet = l / clampf(l * 0.22, 0.15, 0.55) if l > 0.0 else 1.0
+	_vitesse_trajet = 0.45 * l / clampf(l * 0.22, 0.15, 0.55) if l > 0.0 else 1.0
+	Son.jouer(&"saut_flaque" if passe else &"glisse_flaque", ombre.global_position, -10.0, 0.1)
+
+
+## Vrai si la flaque entière brûlerait en `p`, ou un peu plus loin (une marge).
+func _brule(p: Vector3) -> bool:
+	var avant := capteur.ligne
+	capteur.ligne = Vector3.ZERO
+	var l := maxf(capteur.measure_at(p), capteur.measure_at(p + _sens * 0.4 * ombre.echelle))
+	capteur.ligne = avant
+	return l >= ombre.seuil_brulure
 
 
 func _terminer() -> void:
@@ -342,6 +712,7 @@ func _terminer() -> void:
 	ombre.global_position = _tete + Vector3.UP * _hauteur_sol
 	arreter()
 	ombre.reformer()
+	ombre.ecraser(0.8)
 	fini.emit(passe)
 
 
@@ -369,8 +740,8 @@ func _point_du_trajet(s: float) -> Vector3:
 	return _trajet[_trajet.size() - 1]
 
 
-## Le fil d'encre : large aux deux bouts, aminci au milieu, et d'autant plus
-## fin qu'il est tendu loin.
+## Le fil d'encre : le corps reste au départ et se vide à mesure qu'on tire ;
+## le fil s'amincit ; au bout, la tête et une petite main qui s'agrippe.
 func _dessiner() -> void:
 	var pts := _points()
 	if phase == Phase.PASSER:
@@ -384,18 +755,41 @@ func _dessiner() -> void:
 		pts = reste
 	var l := _mesurer(pts)
 	var large := ombre.get_blob_scale() * ombre.echelle * 0.5
-	var fin := large * lerpf(0.9, 0.5, clampf(l / 2.0, 0.0, 1.0))
+	var tendu := clampf(l / (6.0 * ombre.echelle), 0.0, 1.0)
 	_ancre.visible = true
 	_ancre.global_position = pts[0] + Vector3.UP * 0.006
-	_ancre.scale = Vector3.ONE * large * lerpf(1.7, 1.2, clampf(l / 2.0, 0.0, 1.0))
+	_ancre.scale = Vector3.ONE * large * lerpf(1.8, 0.9, tendu)
 	var m := _ruban.mesh as ImmediateMesh
 	m.clear_surfaces()
 	_ruban.visible = l > 0.02
 	if not _ruban.visible:
 		return
 	_materiau.set_shader_parameter(&"longueur", l)
+	_bande(m, pts, large * 0.9, large * lerpf(0.7, 0.28, tendu), large * 0.5)
+	if phase == Phase.TENDRE or phase == Phase.PASSER:
+		_main(m, pts[pts.size() - 1], large)
+
+
+## Trois doigts d'encre devant la tête : ils tâtent le sol, et s'y plantent
+## quand le corps suit.
+func _main(m: ImmediateMesh, tete: Vector3, large: float) -> void:
+	var temps := Time.get_ticks_msec() / 1000.0
+	for k in 3:
+		var a := deg_to_rad(30.0 * (k - 1))
+		var d := _cap.rotated(Vector3.UP, a)
+		var long := large * (0.75 if phase == Phase.PASSER else 0.6 + 0.2 * sin(temps * 7.0 + k * 1.7))
+		var base := tete + d * large * 0.25
+		_bande(m, PackedVector3Array([base, base + d * long]), large * 0.2, large * 0.14, large * 0.05)
+
+
+## Une bande d'encre au sol le long de `pts` : largeur au départ, au milieu, au bout.
+func _bande(m: ImmediateMesh, pts: PackedVector3Array, debut: float, milieu: float, bout: float) -> void:
+	var l := _mesurer(pts)
+	if l < 1e-3:
+		return
 	m.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	var fait := 0.0
+	var transition := minf(0.9 * ombre.echelle, l * 0.5)
 	for i in range(1, pts.size()):
 		var a := pts[i - 1]
 		var b := pts[i]
@@ -403,11 +797,11 @@ func _dessiner() -> void:
 		if d < 1e-4:
 			continue
 		var cote := (b - a).normalized().cross(Vector3.UP)
-		var n := maxi(int(d / 0.05), 1)
+		var n := maxi(int(d / 0.05), 2)
 		for k in n + 1:
 			var s := fait + d * k / n
-			var bord := minf(s, l - s)
-			var w := lerpf(large * 0.9, fin, smoothstep(0.0, minf(0.18, l * 0.5), bord)) * 0.5
+			var w := lerpf(debut, milieu, smoothstep(0.0, transition, s))
+			w = lerpf(w, bout, 1.0 - smoothstep(0.0, transition, l - s)) * 0.5
 			var p := a.lerp(b, float(k) / n) + Vector3.UP * 0.007
 			m.surface_set_uv(Vector2(s, 0.0))
 			m.surface_add_vertex(p - cote * w)
@@ -415,3 +809,59 @@ func _dessiner() -> void:
 			m.surface_add_vertex(p + cote * w)
 		fait += d
 	m.surface_end()
+
+
+# --- Avant de s'étirer ----------------------------------------------------------------
+
+## Là où l'on pourrait s'étirer d'ici : le chemin que suit l'ombre, sur `portee`
+## mètres au plus (vide : on ne peut pas partir). Pour l'éclairer au sol.
+func apercu(portee: float) -> PackedVector3Array:
+	var res := PackedVector3Array()
+	if phase != Phase.REPOS:
+		return res
+	var ici := capteur.get_ground_point()
+	var debut: Variant = _depart(ici)
+	if debut == null:
+		return res
+	_chemin.epaisseur = EPAISSEUR * ombre.echelle
+	res.append(ici)
+	var p: Vector3 = debut
+	if p.distance_to(ici) > 0.005:
+		res.append(p)
+	var fait := 0.0
+	while fait < portee:
+		var dir := _chemin.sens(_lumiere, p)
+		var q: Variant = null
+		for ecart in ECARTS:
+			q = _pas_sur(p, dir.rotated(Vector3.UP, deg_to_rad(ecart)) * PAS_APERCU)
+			if q != null:
+				break
+		if q == null:
+			var cote := _contourner(dir, p)
+			q = _pas_sur(p, cote * PAS_APERCU) if cote != Vector3.ZERO else null
+		if q == null:
+			break
+		p = q
+		res.append(p)
+		fait += PAS_APERCU
+	return res
+
+
+## Un petit filet d'encre part de la flaque vers l'ombre où elle peut s'étirer.
+func tendre_un_doigt(chemin: PackedVector3Array) -> void:
+	if phase != Phase.REPOS:
+		return
+	var m := _ruban.mesh as ImmediateMesh
+	m.clear_surfaces()
+	_ruban.visible = chemin.size() > 1
+	if not _ruban.visible:
+		return
+	var large := ombre.get_blob_scale() * ombre.echelle * 0.5
+	var loin := chemin[mini(4, chemin.size() - 1)] - chemin[0]
+	loin.y = 0.0
+	if loin.length() < 0.005:
+		_ruban.visible = false
+		return
+	var dir := loin.normalized()
+	var long := large * (1.25 + 0.3 * sin(Time.get_ticks_msec() / 1000.0 * 3.5))
+	_bande(m, PackedVector3Array([chemin[0] + dir * large * 0.3, chemin[0] + dir * long]), large * 0.6, large * 0.3, large * 0.08)

@@ -20,6 +20,11 @@ func get_body() -> CharacterBody3D:
 	return get_parent() as CharacterBody3D
 
 
+## Debout, avec les mains ; ou de loin, par son ombre (EtirementDirige).
+func can_interact(shadow: ShadowController) -> bool:
+	return super(shadow) or shadow.etiree
+
+
 func _interact(shadow: ShadowController) -> void:
 	if shadow.held == self:
 		shadow.release()

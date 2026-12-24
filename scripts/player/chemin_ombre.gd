@@ -52,6 +52,15 @@ var exclure: Array[RID] = []
 var echelle: float = 1.0
 ## Pas de la grille d'exploration, en mètres.
 var pas: float = PAS
+## Explorer aussi en travers et vers la lumière, en commençant par le plus loin
+## de la lumière : on trouve vite le bout, même par un détour. Il est sûr quand
+## `SANS_MIEUX` cases de suite n'ont rien trouvé de plus loin (`bout_sur`).
+var tout_autour := false
+const SANS_MIEUX := 300
+## Les cases à voir, rangées par éloignement (tranches de 5 cm).
+var _tranches := {}
+var _tranche_max := -1000000
+var _depuis_mieux := 0
 ## Épaisseur de la flaque étirée (m) : elle passe sous ce qui est plus haut
 ## (un jour trop fin pour la flaque). 0 : l'épaisseur de la flaque entière.
 var epaisseur: float = 0.0
@@ -216,6 +225,38 @@ func commencer(lumiere: Light3D, debut: Vector3) -> void:
 	_exclues = {}
 	_loin = Vector2i.ZERO
 	_loin_val = _eloignement(lumiere, debut)
+	_tranches = {}
+	_tranche_max = -1000000
+	_depuis_mieux = 0
+	_ranger(Vector2i.ZERO, _loin_val)
+
+
+func _ranger(c: Vector2i, e: float) -> void:
+	var t := floori(e / 0.05)
+	if not _tranches.has(t):
+		_tranches[t] = []
+	_tranches[t].append(c)
+	_tranche_max = maxi(_tranche_max, t)
+
+
+func bout_sur() -> bool:
+	return _depuis_mieux > SANS_MIEUX or _lu >= _file.size()
+
+
+## De combien le bout exploré est plus loin de la lumière que `position` (m).
+func gain(position: Vector3) -> float:
+	return _loin_val - _eloignement(_lumiere, position)
+
+
+## La case à voir la plus loin de la lumière.
+func _suivante() -> Vector2i:
+	while not _tranches.has(_tranche_max):
+		_tranche_max -= 1
+	var pile: Array = _tranches[_tranche_max]
+	var c: Vector2i = pile.pop_back()
+	if pile.is_empty():
+		_tranches.erase(_tranche_max)
+	return c
 
 
 ## Poursuit l'exploration pendant au plus `budget_us` microsecondes (sans
@@ -231,8 +272,9 @@ func avancer(budget_us: int) -> bool:
 				cases += 1
 			elif Time.get_ticks_usec() > fin:
 				return false
-		var c := _file[_lu]
+		var c := _suivante() if tout_autour else _file[_lu]
 		_lu += 1
+		_depuis_mieux += 1
 		var p: Vector3 = _points[c]
 		var dir := sens(_lumiere, p)
 		if dir == Vector3.ZERO:
@@ -242,7 +284,7 @@ func avancer(budget_us: int) -> bool:
 			if _points.has(n) or _exclues.has(n):
 				continue
 			var d := Vector3(v.x, 0.0, v.y).normalized()
-			if d.dot(dir) < COS_ECART:
+			if d.dot(dir) < COS_ECART and not tout_autour:
 				continue
 			var cible := Vector3(_debut.x + n.x * pas, p.y, _debut.z + n.y * pas)
 			var q: Variant = poser(p, cible)
@@ -256,7 +298,10 @@ func avancer(budget_us: int) -> bool:
 			_parents[n] = c
 			_file.append(n)
 			var e := _eloignement(_lumiere, q)
+			if tout_autour:
+				_ranger(n, e)
 			if e > _loin_val:
+				_depuis_mieux = 0
 				_loin_val = e
 				_loin = n
 	return true
@@ -274,6 +319,38 @@ func chemin() -> PackedVector3Array:
 			break
 		k = _parents[k]
 	res.reverse()
+	return res
+
+
+## Le chemin exploré depuis `position` jusqu'au point le plus loin de la lumière :
+## on revient de case en case jusqu'au chemin principal, puis on le suit, sans
+## quitter l'ombre. Vide si `position` n'est près d'aucune case explorée.
+func chemin_depuis(position: Vector3) -> PackedVector3Array:
+	var ici := Vector2i(roundi((position.x - _debut.x) / pas), roundi((position.z - _debut.z) / pas))
+	var pres := INF
+	var c := ici
+	for dx in range(-2, 3):
+		for dy in range(-2, 3):
+			var k := ici + Vector2i(dx, dy)
+			if _points.has(k):
+				var e := (_points[k] as Vector3).distance_to(position)
+				if e < pres:
+					pres = e
+					c = k
+	if pres == INF:
+		return PackedVector3Array()
+	# Le chemin principal, de son bout au début.
+	var principal: Array[Vector2i] = [_loin]
+	while principal[-1] != Vector2i.ZERO:
+		principal.append(_parents[principal[-1]])
+	var res := PackedVector3Array()
+	var rang := principal.find(c)
+	while rang < 0:
+		res.append(_points[c])
+		c = _parents[c]
+		rang = principal.find(c)
+	for i in range(rang, -1, -1):
+		res.append(_points[principal[i]])
 	return res
 
 

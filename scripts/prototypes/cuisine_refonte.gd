@@ -1,7 +1,7 @@
 extends "res://scripts/prototypes/cuisine_grise.gd"
 ## La cuisine refaite (refonte du 23/12), avec son décor
 ## (tools/blender/cuisine_refonte.py). Le jeu est celui du prototype gris,
-## validé : la lampe, le battant, le tabouret et leurs collisions en viennent.
+## validé : la lampe, le battant, le seau et leurs collisions en viennent.
 ## Ici on ne fait qu'habiller, et arriver dans le bac de l'évier. Venu de la
 ## salle de bain par le tuyau, on jaillit du robinet (robinet.gd).
 
@@ -11,6 +11,9 @@ const FOND_PERRON := preload("res://assets/levels/cuisine/cuisine_vue_fond_diff_
 const FOND_NUIT := preload("res://assets/levels/cuisine/cuisine_vue_fond_nuit_diff_1k.jpg")
 ## Au fond du bac, sous le robinet.
 const EVIER := Vector3(8.85, 5.67, 0.76)
+## Où tools/blender/cuisine_refonte.py dessine le seau.
+const SEAU_DECOR := Vector2(7.7, 3.6)
+const SEAU_LARGE := 1.22
 
 ## L'œil (exposition) et la nuit de la pièce (ambiance), frigo entrouvert puis
 ## grand ouvert. Rendu seulement : le capteur n'en dépend pas.
@@ -20,7 +23,7 @@ const EVIER := Vector3(8.85, 5.67, 0.76)
 ## Sur le robinet, au sortir du tuyau : assez clair pour lire l'encre du bras.
 @export var oeil_robinet := Vector2(3.2, 0.3)
 
-## Sur la porte de la cave, dans l'ombre du tabouret.
+## Sur la porte de la cave, dans l'ombre du seau.
 @export var oeil_but := Vector2(1.15, 0.8)
 
 var robinet: Robinet
@@ -102,7 +105,9 @@ func _murs() -> void:
 
 
 func _meubles() -> void:
-	pass
+	# Derrière la porte de la cave, un sol qu'on ne voit pas : passé tout juste,
+	# on marche jusqu'à la sortie au lieu de tomber.
+	_bloc("Sol_Palier", 5.1, 6.42, 5.1, 6.0, -0.1, 0.0, Color.BLACK).mesh = null
 
 
 func _frigo() -> void:
@@ -115,10 +120,20 @@ func _frigo() -> void:
 	_habiller(_battant, ["OBJ_Frigo_Porte", "OBJ_Frigo_Poignee", "OBJ_Frigo_Dessin"])
 
 
-func _tabouret() -> void:
+func _seau() -> void:
 	super()
-	(tabouret.get_node("Visuel") as MeshInstance3D).mesh = null
-	_habiller(tabouret, ["OBJ_Tabouret", "OBJ_Tabouret_Cercles", "OBJ_Tabouret_Coussin"])
+	(seau.get_node("Visuel") as MeshInstance3D).mesh = null
+	# Le décor le dessine à une autre place : on l'amène sur son corps, sans la
+	# collision du décor (le corps a la sienne).
+	for nom in ["SET_Seau", "SET_Serpilliere"]:
+		var o := find_child(nom, true, false) as Node3D
+		for c in o.find_children("*", "StaticBody3D", true, false):
+			c.free()
+		var ici := o.global_position - _m(SEAU_DECOR.x, SEAU_DECOR.y)
+		o.reparent(seau, false)
+		o.transform = Transform3D(Basis.IDENTITY, ici)
+		# Le décor le fait un peu mince pour son ombre.
+		o.transform = Transform3D(Basis.from_scale(Vector3(SEAU_LARGE, 1.0, SEAU_LARGE)), Vector3.ZERO) * o.transform
 
 
 func _banc() -> void:

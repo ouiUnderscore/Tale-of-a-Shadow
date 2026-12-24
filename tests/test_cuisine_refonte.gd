@@ -2,8 +2,8 @@ extends SceneTree
 ## La cuisine refaite (refonte du 23/12), jouée en entier :
 ##   godot --headless --path . -s res://tests/test_cuisine_refonte.gd
 ## Le robinet, le morceau sur le buffet (banc, sauts), le frigo ouvert sans
-## brûler, un premier étirement sous la porte du placard, le tonneau sorti comme
-## un bouclier, puis l'étirement sous la porte de la cave.
+## brûler, un premier étirement sous la porte du placard, le seau poussé dehors
+## puis saisi par son ombre, et l'étirement sous la porte de la cave.
 
 const SCENE := "res://scenes/prototypes/cuisine_refonte.tscn"
 
@@ -123,18 +123,18 @@ func _run() -> void:
 		if _ombre.form == ShadowController.Form.HUMAN:
 			pire = maxf(pire, _ombre.light_level)
 			encre = minf(encre, _ombre.ink)
-		var etape := "pense" if _piece.has_node("Pensee") else "essaie" if _ombre.etiree else "bute" if 2.0 - _ombre.global_position.z > 5.28 else ""
+		var etape := "pense" if _piece.has_node("Pensee") else "essaie" if _ombre.etiree else "deborde" if _ombre.ink < 0.75 else ""
 		if etape != "" and not etape in etapes:
 			etapes.append(etape)
 		if i > 60 and not _ombre.is_in_action():
 			break
 	_check(not _ombre.is_in_action(), "la mise en scène rend les commandes")
 	_check(pire < 0.02 and encre > 0.99, "le battant protège tout du long (lumière max %.3f)" % pire)
-	_check(etapes == (["bute", "pense", "essaie"] as Array[String]), "elle bute sous le placard, réfléchit, puis essaie (%s)" % [etapes])
+	_check(etapes == (["deborde", "pense", "essaie"] as Array[String]), "elle déborde du trait et se brûle, réfléchit, puis essaie (%s)" % [etapes])
 	_check(not _ombre.is_dead and not _ombre.invincible, "la mise en scène ne la rend pas invincible ensuite")
 	_check(_fins == ([false] as Array[bool]) and 2.0 - _ombre.global_position.z < 5.0, "elle revient : le passage reste à faire")
 	_fins.clear()
-	_check(_ombre.ink > 0.6 and _ombre.light_level < 0.1, "on reprend la main à l'abri du bidon (encre %.2f, lumière %.3f)" % [_ombre.ink, _ombre.light_level])
+	_check(_ombre.ink > 0.6 and _ombre.light_level < 0.1, "on reprend la main à l'abri de la brosse (encre %.2f, lumière %.3f)" % [_ombre.ink, _ombre.light_level])
 	_check(absf(_piece.angle_battant() - 110.0) < 1.0, "le frigo est grand ouvert")
 	_check(not _piece.ombre_sous_la_porte(), "aucune ombre ne mène encore à la porte de la cave")
 	seuil = _seuil()
@@ -158,23 +158,63 @@ func _run() -> void:
 	_check(not _ombre.etiree and _refus == refus + 1, "dans le grand noir de la porte du frigo, rien ne se découpe : refus")
 	_ombre.invincible = false
 
-	var profil := ""
-	for i in 24:
-		profil += "%.2f " % _lumiere(8.8, 4.5 + 0.02 * i)
-	print("  lumière derrière le bidon, tous les 2 cm : ", profil)
-
-	print("== Un premier étirement : l'ombre du bidon, jusque dans le placard")
-	_poser(9.3, 4.72)
+	print("== Le trait d'ombre du balai : trop mince pour la flaque")
+	_poser(9.3, 4.85)
 	await _frames(70)
 	_check(_ombre.light_level < 0.1 and not _ombre.is_dead, "on part du noir de la porte du frigo (%.3f)" % _ombre.light_level)
-	await _aller(8.86, 4.72, 60)
-	_check(_ombre.ink > 0.6, "on se glisse derrière le bidon (encre %.2f, lumière %.3f)" % [_ombre.ink, _ombre.light_level])
-	await _frames(60)
+	await _aller(8.92, 4.54, 90)
+	await _frames(70)
+	_check(_ombre.ink > 0.95 and _ombre.light_level < 0.1, "derrière la brosse, un abri (encre %.2f, lumière %.3f)" % [_ombre.ink, _ombre.light_level])
+	_check(_ombre.apercu_chemin.size() > 8 and _ombre._trace.visible, "le trait s'éclaire : on voit où s'étirer (%d points)" % _ombre.apercu_chemin.size())
+	_ombre.invincible = true
+	var lits := 0
+	for p: Vector2 in [Vector2(8.6, 4.78), Vector2(8.43, 4.87), Vector2(8.25, 4.99), Vector2(8.11, 5.08)]:
+		_poser(p.x, p.y)
+		await _frames(4)
+		lits += int(_ombre.is_lit)
+	_check(lits == 4, "entière, elle déborde du trait et brûle partout (%d sur 4)" % lits)
+	_ombre.invincible = false
+
+	print("== Une seule touche suffit pour une ombre en biais")
+	for touche: StringName in [&"move_left", &"move_forward"]:
+		_poser(8.92, 4.54)
+		await _frames(70)
+		Input.action_press(&"etirer")
+		await _frames(3)
+		Input.action_press(touche)
+		await _frames(110)
+		var ici := _carte(_ombre)
+		_check(_ombre.etiree and ici.x < 8.35 and _ombre.ink > 0.99, "%s : la main suit le trait (x %.2f)" % [touche, ici.x])
+		Input.action_release(touche)
+		Input.action_release(&"etirer")
+		await _frames(70)
+
+	_fins.clear()
+
+	print("== Un premier étirement, jusque dans le placard")
+	_poser(8.92, 4.54)
+	await _frames(70)
 	Input.action_press(&"etirer")
 	await _frames(3)
-	_check(_ombre.etiree, "son ombre est franche : on s'étire")
-	await _vers(_piece._m(7.76, 5.4), 200)
-	await _vers(_piece._m(7.6, 5.52), 200)
+	_check(_ombre.etiree, "derrière la brosse, on s'étire")
+	var cam := root.get_camera_3d()
+	var champ := cam.fov
+	var serre := champ
+	pire = 0.0
+	for i in 420:
+		# Une fois la main sous la porte, on ne dirige plus : elle finit seule.
+		if _ombre.global_position.z > _piece._m(0.0, 5.45).z:
+			_diriger(_piece._m(7.65, 5.55) - _ombre.global_position)
+		else:
+			_diriger(Vector3.ZERO)
+		await physics_frame
+		pire = maxf(pire, _ombre.light_level)
+		serre = minf(serre, cam.fov)
+		if not _ombre.etiree:
+			break
+	_relacher()
+	_check(serre < champ - 15.0, "la caméra s'approche pendant l'étirement (%.0f° à %.0f°)" % [champ, serre])
+	_check(pire < 0.1 and _ombre.ink > 0.99, "étirée, elle tient dans le trait (lumière max %.3f)" % pire)
 	await _frames(60)
 	Input.action_release(&"etirer")
 	await _frames(30)
@@ -194,102 +234,84 @@ func _run() -> void:
 	await _appui(&"interact")
 	_check(_piece.placard_ouvert, "du dedans, on pousse la porte")
 	pire = 0.0
-	for i in 300:
+	for i in 700:
 		await physics_frame
 		pire = maxf(pire, _ombre.light_level)
 		if i > 30 and not _ombre.is_in_action():
 			break
 	_check(pire < 0.02 and _ombre.form == ShadowController.Form.HUMAN, "sans se faire éclairer (%.3f)" % pire)
-	await _aller(8.16, 5.8, 90)
-	await _aller(7.92, 5.88, 90)
-	await _aller(7.7, 5.8, 90)
-	_check(_ombre.form == ShadowController.Form.HUMAN and _ombre.light_level < 0.02, "derrière le tonneau, noir total (%.3f)" % _ombre.light_level)
+	_check(_carte(_piece.seau).distance_to(_piece.SEAU_DEHORS) < 0.03, "elle a poussé le seau dehors (%s)" % _carte(_piece.seau))
+	_check(not _piece.ombre_sous_la_porte(), "de là, son ombre ne mène pas encore à la cave")
 
-	print("== Le tonneau, en bouclier")
-	await _appui(&"grab")
-	_check(_ombre.held != null, "on saisit le tonneau")
-	pire = 0.0
-	var plan := false
-	for i in 900:
-		if _ty() <= 5.0 or _ombre.held == null:
-			break
-		_diriger(Vector3(0, 0, 1))
-		await physics_frame
-		plan = plan or _niveau.find_child("CinematiqueBut", true, false) != null
-		pire = maxf(pire, _ombre.light_level)
-	_relacher()
-	var esprit := _ombre.get_node("SpiritVisual") if _ombre.has_node("SpiritVisual") else _ombre._spirit
-	var vers := ((_piece.tabouret as Node3D).global_position - _ombre.global_position) * Vector3(1, 0, 1)
-	_check(esprit._tient > 0.9 and (-esprit.global_basis.z).normalized().dot(vers.normalized()) > 0.95, "face au tonneau, les mains dessus")
-	await _frames(20)
-	_check(_ombre.held != null, "on le sort sans retomber en flaque (y %.2f)" % _ty())
-	_check(pire < 0.02, "caché derrière lui, noir total tout du long (max %.3f)" % pire)
-	_check(_piece.ombre_sous_la_porte(), "son ombre atteint la porte de la cave")
-	_check(plan or _niveau.find_child("CinematiqueBut", true, false) != null, "un plan suit cette ombre jusque sous la porte")
-	for i in 900:
-		await physics_frame
-		if not _ombre.is_in_action():
-			break
-	_check(not _ombre.is_in_action() and _ombre.held != null and _ombre.light_level < 0.02, "puis on reprend la main, à l'abri, le tonneau en main")
-	await _appui(&"grab")
+	print("== À pied, du placard à l'abri de la brosse")
 	await _forme_plate()
+	for q: Vector2 in [Vector2(8.2, 5.5), Vector2(8.3, 5.31), Vector2(8.8, 5.25), Vector2(9.1, 4.9), Vector2(8.95, 4.6)]:
+		await _aller(q.x, q.y, 150)
+	_check(not _ombre.is_dead and _ombre.ink > 0.6 and _carte(_ombre).distance_to(Vector2(8.95, 4.6)) < 0.1, "on y revient (encre %.2f, %s)" % [_ombre.ink, _carte(_ombre)])
+	await _frames(90)
 
-	print("== S'étirer : maintenir, diriger, relâcher")
+	print("== Le seau, saisi par son ombre")
 	var depart := _ombre.global_position
-	var milieu := _piece._m(7.1, 5.38) as Vector3
 	Input.action_press(&"etirer")
 	await _frames(3)
-	_check(_ombre.etiree, "maintenir la touche commence l'étirement")
-	await _frames(40)
-	_check(_ombre.global_position.distance_to(depart) < 0.05, "sans direction, rien ne bouge")
-	await _vers(milieu, 120)
-	_check(_ombre.global_position.distance_to(milieu) < 0.15, "on dirige la tête le long de l'ombre (x %.2f)" % _x())
-	_check(_ombre.ink > 0.99, "sans brûler")
+	_check(_ombre.etiree and _ombre.focus_move == null, "de l'abri, rien à saisir")
+	await _tendre_vers(8.36, 4.92, 150)
+	_check(_ombre.focus_move != null and _ombre.focus_move.can_interact(_ombre), "près du seau, la touche s'affiche")
 	Input.action_release(&"etirer")
-	await _frames(60)
-	_check(not _ombre.etiree and _ombre.global_position.distance_to(depart) < 0.08, "relâcher ramène au départ")
-	_check(_fins == ([false] as Array[bool]), "et la flaque est entière")
-
-	# De côté : la tête ne sort pas de l'ombre.
+	await _frames(70)
+	_check(not _ombre.etiree and _ombre.global_position.distance_to(depart) < 0.12, "relâcher ramène au départ")
 	Input.action_press(&"etirer")
-	await _vers(milieu, 100)
-	pire = 0.0
-	for i in 60:
+	await _tendre_vers(8.36, 4.92, 150)
+	await _appui(&"grab")
+	for i in 200:
+		if _carte(_piece.seau).y < 4.82:
+			break
 		_diriger(Vector3(0, 0, 1))
 		await physics_frame
-		pire = maxf(pire, _ombre.light_level)
-	_relacher()
-	_check(_ombre.etiree and pire < 0.1, "elle ne sort pas de l'ombre (lumière max %.3f)" % pire)
-
+	_diriger(Vector3.ZERO)
+	_check(_ombre.etiree and _carte(_piece.seau).y < 4.83, "tenu, il copie nos gestes (y %.2f)" % _carte(_piece.seau).y)
+	_check(_ombre.ink > 0.6 and _ombre.light_level < 0.1, "la main reste dans son ombre (lumière %.3f)" % _ombre.light_level)
+	await _appui(&"grab")
+	_check(_piece.ombre_sous_la_porte(), "son ombre atteint la porte de la cave")
 	Input.action_release(&"etirer")
-	await _frames(60)
+	var plan := false
+	for i in 900:
+		await physics_frame
+		plan = plan or _niveau.find_child("CinematiqueBut", true, false) != null
+		if i > 90 and not _ombre.is_in_action():
+			break
+	_check(not _ombre.etiree and _carte(_piece.seau).y < 4.83, "on lâche tout : la main revient, le seau reste")
+	_check(plan, "un plan suit cette ombre jusque sous la porte")
 
 	print("== L'ombre s'en va pendant qu'on s'étire")
 	_ombre.invincible = true
 	Input.action_press(&"etirer")
-	await _vers(milieu, 100)
-	var place := (_piece.tabouret as Node3D).global_position
-	_piece.tabouret.global_position = _piece._m(9.6, 2.4)
+	await _tendre_vers(7.7, 5.07, 300)
+	_check(_ombre.etiree and _x() < 7.9, "de l'abri, on suit l'ombre du seau (x %.2f)" % _x())
+	var place := (_piece.seau as Node3D).global_position
+	_piece.seau.global_position = _piece._m(9.6, 2.4)
 	await _frames(60)
-	_check(not _ombre.etiree and _ombre.global_position.distance_to(depart) < 0.12, "le fil casse, la flaque revient au départ")
+	_check(not _ombre.etiree and _ombre.global_position.distance_to(depart) < 0.15, "le fil casse, la flaque revient au départ")
 	Input.action_release(&"etirer")
-	_piece.tabouret.global_position = place
-	_ombre.invincible = false
+	_piece.seau.global_position = place
 	_ombre.global_position = depart
 	await _frames(70)
+	_ombre.invincible = false
 	_fins.clear()
-	_fins.append(false)
 
 	print("== Jusqu'au bout")
 	Input.action_press(&"etirer")
 	await _frames(3)
-	await _vers(_piece._m(6.6, 5.6), 200)
-	await _vers(_piece._m(5.9, 5.6), 200)
+	await _tendre_vers(6.1, 5.8, 500)
 	await _frames(60)
 	Input.action_release(&"etirer")
-	_check(_fins.size() == 2 and _fins[1], "sous la porte, toute la flaque passe")
+	_check(_fins == ([true] as Array[bool]), "sous la porte, toute la flaque passe")
+	await _aller(6.0, 5.7, 60)
 	_check(_x() < 6.35 and not _ombre.etiree, "elle est de l'autre côté (x %.2f)" % _x())
 	_check(_piece.reussi, "la sortie est atteinte")
+	_poser(6.22, 5.7)
+	await _frames(30)
+	_check(_ombre.global_position.y > -0.02, "passé tout juste sous la porte, on ne tombe pas (%.2f)" % _ombre.global_position.y)
 
 	print("== La mort coûte peu")
 	_ombre.debloquer_commandes()
@@ -301,7 +323,7 @@ func _run() -> void:
 	_check(_ombre.is_dead, "en plein faisceau, on fond en %.1f s" % (images / 60.0))
 	await _frames(200)
 	_check(not _ombre.is_dead and _ombre.global_position.y > 0.7, "on revient dans l'évier")
-	_check(absf(_ty() - 5.62) < 0.05 and _piece.frigo_ouvert and _piece.placard_ouvert, "le tonneau reprend sa place, tout reste ouvert")
+	_check(_carte(_piece.seau).distance_to(_piece.SEAU_DEHORS) < 0.03 and _piece.frigo_ouvert and _piece.placard_ouvert, "le seau reprend sa place, tout reste ouvert")
 
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
 	quit(0 if _failures == 0 else 1)
@@ -313,8 +335,17 @@ func _x() -> float:
 	return _ombre.global_position.x + 6.4
 
 
-func _ty() -> float:
-	return 2.0 - (_piece.tabouret as Node3D).global_position.z
+## La main étirée, vers un point (carte), jusqu'à y être ou jusqu'à ce qu'elle passe.
+func _tendre_vers(x: float, y: float, images: int) -> void:
+	for i in images:
+		var d := (_piece._m(x, y) as Vector3) - _ombre.global_position
+		d.y = 0.0
+		if d.length() < 0.03 or (i > 4 and not _ombre.etiree):
+			break
+		_diriger(d)
+		await physics_frame
+	_diriger(Vector3.ZERO)
+	await _frames(3)
 
 
 func _carte(o: Node3D) -> Vector2:

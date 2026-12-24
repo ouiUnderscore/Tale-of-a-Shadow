@@ -8,10 +8,11 @@ extends PieceGrise
 ##   1. un morceau de nous attend sur le buffet : debout dans le noir, on pousse
 ##      le petit banc, on monte, on saute. Il nous rend un bras assez long pour la poignée ;
 ##   2. le bras assez long, on ouvre le frigo : la lumière rasante allonge les
-##      ombres. Celle du bidon, déjà en place, mène sous la porte du placard :
-##      elle essaie, bute, réfléchit (PenseeDessin), et l'on s'y étire ;
-##   3. dans le placard, le tonneau. On ouvre de l'intérieur, on le sort en
-##      restant caché derrière lui : son ombre file sous la porte de la cave.
+##      ombres. Celle du balai, un simple trait, mène sous la porte du placard :
+##      elle déborde, se brûle, réfléchit (PenseeDessin), et l'on s'y étire ;
+##   3. dans le placard, le seau. On ouvre de l'intérieur, on le pousse dehors,
+##      près du trait du balai. De l'abri, étirée, la main le saisit par son ombre
+##      et le tire en pleine lumière : son ombre file sous la porte de la cave.
 ##
 ## Les cotes sont dans le repère de la carte (x vers la droite, y vers la
 ## façade, en mètres) ; `_m` les passe dans celui de la pièce.
@@ -26,9 +27,6 @@ const PORTE_CAVE := Vector2(5.3, 5.9)      # y du bas et du haut de l'ouverture
 const LAMPE := Vector3(10.5, 3.7, 0.34)    # x, y, hauteur
 const CHARNIERE := Vector2(10.33, 4.05)
 const BATTANT := 0.68
-const TABOURET := Vector2(7.92, 5.62)      # dans le placard
-const TABOURET_RAYON := 0.17
-const TABOURET_HAUTEUR := 0.45
 ## Le placard sous l'évier : x0, x1, façade ; et le bas de sa porte (le jour).
 const PLACARD := Vector3(7.5, 8.3, 5.4)
 const PLACARD_HAUT := 0.65
@@ -36,8 +34,16 @@ const BUFFET := [6.4, 6.86, 2.55, 3.65, 0.8]
 const MORCEAU := Vector2(6.64, 3.07)
 const BANC := Vector2(7.3, 4.3)
 const BANC_TAILLE := Vector3(0.3, 0.4, 0.24)
-## Son ombre va de la porte du frigo au milieu du placard.
-const BIDON := Vector2(9.0, 4.62)
+## Le balai appuyé au plan de travail : sa brosse fait un petit abri, son manche
+## un trait d'ombre jusque sous le placard, trop mince pour la flaque entière.
+const BALAI := Vector2(9.1, 4.45)
+const ABRI := Vector2(8.92, 4.54)
+## Le seau de zinc, rangé dans le placard ; puis dehors, trop loin dans la lumière
+## pour les mains : on ne l'atteint qu'étiré, par son ombre.
+const SEAU := Vector2(7.95, 5.62)
+const SEAU_DEHORS := Vector2(8.4, 5.1)
+const SEAU_RAYON := 0.11
+const SEAU_HAUTEUR := 0.3
 
 ## Jour sous la porte de la cave (m). La flaque en fait 6 cm, étirée 8 mm.
 @export var jour: float = 0.015
@@ -47,8 +53,8 @@ const BIDON := Vector2(9.0, 4.62)
 
 var frigo_ouvert := false
 var reussi := false
-var tabouret: CharacterBody3D
 var banc: CharacterBody3D
+var seau: CharacterBody3D
 var morceau: MorceauPose
 var placard_ouvert := false
 var lampe: OmniLight3D
@@ -59,7 +65,7 @@ var _poignee: Interactable
 var _porte_placard: Node3D
 var _corps_placard: StaticBody3D
 var _loquet: Interactable
-## Le frigo ouvert, on attend que l'ombre du tabouret atteigne la porte.
+## Le frigo ouvert, on attend que l'ombre du seau atteigne la porte.
 var _guette_but := false
 var _attente_but := 0.0
 
@@ -72,8 +78,8 @@ func _preparer() -> void:
 	_murs()
 	_meubles()
 	_frigo()
-	_tabouret()
 	_banc()
+	_seau()
 	_placard()
 	_morceau()
 	_sortie()
@@ -157,44 +163,39 @@ func _ouvrir_frigo(_o: ShadowController) -> void:
 	_guette_but = true
 
 
-## La première fois : elle bute sous la porte du placard, elle réfléchit, elle essaie dans
-## l'ombre du bidon et revient. Le passage reste à faire par le joueur.
+## La première fois : elle déborde de l'ombre du balai et se brûle, elle
+## réfléchit, puis s'y étire et revient. Le passage reste à faire par le joueur.
 func _comprendre(cin: Cinematique) -> void:
 	var mortelle := not ombre.invincible
 	ombre.invincible = true
 	ombre.set_form(ShadowController.Form.FLAT)
-	# Elle essaie : jusqu'à la porte du placard. Trop épaisse : elle bute dessous.
-	cin.plan(_m(8.75, 3.9, 0.85), _m(8.4, 5.1, 0.05), 1.0, 58.0)
-	await _glisser(_m(9.3, 4.9), 0.7)
-	await _glisser(_m(8.62, 5.2), 0.8)
-	var devant := _m(7.87, 5.22)
-	cin.plan(_m(8.25, 4.2, 0.6), _m(7.92, 5.4, 0.2), 1.1, 52.0)
-	await _glisser(devant, 0.8)
+	# Elle essaie, entière, dans l'ombre du manche : elle déborde et se brûle.
+	cin.plan(_m(8.85, 3.95, 0.75), _m(8.6, 4.85, 0.03), 1.0, 52.0)
+	await _glisser(_m(9.3, 4.85), 0.6)
+	await _glisser(_m(ABRI.x, ABRI.y), 0.7)
 	for i in 2:
-		await get_tree().create_timer(0.3).timeout
-		await _glisser(_m(7.87, 5.31), 0.18)
-		ombre.tendre_vers(_m(7.87, 5.5), 0.4)
-		Son.jouer(&"refus", ombre.global_position, -8.0)
-		await get_tree().create_timer(0.4).timeout
-		await _glisser(devant, 0.25, false)
-	ombre.bloquer_commandes(30.0)
-	await get_tree().create_timer(0.4).timeout
+		await get_tree().create_timer(0.35).timeout
+		await _glisser(_m(8.43, 4.87), 0.45)
+		ombre.entamer(0.3)
+		cin.secouer(0.005, 0.25)
+		await get_tree().create_timer(0.12).timeout
+		await _glisser(_m(ABRI.x, ABRI.y), 0.25, false)
+	await get_tree().create_timer(0.5).timeout
 	# Elle réfléchit.
 	var bulle := PenseeDessin.new()
 	bulle.name = "Pensee"
 	add_child(bulle)
 	await bulle.jouer(&"etirer", ombre)
-	# Elle essaie autrement : derrière le bidon, dans son ombre.
-	cin.plan(_m(8.6, 3.95, 0.8), _m(8.45, 4.95, 0.05), 0.8, 52.0)
-	await _glisser(_m(BIDON.x - 0.14, BIDON.y + 0.1), 0.7)
-	await get_tree().create_timer(0.3).timeout
-	if ombre.montrer_etirement(_m(8.3, 5.05)):
-		await get_tree().create_timer(1.5).timeout
+	# Elle essaie autrement : étirée, elle tient dans le trait.
+	cin.plan(_m(8.75, 3.75, 0.9), _m(8.52, 4.72, 0.02), 0.8, 52.0)
+	await get_tree().create_timer(0.9).timeout
+	if ombre.montrer_etirement(_m(8.11, 5.08)):
+		await get_tree().create_timer(2.4).timeout
 		ombre.lacher_etirement()
 		while ombre.etiree:
 			await get_tree().process_frame
 	ombre.invincible = not mortelle
-	# Et là où l'ombre du bidon mène : sous la porte du placard.
+	# Et là où l'ombre du balai mène : sous la porte du placard.
 	cin.plan(_m(7.95, 4.45, 0.55), _m(7.84, 5.4, 0.08), 1.1, 48.0)
 	await get_tree().create_timer(1.7).timeout
 
@@ -211,7 +212,7 @@ func _glisser(vers: Vector3, duree: float, en_avant := true) -> void:
 	await t.finished
 
 
-## Les fois suivantes : l'ombre du bidon, de son pied jusque sous le placard.
+## Les fois suivantes : l'ombre du balai, de sa brosse jusque sous le placard.
 func _montrer_le_geste(cin: Cinematique) -> void:
 	cin.plan(_m(8.5, 3.95, 0.8), _m(8.55, 4.95, 0.05), 1.0, 50.0)
 	await get_tree().create_timer(1.3).timeout
@@ -234,15 +235,42 @@ func _ouvrir_placard(_o: ShadowController) -> void:
 		return
 	placard_ouvert = true
 	_loquet.monitorable = false
-	ombre.bloquer_commandes(6.0)
 	var contact := ombre.geste_vers(_loquet.global_position)
+	ombre.bloquer_commandes(12.0)   # le geste seul rendrait la main plus tôt
 	await get_tree().create_timer(contact).timeout
 	Son.jouer(&"action_cle", _loquet.global_position, -6.0)
 	_corps_placard.collision_layer = PHYS_OCCULTEUR
 	var t := create_tween()
 	t.tween_property(_porte_placard, "rotation:y", deg_to_rad(176.0), 1.1).set_trans(Tween.TRANS_SINE)
 	await t.finished
+	await _pousser_le_seau()
 	ombre.debloquer_commandes()
+
+
+## La porte ouverte, on pousse le seau dehors : il glisse jusqu'à côté du trait
+## d'ombre du balai. Désormais, c'est de là qu'il repart.
+func _pousser_le_seau() -> void:
+	var cin: Cinematique = null
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		cin = Cinematique.new()
+		cin.name = "CinematiqueSeau"
+		niveau.add_child(cin)
+		cin.demarrer(cam)
+		cin.plan(_m(8.75, 3.75, 0.9), _m(8.35, 5.05, 0.05), 0.8, 50.0)
+		await get_tree().create_timer(0.7).timeout
+	var contact := ombre.geste_vers(seau.global_position + Vector3.UP * 0.15)
+	ombre.bloquer_commandes(8.0)
+	await get_tree().create_timer(contact).timeout
+	Son.jouer(&"livres_glissent", seau.global_position, -8.0, 0.1)
+	var t := create_tween()
+	t.tween_property(seau, "global_position", to_global(_m(SEAU_DEHORS.x, SEAU_DEHORS.y)), 0.9) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	await t.finished
+	retenir_depart(seau)
+	if cin:
+		await get_tree().create_timer(1.0).timeout
+		await cin.terminer(0.8)
 
 
 func _morceau() -> void:
@@ -257,7 +285,7 @@ func _morceau() -> void:
 	morceau.position = _m(MORCEAU.x, MORCEAU.y, BUFFET[4] + 0.002)
 
 
-# --- Le but : l'ombre du tabouret sous la porte de la cave ---------------------------
+# --- Le but : l'ombre du seau sous la porte de la cave ---------------------------
 
 func _physics_process(delta: float) -> void:
 	if not _guette_but or ombre.is_in_action() or ombre.is_dead or ombre.etiree:
@@ -271,14 +299,14 @@ func _physics_process(delta: float) -> void:
 		_plan_but()
 
 
-## L'ombre d'un objet couvre-t-elle le seuil, sur la largeur de la flaque ?
+## L'ombre d'un objet couvre-t-elle le seuil, assez pour y passer étiré ?
 func ombre_sous_la_porte() -> bool:
 	var capteur := ombre.get_node("LightSensor") as LightSensor
 	var suite := 0
 	var y := PORTE_CAVE.x + 0.04
 	while y < PORTE_CAVE.y - 0.04:
 		suite = suite + 1 if capteur.dans_ombre_de(lampe, _m(6.47, y, 0.01)) else 0
-		if suite >= 10:         # 36 cm
+		if suite >= 4:          # 12 cm
 			return true
 		y += 0.04
 	return false
@@ -289,7 +317,7 @@ func _oeil_du_but(_oui: bool) -> void:
 	pass
 
 
-## On suit cette ombre, du tabouret jusqu'au jour sous la porte.
+## On suit cette ombre, du seau jusqu'au jour sous la porte.
 func _plan_but() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
@@ -299,7 +327,7 @@ func _plan_but() -> void:
 	cin.name = "CinematiqueBut"
 	niveau.add_child(cin)
 	cin.demarrer(cam)
-	var t := Vector2(tabouret.global_position.x + origine.x, origine.y - tabouret.global_position.z)
+	var t := Vector2(seau.global_position.x + origine.x, origine.y - seau.global_position.z)
 	cin.plan(_m(t.x - 0.2, t.y - 0.95, 0.75), _m(t.x - 0.45, t.y + 0.2, 0.05), 0.9, 50.0)
 	await get_tree().create_timer(1.3).timeout
 	_oeil_du_but(true)
@@ -313,7 +341,7 @@ func _plan_but() -> void:
 # --- Fin, mort ----------------------------------------------------------------------
 
 func _sur_mort() -> void:
-	# Le tabouret resté en pleine lumière ne serait plus à portée.
+	# Le seau resté n'importe où ne serait plus à portée.
 	await get_tree().create_timer(1.6).timeout
 	if is_inside_tree():
 		remettre_les_objets(get_tree())
@@ -357,13 +385,17 @@ func _meubles() -> void:
 	_bloc("Placard_Dessus", PLACARD.x, PLACARD.y, 5.4, 6.0, PLACARD_HAUT + 0.01, 0.9, meuble)
 	_bloc("Placard_Cote", PLACARD.x, PLACARD.x + 0.02, 5.4, 6.0, 0.0, PLACARD_HAUT + 0.01, meuble)
 	_bloc("Buffet", BUFFET[0], BUFFET[1], BUFFET[2], BUFFET[3], 0.0, BUFFET[4], meuble)
-	_cylindre("Bidon", BIDON.x, BIDON.y, 0.055, 0.45, meuble)
+	_bloc("Balai_Brosse", BALAI.x - 0.08, BALAI.x + 0.08, BALAI.y - 0.14, BALAI.y + 0.14, 0.0, 0.07, meuble)
+	var manche := _boite("Balai_Manche", Vector3(0.024, 1.4, 0.024), meuble)
+	add_child(manche)
+	var sens := Vector3(-0.55, 0.84, -0.935).normalized()
+	manche.position = _m(BALAI.x, BALAI.y, 0.06) + sens * 0.68
+	manche.basis = Basis(Quaternion(Vector3.UP, sens))
 	_bloc("Robinet", 8.82, 8.88, 5.82, 5.9, 0.9, 1.12, Color(0.6, 0.65, 0.7))
-	# Trois objets dans le faisceau : leurs ombres s'allongent à l'ouverture.
+	# Deux objets dans le faisceau : leurs ombres s'allongent à l'ouverture.
 	# Aucune ne va vers la porte de la cave.
 	_cylindre("Bouteille", 8.9, 3.35, 0.045, 0.32, meuble)
 	_bloc("Caisse", 7.8, 8.05, 2.7, 2.95, 0.0, 0.24, meuble)
-	_cylindre("Seau", 7.7, 3.6, 0.09, 0.3, meuble)
 
 
 func _frigo() -> void:
@@ -422,21 +454,6 @@ func _frigo() -> void:
 	poser_angle(angle_entrouvert)
 
 
-func _tabouret() -> void:
-	tabouret = _poussable("Tabouret", TABOURET)
-	# Plein : un tabouret à pieds laisserait passer la lumière sous l'assise.
-	var visuel := _rond("Visuel", TABOURET_RAYON, TABOURET_HAUTEUR, Color(0.62, 0.45, 0.25), PHYS_OCCULTEUR)
-	tabouret.add_child(visuel)
-	visuel.position.y = TABOURET_HAUTEUR * 0.5
-	var forme := CollisionShape3D.new()
-	var cyl := CylinderShape3D.new()
-	cyl.radius = TABOURET_RAYON * 0.95
-	cyl.height = TABOURET_HAUTEUR * 0.9
-	forme.shape = cyl
-	forme.position.y = TABOURET_HAUTEUR * 0.5 + 0.01
-	tabouret.add_child(forme)
-
-
 ## Ce qu'on saisit et qu'on pousse ; sa forme reste à lui donner.
 func _poussable(nom: String, ou: Vector2) -> CharacterBody3D:
 	var corps := CharacterBody3D.new()
@@ -455,6 +472,21 @@ func _poussable(nom: String, ou: Vector2) -> CharacterBody3D:
 	prise.add_child(zone)
 	corps.add_child(prise)
 	return corps
+
+
+## Le seau : trop loin dans la lumière pour les mains, il se saisit par son ombre.
+func _seau() -> void:
+	seau = _poussable("Seau", SEAU)
+	var visuel := _rond("Visuel", SEAU_RAYON, SEAU_HAUTEUR, Color(0.5, 0.53, 0.56), PHYS_OCCULTEUR)
+	seau.add_child(visuel)
+	visuel.position.y = SEAU_HAUTEUR * 0.5
+	var forme := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = SEAU_RAYON * 0.95
+	cyl.height = SEAU_HAUTEUR * 0.9
+	forme.shape = cyl
+	forme.position.y = SEAU_HAUTEUR * 0.5 + 0.01
+	seau.add_child(forme)
 
 
 ## Un banc d'enfant : des pieds fins, qui ne font pas d'ombre utile (ni à

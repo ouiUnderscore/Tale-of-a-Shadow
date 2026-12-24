@@ -212,6 +212,20 @@ func dans_ombre_de(light: Light3D, position: Vector3) -> bool:
 	return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
+## L'obstacle qui cache `light` au sol en `position` : `collider`, `position` (où
+## le rayon le touche) et `origine` (d'où part la lumière). Vide si rien ne la cache.
+func ce_qui_cache(light: Light3D, position: Vector3) -> Dictionary:
+	var point := position + normale * sample_height
+	var info := {}
+	if _force_libre(light, point, info) <= 0.0001:
+		return {}
+	var query := PhysicsRayQueryParameters3D.create(info.origin, point, occluder_mask, _exclusions(light))
+	var touche := get_world_3d().direct_space_state.intersect_ray(query)
+	if not touche.is_empty():
+		touche["origine"] = info.origin
+	return touche
+
+
 ## Lumière reçue en `point` (sol horizontal), obstacles compris. `info`
 ## reçoit `possible` (le point est à sa portée) et `origin` (départ du rayon).
 func _light_at(light: Light3D, point: Vector3, space: PhysicsDirectSpaceState3D,

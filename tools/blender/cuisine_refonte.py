@@ -5,7 +5,7 @@ Shadow_Cuisine_Refonte.blend. Ensuite : export_piece.py (nom déduit du fichier)
 
 On garde de l'ancienne cuisine (cuisine.py) la fenêtre, l'évier, les meubles et
 leurs matières. Ce qui change : une seule lumière, le frigo, au ras du sol ; et
-rien au milieu de la pièce, pour que l'ombre du tabouret aille tout droit
+rien au milieu de la pièce, pour que l'ombre du seau aille tout droit
 jusqu'à la porte de la cave. Les cotes du jeu sont celles du prototype gris
 (scripts/prototypes/cuisine_grise.gd) : ce qui fait une ombre utile n'en bouge
 pas.
@@ -16,8 +16,8 @@ Repère : x_carte = x + 6,4 ; y_carte = y + 2 (tools/plans/carte_maison.py).
     ┌────────┬───égouttoir─ÉVIER──────plaque──┐
   PORTE      │        plan de travail         │
   (cave)     └────────────────────────────────┤
-    │ (tonneau dans le placard de gauche)     │
-    │buffet  banc     bidon     porte ╱ FRIGO │
+    │ (seau dans le placard de gauche)        │
+    │buffet  banc     balai     porte ╱ FRIGO │
     │(horloge)  seau   bouteille      ╱(lampe)│
     │        cagette                          │
     └────────────────────────── panier du chat┘
@@ -57,7 +57,7 @@ FRIGO = (3.95, L, 1.35, 2.05, 1.6)          # façade, dos, y0, y1, hauteur
 CHARNIERE = V((3.93, 2.05, 0.0))
 BATTANT = 0.68
 BUFFET = (0.0, 0.46, 0.55, 1.65, 0.8)      # on y saute depuis le banc
-PLACARD = (1.1, 1.9, 0.65)                  # x0, x1, haut : le tonneau y attend
+PLACARD = (1.1, 1.9, 0.65)                  # x0, x1, haut : le seau y attend
 JOUR = 0.015
 
 
@@ -241,39 +241,21 @@ def banc(M):
     o.location = (0.9, 2.3, 0.0)
 
 
-def bidon(M):
-    """Un bidon de lait : son ombre mène sous la porte du placard."""
-    c = V((2.6, 2.62, 0))
+def balai(M):
+    """Un balai appuyé au plan de travail. La brosse, au sol, fait un petit
+    abri ; le manche, tout fin, un trait d'ombre jusque sous la porte du
+    placard : trop mince pour la flaque, juste assez pour elle étirée."""
+    pied, appui = V((2.7, 2.45, 0.06)), V((2.15, 3.385, 0.9))
+    axe = appui - pied
+    travers = V((0.47, 0.88, 0.0)).normalized()     # la brosse, face à la lampe
+    tour = Matrix.Rotation(math.atan2(travers.y, travers.x), 4, "Z")
     bm = bmesh.new()
-    cylindre(bm, c + V((0, 0, 0.17)), 0.055, 0.055, 0.34, seg=26)
-    cylindre(bm, c + V((0, 0, 0.365)), 0.055, 0.034, 0.05, seg=26)
-    cylindre(bm, c + V((0, 0, 0.41)), 0.034, 0.036, 0.04, seg=22)
-    cylindre(bm, c + V((0, 0, 0.44)), 0.042, 0.04, 0.02, seg=22)
-    for z in (0.02, 0.33):
-        cylindre(bm, c + V((0, 0, z)), 0.0575, 0.0575, 0.012, seg=26)
-    objet("SET_Bidon", bm, [M["zinc"]], lisse=True)
-
-
-def tabouret(M):
-    """Un petit tonneau qui sert de tabouret : plein, il cache toute la lumière
-    (des pieds la laisseraient passer). 34 cm de large, 45 de haut."""
+    boite(bm, V((pied.x, pied.y, 0.055)), (0.32, 0.05, 0.03), rot=tour)
+    cylindre(bm, pied + axe * 0.62, 0.012, 0.012, axe.length * 1.24, rot=orienter(axe), seg=12)
+    objet("SET_Balai", bm, [M["M_Bois_Meuble"]])
     bm = bmesh.new()
-    n = 14
-    for k in range(n):                                  # les douves
-        a = 2 * math.pi * k / n
-        boite(bm, V((0.146 * math.cos(a), 0.146 * math.sin(a), 0.2)), (0.024, 0.066, 0.4), rot=Matrix.Rotation(a, 4, "Z"))
-    cylindre(bm, V((0, 0, 0.2)), 0.14, 0.14, 0.4, seg=28)
-    objet("OBJ_Tabouret", bm, [M["M_Bois_Meuble"]], collection="OBJ", sans_collision=1)
-    bm = bmesh.new()
-    for z in (0.07, 0.33):
-        cylindre(bm, V((0, 0, z)), 0.165, 0.165, 0.03, seg=32)
-    objet("OBJ_Tabouret_Cercles", bm, [M["M_Laiton_Vieux"]], collection="OBJ", sans_collision=1, lisse=True)
-    bm = bmesh.new()
-    cylindre(bm, V((0, 0, 0.41)), 0.17, 0.17, 0.04, seg=32)
-    ellipsoide(bm, V((0, 0, 0.428)), (0.168, 0.168, 0.022), seg=32, anneaux=8)
-    objet("OBJ_Tabouret_Coussin", bm, [M["coussin"]], collection="OBJ", sans_collision=1, lisse=True)
-    for nom in ("OBJ_Tabouret", "OBJ_Tabouret_Cercles", "OBJ_Tabouret_Coussin"):
-        bpy.data.objects[nom].location = (1.52, 3.62, 0.0)
+    boite(bm, V((pied.x, pied.y, 0.02)), (0.31, 0.045, 0.04), rot=tour)
+    objet("SET_Balai_Brosse", bm, [M["cagette"]])
 
 
 def dans_le_faisceau(M):
@@ -303,7 +285,7 @@ def dans_le_faisceau(M):
     ellipsoide(bm, V((1.58, 0.86, 0.15)), (0.055, 0.055, 0.05), seg=18, anneaux=8)
     cylindre(bm, V((1.47, 0.88, 0.17)), 0.016, 0.012, 0.2, rot=orienter(V((0.9, -0.2, 0.35))), seg=10, mi=1)
     objet("SET_Legumes", bm, [M["legume"], M["vert"]], lisse=True)
-    # Un seau de zinc.
+    # Un seau de zinc : dessiné ici, le jeu le range dans le placard (_seau).
     c = V((1.3, 1.6, 0))
     bm = bmesh.new()
     cylindre(bm, c + V((0, 0, 0.15)), 0.075, 0.09, 0.3, seg=26)
@@ -413,9 +395,8 @@ def construire():
     plan_de_travail(M)
     egouttoir(M)
     frigo(M)
-    tabouret(M)
     banc(M)
-    bidon(M)
+    balai(M)
     dans_le_faisceau(M)
     buffet(M)
     murs_habites(M)

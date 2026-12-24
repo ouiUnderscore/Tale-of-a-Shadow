@@ -158,6 +158,9 @@ enum Form { FLAT, HUMAN }
 ## Nouvelle commande (refonte du 23/12) : maintenir la touche et diriger la
 ## tête soi-même (voir EtirementDirige). Faux : l'ancien glissement automatique.
 @export var etirer_dirige: bool = false
+## Dirigé : de quel côté qu'on regarde, l'ombre où l'on part finit avant cette
+## distance (m). Dehors, les ombres sont plus larges.
+@export var etirer_demi_largeur: float = 0.7
 ## Vitesse de la tête quand on la dirige, en m/s.
 @export var vitesse_tension: float = 2.0
 
@@ -250,6 +253,7 @@ var indice_etirer: bool = false
 ## Le chemin de l'aperçu, depuis la flaque (vide : aucun étirement utile).
 var apercu_chemin := PackedVector3Array()
 ## Longueur minimale d'un chemin pour qu'on le montre (m, échelle 1).
+const APERCU_DIRIGE := 7.0   # longueur d'ombre éclairée d'avance, à l'échelle 1 (m)
 const APERCU_MIN := 0.5
 var _trace: TraceEtirement
 var _dirige: EtirementDirige
@@ -424,8 +428,10 @@ func _physics_process(delta: float) -> void:
 		return
 	_update_focus()
 	_sonder_etirement(delta)
+	if _dirige:
+		_dirige.tendre_un_doigt(apercu_chemin)
 	if _trace:
-		_trace.montrer(apercu_chemin, min_scale * BLOB_DIAMETER * echelle * 0.8)
+		_trace.montrer(apercu_chemin, echelle * (0.28 if _dirige else min_scale * BLOB_DIAMETER * 0.8))
 	# Debout dans la lumière, on retombe en flaque, mais pas sur un simple
 	# éclat (un éclair par la fenêtre) : il faut y rester `delai_retombee`.
 	_eclaire_debout = _eclaire_debout + delta if form == Form.HUMAN and is_lit else 0.0
@@ -587,6 +593,16 @@ func placer(position: Vector3, vers: Vector3) -> void:
 		_action_lacet = _visual.rotation.y
 
 
+## Mise en scène : la lumière lui prend un peu d'encre, sans la tuer.
+func entamer(part: float) -> void:
+	_set_ink(maxf(ink - part, 0.3))
+
+
+## La flaque s'écrase et reprend sa place, comme en retombant (rendu seulement).
+func ecraser(force: float) -> void:
+	_splat = maxf(_splat, force)
+
+
 ## Bloque les commandes pendant au moins `duree` secondes (mise en scène).
 func bloquer_commandes(duree: float) -> void:
 	_action_restante = maxf(_action_restante, duree)
@@ -662,6 +678,8 @@ func _set_ink(value: float) -> void:
 
 func _die() -> void:
 	reformer()
+	apercu_chemin = PackedVector3Array()
+	_trace.montrer(apercu_chemin, 0.0)
 	_drop_possession()
 	release()
 	set_form(Form.FLAT, true)
@@ -681,6 +699,8 @@ func _refresh_input_basis(input: Vector2) -> void:
 		return
 	_last_camera = camera
 	var forward := -camera.global_basis.z
+	if camera is FixedCamera and etiree:
+		forward = (camera as FixedCamera).regard_du_plan()
 	forward.y = 0.0
 	if forward.length_squared() < 0.0001:
 		# Caméra parfaitement verticale : on se rabat sur son axe "haut".
@@ -1268,7 +1288,7 @@ func essayer_etirer() -> bool:
 		velocity = Vector3.ZERO
 		etiree = true
 		etirement.emit(true)
-		_former_etirement(Vector2(0.6, 1.5))
+		_former_etirement(Vector2(0.5, 0.75))
 		return true
 	if _chemin_ombre == null:
 		_chemin_ombre = CheminOmbre.new(_sensor, seuil_brulure, collision_mask,
@@ -1340,6 +1360,17 @@ func mene_a_une_sortie(p: Vector3) -> bool:
 	return false
 
 
+## Où est la main de l'ombre étirée (dirigé), ou INF : la caméra s'en approche.
+func main_etiree() -> Vector3:
+	return _dirige.main() if _dirige and etiree else Vector3.INF
+
+
+## L'objet que la main étirée peut saisir (dirigé) : le HUD montre sa touche.
+func montrer_prise(g: Grabbable) -> void:
+	focus_activate = null
+	focus_move = g
+
+
 ## La sonde de l'apprentissage : la même exploration qu'un vrai étirement,
 ## un peu à chaque image, sans bouger l'ombre. Relancée quand l'ombre bouge,
 ## et de temps en temps à l'arrêt (un objet poussé change les ombres).
@@ -1350,8 +1381,10 @@ func _sonder_etirement(delta: float) -> void:
 		if _sonde_attente > 0.0:
 			return
 		_sonde_attente = 0.15
-		indice_etirer = sonder_etirement and peut_etirer and form == Form.FLAT and not sur_mur \
-				and not possessed and not is_in_action() and is_on_floor() and _dirige.possible()
+		var libre := peut_etirer and form == Form.FLAT and not sur_mur and not possessed \
+				and not held and not is_in_action() and is_on_floor()
+		apercu_chemin = _dirige.apercu(APERCU_DIRIGE * echelle) if libre and apercu_etirement else PackedVector3Array()
+		indice_etirer = sonder_etirement and apercu_chemin.size() > 1
 		return
 	if not (sonder_etirement or apercu_etirement) or not peut_etirer or form != Form.FLAT or etiree \
 			or held or sur_mur or possessed or is_in_action() or not is_on_floor():
