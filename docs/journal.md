@@ -1322,3 +1322,4 @@ fait, et la correction.
 **Ce que l'IA a mal fait.**
 - L'ancienne vue avait déjà de la profondeur et de la pluie : elle avait soigné l'effet, pas l'image, des arbres en forme de sucettes.
 - Première version : un ciel noir, puis une clôture bordée de blanc.
+- Le palier (même jour) : son image était trop petite pour la vitre, ses bords s'étiraient en bandes. On y voit maintenant la forêt et l'œil de la tempête, qui tourne : `docs/screens/2026-12-25_palier_fenetre.jpg`.

@@ -108,7 +108,7 @@ Même scène que le salon (touche 2). Décor : `tools/blender/hall_refonte.py`.
 - **La lune** tombe en bandes sur le bas de l'escalier. Elle entrait aussi au salon, par la baie : un toit de terrasse et un auvent l'arrêtent.
 - **L'escalier** se monte et se descend. En haut, on passe en flaque sous la porte de la salle de bain.
 - **Le perron éteint** : la première fois qu'on revient sans le courant de l'entrée, un plan court montre la vitre noire de la porte, puis son jour, encore trop fin.
-- **Pas encore là** : l'œil de la tempête par la fenêtre du palier.
+- **L'œil de la tempête** par la fenêtre du palier (25/12) : il tourne au-dessus de la forêt, là où finit le jardin.
 
 ## « S'étirer » et la cuisine (décidé le 23/12)
 

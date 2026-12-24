@@ -108,7 +108,9 @@ const LANTERNE := {
 	false: preload("res://assets/levels/salon_refonte/vue_lanterne_eteinte_1k.png"),
 }
 
-const FOND_PALIER := preload("res://assets/levels/hall/hall_vue_palier_diff_1k.jpg")
+const FORET_PALIER := preload("res://assets/levels/hall_refonte/vue_palier_foret_1k.png")
+const JARDIN_PALIER := preload("res://assets/levels/hall_refonte/vue_palier_jardin_1k.png")
+const TEMPETE := preload("res://shaders/tempete_vitre.gdshader")
 const LARGEUR_PORTE := 0.8
 const RAYON_POUF := 0.25
 
@@ -179,6 +181,9 @@ var _tableau: Interactable
 ## Le verrou de la porte du hall : la main étirée l'attrape (Grabbable).
 var _verrou: CharacterBody3D
 var _lune: DirectionalLight3D
+var _ciel: ShaderMaterial
+var _vue_ciel: SubViewport
+var _phase := 0.0
 @onready var bain := $Bain as Piece
 ## Dans le hall : à l'étage ?
 var _en_haut := false
@@ -424,6 +429,11 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	if _ciel:
+		# L'orage tourne ; vu d'en bas, il se fige (rien à calculer).
+		_phase += delta * 0.05
+		_ciel.set_shader_parameter(&"phase", _phase)
+		_vue_ciel.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _en_haut else SubViewport.UPDATE_DISABLED
 	if niveau and _tele:
 		_regler_exposition(delta)
 	if _tele == null or not _tele.visible:
@@ -1272,7 +1282,11 @@ func _hall() -> void:
 	_mat_vitre.emission_energy_multiplier = lueur_vitre
 	vitre.material_override = _mat_vitre
 	var palier := find_child("SET_Fenetre_Palier_Vitre", true, false) as MeshInstance3D
-	poser_vue(palier, FOND_PALIER, null, 0.5).set_shader_parameter(&"profondeur", 6.0)
+	var vue_palier := poser_vue(palier, _ciel_du_palier(), null, 0.6, JARDIN_PALIER)
+	var plans_palier := {profondeur = 27.0, etendue = 6.56, a_milieu = true, milieu = FORET_PALIER, milieu_eteint = FORET_PALIER,
+			profondeur_milieu = 14.0, etendue_milieu = 6.05, profondeur_proche = 10.0, etendue_proche = 4.95, balancement = 0.0}
+	for p in plans_palier:
+		vue_palier.set_shader_parameter(p, plans_palier[p])
 	for d in [["SET_Fuite", "DecorHall"], ["SET_Fuite_Bain", "Bain/Decor"], ["SET_Fuite_Cave", "DecorCave"]]:
 		var f := Fuite.new()
 		f.name = String(d[0]).trim_prefix("SET_")
@@ -1376,6 +1390,35 @@ func _cameras() -> void:
 	_zone("Cave", "Marchepied", Vector3(10.2, -2.2, -5.6), Vector3(0.6, 1.0, 0.8))
 	# En haut du marchepied, le tableau de près.
 	_camera("Tableau", _m(10.19, 4.85, -0.55), _m(10.19, 5.98, -1.25), Vector3(10.2, -1.1, -5.7), Vector3(0.6, 1.2, 0.9), 62.0, 0.15)
+
+
+## Le ciel par la fenêtre du palier : l'orage qui tourne autour de son œil, là où
+## il est au-dessus du jardin. Une petite image à part, que la vitre met au loin.
+func _ciel_du_palier() -> Texture2D:
+	var vue := SubViewport.new()
+	vue.name = "CielPalier"
+	vue.size = Vector2i(512, 622)
+	vue.own_world_3d = true
+	vue.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(vue)
+	_vue_ciel = vue
+	var toile := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.4, 1.7)
+	toile.mesh = quad
+	_ciel = ShaderMaterial.new()
+	_ciel.shader = TEMPETE
+	_ciel.set_shader_parameter(&"taille", quad.size)
+	_ciel.set_shader_parameter(&"oeil", Vector2(0.59, 0.72))
+	_ciel.set_shader_parameter(&"intensite", 4.0)
+	toile.material_override = _ciel
+	vue.add_child(toile)
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = quad.size.y
+	cam.position.z = 1.0
+	vue.add_child(cam)
+	return vue.get_texture()
 
 
 func _camera(nom: String, place: Vector3, vise: Vector3, milieu: Vector3, taille: Vector3,

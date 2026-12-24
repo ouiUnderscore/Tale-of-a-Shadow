@@ -13,6 +13,12 @@ const VUES := {
 	&"baie": {vitre = Vector3(2.4, 1.35, 0.0), taille = Vector2(2.9, 1.8), oeil = Vector3(0.0, 0.75, 6.0), largeur = 1280,
 		lanterne = Vector3(0.95, 0.6, -1.0), dossier = "res://assets/levels/salon_refonte/",
 		plans = {loin = [13.0, 60.0, 14.0, 3.0], milieu = [0.3, 12.5, 6.0, 0.8]}},
+	# Du palier, la caméra du jeu est à 8 m : l'œil d'ici, plus près, fait tenir
+	# dans la vitre la clôture et le ciel (`recul_jeu` rend sa taille au plan). Le
+	# ciel n'est pas photographié : il tourne (salon_refonte.gd, _ciel_du_palier).
+	&"palier": {vitre = Vector3(6.05, 4.15, 0.0), taille = Vector2(1.4, 1.7), oeil = Vector3(0.0, 0.05, 4.0), largeur = 900,
+		recul_jeu = 8.0, dossier = "res://assets/levels/hall_refonte/",
+		plans = {foret = [13.0, 24.0, 14.0, 3.0], jardin = [1.2, 12.5, 10.0, 0.8]}},
 }
 
 var _jardin: Node
@@ -61,7 +67,8 @@ func _vue(nom: StringName, v: Dictionary) -> void:
 	lampe.omni_range = 9.0
 	lampe.shadow_enabled = true
 	root.add_child(lampe)
-	lampe.global_position = v.vitre + v.lanterne
+	if v.has("lanterne"):
+		lampe.global_position = v.vitre + v.lanterne
 	var cam := Camera3D.new()
 	sv.add_child(cam)
 	cam.global_position = v.vitre + v.oeil
@@ -81,7 +88,7 @@ func _vue(nom: StringName, v: Dictionary) -> void:
 		cam.set_frustum(cadre.y * k, Vector2(-v.oeil.x, -v.oeil.y) * k, pres, recul + float(p[1]))
 		for allumee in ([true, false] if plan == &"milieu" else [false]):
 			lampe.visible = allumee
-			lune.light_energy = 0.2 if plan == &"loin" else 0.5
+			lune.light_energy = 0.5 if plan in [&"milieu", &"jardin"] else 0.2
 			env.background_color = Color.BLACK
 			var im := await _photo(sv)
 			var suite := "" if plan != &"milieu" else ("_allumee" if allumee else "_eteinte")
@@ -94,7 +101,7 @@ func _vue(nom: StringName, v: Dictionary) -> void:
 				env.background_energy_multiplier = 1.0
 			var chemin: String = "%svue_%s_%s%s_1k.png" % [v.dossier, nom, plan, suite]
 			im.save_png(chemin)
-			print("L ", chemin, "  etendue ", snappedf(MARGE * (recul + p[2]) / recul, 0.001), "  profondeur ", p[2])
+			print("L ", chemin, "  etendue ", snappedf(MARGE * (v.get("recul_jeu", recul) + p[2]) / v.get("recul_jeu", recul), 0.001), "  profondeur ", p[2])
 	sv.queue_free()
 	lune.queue_free()
 	lampe.queue_free()
