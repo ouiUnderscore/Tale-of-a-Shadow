@@ -9,6 +9,9 @@ extends Node3D
 ## capuche suit avec un ressort (elle traîne derrière en course, se soulève
 ## à la chute, balance quand l'ombre tourne).
 ##
+## Objet saisi (`held` de l'ombre) : mains à plat dessus, corps penché dans
+## l'effort, en avant quand on pousse, en arrière quand on tire.
+##
 ## Actions (`jouer_action`) : poses clés jouées par-dessus l'animation de base,
 ## ex. « pousser » (élan, poussée bras tendus, regard qui suit la chute).
 ##
@@ -36,6 +39,9 @@ var _last_yaw: float = 0.0
 var _blink_in: float = 2.0
 var _blink: float = 0.0
 var _bouge: float = 0.0           # 0 = arrêt, 1 = en marche (lissé, pas d'à-coup)
+var _tient: float = 0.0           # 0 = mains libres, 1 = sur un objet saisi
+var _cote: float = 0.0            # objet mené de côté : -1 à gauche, 1 à droite
+var _tire: float = 0.0            # 0 = pousse, 1 = tire à reculons
 var _reception: float = 0.0       # écrasement à l'atterrissage, retombe vite
 var _au_sol_avant := true
 var _regard := Vector2.ZERO       # où regarde la tête au repos (lacet, tangage)
@@ -236,9 +242,21 @@ func _process(delta: float) -> void:
 	# Taille du personnage : vitesses en √echelle, foulées en echelle.
 	var e: float = _body.get(&"echelle") if _body.get(&"echelle") != null else 1.0
 	var gait := clampf(speed / (5.5 * sqrt(e)), 0.0, 1.0)   # 0 = arrêt, 1 = sprint
+	var tient: bool = _body.get(&"held") != null
+	var devant := v.dot(-global_basis.z.normalized())
+	var lateral := v.dot(global_basis.x.normalized())
+	var recule := tient and devant < -0.3 * speed and speed > 0.05
+	_tient = move_toward(_tient, 1.0 if tient else 0.0, delta * 5.0)
+	if tient and speed > 0.05:
+		_tire = move_toward(_tire, 1.0 if recule else 0.0, delta * 5.0)
+	var cote_voulu := lateral / speed if tient and speed > 0.05 else 0.0
+	_cote = move_toward(_cote, cote_voulu, delta * 5.0)
+	var effort := _tient * _tient * (3.0 - 2.0 * _tient)
 	if on_floor:
 		var avant := _phase
-		_phase = fmod(_phase + speed / e * stride_frequency * TAU * delta / 2.0, TAU)
+		# À reculons, les jambes repassent la foulée à l'envers.
+		var sens := -1.0 if recule else 1.0
+		_phase = fposmod(_phase + sens * speed / e * stride_frequency * TAU * delta / 2.0, TAU)
 		# Un pied se pose à chaque demi-tour de phase (0 et PI).
 		if speed > 0.05 and floori(avant / PI) != floori(_phase / PI):
 			pas_pose.emit(gait)
@@ -257,7 +275,9 @@ func _process(delta: float) -> void:
 	var rec := _reception * _reception * (3.0 - 2.0 * _reception)
 
 	# Penché en avant en courant (vers -Z, l'avant du modèle).
-	_lean = lerpf(_lean, -0.35 * gait - 0.08 * moving, k)
+	var penche_corps := -0.35 * gait - 0.08 * moving
+	penche_corps = lerpf(penche_corps, lerpf(-0.14 - 0.3 * moving * (1.0 - 0.6 * absf(_cote)), -0.05 + 0.3 * moving, _tire), effort)
+	_lean = lerpf(_lean, penche_corps, k)
 	_model.rotation.x = _lean
 	# Respiration, rebond à chaque pas, transfert de poids au repos.
 	var calme := 1.0 - gait
@@ -270,7 +290,8 @@ func _process(delta: float) -> void:
 	var vr := angle_difference(_last_yaw, yaw_now) / maxf(delta, 1e-4)
 	_roulis = lerpf(_roulis, clampf(-vr * 0.05 * moving, -0.2, 0.2) + appui * 0.035
 			+ sin(_phase) * 0.04 * moving, 1.0 - exp(-6.0 * delta))
-	_model.rotation.z = _roulis
+	# De côté, il pèse de l'épaule dans le sens où il va.
+	_model.rotation.z = _roulis - 0.2 * _cote * moving * effort
 
 	# Saut : montée = jambes repliées, bras levés ; descente = bras écartés.
 	var rising := clampf(v.y / (4.0 * sqrt(e)), 0.0, 1.0) * _air
@@ -285,7 +306,10 @@ func _process(delta: float) -> void:
 		var cuisse := swing * sgn + tuck * (1.0 if c == "L" else 0.6) + rec * 0.55 + repos
 		var genou := -ampleur * (0.2 + 0.85 * maxf(0.0, cos(_phase + (0.0 if c == "L" else PI))))
 		genou -= tuck * 1.4 + 0.1 * calme * (1.0 - moving) + rec * 1.0 + repos * 1.6
-		_pose("Thigh_" + c, Vector3(cuisse, 0, 0), k)
+		# De côté, les jambes s'écartent et se rejoignent au lieu de croiser.
+		var ouvert := (0.16 + 0.22 * sin(_phase)) * absf(_cote) * moving * effort
+		cuisse = lerpf(cuisse, 0.2, absf(_cote) * moving * effort)
+		_pose("Thigh_" + c, Vector3(cuisse, 0, -ouvert * sgn), k)
 		_pose("Shin_" + c, Vector3(genou, 0, 0), k)
 		_pose("Foot_" + c, Vector3(-(cuisse + genou) * 0.5, 0, 0), k)
 
@@ -294,10 +318,17 @@ func _process(delta: float) -> void:
 		var bras := -swing * sgn * 0.85 + rising * 1.2 + sin(_time * 1.3 + sgn) * 0.06 * calme * (1.0 - moving)
 		bras += rec * 0.35
 		var ecart := (falling * 0.9 + rec * 0.5 + 0.1 + 0.03 * souffle * (1.0 - moving)) * (-1.0 if c == "L" else 1.0)
-		_pose("UpperArm_" + c, Vector3(bras, 0, ecart), k)
 		var coude := 0.2 + 0.35 * moving + 0.45 * gait + rising * 0.5 + maxf(0.0, -swing * sgn) * 0.4
+		var main := 0.2 * gait - 0.1 * falling + 0.15 * sin(_time * 0.9 + sgn) * (1.0 - moving)
+		# Mains sur l'objet : bras à l'horizontale quel que soit le penché du
+		# corps, tendus par l'effort, avec un à-coup à chaque pas.
+		bras = lerpf(bras, 1.5 - _lean + 0.05 * swing * sgn, effort)
+		ecart = lerpf(ecart, 0.1 * (-1.0 if c == "L" else 1.0), effort)
+		coude = lerpf(coude, lerpf(0.45, 0.12, moving) + 0.12 * absf(sin(_phase)) * moving, effort)
+		main = lerpf(main, -1.0, effort)
+		_pose("UpperArm_" + c, Vector3(bras, 0, ecart), k)
 		_pose("Forearm_" + c, Vector3(coude, 0, 0), k)
-		_pose("Hand_" + c, Vector3(0.2 * gait - 0.1 * falling + 0.15 * sin(_time * 0.9 + sgn) * (1.0 - moving), 0, 0), k)
+		_pose("Hand_" + c, Vector3(main, 0, 0), k)
 
 	# Tronc : respiration, torsion contraire aux hanches en marchant, buste qui
 	# se ramasse à la réception.

@@ -41,6 +41,7 @@ var _duree := 0.0
 var _fov0 := 0.0
 var _fov1 := 0.0
 var _ralenti: Tween
+var _secousse: Tween
 ## Les zones de caméra du niveau, coupées pendant la cinématique (sinon elles
 ## rendent la main à leur caméra à l'image suivante).
 var _zones: Array[Node] = []
@@ -101,6 +102,16 @@ func plan(position: Vector3, cible: Variant, duree: float, ouverture: float = -1
 	_fov1 = fov if ouverture < 0.0 else ouverture
 	_duree = maxf(duree, 0.001)
 	_t = 0.0
+
+
+## La maison tremble : l'image bouge de `force` mètres, et se calme.
+func secouer(force: float, duree: float) -> void:
+	if _secousse:
+		_secousse.kill()
+	_secousse = create_tween()
+	_secousse.tween_method(func(f: float):
+		_cam.h_offset = f * randf_range(-1.0, 1.0)
+		_cam.v_offset = f * randf_range(-1.0, 1.0), force, 0.0, duree)
 
 
 ## Arrêt sur image (`gel` s réelles) puis ralenti (`echelle`, `duree` s réelles).

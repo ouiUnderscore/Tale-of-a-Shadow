@@ -39,13 +39,39 @@ func _run() -> void:
 	print("== La fuite ne vient qu'après le tour du hall")
 	var eau: Array = _piece._fuites
 	_check(not _piece.fuite_venue and eau[0].front < 0.0 and eau[2].front < 0.0, "au début, pas d'eau dans le hall")
-	_poser(4.05, 5.4)
+	_check(not bain.eau and not bain.get_node("GouttesPommeau").emitting and not bain._mitigeur.monitorable, "l'eau est coupée : la douche ne donne rien")
+	_poser(4.05, 4.2)
 	await _frames(60)
-	_check(not _piece.fuite_venue, "l'entrée vue, toujours rien")
-	_poser(4.95, 5.5)
+	_check(not _piece.fuite_venue, "loin de la porte, toujours rien")
+	_poser(4.2, 5.4)
+	_ombre.set_form(ShadowController.Form.HUMAN, true)
 	await _frames(20)
-	_check(_piece.fuite_venue and _niveau.find_child("CinematiqueFuite", true, false) != null, "la porte de la cave vue aussi : l'eau descend l'escalier")
-	await _frames(100)
+	_check(_piece.fuite_venue and _niveau.find_child("CinematiqueFuite", true, false) != null, "près de la porte d'entrée, un plan")
+	var perron: float = _piece._perron.light_energy
+	await _frames(170)
+	_check(_piece._perron.light_energy < 0.3 * perron, "la poussière du corps voile le perron")
+	var volant: Node3D = _piece.find_child("OBJ_Vanne", true, false)
+	_check(_ombre.form == ShadowController.Form.FLAT, "debout, elle se remet en flaque pour grimper")
+	var grimpe := false
+	for i in 900:
+		if bain._force_jet == 1.0:
+			break
+		if not _ombre.visible and not grimpe:
+			grimpe = true
+			_check(absf(volant.rotation.z) < 0.3, "elle se hisse à la vanne, encore fermée")
+		await physics_frame
+	_check(grimpe and absf(volant.rotation.z) > 4.0, "la vanne cède sous son poids")
+	_check(_ombre.visible and not _ombre.is_dead and _ombre.global_position.y < 0.1, "et elle retombe au sol, en flaque")
+	_check(is_equal_approx(_piece._perron.light_energy, perron), "la lumière est revenue")
+	await _frames(20)
+	_check(bain._jet.emitting and bain._force_jet == 1.0 and eau[1].front > 0.0 and eau[0].front < 0.0, "d'abord là-haut : le raccord du tuyau lâche, l'eau part de là")
+	_check(_piece.lieu == &"hall" and _eclaire(bain) > 0, "la salle de bain s'éclaire le temps du plan")
+	for i in 900:
+		if eau[0].front > 0.0:
+			break
+		await physics_frame
+	_check(_eclaire(bain) == 0 and _piece._lune.visible, "puis s'éteint : retour au hall")
+	await _frames(110)
 	var mi: float = eau[0].front
 	_check(mi > 1.0 and mi < eau[0].chemin_au_pied, "marche après marche (%.1f m sur %.1f)" % [mi, eau[0].bout])
 	await _attendre_la_main()
@@ -58,19 +84,45 @@ func _run() -> void:
 	await _aller(6.98, 5.45, 200)
 	_check(_piece.lieu == &"bain" and not _ombre.is_dead, "en flaque, sous sa porte (x %.2f, encre %.2f)" % [_x(), _ombre.ink])
 	await _frames(20)
-	_check(_niveau.find_child("CinematiqueBain", true, false) != null, "un plan montre la douche, puis le miroir")
-	var creux := 9.0
-	for i in 660:
+	_check(_niveau.find_child("CinematiqueBain", true, false) != null, "un plan montre le grand reflet, puis la bonde")
+	var grand := 1.0
+	var petit := [9.0, 0.0]
+	for i in 900:
 		await physics_frame
-		creux = minf(creux, _piece.bain._reflet.light_energy)
-	_check(creux < 0.5 * _piece.bain._energie_nette, "une bouffée y fait baisser le reflet (%.1f sur %.1f)" % [creux, _piece.bain._energie_nette])
+		grand = minf(grand, bain._reflet.light_energy / bain._energie_nette)
+		petit = [minf(petit[0], bain._reflet_petit.light_energy), maxf(petit[1], bain._reflet_petit.light_energy)]
+	_check(grand > 0.98, "le grand reflet ne bouge pas : pas de solution donnée (%.3f)" % grand)
+	_check(petit[0] < 0.1 and petit[1] > 1.2, "le petit miroir se voile et redevient net (reflet de %.2f à %.2f)" % petit)
 	await _attendre_la_main()
-	_check(not _piece._perron.visible and not _piece._lune.visible and _eclaire(bain) == 3, "ici n'éclairent que la lune du toit, son reflet et leur renvoi")
+	_check(not _piece._perron.visible and not _piece._lune.visible and _eclaire(bain) == 5, "ici n'éclairent que la lune, ses deux reflets et leur renvoi")
 
-	bain._attente = 9999.0
-	if bain._souffle:
-		bain._souffle.kill()
-	bain.poser_buee(0.0)
+	print("== Le petit miroir")
+	bain.eau = false        # on tient le voile à la main
+	var rond := [0.0, 0.0]
+	for k in 2:
+		bain.poser_petit_voile(float(k))
+		await _frames(2)
+		for i in 9:
+			for j in 12:
+				rond[k] = maxf(rond[k], _l(1.6 + 0.1 * i, 0.0, -1.0 - 0.1 * j))
+	_check(rond[0] > 0.6 and rond[1] < 0.1, "net, son rond brûle (%.2f) ; voilé, c'est la pénombre (%.3f)" % rond)
+	for k in 2:
+		bain.poser_petit_voile(float(k))
+		await _poser_b(Vector3(1.4, 0.0, -1.6))
+		_ombre.ink = 1.0
+		await _frames(20)
+		var bas_encre := 1.0
+		for i in 300:
+			if _local().x > 2.5 or _ombre.is_dead:
+				break
+			_diriger(_b(Vector3(2.7, 0.0, -1.6)) - _ombre.global_position)
+			await physics_frame
+			bas_encre = minf(bas_encre, _ombre.ink)
+		_relacher()
+		if k == 0:
+			_check(not _ombre.is_dead and bas_encre < 0.9 and bas_encre > 0.3, "le traverser net fait mal sans tuer (encre %.2f)" % bas_encre)
+		else:
+			_check(bas_encre > 0.98, "voilé, on passe sans rien perdre (encre %.2f)" % bas_encre)
 
 	print("== La lumière")
 	var trou := 9.0
@@ -105,22 +157,22 @@ func _run() -> void:
 			fond = maxf(fond, _l(2.55 + 0.15 * i, 0.2, -2.55 - 0.25 * j))
 	_check(fond < 0.02, "derrière le rideau, le noir total (%.3f au plus)" % fond)
 
-	print("== Le reflet brûle, même pendant une bouffée")
+	print("== Le grand reflet brûle")
 	var morts: Array[Vector3] = []
 	_ombre.died.connect(func() -> void: morts.append(_local()))
-	bain.poser_buee(bain.buee_bouffee)
-	var creuse := 9.0
-	for k in 22:
-		var l := 0.0
-		for i in 13:
-			l = maxf(l, _l(3.0 + 0.1 * i, 0.0, -1.33 - 0.05 * k))
-		creuse = minf(creuse, l)
-	_check(creuse > 0.12, "au plus fort de la bouffée, la bande reste fermée (au moins %.2f)" % creuse)
 	await _poser_b(Vector3(2.4, 0.0, -1.5))
 	await _vers(_b(Vector3(4.5, 0.0, -1.85)), 300)
 	_check(morts.size() == 1 and morts[0].x > 2.9, "la traverser tue (%s)" % [morts])
-	await _frames(200)
-	bain.poser_buee(0.0)
+	bain.eau = true
+	bain._attente_pensee = bain.delai_pensee - 1.0
+	var pense := false
+	for i in 500:
+		await physics_frame
+		pense = pense or _niveau.find_child("Pensee", true, false) != null
+	_check(pense, "elle y repense : la bulle montre le problème")
+	bain.eau = false
+	bain.poser_petit_voile(1.0)
+	await _attendre_la_main()
 	_check(not _ombre.is_dead and _piece.lieu == &"bain", "une mort ramène près de la porte (%s)" % _local())
 	_ombre.ink = 1.0
 

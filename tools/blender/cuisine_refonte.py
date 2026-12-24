@@ -16,8 +16,8 @@ Repère : x_carte = x + 6,4 ; y_carte = y + 2 (tools/plans/carte_maison.py).
     ┌────────┬───égouttoir─ÉVIER──────plaque──┐
   PORTE      │        plan de travail         │
   (cave)     └────────────────────────────────┤
-    │  ╲ombre du tabouret                     │
-    │buffet   ╲___ tabouret     porte ╱ FRIGO │
+    │ (tonneau dans le placard de gauche)     │
+    │buffet  banc     bidon     porte ╱ FRIGO │
     │(horloge)  seau   bouteille      ╱(lampe)│
     │        cagette                          │
     └────────────────────────── panier du chat┘
@@ -56,7 +56,8 @@ PORTE_CAVE = (3.3, 3.9, 2.0)                # y0, y1, hauteur
 FRIGO = (3.95, L, 1.35, 2.05, 1.6)          # façade, dos, y0, y1, hauteur
 CHARNIERE = V((3.93, 2.05, 0.0))
 BATTANT = 0.68
-BUFFET = (0.0, 0.46, 0.55, 1.65, 0.92)
+BUFFET = (0.0, 0.46, 0.55, 1.65, 0.8)      # on y saute depuis le banc
+PLACARD = (1.1, 1.9, 0.65)                  # x0, x1, haut : le tonneau y attend
 JOUR = 0.015
 
 
@@ -126,14 +127,28 @@ def plan_de_travail(M):
     bpy.data.objects.remove(bpy.data.objects["OBJ_Interrupteur_Hotte"])
     # Un socle d'aplomb : la flaque ne se cache pas sous les meubles.
     bpy.data.objects.remove(bpy.data.objects["SET_Meubles_Socle"])
-    cube("SET_Meubles_Socle", PLAN[0], L, PLAN[2], P, 0.0, 0.1, M["noir"])
+    c0, c1, hc = PLACARD
+    cube("SET_Meubles_Socle", c1, L, PLAN[2], P, 0.0, 0.1, M["noir"])
+    # Un placard creux, à gauche de l'évier : le bas du meuble s'arrête à lui.
+    zb = PLAN[4] - 0.04 - B["EVIER"][4]
+    bpy.data.objects.remove(bpy.data.objects["SET_Meubles_Bas"])
+    cube("SET_Meubles_Bas", c1, L, PLAN[2], P, 0.1, zb, M["facade"])
+    cube("SET_Placard_Cote", c0, c0 + 0.02, PLAN[2], P, 0.0, zb, M["facade"])
+    o = bpy.data.objects["SET_Meubles_Poignees"]
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.x + o.location.x < c1 + 0.1], context="VERTS")
+    bm.to_mesh(o.data)
+    bm.free()
+    placard_porte(M)
     # Les portes des meubles bas : des cadres rapportés.
     bm = bmesh.new()
     n, p0, p1 = 6, *B["PLAQUE"]
     for i in range(n):
         xa, xb = PLAN[0] + (L - PLAN[0]) * i / n + 0.03, PLAN[0] + (L - PLAN[0]) * (i + 1) / n - 0.03
-        if xb > p0 and xa < p1:
+        if xb > p0 and xa < p1 or xb < c1:
             continue
+        xa = max(xa, c1 + 0.03)
         for (u0, u1, z0, z1) in ((xa, xb, 0.14, 0.18), (xa, xb, 0.62, 0.66), (xa, xa + 0.04, 0.14, 0.66), (xb - 0.04, xb, 0.14, 0.66)):
             boite(bm, V(((u0 + u1) / 2, PLAN[2] - 0.003, (z0 + z1) / 2)), (u1 - u0, 0.01, z1 - z0))
     objet("SET_Meubles_Cadres", bm, [M["facade"]], sans_collision=1)
@@ -197,6 +212,48 @@ def frigo(M):
         o.location = CHARNIERE
 
 
+def placard_porte(M):
+    """Sa porte, à part : l'origine sur la charnière, à droite. Le jour dessous
+    est celui de la porte de la cave."""
+    c0, c1, hc = PLACARD
+    lg = c1 - c0 - 0.02
+    bm = bmesh.new()
+    boite(bm, V((-lg / 2 - 0.01, 0.01, (hc + JOUR) / 2)), (lg, 0.02, hc - JOUR))
+    a, b_, z0, z1 = -lg + 0.02, -0.04, 0.06, hc - 0.04
+    for (u0, u1, v0, v1) in ((a, b_, z0, z0 + 0.04), (a, b_, z1 - 0.04, z1), (a, a + 0.04, z0, z1), (b_ - 0.04, b_, z0, z1)):
+        boite(bm, V(((u0 + u1) / 2, -0.003, (v0 + v1) / 2)), (u1 - u0, 0.01, v1 - v0))
+    boite(bm, V((-lg + 0.09, -0.014, hc - 0.1)), (0.012, 0.012, 0.1), mi=1)
+    o = objet("OBJ_Placard_Porte", bm, [M["facade"], M["inox"]], collection="OBJ", sans_collision=1)
+    o.location = (c1, PLAN[2] - 0.025, 0.0)
+
+
+def banc(M):
+    """Un petit banc d'enfant : une marche. Ses pieds sont trop fins pour faire
+    une ombre utile ; il n'en fait donc pas du tout."""
+    bm = bmesh.new()
+    boite(bm, V((0, 0, 0.385)), (0.3, 0.24, 0.03))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            cylindre(bm, V((sx * 0.12, sy * 0.09, 0.185)), 0.012, 0.015, 0.37, seg=10)
+        boite(bm, V((sx * 0.12, 0, 0.15)), (0.014, 0.17, 0.016))
+    boite(bm, V((0, 0, 0.15)), (0.23, 0.014, 0.016))
+    o = objet("OBJ_Banc", bm, [M["M_Bois_Meuble"]], collection="OBJ", sans_collision=1, sans_ombre=1)
+    o.location = (0.9, 2.3, 0.0)
+
+
+def bidon(M):
+    """Un bidon de lait : son ombre mène sous la porte du placard."""
+    c = V((2.6, 2.62, 0))
+    bm = bmesh.new()
+    cylindre(bm, c + V((0, 0, 0.17)), 0.055, 0.055, 0.34, seg=26)
+    cylindre(bm, c + V((0, 0, 0.365)), 0.055, 0.034, 0.05, seg=26)
+    cylindre(bm, c + V((0, 0, 0.41)), 0.034, 0.036, 0.04, seg=22)
+    cylindre(bm, c + V((0, 0, 0.44)), 0.042, 0.04, 0.02, seg=22)
+    for z in (0.02, 0.33):
+        cylindre(bm, c + V((0, 0, z)), 0.0575, 0.0575, 0.012, seg=26)
+    objet("SET_Bidon", bm, [M["zinc"]], lisse=True)
+
+
 def tabouret(M):
     """Un petit tonneau qui sert de tabouret : plein, il cache toute la lumière
     (des pieds la laisseraient passer). 34 cm de large, 45 de haut."""
@@ -216,7 +273,7 @@ def tabouret(M):
     ellipsoide(bm, V((0, 0, 0.428)), (0.168, 0.168, 0.022), seg=32, anneaux=8)
     objet("OBJ_Tabouret_Coussin", bm, [M["coussin"]], collection="OBJ", sans_collision=1, lisse=True)
     for nom in ("OBJ_Tabouret", "OBJ_Tabouret_Cercles", "OBJ_Tabouret_Coussin"):
-        bpy.data.objects[nom].location = (2.6, 3.0, 0.0)
+        bpy.data.objects[nom].location = (1.52, 3.62, 0.0)
 
 
 def dans_le_faisceau(M):
@@ -266,20 +323,20 @@ def buffet(M):
     bm = bmesh.new()
     ym = (y0 + y1) / 2
     for (ya, yb) in ((y0 + 0.03, ym - 0.015), (ym + 0.015, y1 - 0.03)):
-        for (za, zb) in ((0.08, 0.62), (0.67, 0.86)):
+        for (za, zb) in ((0.08, 0.52), (0.57, h - 0.05)):
             for (u0, u1, v0, v1) in ((ya, yb, za, za + 0.04), (ya, yb, zb - 0.04, zb), (ya, ya + 0.04, za, zb), (yb - 0.04, yb, za, zb)):
                 boite(bm, V((x1 + 0.004, (u0 + u1) / 2, (v0 + v1) / 2)), (0.012, u1 - u0, v1 - v0))
     objet("SET_Buffet_Cadres", bm, [M["facade"]], sans_collision=1)
     bm = bmesh.new()
-    for (y, z) in ((ym - 0.06, 0.4), (ym + 0.06, 0.4), ((y0 + ym) / 2, 0.765), ((ym + y1) / 2, 0.765)):
+    for (y, z) in ((ym - 0.06, 0.34), (ym + 0.06, 0.34), ((y0 + ym) / 2, 0.66), ((ym + y1) / 2, 0.66)):
         ellipsoide(bm, V((x1 + 0.018, y, z)), (0.014, 0.014, 0.014), seg=12, anneaux=6)
     objet("SET_Buffet_Boutons", bm, [M["M_Laiton_Vieux"]], sans_collision=1, lisse=True)
     # Dessus : des assiettes, une coupe de fruits.
     bm = bmesh.new()
     for k in range(5):
-        cylindre(bm, V((0.22, 0.82, h + 0.008 + 0.014 * k)), 0.09, 0.12, 0.012, seg=28)
+        cylindre(bm, V((0.22, 0.74, h + 0.008 + 0.014 * k)), 0.09, 0.12, 0.012, seg=28)
     objet("SET_Assiettes", bm, [M["blanc"]], lisse=True)
-    c = V((0.24, 1.32, h))
+    c = V((0.24, 1.42, h))
     bm = bmesh.new()
     cylindre(bm, c + V((0, 0, 0.035)), 0.07, 0.13, 0.07, seg=24)
     for (dx, dy, r, mi) in ((0, 0, 0.045, 1), (0.06, 0.03, 0.04, 2), (-0.05, 0.04, 0.042, 1), (0.02, -0.06, 0.038, 2)):
@@ -357,6 +414,8 @@ def construire():
     egouttoir(M)
     frigo(M)
     tabouret(M)
+    banc(M)
+    bidon(M)
     dans_le_faisceau(M)
     buffet(M)
     murs_habites(M)

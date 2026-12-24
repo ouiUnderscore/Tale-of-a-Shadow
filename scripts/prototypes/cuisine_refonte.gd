@@ -20,7 +20,12 @@ const EVIER := Vector3(8.85, 5.67, 0.76)
 ## Sur le robinet, au sortir du tuyau : assez clair pour lire l'encre du bras.
 @export var oeil_robinet := Vector2(3.2, 0.3)
 
+## Sur la porte de la cave, dans l'ombre du tabouret.
+@export var oeil_but := Vector2(1.15, 0.8)
+
 var robinet: Robinet
+var _sur_la_porte := false
+var _sur_le_morceau := false
 var _env: Environment
 var _jaillit := false
 
@@ -40,7 +45,7 @@ func _preparer() -> void:
 
 
 func _entrer() -> void:
-	ombre.peut_etirer = Monde.a(&"etirer")   # appris ici, au frigo
+	ombre.peut_etirer = Monde.a(&"etirer")   # appris ici, sur le buffet
 	ombre.sonder_etirement = false
 	Son.ambiance(&"cuisine", 0.0, 1.5)
 	if arrivee == &"Entree_Bonde":
@@ -48,6 +53,32 @@ func _entrer() -> void:
 			_jaillir.call_deferred()
 		else:
 			robinet.ouvrir()
+		_plan_morceau.call_deferred()
+
+
+## À la première arrivée : quelque chose de nous attend, là-haut, sur le buffet.
+func _plan_morceau() -> void:
+	# Une seule fois : après R, on repart du bac sans le revoir.
+	if Monde.a(&"etirer") or Monde.lire("cuisine/morceau_vu", false):
+		return
+	Monde.noter("cuisine/morceau_vu", true)
+	await get_tree().create_timer(0.8).timeout
+	while is_inside_tree() and ombre.is_in_action():
+		await get_tree().process_frame
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null or not is_instance_valid(morceau):
+		return
+	ombre.bloquer_commandes(8.0)
+	var cin := Cinematique.new()
+	cin.name = "CinematiqueMorceauVu"
+	niveau.add_child(cin)
+	cin.demarrer(cam)
+	_sur_le_morceau = true
+	cin.plan(_m(8.0, 3.35, 1.35), _m(MORCEAU.x + 0.1, MORCEAU.y + 0.1, 0.72), 1.5, 42.0)
+	await get_tree().create_timer(3.4).timeout
+	_sur_le_morceau = false
+	await cin.terminer(1.0)
+	ombre.debloquer_commandes()
 
 
 func _jaillir() -> void:
@@ -59,6 +90,10 @@ func _jaillir() -> void:
 	_regler_oeil(1.0)
 	robinet.chassee.connect(func(): _jaillit = false)
 	robinet.jaillir(ombre)
+
+
+func _oeil_du_but(oui: bool) -> void:
+	_sur_la_porte = oui
 
 
 ## Les murs et les meubles sont dans le décor.
@@ -86,6 +121,18 @@ func _tabouret() -> void:
 	_habiller(tabouret, ["OBJ_Tabouret", "OBJ_Tabouret_Cercles", "OBJ_Tabouret_Coussin"])
 
 
+func _banc() -> void:
+	super()
+	banc.get_node("Visuel").free()
+	_habiller(banc, ["OBJ_Banc"])
+
+
+func _placard() -> void:
+	super()
+	(_corps_placard.get_parent() as MeshInstance3D).mesh = null
+	_habiller(_porte_placard, ["OBJ_Placard_Porte"])
+
+
 ## Ces objets du décor ont leur origine sur celle de `porteur`.
 func _habiller(porteur: Node3D, noms: Array) -> void:
 	for nom: String in noms:
@@ -100,6 +147,10 @@ func _regler_oeil(part: float) -> void:
 	var vise := oeil_entrouvert.lerp(oeil_ouvert, x)
 	if _jaillit:
 		vise = oeil_robinet
+	elif _sur_le_morceau:
+		vise = Vector2(oeil_robinet.x, 0.3)
+	elif _sur_la_porte:
+		vise = oeil_but
 	_env.tonemap_exposure = lerpf(_env.tonemap_exposure, vise.x, part)
 	_env.ambient_light_energy = lerpf(_env.ambient_light_energy, vise.y, part)
 

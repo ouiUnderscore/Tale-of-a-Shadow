@@ -32,7 +32,20 @@ func _run() -> void:
 	_piece = _niveau.get_node("Piece")
 	_ombre = _niveau.get_node("Shadow")
 	_capteur = _ombre.get_node("LightSensor")
-	await _frames(70)
+	await _frames(20)
+
+	print("== L'arrivée : de sous la porte de la cuisine, puis la porte du hall")
+	var plan := _niveau.get_node_or_null("CinematiquePalier")
+	_check(plan != null and _ombre.global_position.x > 6.4 and _ombre.is_in_action(),
+			"le plan commence derrière la porte de la cuisine (x %.2f)" % _x())
+	for i in 600:
+		if not _ombre.is_in_action():
+			break
+		await _frames(1)
+	_check(not _ombre.is_in_action() and _ombre.visible and not _ombre.under_cover and absf(_x() - 6.12) < 0.05,
+			"elle est sortie, visible, et l'on reprend la main (x %.2f)" % _x())
+	_check(Monde.lire("cave/palier_vu", false), "une seule fois")
+	await _frames(10)
 
 	print("== Le palier, fusible sur l'entrée")
 	_check(_piece.lieu == &"palier" and _ombre.global_position.y > -0.05, "on arrive sur le palier (%s)" % _ombre.global_position.snapped(Vector3.ONE * 0.01))
@@ -85,21 +98,29 @@ func _run() -> void:
 	var vu := false
 	for i in 900:
 		await physics_frame
+		var cin := _niveau.find_child("CinematiqueCourant", true, false)
+		vu = vu or cin != null
+		if vu and cin == null:
+			break
+	await _frames(10)
+	_check(vu and not _ombre.is_in_action(), "la première fois, on voit le perron et la lanterne s'éteindre ensemble")
+	_check(_piece.fusible == &"salon" and _voyant() == "Salon" and fus.global_position.x > x0 + 0.1, "premier appui : le salon")
+	_check(_l(3.0, 0.0, -2.9) < 0.02 and _marches().max() < 0.02, "toute la cave est noire")
+	await _appui(&"interact")
+	vu = false
+	for i in 900:
+		await physics_frame
 		var cin := _niveau.find_child("CinematiqueAmpoule", true, false)
 		vu = vu or cin != null
 		if vu and cin == null:
 			break
 	await _frames(10)
-	_check(vu and not _ombre.is_in_action(), "la première fois, la caméra suit le câble jusqu'à la tirette")
-	_check(_piece.fusible == &"cave" and _voyant() == "Cave" and fus.global_position.x > x0 + 0.2, "premier appui : la cave")
+	_check(vu and not _ombre.is_in_action(), "puis la caméra suit le câble de l'ampoule jusqu'à la tirette")
+	_check(_piece.fusible == &"cave" and _voyant() == "Cave" and fus.global_position.x > x0 + 0.2, "deuxième appui : la cave")
 	_check(_l(3.0, 0.0, -1.5) > 0.3, "l'ampoule brûle la cave (%.2f)" % _l(3.0, 0.0, -1.5))
 	_check(_l_v(COIN) < 0.02 and _l_v(MARCHES[2]) < 0.02 and not _ombre.is_dead, "le coin et le marchepied restent noirs")
 	_check(_marches().max() > 0.1, "l'escalier brûle (%.2f)" % _marches().max())
 	_check(_lumiere(6.12, 5.6) < 0.02 and _lumiere(5.7, 5.55) < 0.02, "le palier reste noir (%.3f)" % _lumiere(6.12, 5.6))
-	await _appui(&"interact")
-	await _frames(60)
-	_check(_piece.fusible == &"salon" and _voyant() == "Salon", "deuxième appui : le salon")
-	_check(_l(3.0, 0.0, -2.9) < 0.02 and _marches().max() < 0.02, "toute la cave est noire")
 	await _appui(&"interact")
 	await _frames(60)
 	_check(_piece.fusible == &"entree" and _voyant() == "Entree", "troisième appui : l'entrée")

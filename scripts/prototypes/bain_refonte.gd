@@ -3,26 +3,47 @@ extends "res://scripts/pieces/salle_de_bain.gd"
 ## celle de l'ancienne pièce ; ce qui change est dans le décor
 ## (tools/blender/bain_refonte.py) et dans ce qui donne l'idée d'ouvrir l'eau :
 ## tout vient de la douche. Le rideau n'est qu'à moitié tiré ; on la voit
-## goutter et fumer, et la fuite remontée depuis le hall sort de dessous. Par
-## moments, une bouffée de vapeur part toucher le miroir : le reflet baisse,
-## puis revient. C'est la solution, en petit. L'eau ouverte, un plan suit le
+## goutter et fumer, et la fuite remontée depuis le hall sort de dessous. Au
+## bord de la baignoire, un petit miroir renvoie un rond de lune ; le raccord qui
+## fuit le voile par moments, et le rond pâlit. Le grand miroir, lui, reste net :
+## au joueur de faire le lien. L'eau ouverte, un plan suit le
 ## reflet qui s'éteint et finit au lavabo, dont la bonde luit.
 ## Montée et branchée par salon_refonte.gd ; rien n'est noté dans Monde.
 
 const POMME := Vector3(1.71, 1.86, -2.95)
+## Le raccord du tuyau, au pied de la baignoire : il lâche, la fuite en part.
+const RACCORD := Vector3(1.92, 0.09, -2.41)
+## Pâle sans plus : la lune tape droit dessus, un vrai blanc aurait l'air d'une lampe.
+const BLANC_BUEE := Color(0.13, 0.14, 0.155)
+## Le petit est loin de la caméra et peu éclairé : plus blanc, pour se voir.
+const BLANC_PETIT := Color(0.62, 0.65, 0.7)
 const BONDE_LUEUR := Color(1.0, 0.8, 0.5)
 
-## Une bouffée : tous les combien, et jusqu'où elle embue le miroir. En jeu, au
-## plus fort, le reflet doit encore tuer qui le traverse (à 0,3, on passait). Au
-## plan d'arrivée, les commandes sont bloquées : elle peut se voir davantage.
-@export var periode_bouffee := 9.0
-@export var buee_bouffee := 0.17
-@export var buee_bouffee_plan := 0.45
+## D'où l'on voit à la fois le miroir et la tache de lumière au sol.
+const OEIL_REFLET := Vector3(0.95, 1.55, -0.95)
+const CIBLE_REFLET := Vector3(4.2, 0.72, -1.85)
+const FOV_REFLET := 50.0
 
+## Le petit miroir : tous les combien le raccord le voile, et ce que vaut alors
+## son reflet. Net, il brûle, mais on le traverse ; voilé, il ne fait rien.
+@export var periode_bouffee := 7.0
+@export var petit_embue := 0.03
+## Sans avoir ouvert l'eau, avant que la flaque pense au grand miroir (s).
+@export var delai_pensee := 45.0
+
+var eau := false
 var _etat := {}
 var _bouffee: GPUParticles3D
-var _attente := 4.0
-var _souffle: Tween
+var _reflet_petit: Light3D
+var _petit_net := 1.3
+var _petit_verre: StandardMaterial3D
+## Le voile du petit miroir, de 0 (net) à 1.
+var petit_voile := 0.0
+var _cycle := 0.0
+var _pense := false
+var _attente_pensee := 0.0
+var _jet: GPUParticles3D
+var _force_jet := 0.0
 
 
 func _init() -> void:
@@ -52,10 +73,17 @@ func _preparer() -> void:
 		(_mitigeur.get_child(0) as CollisionShape3D).position = Vector3(0.0, -0.3, 0.25)
 	_eau.position = POMME
 	(_eau.process_material as ParticleProcessMaterial).direction = Vector3(0.0, -1.0, 0.1)
+	_preparer_petit_miroir()
 	_preparer_bouffee()
 	_preparer_gouttes_pommeau()
+	_preparer_jet()
 	_preparer_lueur_bonde()
+	poser_eau(eau)
 	montrer(false)
+	# Le grand reflet vient de tuer : la flaque y repense, une fois revenue.
+	ombre.died.connect(func():
+		if active and to_local(ombre.global_position).x > 2.7:
+			_attente_pensee = delai_pensee - 1.0)
 
 
 func _sortir() -> void:
@@ -72,44 +100,24 @@ func _entrer() -> void:
 func montrer(oui: bool) -> void:
 	for l in find_children("LUM_*", "Light3D", true, false):
 		(l as Light3D).visible = oui
-	for n in ["Vapeur", "Panache", "FiletsVapeur", "EauDouche", "Bouffee", "GouttesPommeau", "LueurBonde"]:
+	for n in ["Vapeur", "Panache", "FiletsVapeur", "EauDouche", "Bouffee", "GouttesPommeau", "LueurBonde", "JetRaccord"]:
 		(get_node(n) as Node3D).visible = oui
 
 
-func _process(delta: float) -> void:
-	super(delta)
-	if not active or _ouverte():
+## L'eau de la maison : coupée, la douche ne goutte ni ne fume, et son robinet
+## ne donne rien.
+func poser_eau(oui: bool) -> void:
+	eau = oui
+	if _jet == null or _ouverte():
 		return
-	_attente -= delta
-	if _attente <= 0.0:
-		souffler()
+	(get_node("GouttesPommeau") as GPUParticles3D).emitting = oui
+	vapeur_indice = 0.25 if oui else 0.0
+	poser_vapeur(0.0)
+	_activer_mitigeur(oui)
 
 
-## Une bouffée quitte la douche, traverse la pièce et touche le miroir.
-func souffler(force := buee_bouffee) -> void:
-	_attente = periode_bouffee
-	_bouffee.restart()
-	if _souffle:
-		_souffle.kill()
-	_souffle = create_tween()
-	_souffle.tween_interval(2.2)
-	_souffle.tween_method(poser_buee, 0.0, force, 1.3).set_trans(Tween.TRANS_SINE)
-	_souffle.tween_interval(0.5)
-	_souffle.tween_method(poser_buee, force, 0.0, 2.6).set_trans(Tween.TRANS_SINE)
-
-
-func ouvrir_douche() -> void:
-	if _ouverte():
-		return
-	if _souffle:
-		_souffle.kill()
-	(get_node("GouttesPommeau") as GPUParticles3D).emitting = false
-	super()
-	_plan_buee()
-
-
-## Plan d'entrée : la douche qui fume et goutte ; la bouffée part vers le
-## miroir ; le reflet, au sol, baisse puis revient. Aucun mot.
+## À l'arrivée, le problème seulement : le grand reflet barre le passage, et
+## derrière, la bonde luit.
 func _plan_entree() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null or ombre == null:
@@ -118,20 +126,90 @@ func _plan_entree() -> void:
 	ombre.bloquer_commandes(20.0)
 	var cin := _cinematique()
 	var ici := global_transform
-	_attente = 30.0
 	await _attendre(0.6)                     # le fondu d'arrivée
 	cin.demarrer(cam)
-	cin.couper(ici * Vector3(1.75, 1.35, -1.0), ici * Vector3(1.68, 1.45, -2.9))
-	cin.plan(ici * Vector3(1.72, 1.3, -1.35), ici * Vector3(1.68, 1.35, -2.9), 2.6, 50.0)
-	await _attendre(1.3)
-	souffler(buee_bouffee_plan)
-	await _attendre(1.5)
-	cin.plan(ici * Vector3(1.75, 1.45, -0.45), ici * Vector3(4.2, 0.6, -1.85), 1.5, 62.0)
-	await _attendre(5.4)
-	await cin.terminer(1.2)
-	_attente = periode_bouffee
+	cin.fov = FOV_REFLET
+	cin.couper(ici * OEIL_REFLET, ici * CIBLE_REFLET)
+	cin.plan(ici * (OEIL_REFLET + Vector3(0.45, -0.1, -0.1)), ici * CIBLE_REFLET, 2.6, FOV_REFLET)
+	await _attendre(2.4)
+	cin.plan(ici * Vector3(4.6, 1.5, -1.8), ici * Vector3(4.97, 0.68, -1.85), 1.5, 40.0)
+	await _attendre(2.2)
+	await cin.terminer(1.0)
 	if is_instance_valid(ombre):
 		ombre.debloquer_commandes()
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if not active or not eau or _ouverte():
+		return
+	if _cycle == 0.0:
+		_bouffee.restart()
+	_cycle += delta
+	poser_petit_voile(smoothstep(0.8, 1.6, _cycle) * (1.0 - smoothstep(4.0, 5.4, _cycle)))
+	if _cycle >= periode_bouffee:
+		_cycle = 0.0
+	_attente_pensee += delta
+	if not _pense and _attente_pensee > delai_pensee and not ombre.is_in_action() and not ombre.is_dead:
+		_pense = true
+		_penser()
+
+
+## La bulle ne dit que le problème : le miroir, son rayon, et nous qui butons.
+func _penser() -> void:
+	ombre.bloquer_commandes(12.0)
+	var bulle := PenseeDessin.new()
+	bulle.name = "Pensee"
+	add_child(bulle)
+	await bulle.jouer(&"miroir", ombre)
+	if is_instance_valid(ombre):
+		ombre.debloquer_commandes()
+
+
+## Voile le petit miroir ; son rond de lune pâlit d'autant.
+func poser_petit_voile(x: float) -> void:
+	petit_voile = clampf(x, 0.0, 1.0)
+	if _reflet_petit:
+		_reflet_petit.light_energy = _petit_net * pow(petit_embue / _petit_net, petit_voile)
+	_blanchir(_petit_verre, petit_voile, BLANC_PETIT)
+
+
+## Le verre blanchit bien avant que le reflet s'éteigne : on doit voir que c'est
+## la vapeur, sur le miroir, qui prend la lumière.
+func poser_buee(x: float) -> void:
+	super(x)
+	_blanchir(_verre, buee)
+
+
+func _blanchir(verre: StandardMaterial3D, x: float, blanc := BLANC_BUEE) -> void:
+	if verre == null or _verre_net == null:
+		return
+	var voile := smoothstep(0.0, 0.4, x)
+	verre.metallic = lerpf(_verre_net.metallic, 0.0, voile)
+	verre.roughness = lerpf(_verre_net.roughness, 0.9, voile)
+	verre.albedo_color = _verre_net.albedo_color.lerp(blanc, voile)
+
+
+func _preparer_petit_miroir() -> void:
+	_reflet_petit = find_child("LUM_Reflet_Petit", true, false) as Light3D
+	_petit_net = _reflet_petit.light_energy
+	var miroir := find_child("OBJ_Petit_Miroir", true, false) as MeshInstance3D
+	_petit_verre = _verre_net.duplicate() as StandardMaterial3D
+	miroir.set_surface_override_material(0, _petit_verre)
+	# L'œil-de-bœuf se voit d'où la lune entre ; il n'éclaire pas par lui-même.
+	var ciel := StandardMaterial3D.new()
+	ciel.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ciel.albedo_color = Color(0.72, 0.8, 1.0)
+	(find_child("SET_Oeil_De_Boeuf", true, false) as MeshInstance3D).set_surface_override_material(0, ciel)
+
+
+func ouvrir_douche() -> void:
+	if _ouverte():
+		return
+	create_tween().tween_method(poser_petit_voile, petit_voile, 1.0, 1.0)
+	(get_node("GouttesPommeau") as GPUParticles3D).emitting = false
+	super()
+	_plan_buee()
 
 
 ## L'eau est ouverte : la vapeur gagne le miroir, le reflet s'éteint ; reste
@@ -147,8 +225,9 @@ func _plan_buee() -> void:
 	if not is_inside_tree():
 		return
 	cin.demarrer(cam)
-	cin.couper(ici * Vector3(1.75, 1.45, -0.45), ici * Vector3(4.0, 0.55, -1.85))
-	cin.plan(ici * Vector3(2.2, 1.4, -0.7), ici * Vector3(4.3, 0.65, -1.85), 4.8, 60.0)
+	cin.fov = FOV_REFLET
+	cin.couper(ici * OEIL_REFLET, ici * CIBLE_REFLET)
+	cin.plan(ici * (OEIL_REFLET + Vector3(0.35, -0.05, -0.1)), ici * CIBLE_REFLET, 4.8, FOV_REFLET)
 	await _attendre(5.0)
 	cin.plan(ici * Vector3(4.2, 1.42, -1.6), ici * Vector3(4.98, 0.8, -1.85), 1.9, 46.0)
 	await _attendre(3.0)
@@ -168,32 +247,39 @@ func _attendre(d: float) -> Signal:
 	return get_tree().create_timer(d).timeout
 
 
+## La vapeur du raccord : elle monte droit sur le petit miroir.
 func _preparer_bouffee() -> void:
 	_bouffee = _filets.duplicate() as GPUParticles3D
 	_bouffee.name = "Bouffee"
-	_bouffee.amount = 34
-	_bouffee.lifetime = 5.0
+	_bouffee.amount = 26
+	var quad := _filets.draw_pass_1.duplicate() as QuadMesh
+	quad.size = Vector2(0.3, 0.3)
+	quad.material = quad.material.duplicate()
+	(quad.material as StandardMaterial3D).albedo_color = Color(0.62, 0.65, 0.7, 0.2)
+	_bouffee.draw_pass_1 = quad
+	_bouffee.lifetime = 2.6
 	_bouffee.preprocess = 0.0
 	_bouffee.one_shot = true
-	_bouffee.explosiveness = 0.8
+	_bouffee.explosiveness = 0.35
 	_bouffee.amount_ratio = 1.0
 	_bouffee.emitting = false
-	var depart := POMME + Vector3(0.0, -0.25, 0.35)
-	var vers := Vector3(5.0, 1.5, -1.85) - depart
 	var p := _filets.process_material.duplicate() as ParticleProcessMaterial
-	p.direction = vers.normalized()
-	p.spread = 5.0
-	p.initial_velocity_min = 1.05
-	p.initial_velocity_max = 1.5
+	p.emission_box_extents = Vector3(0.04, 0.02, 0.02)
+	p.direction = Vector3(0.05, 1.0, 0.03)
+	p.spread = 8.0
+	p.initial_velocity_min = 0.45
+	p.initial_velocity_max = 0.65
 	p.damping_min = 0.12
 	p.damping_max = 0.2
+	p.turbulence_influence_min = 0.01
+	p.turbulence_influence_max = 0.04
 	p.gravity = Vector3.ZERO
 	p.scale_min = 0.6
 	p.scale_max = 1.0
 	_bouffee.process_material = p
-	_bouffee.visibility_aabb = AABB(Vector3(-1.5, -2.0, -1.5), Vector3(6.0, 3.5, 4.5))
+	_bouffee.visibility_aabb = AABB(Vector3(-0.8, -0.3, -0.8), Vector3(1.6, 2.2, 1.6))
 	add_child(_bouffee)
-	_bouffee.position = depart
+	_bouffee.position = RACCORD + Vector3(0.03, 0.05, 0.06)
 
 
 ## Avant qu'on ouvre l'eau, la pomme goutte.
@@ -211,6 +297,48 @@ func _preparer_gouttes_pommeau() -> void:
 	g.process_material = p
 	add_child(g)
 	g.position = POMME
+
+
+## Le raccord qui a lâché : un jet en éventail quand il cède, puis un filet
+## qui ne s'arrête plus. Rien tant que l'eau n'est pas venue.
+func _preparer_jet() -> void:
+	_jet = _eau.duplicate() as GPUParticles3D
+	_jet.name = "JetRaccord"
+	_jet.amount = 320
+	# Des gouttes fines, étirées dans leur course.
+	_jet.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY
+	var goutte := QuadMesh.new()
+	goutte.size = Vector2(0.004, 0.03)
+	var m := ((_eau.draw_pass_1 as QuadMesh).material as StandardMaterial3D).duplicate() as StandardMaterial3D
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(0.6, 0.68, 0.8, 0.4)
+	goutte.material = m
+	_jet.draw_pass_1 = goutte
+	_jet.lifetime = 0.5
+	_jet.emitting = false
+	var p := _eau.process_material.duplicate() as ParticleProcessMaterial
+	p.direction = Vector3(-0.15, 0.75, 1.0)
+	p.spread = 24.0
+	p.initial_velocity_min = 1.6
+	p.initial_velocity_max = 2.3
+	p.emission_sphere_radius = 0.012
+	_jet.process_material = p
+	add_child(_jet)
+	_jet.position = RACCORD
+	poser_jet(_force_jet)
+
+
+## 0 : le raccord tient ; 1 : il vient de lâcher ; entre les deux, il pisse.
+func poser_jet(force: float) -> void:
+	_force_jet = force
+	if _jet == null:
+		return
+	_jet.emitting = force > 0.0
+	_jet.amount_ratio = clampf(force, 0.05, 1.0)
+	var p := _jet.process_material as ParticleProcessMaterial
+	p.initial_velocity_min = lerpf(0.3, 1.3, force)
+	p.initial_velocity_max = lerpf(0.7, 2.3, force)
 
 
 ## La lampe de la cuisine, vue par la bonde : un point clair et un peu de

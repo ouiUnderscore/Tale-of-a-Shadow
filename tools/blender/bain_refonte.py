@@ -67,6 +67,7 @@ DX = 1.25
 BX0, BX1, BY0 = DX, DX + B["BAIN_X1"], B["BAIN_Y0"]
 RENVOI = V((1.4, 1.4, H - 0.2))         # il éclaire aussi le coin de la porte
 RIDEAU_X = 2.02                             # il ne ferme que la moitié droite
+PETIT = V((1.97, BY0 - 0.04, 0.8))          # le miroir de rasage, au-dessus du raccord
 DOUCHE = V((1.62, P, 0.82))                 # le robinet, sur le mur du fond
 
 
@@ -76,6 +77,7 @@ def materiaux():
     M["rouge"] = mat("M_Email_Rouge", (0.62, 0.03, 0.02), 0.2)
     M["bleu"] = mat("M_Email_Bleu", (0.03, 0.12, 0.5), 0.2)
     M["linge"] = mat("M_Linge", (0.62, 0.6, 0.55), 0.95)
+    M["cuivre"] = mat("M_Cuivre_Bain", (0.62, 0.32, 0.18), 0.42, 0.6)
     M["fonte"] = mat("M_Radiateur", (0.6, 0.6, 0.57), 0.45)
     return M
 
@@ -128,6 +130,8 @@ def baignoire(M):
     cube("SET_Muret_Tablette_D", BX1, BX1 + 0.115, BY0 - 0.035, P, 2.05, 2.07, M["bois"], sans_collision=1)
     rideau(M)
     douche(M)
+    tuyau_douche(M)
+    petit_miroir(M)
 
 
 def rideau(M):
@@ -186,6 +190,55 @@ def douche(M):
         croisillon(bm, V((0, 0, 0)), 0.055)
         o = objet(nom, bm, [M[m]], collection="OBJ" if m == "rouge" else "SET", lisse=True, sans_collision=1)
         o.location = c + V((dx, -0.115, 0))             # l'origine sur l'axe : il tourne
+
+
+def tuyau_douche(M):
+    """L'arrivée d'eau, au pied de la baignoire : elle sort du muret de droite et
+    entre dans le tablier. Son raccord, au milieu, lâche au coup de tonnerre
+    (bain_refonte.gd, RACCORD) : c'est de là que part la fuite."""
+    y, z, xr = BY0 - 0.04, 0.09, 1.92
+    x = orienter(V((1, 0, 0)))
+    bm = bmesh.new()
+    cylindre(bm, V(((xr + BX1 + 0.02) / 2, y, z)), 0.016, 0.016, BX1 + 0.02 - xr, rot=x, seg=14)
+    cylindre(bm, V((xr - 0.06, y, z)), 0.016, 0.016, 0.12, rot=x, seg=14)
+    ellipsoide(bm, V((xr - 0.12, y, z)), (0.019, 0.019, 0.019), seg=12, anneaux=8)
+    cylindre(bm, V((xr - 0.12, y + 0.025, z)), 0.016, 0.016, 0.05, rot=orienter(V((0, 1, 0))), seg=14)
+    for cx in (2.3, 2.75):                              # les colliers
+        cylindre(bm, V((cx, y, z)), 0.021, 0.021, 0.018, rot=x, seg=14)
+        cylindre(bm, V((cx, y + 0.02, z)), 0.007, 0.007, 0.04, rot=orienter(V((0, 1, 0))), seg=8)
+    for dx in (-0.024, 0.024):                          # les deux écrous du raccord
+        cylindre(bm, V((xr + dx, y, z)), 0.029, 0.029, 0.026, rot=x, seg=6)
+    objet("SET_Tuyau_Douche", bm, [M["cuivre"]], sans_collision=1)
+
+
+def petit_miroir(M):
+    """Un miroir de rasage, sur son pied, au bord de la baignoire. Un œil-de-bœuf
+    du plafond l'éclaire : il renvoie un rond de lune sur le sol. Le raccord fume
+    juste dessous et le voile par moments (bain_refonte.gd) : ce que fera la
+    douche au grand miroir, en petit. Son dos arrête la lune."""
+    c, r, axe = PETIT, 0.13, V((0, 1, 0))
+    o = orienter(axe)
+    bm = bmesh.new()
+    cylindre(bm, V((0, 0, 0)), r, r, 0.004, rot=o, seg=36)
+    m = objet("OBJ_Petit_Miroir", bm, [M["miroir"]], collection="OBJ", sans_collision=1, sans_ombre=1)
+    m.location = c
+    bm = bmesh.new()
+    cylindre(bm, c + axe * 0.014, r + 0.012, r + 0.012, 0.018, rot=o, seg=36)
+    objet("SET_Petit_Miroir_Dos", bm, [M["chrome"]])
+    bm = bmesh.new()
+    tore(bm, c, r + 0.004, 0.009, axe)
+    z = B["REBORD"]
+    cylindre(bm, V((c.x, c.y + 0.03, (z + c.z - r) / 2)), 0.008, 0.008, c.z - r - z, seg=10)
+    cylindre(bm, V((c.x, c.y + 0.045, z + 0.008)), 0.055, 0.05, 0.016, seg=24)
+    objet("SET_Petit_Miroir_Pied", bm, [M["chrome"]], sans_collision=1, lisse=True)
+    # L'œil-de-bœuf : la lune descend à 45 degrés, comme par la fenêtre de toit.
+    ciel = V((c.x, c.y - (H - c.z), H))
+    bm = bmesh.new()
+    cylindre(bm, ciel - V((0, 0, 0.004)), 0.16, 0.16, 0.006, seg=36)
+    objet("SET_Oeil_De_Boeuf", bm, [mat("M_Vitre_Lune", (0.72, 0.8, 1.0), 0.4)], sans_collision=1, sans_ombre=1)
+    bm = bmesh.new()
+    tore(bm, ciel - V((0, 0, 0.008)), 0.175, 0.02, V((0, 0, 1)))
+    objet("SET_Oeil_De_Boeuf_Cadre", bm, [M["bois"]], sans_collision=1, sans_ombre=1)
 
 
 def fuite(M):
@@ -272,6 +325,12 @@ def lumieres():
     B["lumieres"]()
     bpy.data.objects["LUM_Lune"].name = "LUM_Lune_Toit"
     bpy.data.objects["LUM_Renvoi_Piece"].location = RENVOI
+    descend = V((0.0, 1.0, -1.0)).normalized()
+    haut = PETIT - descend * ((H - PETIT.z - 0.05) / -descend.z)
+    _lumiere("LUM_Lune_Oeil", "SPOT", haut, descend, (0.72, 0.8, 1.0), 6, 0.1,
+             energie=30.0, portee=2.6, attenuation=0.5, brouillard=1.0)
+    _lumiere("LUM_Reflet_Petit", "SPOT", PETIT - V((0.0, 0.02, 0.0)), V((0.0, -1.0, -1.0)), (0.72, 0.8, 1.0), 30, 0.1,
+             energie=1.3, portee=3.0, attenuation=0.5, brouillard=1.0)
 
 
 def reperes():

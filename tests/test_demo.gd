@@ -43,7 +43,14 @@ func _run() -> void:
 	await _arrivee("Entree_Bonde", false)
 	await _recommencer("Entree_Bonde", false)
 
-	print("--- 3. De la cuisine au palier de la cave")
+	print("--- 3. Le morceau, puis de la cuisine au palier de la cave")
+	var elle := current_scene.get_node("Shadow") as ShadowController
+	current_scene.get_node("Piece").morceau._recuperer(elle)
+	for i in 1800:
+		await physics_frame
+		if elle.peut_etirer and not elle.is_in_action():
+			break
+	_check(elle.peut_etirer and Monde.a(&"etirer"), "le morceau du buffet apprend à s'étirer")
 	current_scene.get_node("Piece")._arrivee()
 	if not await _attendre(MAISON):
 		return _fin()
@@ -91,8 +98,13 @@ func _arrivee(entree: String, etirer: bool) -> void:
 	var ombre := niveau.get_node("Shadow") as ShadowController
 	var mort := [false]
 	ombre.died.connect(func(): mort[0] = true)
+	# Deux plans peuvent se suivre (le robinet, puis le morceau) : on attend
+	# qu'elle soit libre une demi-seconde d'affilée.
+	var libre := 0
 	for i in 1800:
-		if ombre.visible and not ombre.is_in_action() and niveau.find_child("Cinematique*", true, false) == null:
+		var prise := not ombre.visible or ombre.is_in_action() or niveau.find_child("Cinematique*", true, false) != null
+		libre = 0 if prise else libre + 1
+		if libre > 30:
 			break
 		await physics_frame
 	var encre := ombre.ink

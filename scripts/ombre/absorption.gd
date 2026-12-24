@@ -22,13 +22,15 @@ const ASPIRATION := 0.7
 
 var ombre: ShadowController
 var capacite: StringName = &""
+## Un dessin d'enfant dans une bulle, à la place de la démonstration (étape 3).
+var pensee: StringName = &""
 
 
 func jouer() -> void:
 	if ombre == null:
 		_finir()
 		return
-	ombre.bloquer_commandes(12.0)
+	ombre.bloquer_commandes(12.0 if pensee == &"" else 20.0)
 	var cin := _cinematique()
 	await _attendre(ASPIRATION)
 	Son.jouer(&"action_cle", ombre.global_position, -4.0)
@@ -36,7 +38,12 @@ func jouer() -> void:
 		cin.impact(0.35, 0.35, 0.7)
 	ombre.pulser(3, 1.1)
 	await _attendre(1.3)
-	if capacite == &"etirer" and cin and is_instance_valid(ombre):
+	if pensee != &"" and cin and is_instance_valid(ombre):
+		var bulle := PenseeDessin.new()
+		bulle.name = "Pensee"
+		add_child(bulle)
+		await bulle.jouer(pensee, ombre)
+	elif capacite == &"etirer" and cin and is_instance_valid(ombre):
 		await _demontrer_etirement(cin)
 	if cin and is_instance_valid(cin):
 		await cin.terminer(0.8)

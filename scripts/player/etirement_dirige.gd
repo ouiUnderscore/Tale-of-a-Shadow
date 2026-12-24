@@ -7,6 +7,7 @@ extends Node3D
 ## partie de la flaque reste au départ (l'ancre), un fil d'encre la relie à la
 ## tête, tendu comme un élastique :
 ## - on relâche avant le bout : la tête revient à l'ancre, sans perte ;
+## - la lumière baisse, l'ombre pâlit : pareil, la tête revient ;
 ## - au bout de l'ombre (plus rien devant, en s'éloignant de la lumière), ou
 ##   de l'autre côté d'un jour trop fin : toute la flaque y passe.
 ## Étirée, elle n'a plus que `EPAISSEUR` : elle passe là où la flaque bute.
@@ -184,7 +185,7 @@ func _tendre(delta: float) -> void:
 	if not Input.is_action_pressed(&"etirer"):
 		_lacher(_bout_atteint())
 		return
-	if not _fil_tient():
+	if not _fil_tient() or _trop_pale():
 		_rompu += 1
 		if _rompu > 3:
 			_lacher(false)
@@ -250,6 +251,13 @@ func _fil_tient() -> bool:
 				return false
 		return true
 	return _libre(pts[_segment], pts[_segment + 1])
+
+
+## La lumière cachée ne brûlerait plus : l'ombre est trop pâle pour porter la
+## tête (la même condition que pour partir). La lumière a baissé, ou l'on
+## s'éloigne trop d'elle.
+func _trop_pale() -> bool:
+	return capteur.apport_libre(_lumiere, _tete) < ombre.seuil_brulure
 
 
 ## Plus d'ombre devant, en s'éloignant de la lumière : le bout.

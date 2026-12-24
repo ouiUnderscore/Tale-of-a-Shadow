@@ -513,7 +513,12 @@ func _physics_process(delta: float) -> void:
 		return
 
 	# Orienter la tache dans le sens de la marche (lisible même vue de dessus).
-	if en_action:
+	if held:
+		# Face à ce qu'elle tient, qu'elle le pousse ou le tire.
+		var vers := held.get_body().global_position - global_position
+		if Vector2(vers.x, vers.z).length_squared() > 1e-6:
+			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-vers.x, -vers.z), turn_speed * delta)
+	elif en_action:
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, _action_lacet, turn_speed * 1.5 * delta)
 	elif direction.length_squared() > 0.01:
 		var target_yaw := atan2(-direction.x, -direction.z)

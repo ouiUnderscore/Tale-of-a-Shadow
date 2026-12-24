@@ -15,11 +15,15 @@ extends PieceGrise
 ##              le perron, la porte d'entrée ; la lanterne de la terrasse, par
 ##              la baie, le dessus du pouf : on n'y tient pas debout ;
 ##     salon  : la télé. Elle éclaire aussi le dessus du pouf, sur toutes les
-##              chaînes. Porte ouverte, sur la neige, l'ombre du portemanteau
-##              file jusqu'à la porte d'entrée ;
+##              chaînes. Porte ouverte, elle allonge l'ombre du portemanteau
+##              jusqu'à la porte d'entrée : le film est fort mais se coupe, la
+##              météo et le dessin sont fixes mais trop pâles pour s'y étirer,
+##              la neige est forte et fixe ;
 ##     cave   : l'ampoule de la cave, qui en brûle l'escalier (sauf si l'on a
 ##              tiré sa tirette, sur le palier). Le salon est tout noir : debout
 ##              sur le pouf, on tire l'écharpe pendue à la poignée.
+## Deux allers-retours obligés : la porte veut l'entrée et le salon éteints
+## (fusible sur la cave), puis la sortie veut la télé (fusible sur le salon).
 ## Du palier, on tire le verrou de la porte du hall : elle reste ouverte.
 ## La porte s'ouvre vers le salon et bute sur le pouf : il faut le pousser.
 
@@ -35,10 +39,10 @@ class Verrou extends Interactable:
 		return super(shadow) and shadow.global_position.x > 5.46
 
 
-## L'ordre du tableau. La cave d'abord : le premier essai allume l'ampoule sur
-## le joueur, à l'abri dans le coin, et montre la règle (audit du 22/12).
-const CIRCUITS: Array[StringName] = [&"entree", &"cave", &"salon"]
-## Les emplacements du tableau, de gauche à droite (l'étiquette).
+## L'ordre du tableau, de gauche à droite comme sur l'étiquette. Le salon
+## d'abord : la lanterne s'éteint, mais la télé éclaire le pouf à son tour. Il
+## faut chercher la place qui éteint les deux.
+const CIRCUITS: Array[StringName] = [&"entree", &"salon", &"cave"]
 const CUISINE := "res://scenes/prototypes/cuisine_refonte.tscn"
 const JARDIN := "res://scenes/levels/jardin.tscn"
 const EMPLACEMENTS: Array[StringName] = [&"entree", &"salon", &"cave"]
@@ -49,26 +53,36 @@ const ETAGE := Vector3(0.6, 2.82, -5.4)
 const PALIER_CAVE := Vector3(6.12, 0.02, -5.6)
 const FOND_SOUPIRAIL := preload("res://assets/levels/cave/cave_vue_soupirail_fond_diff_1k.jpg")
 const FOND_SOUPIRAIL_NUIT := preload("res://assets/levels/cave/cave_vue_soupirail_fond_nuit_diff_1k.jpg")
-## La caméra du palier regarde du côté de la cuisine, au travers de ce mur, et
-## ne voit de la cave que l'escalier. Du hall, on la voit par sa porte ouverte.
-const TRAVERSE_AU_PALIER := ["SET_Mur_Droit", "OBJ_Porte_Cuisine", "SET_Porte_Cuisine", "SET_Battue_Cuisine",
-		"SET_Perron", "SET_Allee", "SET_Parement_D"]
+## La caméra du palier est au-dessus de l'escalier, face à la façade : elle voit
+## ses deux portes, celle de la cuisine d'où l'on vient et celle du hall. (Avant,
+## elle filmait au travers du mur de la cuisine : on se croyait téléporté.)
+## De la cave, elle ne voit que l'escalier ; du hall, on la voit par sa porte.
+const TRAVERSE_AU_PALIER := ["SET_Perron", "SET_Allee"]
 const CAVE_VUE_DU_PALIER := ["SET_Palier", "SET_Marches", "SET_Contremarches", "SET_Limons", "SET_Rampe", "SET_Mur_Gauche",
 		"SET_Fuite_Cave", "SET_Cable_Perron", "SET_Cable_Tirette", "OBJ_Tirette", "SET_Tirette_Boitier"]
 const CAVE_VUE_DU_HALL := ["SET_Palier", "SET_Marches", "SET_Contremarches", "SET_Limons", "SET_Fuite_Cave", "SET_Cable_Perron"]
 const Tuyau := preload("res://scripts/prototypes/tuyau_refonte.gd")
+## Ce qui coule encore du raccord, une fois qu'il a lâché.
+const JET_APRES := 0.25
 const Fuite := preload("res://scripts/prototypes/fuite.gd")
-const CHAINES: Array[StringName] = [&"film", &"meteo", &"dessin", &"neige"]
+## Ce que donne la télécommande, dans l'ordre. Elle n'éteint pas la télé : le
+## noir ne se trouve qu'au tableau.
+const CHAINES: Array[StringName] = [&"film", &"dessin", &"meteo", &"neige"]
 const DOSSIER := "res://assets/levels/salon/salon_chaine_%s_diff.jpg"
 ## La lumière de la télé, par chaîne ; `exposition` : l'œil s'y habitue quand on
-## est au salon (part de l'exposition de la pièce ; le capteur n'en dépend pas). Même la plus sombre fait retomber en
+## est au salon (part de l'exposition de la pièce ; le capteur n'en dépend pas),
+## mais pas trop : une lumière faible doit rester sombre à l'écran. Pour le
+## film, l'œil ne bouge pas : on voit la nuit et le jour. Même la plus sombre fait retomber en
 ## flaque sur le pouf ; seule la neige porte une ombre franche jusqu'à l'entrée.
 const REGLAGES := {
-	&"film": {"energie": 9.0, "couleur": Color(0.4, 0.5, 1.0), "ecran": 0.5, "exposition": 0.8},
-	&"meteo": {"energie": 6.0, "couleur": Color(0.6, 0.8, 0.95), "ecran": 0.6, "exposition": 0.8},
-	&"dessin": {"energie": 5.6, "couleur": Color(1.0, 0.85, 0.6), "ecran": 0.6, "exposition": 0.75},
+	&"film": {"energie": 9.0, "couleur": Color(0.4, 0.5, 1.0), "ecran": 0.35, "exposition": 0.38},
+	&"meteo": {"energie": 6.0, "couleur": Color(0.6, 0.8, 0.95), "ecran": 0.6, "exposition": 0.5},
+	&"dessin": {"energie": 5.6, "couleur": Color(1.0, 0.85, 0.6), "ecran": 0.6, "exposition": 0.5},
 	&"neige": {"energie": 18.0, "couleur": Color(0.92, 0.95, 1.0), "ecran": 0.9, "exposition": 0.32},
 }
+## Le film : REGLAGES donne ses scènes de nuit, ceci ses scènes de jour. On
+## traverse pendant la nuit ; le jour, aussi fort que la neige, on s'abrite.
+const FILM_JOUR := {"energie": 20.0, "couleur": Color(0.75, 0.82, 1.0), "ecran": 0.9}
 const COULEURS_DESSIN := [Color(1.0, 0.85, 0.6), Color(0.6, 0.85, 1.0), Color(0.75, 1.0, 0.6), Color(1.0, 0.6, 0.6)]
 const FOND_BAIE := preload("res://assets/levels/salon/salon_vue_baie_fond_diff_1k.jpg")
 const LANTERNE := {
@@ -87,9 +101,16 @@ const RAYON_POUF := 0.25
 @export var exposition_cave: float = 1.2
 ## L'œil, dans la salle de bain.
 @export var exposition_bain: float = 0.75
-## Sans avoir trouvé les deux portes, on voit quand même venir l'eau après ce
-## temps passé au rez-de-chaussée (s).
-@export var delai_fuite: float = 60.0
+## Les scènes du film (s) : nuit, jour, et le passage de l'une à l'autre.
+@export var film_nuit: float = 3.6
+@export var film_jour: float = 2.2
+@export var film_passage: float = 0.35
+## Le jour est monté en plans courts, coupés de noir : l'ombre qu'il porte ne
+## dure jamais assez pour s'étirer jusqu'à l'entrée.
+@export var film_plan: float = 0.55
+@export var film_coupe: float = 0.15
+## Au salon, le pouf éclairé, avant que la flaque ait une idée (s).
+@export var delai_aide: float = 50.0
 ## La lueur de la vitre d'entrée, perron allumé.
 @export var lueur_vitre: float = 0.8
 
@@ -136,14 +157,21 @@ var _corps_porte_cave: Array[CollisionObject3D] = []
 var _maillages := {}
 var _plan_ampoule_vu := false
 var _plan_perron_vu := false
+var _plan_courant_vu := false
 var _plonge := false
 ## L'eau du hall, celle de la salle de bain et celle de la cave.
 var _fuites: Array[Fuite] = []
 ## L'eau est-elle venue ? Et ce qu'on a vu avant : l'entrée, la cave, le temps.
 var fuite_venue := false
-var _vu_entree := false
-var _vu_cave := false
-var _temps_hall := 0.0
+var _aide_vue := false
+var _temps_salon := 0.0
+var _oeil_au_bain := false
+## Devant la porte d'entrée, l'œil s'ouvre : on doit lire notre bras.
+var _oeil_porte := false
+## Le hall vu du salon (le plan de l'ombre) : la télé n'y est pas à l'image.
+var _oeil_hall := false
+## La maison vue de la cave (le plan du courant) : l'œil n'est pas à la cave.
+var _oeil_maison := false
 var _en_geste := false
 var _plan_vu := false
 ## Où est l'ombre : &"salon", &"hall", &"bain", &"palier" (de la cave) ou &"cave".
@@ -196,6 +224,45 @@ func _preparer() -> void:
 func _entrer() -> void:
 	ombre.peut_etirer = Monde.a(&"etirer")      # appris dans la cuisine
 	ombre.sonder_etirement = ombre.peut_etirer
+	if arrivee == &"Entree_Cuisine" and not Monde.lire("cave/palier_vu", false):
+		_plan_palier.call_deferred()
+
+
+## De la cuisine : on sort de sous sa porte, puis on voit celle du hall, en face,
+## et son verrou, de ce côté-ci. Une seule fois.
+func _plan_palier() -> void:
+	Monde.noter("cave/palier_vu", true)
+	ombre.bloquer_commandes(20.0)
+	ombre.global_position = _m(6.64, 5.6, 0.02)
+	# Derrière la porte, son halo se verrait au travers : il attend qu'elle soit sortie.
+	ombre.visible = false
+	ombre.under_cover = true
+	var glisse := create_tween()
+	glisse.tween_interval(1.0)
+	glisse.tween_callback(func():
+		ombre.global_position = _m(6.64, 5.6, 0.02)
+		ombre.visible = true)
+	glisse.tween_property(ombre, "global_position", PALIER_CAVE, 1.5).set_trans(Tween.TRANS_SINE)
+	glisse.parallel().tween_callback(func(): ombre.under_cover = false).set_delay(1.0)
+	await get_tree().physics_frame
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		await glisse.finished
+		ombre.debloquer_commandes()
+		return
+	var cin := Cinematique.new()
+	cin.name = "CinematiquePalier"
+	niveau.add_child(cin)
+	cin.demarrer(cam)
+	_montrer_lieu(&"palier")
+	cin.fov = 58.0
+	cin.couper(_m(5.5, 5.05, 0.95), _m(6.3, 5.6, 0.12))
+	await glisse.finished
+	await get_tree().create_timer(0.3).timeout
+	cin.plan(_m(6.2, 5.0, 0.8), _m(5.45, 5.5, 0.42), 1.5, 52.0)
+	await get_tree().create_timer(2.5).timeout
+	await cin.terminer(1.0)
+	ombre.debloquer_commandes()
 
 
 # --- Le courant et la télé --------------------------------------------------------
@@ -249,12 +316,16 @@ func _regler_exposition(delta: float) -> void:
 	var env := (niveau.get_node("WorldEnvironment") as WorldEnvironment).environment
 	if _exposition < 0.0:
 		_exposition = env.tonemap_exposure
-	var part := 1.0
-	if lieu == &"salon" and _tele.visible:
+	var part := 1.0 if not _oeil_porte else 2.2
+	if _oeil_hall:
+		part = 0.75
+	elif (lieu == &"salon" or _oeil_maison) and _tele.visible:
 		part = REGLAGES[chaine].exposition
+	elif _oeil_maison:
+		part = 1.0
 	elif lieu == &"cave" or lieu == &"palier":
 		part = exposition_cave
-	elif lieu == &"bain":
+	elif lieu == &"bain" or _oeil_au_bain:
 		part = exposition_bain
 	env.tonemap_exposure = lerpf(env.tonemap_exposure, _exposition * part, 1.0 - exp(-7.0 * delta))
 
@@ -273,12 +344,28 @@ func _process(delta: float) -> void:
 	_temps += delta
 	var energie: float = REGLAGES[chaine].energie
 	match chaine:
+		&"film":
+			var r: Dictionary = REGLAGES[&"film"]
+			var jour := jour_du_film()
+			var ecran := lerpf(r.ecran, FILM_JOUR.ecran, jour)
+			_tele.light_energy = lerpf(energie, FILM_JOUR.energie, jour)
+			_tele.light_color = (r.couleur as Color).lerp(FILM_JOUR.couleur, jour)
+			_mat_ecran.albedo_color = Color(ecran, ecran, ecran)
 		&"neige":
 			_mat_ecran.uv1_offset = Vector3(randf(), randf(), 0.0)
 			_tele.light_energy = energie * randf_range(0.93, 1.0)
 		&"dessin":
 			_tele.light_color = COULEURS_DESSIN[int(_temps / 1.6) % COULEURS_DESSIN.size()]
 			_tele.light_energy = energie * (1.05 + 0.05 * sin(_temps * 2.3))
+
+
+## Où en est la scène du film : 0, la nuit ; 1, le plein jour.
+func jour_du_film() -> float:
+	var t := fmod(_temps, film_nuit + film_jour)
+	if t > film_nuit and fmod(t - film_nuit, film_plan + film_coupe) > film_plan:
+		return 0.0
+	return smoothstep(film_nuit - film_passage, film_nuit, t) \
+			* (1.0 - smoothstep(film_nuit + film_jour - film_passage, film_nuit + film_jour, t))
 
 
 # --- La porte et le pouf ------------------------------------------------------------
@@ -332,37 +419,109 @@ func _physics_process(delta: float) -> void:
 	if lieu == &"hall" and _en_haut != (ombre.global_position.y > 2.4):
 		_en_haut = not _en_haut
 		ombre.noter_depart(Transform3D(Basis.IDENTITY, ETAGE if _en_haut else _m(4.9, 5.2, 0.02)))
-	if lieu != &"hall" or ombre.is_in_action():
+	if ombre.is_in_action():
+		return
+	# La porte ouverte, la neige allumée : l'effet se voit tout de suite, même
+	# de la télécommande.
+	if lieu == &"salon":
+		if not _plan_vu and porte_ouverte and _tele.visible and chaine == &"neige":
+			_plan_vu = true
+			_plan_ombre()
+		else:
+			_aider_au_salon(delta)
+		return
+	if lieu != &"hall":
 		return
 	if not fuite_venue:
-		_guetter_fuite(delta)
+		_guetter_fuite()
 		return
 	if not _plan_vu and porte_ouverte and _tele.visible and chaine == &"neige":
 		_plan_vu = true
 		_plan_ombre()
-	elif not _plan_perron_vu and fusible != &"entree" and ombre.global_position.x < 5.1:
+	elif not _plan_perron_vu and fusible != &"entree" and (porte_ouverte or fusible == &"salon") \
+			and ombre.global_position.x < 5.1:
 		_plan_perron_vu = true
 		_plan_perron()
 
 
-## Le joueur fait d'abord le tour du hall : l'eau ne vient qu'une fois les deux
-## portes vues de près.
-func _guetter_fuite(delta: float) -> void:
+## L'eau est coupée tant qu'on ne s'est pas approché de la porte d'entrée.
+func _guetter_fuite() -> void:
 	if _en_haut:
 		return
 	var p := Vector2(ombre.global_position.x, -ombre.global_position.z)
-	_vu_entree = _vu_entree or p.distance_to(Vector2(4.05, 6.0)) < 1.2
-	_vu_cave = _vu_cave or p.distance_to(Vector2(5.4, 5.55)) < 0.9
-	_temps_hall += delta
-	if (_vu_entree and _vu_cave) or _temps_hall > delai_fuite:
+	if p.distance_to(Vector2(4.4, 5.9)) < 1.25:
 		_plan_fuite()
 
 
-## Jusqu'où l'eau est arrivée dans le hall ; la salle de bain est déjà pleine,
-## la cave ne l'est qu'à la fin.
+## On veut la poignée, on grimpe à la vanne, et elle cède sous notre poids.
+func _plan_porte(cin: Cinematique) -> void:
+	if ombre.form == ShadowController.Form.HUMAN:
+		ombre.set_form(ShadowController.Form.FLAT)      # c'est la flaque qui grimpe
+	var essai := EssaiPorte.new()
+	essai.name = "EssaiPorte"
+	essai.ombre = ombre
+	essai.perron = _perron
+	essai.vitre = _mat_vitre
+	essai.poignee = find_child("OBJ_Porte_Entree_Poignee", true, false) as MeshInstance3D
+	essai.volant = find_child("OBJ_Vanne", true, false) as Node3D
+	essai.milieu = _m(4.05, 5.985, 1.55)
+	add_child(essai)
+	_oeil_porte = true
+	await essai.jouer(cin)
+	essai.queue_free()
+	# L'eau monte dans le tuyau, qui tremble jusqu'au plafond.
+	cin.secouer(0.012, 1.6)
+	cin.plan(_m(4.6, 3.7, 1.3), _m(5.1, 6.0, 2.45), 1.5, 50.0)
+	await get_tree().create_timer(1.5).timeout
+	_oeil_porte = false
+
+
+## À l'étage : l'eau revenue, le vieux raccord du tuyau de la douche lâche, et
+## elle file sous la porte.
+func _plan_raccord(cin: Cinematique) -> void:
+	_voir_le_bain(true)
+	var r: Vector3 = bain.to_global(bain.RACCORD)
+	# La douche d'abord, en entier ; puis son tuyau, au pied.
+	cin.fov = 58.0
+	cin.couper(r + Vector3(0.75, 1.0, 1.95), r + Vector3(-0.05, 0.75, 0.0))
+	cin.secouer(0.02, 0.7)
+	cin.plan(r + Vector3(0.35, 0.4, 0.95), r + Vector3(0.0, 0.08, 0.0), 1.5, 48.0)
+	await get_tree().create_timer(1.4).timeout
+	bain.poser_jet(1.0)
+	bain.poser_eau(true)
+	cin.secouer(0.012, 0.3)
+	var bout := _fuites[1].bout
+	create_tween().tween_method(func(v: float): _fuites[1].front = v, 0.0, bout, 4.0)
+	await get_tree().create_timer(1.5).timeout
+	# On suit l'eau jusqu'à la porte.
+	var seuil: Vector3 = bain.to_global(Vector3(0.1, 0.0, -2.5))
+	cin.plan(r + Vector3(-0.75, 0.75, 1.15), seuil, 2.2, 54.0)
+	await get_tree().create_timer(2.8).timeout
+	_voir_le_bain(false)
+
+
+## Le temps d'un plan, la maison se montre comme si on était dans la salle de
+## bain ; après, comme on l'a laissée.
+func _voir_le_bain(oui: bool) -> void:
+	_montrer_lieu(&"bain" if oui else lieu)
+	bain.montrer(oui)
+	_lune.visible = not oui
+	_fuites[0].visible = not oui
+	_oeil_au_bain = oui
+	if not oui:
+		appliquer()
+	var env := (niveau.get_node("WorldEnvironment") as WorldEnvironment).environment
+	env.ssr_enabled = oui
+	env.volumetric_fog_density = 0.035 if oui else 0.02
+
+
+## Jusqu'où l'eau est arrivée dans le hall ; la salle de bain est alors déjà
+## pleine, la cave ne l'est qu'à la fin.
 func _poser_fuite(front: float) -> void:
 	_fuites[0].front = front
-	_fuites[1].front = Fuite.PLEINE
+	_fuites[1].front = Fuite.PLEINE if front > 0.0 else -1.0
+	bain.poser_jet(JET_APRES if front > 0.0 else 0.0)
+	bain.poser_eau(front > 0.0)
 	_fuites[2].front = Fuite.PLEINE if front >= Fuite.PLEINE else -1.0
 
 
@@ -374,16 +533,19 @@ func _plan_fuite() -> void:
 	if cam == null:
 		_poser_fuite(Fuite.PLEINE)
 		return
-	ombre.bloquer_commandes(25.0)
+	ombre.bloquer_commandes(40.0)
 	var cin := Cinematique.new()
 	cin.name = "CinematiqueFuite"
 	niveau.add_child(cin)
 	cin.demarrer(cam)
+	await _plan_porte(cin)
+	await _plan_raccord(cin)
 	# Par-dessus la rampe, au ras des marches : on descend avec l'eau.
 	var pied := _fuites[0].chemin_au_pied
 	_poser_fuite(1.6)
-	cin.plan(_m(5.65, 2.75, 2.15), _m(6.25, 3.35, 1.6), 1.3, 46.0)
-	await get_tree().create_timer(1.2).timeout
+	cin.fov = 46.0
+	cin.couper(_m(5.65, 2.75, 2.15), _m(6.25, 3.35, 1.6))
+	await get_tree().create_timer(0.5).timeout
 	create_tween().tween_method(_poser_fuite, 2.4, pied - 0.3, 3.7)
 	await get_tree().create_timer(0.4).timeout
 	cin.plan(_m(5.6, 1.35, 1.2), _m(6.25, 2.05, 0.55), 3.2, 46.0)
@@ -445,8 +607,6 @@ func _changer_de_lieu(nouveau: StringName) -> void:
 		if bain.active:
 			bain.sortir()
 		else:
-			fuite_venue = true
-			_poser_fuite(Fuite.PLEINE)
 			bain.entrer()
 
 
@@ -485,8 +645,9 @@ func _recenser() -> void:
 					cave and CAVE_VUE_DU_PALIER.any(commence) if ailleurs else not TRAVERSE_AU_PALIER.any(commence)]
 
 
-## La première fois qu'on revient dans le hall sans le courant de l'entrée : la
-## vitre est noire, le premier obstacle est levé. Reste le jour, trop fin.
+## Dans le hall, le perron éteint, dès que la télé marche ou que la porte du
+## salon est ouverte : la vitre est noire, le premier obstacle est levé. Reste
+## le jour, trop fin ; la bulle montre la lumière et l'ombre qui manquent.
 func _plan_perron() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
@@ -501,7 +662,29 @@ func _plan_perron() -> void:
 	cin.plan(_m(3.8, 4.3, 0.7), _m(4.05, 6.0, 0.05), 1.3, 46.0)
 	await get_tree().create_timer(2.2).timeout
 	await cin.terminer(0.9)
+	# Le perron éteint ne suffit pas : la flaque réfléchit à ce qui manque.
+	await _penser(&"ombre_porte")
 	ombre.debloquer_commandes()
+
+
+func _penser(dessin: StringName) -> void:
+	var bulle := PenseeDessin.new()
+	bulle.name = "Pensee"
+	add_child(bulle)
+	await bulle.jouer(dessin, ombre)
+
+
+## Au bout d'un moment sans avoir pensé au noir, une bulle : la lanterne et la
+## télé éteintes, on se redresse.
+func _aider_au_salon(delta: float) -> void:
+	if _aide_vue or deverrouillee or not (_tele.visible or _terrasse.visible):
+		return
+	_temps_salon += delta
+	if _temps_salon > delai_aide:
+		_aide_vue = true
+		ombre.bloquer_commandes(12.0)
+		await _penser(&"noir")
+		ombre.debloquer_commandes()
 
 
 ## Au retour dans le hall, porte ouverte et télé sur la neige : un plan court
@@ -515,10 +698,12 @@ func _plan_ombre() -> void:
 	cin.name = "CinematiqueOmbre"
 	niveau.add_child(cin)
 	cin.demarrer(cam)
+	_oeil_hall = true
 	cin.plan(_m(2.6, 3.4, 1.5), _m(2.1, 5.3, 0.5), 1.2, 52.0)
 	await get_tree().create_timer(1.7).timeout
 	cin.plan(_m(3.3, 3.7, 1.4), _m(4.05, 5.95, 0.15), 1.8, 50.0)
 	await get_tree().create_timer(2.8).timeout
+	_oeil_hall = false
 	await cin.terminer(0.9)
 	ombre.debloquer_commandes()
 
@@ -672,7 +857,12 @@ func _sur_tableau(_o: ShadowController) -> void:
 	_en_geste = true
 	await _geste(_tableau.global_position)
 	Son.jouer(&"lampe_choc", _tableau.global_position, -6.0, 0.1)
-	poser_fusible(CIRCUITS[(CIRCUITS.find(fusible) + 1) % CIRCUITS.size()])
+	var suivant := CIRCUITS[(CIRCUITS.find(fusible) + 1) % CIRCUITS.size()]
+	if fusible == &"entree" and not _plan_courant_vu:
+		_plan_courant_vu = true
+		await _plan_courant(suivant)
+	else:
+		poser_fusible(suivant)
 	_en_geste = false
 	if _ampoule.visible and not _plan_ampoule_vu:
 		_plan_ampoule_vu = true
@@ -707,6 +897,45 @@ func _sur_verrou(_o: ShadowController) -> void:
 	await t.finished
 	cave_ouverte = true
 	_en_geste = false
+
+
+## La première fois qu'on ôte le courant de l'entrée : le perron s'éteint, puis
+## la lanterne de la terrasse, qui éclairait le pouf. Les deux vont ensemble.
+## Le pouf reste noir un instant, et la télé le rallume.
+func _plan_courant(suivant: StringName) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		poser_fusible(suivant)
+		return
+	ombre.bloquer_commandes(20.0)
+	var cin := Cinematique.new()
+	cin.name = "CinematiqueCourant"
+	niveau.add_child(cin)
+	cin.demarrer(cam)
+	_montrer_lieu(&"hall")
+	_oeil_maison = true
+	cin.fov = 48.0
+	cin.couper(_m(3.7, 3.2, 1.7), _m(4.05, 6.0, 1.35))
+	await get_tree().create_timer(1.1).timeout
+	_perron.visible = false
+	_mat_vitre.emission_enabled = false
+	Son.jouer(&"lampe_choc", _perron.global_position, -10.0, 0.1)
+	await get_tree().create_timer(1.1).timeout
+	cin.fov = 58.0
+	cin.couper(_m(-2.7, 2.3, 1.6), _m(-0.95, 5.3, 0.95))
+	await get_tree().create_timer(1.3).timeout
+	_terrasse.visible = false
+	_vue.set_shader_parameter(&"proche", LANTERNE[false])
+	Son.jouer(&"lampe_choc", _terrasse.global_position, -10.0, 0.1)
+	await get_tree().create_timer(1.4).timeout
+	poser_fusible(suivant)
+	await get_tree().create_timer(1.8).timeout
+	_oeil_maison = false
+	_montrer_lieu(lieu)
+	cin.fov = cam.fov
+	cin.couper(cam.global_position, cam.global_position - cam.global_basis.z * 3.0)
+	await cin.terminer(0.3)
+	ombre.debloquer_commandes()
 
 
 ## La première fois que l'ampoule s'allume : la caméra suit son câble jusqu'à
@@ -862,8 +1091,8 @@ func _cameras() -> void:
 	var b := bain.position
 	_camera("Bain", b + Vector3(1.45, 2.4, 0.75), b + Vector3(2.55, 0.35, -1.9), b + Vector3(1.985, 1.3, -1.6), Vector3(4.03, 3.0, 3.8), 62.0)
 	_camera("Alcove", b + Vector3(2.0, 1.1, -0.5), b + Vector3(4.6, 1.52, -1.85), b + Vector3(4.8, 1.3, -1.6), Vector3(1.6, 3.0, 3.8), 70.0, 0.2)
-	# Le palier de la cave, vu de sous l'escalier du hall : ses deux portes.
-	_camera("Palier", _m(7.4, 5.36, 1.5), _m(5.66, 5.24, 0.2), Vector3(5.98, 0.24, -5.0), Vector3(1.06, 1.48, 2.2), 56.0, 0.1)
+	# Le palier de la cave, vu de sous l'escalier du hall : ses deux portes, face à face.
+	_camera("Palier", _m(5.9, 4.35, 1.5), _m(5.9, 5.6, 0.35), Vector3(5.98, 0.24, -5.0), Vector3(1.06, 1.48, 2.2), 66.0, 0.1)
 	_camera("Cave", _m(9.9, 0.5, 1.1), _m(7.8, 4.0, -1.8), Vector3(7.93, -1.6, -3.5), Vector3(5.2, 2.2, 3.4), 60.0)
 	_zone("Cave", "Fond", Vector3(7.68, -1.6, -5.6), Vector3(4.7, 2.2, 0.8))
 	_zone("Cave", "Marchepied", Vector3(10.2, -2.2, -5.6), Vector3(0.6, 1.0, 0.8))

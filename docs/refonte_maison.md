@@ -85,9 +85,9 @@ Avec un seul fusible, l'enlever du circuit du perron l'éteint tout de suite. Si
 
 **L'idée.** L'eau d'une fuite descend l'escalier et se glisse sous cette même porte : elle passe là où l'ombre ne passe pas. On la remonte, marche après marche, jusqu'à la salle de bain. Aucun texte.
 
-**Pas tout de suite (décidé après l'essai du 23/12).** Le joueur découvre d'abord le hall. L'eau ne vient qu'une fois l'entrée et la porte de la cave vues de près, ou après une minute au rez-de-chaussée. Un plan la montre alors qui descend, puis passe sous la porte.
+**C'est nous qui causons la fuite (décidé le 23/12).** Au début, l'eau de la maison est coupée : la douche ne goutte pas, une vanne rouge est fermée à droite de la porte d'entrée. Quand on s'approche de cette porte, un plan montre la poussière du corps qui passe derrière la vitre et voile le perron. La flaque veut la poignée, mais son bras est trop court. Elle attrape la vanne, s'y hisse et tend l'autre bras ; à un doigt de la poignée, la vanne cède sous son poids et elle retombe. (Refait le 24/12 : la brûlure et la poignée secouée faisaient trop de causes à la fois.) Le tuyau tremble jusqu'à l'étage, le vieux raccord de la douche lâche, l'eau passe sous la porte et descend l'escalier. (`scripts/prototypes/essai_porte.gd`, `bras_porte.gd`.) Le coup de tonnerre d'avant est retiré : c'était un hasard, pas une cause.
 
-**La suite, dans la salle de bain (décidé après le même essai).** Tout vient de la douche. Son rideau n'est tiré qu'à moitié : on la voit goutter et fumer, et la fuite sort de dessous la baignoire. Par moments, une bouffée de vapeur touche le miroir : le reflet baisse, puis revient. C'est la solution, en petit. Avant, l'eau venait du siphon du lavabo, et rien ne faisait penser à la douche.
+**La suite, dans la salle de bain (décidé après le même essai).** Tout vient de la douche. Son rideau n'est tiré qu'à moitié : on la voit goutter et fumer, et la fuite part de son tuyau, au pied de la baignoire. (Les bouffées qui embuaient le grand miroir sont remplacées par un petit miroir, le 24/12.) Avant, l'eau venait du siphon du lavabo, et rien ne faisait penser à la douche.
 
 | Recette | Dans la salle de bain |
 |---|---|
@@ -155,6 +155,18 @@ Même scène que le salon (touche 2). Décor : `tools/blender/hall_refonte.py`.
 - Une seule lumière, le frigo. La fenêtre montre la nuit et le perron, sans rien éclairer.
 - L'image s'adapte quand le frigo s'ouvre, comme un œil. La mesure de lumière n'en dépend pas.
 
+**Après le premier essai du parcours (23/12).** Le joueur est resté bloqué : il ne comprenait pas quoi faire et n'a pas vu qu'il avait le pouvoir.
+- **Saisir et pousser se voient** : l'ombre se tourne vers l'objet, y pose les mains, se penche pour pousser ou pour tirer.
+- **Le but est montré.** Quand l'ombre du tabouret atteint la porte de la cave, un court plan le fait voir.
+
+**Le parcours refait (23/12, à essayer).** Le pouvoir se gagne et s'apprend avant de servir. Ce qui suit remplace les paragraphes plus haut sur le tabouret.
+1. **Le morceau.** À l'arrivée, un court plan le montre sur le buffet. Dans le noir, on se redresse, on pousse le petit banc contre le buffet, on monte et on saute. Sans lui, la poignée du frigo est trop haute.
+2. **La bulle.** La flaque réfléchit : un dessin d'enfant montre une ombre longue, où elle s'étire pour passer sous une porte. Puis la touche C se range à l'écran.
+3. **L'étirement d'apprentissage.** On ouvre le frigo. L'ombre du bidon, déjà en place, mène sous la porte du placard de gauche. Rien à déplacer, il faut juste s'étirer.
+4. **Le vrai passage.** Le tonneau est dans ce placard. On ouvre du dedans, on le sort en restant caché derrière lui, et son ombre atteint la porte de la cave.
+
+Le banc a des pieds fins et ne fait pas d'ombre : il ne remplace pas le tonneau. La porte du placard se rabat contre le meuble voisin, sinon elle couperait l'ombre. (`scripts/ombre/pensee_dessin.gd`, `morceau_pose.gd`.)
+
 *Reste à faire :* fermer l'arche entre le salon et la cuisine, sinon on évite les tuyaux.
 
 ## Le salon et les trois passages à la cave (décidé le 23/12)
@@ -197,16 +209,25 @@ Le ventilateur quitte le parcours. La tirette de l'ampoule, déjà faite, est ga
 - La lanterne de la terrasse se voit par la baie, et s'éteint avec le circuit de l'entrée.
 - Au salon, l'image s'adapte à la télé, comme un œil : sinon la neige brûle tout l'écran. La mesure de lumière n'en dépend pas.
 
+**L'énigme refaite (23/12, remplacée le 24/12, voir plus bas).** Trois passages au tableau, avec la cause et l'effet dans des pièces différentes : le joueur n'a pas compris. Un seul suffit maintenant, et tout se joue dans le salon. Ce qui suit remplace « les trois passages ».
+1. Fusible sur le salon : la télé marche, le perron s'éteint. Dans le hall, une bulle dessinée montre ce qui manque, l'ombre du portemanteau jusqu'à la porte d'entrée.
+2. La télécommande éteint la télé (après le film, la météo et le dessin animé). Dans le noir, on se redresse, on monte sur le pouf, on tire l'écharpe, puis on pousse le pouf : la porte s'ouvre.
+3. On rallume : la télé revient sur la neige, et un plan suit aussitôt l'ombre qui traverse le hall.
+
+Si l'on reste 50 secondes sans y penser, une autre bulle montre la télé éteinte et l'ombre debout sur le pouf. Mettre le fusible sur la cave fait toujours le noir au salon : l'ancienne solution marche encore.
+
 ## La salle de bain refaite (23/12)
 Même scène (touche 3) : on part maintenant de l'étage, devant la chambre. Décor : `tools/blender/bain_refonte.py` ; jeu : `scripts/prototypes/bain_refonte.gd` ; vérifié par `tests/test_bain_refonte.gd`.
 
 **Le déroulé**
-1. On remonte la fuite jusque sous la porte. Un plan montre la douche qui goutte et fume ; une bouffée part vers le miroir, le reflet au sol baisse, puis revient.
-2. En jeu, les bouffées continuent, plus faibles. Le reflet tue toujours qui le traverse, même à ce moment-là.
+1. On remonte la fuite jusque sous la porte. Un plan montre le problème : le reflet du grand miroir barre l'alcôve, et derrière, la bonde luit.
+2. Au bord de la baignoire, un petit miroir de rasage renvoie un rond de lune. Le raccord qui fuit fume juste dessous : le miroir se voile, le rond s'éteint, puis revient, toutes les 7 secondes. Net, le traverser coûte un peu moins de la moitié de l'encre ; voilé, rien. Le grand reflet, lui, ne bouge pas : au joueur de faire le lien. (Refait le 24/12 : avant, une bouffée embuait le grand miroir, ce qui donnait la solution.)
 3. Derrière la moitié tirée du rideau, c'est le seul noir total de la pièce. On s'y redresse, puis on marche jusqu'au robinet rouge et on ouvre l'eau chaude.
 4. Le miroir s'embue, le reflet s'éteint ; le plan finit sur la bonde du lavabo, où luit la cuisine. On traverse et l'on y coule.
 
 **Les choix**
+- Après une mort dans le grand reflet, ou 45 secondes sans avoir ouvert l'eau, une bulle dessine le problème, jamais la solution.
+- Un œil-de-bœuf au plafond éclaire le petit miroir : la même lune, le même angle que pour le grand.
 - La buée, la lune et la hauteur des marches sont celles de l'ancienne pièce : ça marchait. Ce qui change, c'est le plan (porte au fond à gauche, baignoire au milieu) et la douche visible dès l'entrée.
 - L'alcôve du lavabo dépasse de la cuisine de 1 m environ : dans les 4 m de la carte, la baignoire et le reflet se touchaient.
 - La lune entre ici par le toit, pas du même côté que dans le hall. On ne voit jamais les deux ensemble, et chacune n'éclaire que sa pièce.
@@ -229,7 +250,8 @@ R recommence la cuisine depuis le bac, sans rejouer le robinet. La séquence ser
 Même scène (touche 6) : on y arrive de la cuisine, sur le palier. Décor : `tools/blender/cave_refonte.py`. Vérifié par `tests/test_cave_refonte.gd`.
 
 **Le déroulé**
-1. **Le palier**, toujours noir. Trois choses à voir : le verrou de la porte du hall, la cordelette de l'ampoule, l'eau qui descend.
+1. **L'arrivée** (24/12), une seule fois : la flaque sort de sous la porte de la cuisine, puis la caméra montre la porte du hall et son verrou. En jeu, on voit les deux portes face à face, de sous l'escalier du hall. Capture : `docs/screens/2026-12-24_cave_palier.png`.
+   **Le palier**, toujours noir. Trois choses à voir : le verrou de la porte du hall, la cordelette de l'ampoule, l'eau qui descend.
 2. **La cave.** La lampe de l'allée entre par le soupirail et barre le sol ; l'ombre du ballon d'eau chaude mène au tableau.
 3. **Le tableau**, en haut d'un marchepied, debout. Un appui déplace le fusible : entrée, puis cave, puis salon.
 4. **La remontée**, puis le verrou : la porte s'ouvre et reste ouverte.
@@ -241,6 +263,26 @@ Même scène (touche 6) : on y arrive de la cuisine, sur le palier. Décor : `to
 - Le circuit de l'entrée tient tout ce qui éclaire dehors (perron, allée, terrasse), et le frigo.
 - Les marches ont des contremarches : sans elles, la flaque glissait sous l'escalier.
 - Dehors, une haie arrête la lune : elle entrait par le soupirail et laissait une tache qui brûle, même courant coupé.
+
+**Deux allers-retours et quatre chaînes (décidé et construit le 24/12, à essayer).** Le joueur veut des allers-retours obligés, avec deux pièces éteintes précisément, et que les chaînes corsent l'énigme. Ce qui suit remplace « l'énigme refaite ».
+1. De la cuisine, on va droit au salon, sans toucher au fusible. La télé est éteinte, mais la lanterne de la terrasse éclaire le pouf : on n'y tient pas debout.
+2. Premier aller au tableau. Un plan montre le perron et la lanterne s'éteindre ensemble. Sur le salon, la télé éclaire le pouf à son tour. Il faut éteindre les deux : fusible sur la cave.
+3. Au salon, dans le noir : le pouf, l'écharpe, la porte.
+4. Deuxième aller : fusible sur le salon, pour retrouver de la lumière.
+5. On cherche la chaîne, puis on ressort par l'ombre du pouf et l'on suit celle du portemanteau.
+
+La télécommande n'éteint plus la télé. Dans l'ordre :
+
+| Chaîne | Lumière | Rôle |
+|---|---|---|
+| Film (au départ) | des scènes de nuit, puis de jour | on traverse la nuit ; son ombre se coupe |
+| Dessin animé | faible, fixe | replacer le pouf presque sans danger |
+| Météo | faible, fixe | l'ombre se voit jusqu'à l'entrée, mais trop pâle pour s'y étirer |
+| Neige | forte, fixe | la bonne |
+
+Sur la neige, traverser le salon à découvert tue ; par l'ombre du pouf poussé, on garde les trois quarts de l'encre. Une règle de « s'étirer » s'ajoute pour toutes les pièces : si la lumière baisse sous ce qui brûle, l'ombre pâlit et la tête revient à l'ancre. Les scènes de jour du film sont en plans courts, coupés de noir : l'ombre n'y dure pas assez pour atteindre l'entrée.
+
+La météo devait envoyer l'ombre à côté de la porte. Le calcul de la carte dit non : où que soit la lumière sur l'écran, l'ombre couvre tout le seuil.
 
 **Pas encore là** : la porte de la cuisine est fixe, puisque la pièce derrière n'est pas refaite. Son mur extérieur manque aussi : il est remplacé par un écran invisible.
 
@@ -283,14 +325,11 @@ Dessinée et calculée par `tools/plans/carte_maison.py`, avec la formule du cap
 3. **Salle de bain** : on remonte la fuite jusqu'à elle. La douche, la buée, puis la bonde.
 4. **Tuyau puis robinet**, d'un seul tenant : on jaillit dans la cuisine.
 5. **Cuisine** : le frigo, « s'étirer », la porte de la cave.
-6. **Cave, premier passage** : le fusible va sur le salon, le perron et le frigo s'éteignent. On ouvre le verrou vers le hall.
-7. **Hall** : un plan montre le perron éteint. Le jour est fin, et aucune ombre n'y va.
-8. **Salon, premier passage** : la télé, les chaînes, le fil de lumière sous la porte.
-9. **Cave, deuxième passage** : la tirette, puis le fusible sur la cave.
-10. **Salon, deuxième passage** : dans le noir total, on ouvre la porte.
-11. **Cave, troisième passage** : le fusible de nouveau sur le salon.
-12. **Hall** : l'ombre du portemanteau atteint la porte d'entrée. On s'étire dessous.
-13. **Jardin** : l'examen, puis la fin.
+6. **Cave, puis salon** : on ouvre le verrou vers le hall. Au salon, la lanterne empêche de se redresser sur le pouf.
+7. **Premier aller au tableau** : fusible sur la cave, l'entrée et le salon s'éteignent. Au salon, on ouvre la porte dans le noir.
+8. **Deuxième aller** : fusible sur le salon. On cherche la chaîne, et c'est la neige.
+9. **Hall** : l'ombre du portemanteau atteint la porte d'entrée. On s'étire dessous.
+10. **Jardin** : l'examen, puis la fin.
 
 ## Questions ouvertes
 
@@ -300,7 +339,7 @@ Dessinée et calculée par `tools/plans/carte_maison.py`, avec la formule du cap
 3. *(réglé)* Un plan court à chaque retour montre l'obstacle levé.
 
 **Le fusible**
-4. *(réglé)* Trois circuits : entrée, salon, cave. Trois passages au tableau.
+4. *(réglé)* Trois circuits : entrée, salon, cave. Deux allers-retours obligés : la cave, puis le salon.
 5. Comment le joueur voit-il, depuis la cave, ce qu'une position a changé ailleurs ? (voyants et pictogrammes, soupirail, plans de cinématique, sons)
 
 **Les pièces**

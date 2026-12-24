@@ -5,8 +5,10 @@ Mis à jour le 23 décembre 2026, branche `feat-monde`.
 ## Refonte du level design (23/12)
 Le parcours de la maison est repris de zéro (`docs/refonte_maison.md`), et **les nouvelles pièces sont dans le jeu** : chambre → maison refaite (étage, hall, salle de bain) → tuyau → cuisine → maison refaite (cave, salon, hall) → jardin. F5 joue ce parcours d'un bout à l'autre.
 
-- [ ] Le jouer en entier, à la main, et dire ce qui ne va pas.
+- [ ] Le jouer en entier, à la main, et dire ce qui ne va pas. Premier essai le 23/12, arrêté à la cuisine : refaits depuis, à réessayer : la porte d'entrée et la vanne (l'eau vient de nous), la buée, la cuisine (morceau à gagner, étirement d'apprentissage, tonneau du placard).
+- [ ] Choisir à l'écoute le bruit du tuyau qui lâche (le plan n'a que le robinet), et ceux de l'eau et du tabouret.
 - [ ] Ensuite seulement, supprimer les anciennes pièces (encore dans le dépôt, sous Maj+6 à 0) : scènes, scripts, tests, assets ; déménager d'abord ce que les nouvelles en reprennent (`salle_de_bain.gd`, `descente.gd`, `bras_robinet.gd`, builders, vues des fenêtres, chaînes de la télé) ; sortir les nouvelles de `prototypes/`.
+- [ ] Retours du 24/12, dans cet ordre : salon et fusible (refaits, à essayer) ; l'arrivée d'eau (refaite : en flaque, on se hisse à la vanne, elle cède ; à essayer) ; la salle de bain (refaite : un petit miroir que la fuite voile ; à essayer) ; de la cuisine à la cave (refait : on voit d'où l'on sort ; à essayer) ; la cuisine (la pensée en étapes : bloquée, réfléchir, essayer) ; le jardin (à éclaircir avec le joueur).
 - [ ] Revenir à la cuisine par la bonde après la cave remet la maison à son état d'arrivée (fusible, verrou) : à garder ou à noter dans `Monde`.
 
 Tout ce qui suit décrit l'ancien parcours, sauf la chambre et le jardin.

@@ -52,6 +52,7 @@ def _lib(nom):
 
 S = _lib("hall.py")
 coussin = _lib("salon.py")["coussin"]
+tore = _lib("cave.py")["tore"]
 boite, cylindre, ellipsoide, orienter = S["boite"], S["cylindre"], S["ellipsoide"], S["orienter"]
 objet, cube, mur_perce, mat = S["objet"], S["cube"], S["mur_perce"], S["mat"]
 revolution, _lumiere = S["revolution"], S["_lumiere"]
@@ -82,6 +83,8 @@ def materiaux():
     M = S["materiaux"]()
     M["lambris"] = mat("M_Lambris", (0.3, 0.36, 0.33), 0.6)
     M["bordure"] = mat("M_Bordure_Tapis", (0.5, 0.4, 0.22), 0.95)
+    M["cuivre"] = mat("M_Cuivre_Hall", (0.62, 0.32, 0.18), 0.42, 0.6)
+    M["rouge"] = mat("M_Vanne_Rouge", (0.62, 0.03, 0.02), 0.35)
     M["eau"] = mat("M_Eau", (0.1, 0.13, 0.16), 0.08)
     M["cadran"] = mat("M_Cadran", (0.75, 0.72, 0.62), 0.5)
     M["cartable"] = mat("M_Cartable", (0.42, 0.1, 0.07), 0.6)
@@ -471,6 +474,34 @@ def cable(M):
     objet("SET_Cable_Perron", bm, [M["plastique"]], sans_collision=1, sans_ombre=1)
 
 
+def vanne(M):
+    """L'arrivée d'eau de la maison, fermée : un volant rouge entre la porte
+    d'entrée et celle de la cave. Son tuyau monte vers l'étage, du côté de la
+    salle de bain (essai_porte.gd)."""
+    x, y, z, r = 4.95, P - 0.05, 0.62, 0.014
+    bm = bmesh.new()
+    pts = [V((x, y, 0.0)), V((x, y, 2.5)), V((XE + 0.02, y, 2.5))]
+    for p, q in zip(pts, pts[1:]):
+        cylindre(bm, (p + q) / 2, r, r, (q - p).length, rot=orienter(q - p), seg=12)
+    ellipsoide(bm, pts[1], (0.017, 0.017, 0.017), seg=12, anneaux=8)
+    cylindre(bm, V((x, y, z)), 0.026, 0.026, 0.09, seg=14)                      # le corps
+    cylindre(bm, V((x, y - 0.03, z)), 0.012, 0.012, 0.07, rot=orienter(V((0, 1, 0))), seg=10)
+    for zc in (0.3, 1.2, 1.9):
+        cylindre(bm, V((x, y, zc)), 0.019, 0.019, 0.018, seg=12)
+        cylindre(bm, V((x, y + 0.025, zc)), 0.006, 0.006, 0.05, rot=orienter(V((0, 1, 0))), seg=8)
+    objet("SET_Tuyau_Vanne", bm, [M["cuivre"]], sans_collision=1, sans_ombre=1)
+    bm = bmesh.new()
+    axe = V((0, 1, 0))
+    tore(bm, V((0, 0, 0)), 0.07, 0.01, axe)
+    for k in range(5):
+        a = k * math.tau / 5
+        d = V((math.cos(a), 0, math.sin(a)))
+        cylindre(bm, d * 0.035, 0.006, 0.006, 0.07, rot=orienter(d), seg=8)
+    ellipsoide(bm, V((0, 0, 0)), (0.017, 0.014, 0.017), seg=12, anneaux=8)
+    o = objet("OBJ_Vanne", bm, [M["rouge"]], collection="OBJ", lisse=True, sans_collision=1, sans_ombre=1)
+    o.location = V((x, y - 0.07, z))                    # l'origine sur l'axe : il tourne
+
+
 def horloge(M):
     """Une horloge comtoise contre le mur du salon, arrêtée à trois heures."""
     y, w = 1.6, X0
@@ -627,6 +658,7 @@ def construire():
     portemanteau(M)
     bottes(M)
     cable(M)
+    vanne(M)
     horloge(M)
     banc(M)
     tapis(M)

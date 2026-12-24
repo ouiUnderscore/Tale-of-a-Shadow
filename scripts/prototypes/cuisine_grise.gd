@@ -4,11 +4,14 @@ extends PieceGrise
 ## Rien n'est définitif sauf les cotes, prises de la carte de la maison
 ## (tools/plans/carte_maison.py, voir docs/refonte_maison.md).
 ##
-## Parcours : le robinet (sur le plan de travail) → le noir derrière la porte
-## du frigo entrouvert → debout, on l'ouvre en grand (E) : la lumière rasante
-## allonge toutes les ombres, on apprend à s'étirer → le tabouret, poussé dans
-## la lumière en restant caché derrière lui → son ombre file sous la porte de
-## la cave, au jour trop fin pour la flaque → on s'y étire.
+## Parcours (refait le 23/12, après essai) :
+##   1. un morceau de nous attend sur le buffet : debout dans le noir, on pousse
+##      le petit banc, on monte, on saute. Il apprend à s'étirer (PenseeDessin) ;
+##   2. le bras assez long, on ouvre le frigo : la lumière rasante allonge les
+##      ombres. Celle du bidon, déjà en place, mène sous la porte du placard :
+##      on s'y étire une première fois ;
+##   3. dans le placard, le tonneau. On ouvre de l'intérieur, on le sort en
+##      restant caché derrière lui : son ombre file sous la porte de la cave.
 ##
 ## Les cotes sont dans le repère de la carte (x vers la droite, y vers la
 ## façade, en mètres) ; `_m` les passe dans celui de la pièce.
@@ -23,9 +26,18 @@ const PORTE_CAVE := Vector2(5.3, 5.9)      # y du bas et du haut de l'ouverture
 const LAMPE := Vector3(10.5, 3.7, 0.34)    # x, y, hauteur
 const CHARNIERE := Vector2(10.33, 4.05)
 const BATTANT := 0.68
-const TABOURET := Vector2(9.0, 5.0)
+const TABOURET := Vector2(7.92, 5.62)      # dans le placard
 const TABOURET_RAYON := 0.17
 const TABOURET_HAUTEUR := 0.45
+## Le placard sous l'évier : x0, x1, façade ; et le bas de sa porte (le jour).
+const PLACARD := Vector3(7.5, 8.3, 5.4)
+const PLACARD_HAUT := 0.65
+const BUFFET := [6.4, 6.86, 2.55, 3.65, 0.8]
+const MORCEAU := Vector2(6.64, 3.07)
+const BANC := Vector2(7.3, 4.3)
+const BANC_TAILLE := Vector3(0.3, 0.4, 0.24)
+## Son ombre va de la porte du frigo au milieu du placard.
+const BIDON := Vector2(9.0, 4.62)
 
 ## Jour sous la porte de la cave (m). La flaque en fait 6 cm, étirée 8 mm.
 @export var jour: float = 0.015
@@ -36,11 +48,20 @@ const TABOURET_HAUTEUR := 0.45
 var frigo_ouvert := false
 var reussi := false
 var tabouret: CharacterBody3D
+var banc: CharacterBody3D
+var morceau: MorceauPose
+var placard_ouvert := false
 var lampe: OmniLight3D
 
 var _battant: Node3D
 var _corps_battant: StaticBody3D
 var _poignee: Interactable
+var _porte_placard: Node3D
+var _corps_placard: StaticBody3D
+var _loquet: Interactable
+## Le frigo ouvert, on attend que l'ombre du tabouret atteigne la porte.
+var _guette_but := false
+var _attente_but := 0.0
 
 
 func _init() -> void:
@@ -52,6 +73,9 @@ func _preparer() -> void:
 	_meubles()
 	_frigo()
 	_tabouret()
+	_banc()
+	_placard()
+	_morceau()
 	_sortie()
 	_camera()
 	ombre.poser_depart(Transform3D(Basis.IDENTITY, _m(8.85, 5.6, 0.92)))
@@ -87,6 +111,11 @@ func _autour(angle: float, r: float) -> Vector3:
 func _ouvrir_frigo(_o: ShadowController) -> void:
 	if frigo_ouvert:
 		return
+	if not ombre.peut_etirer:
+		# Le bras n'est pas assez long : il manque quelque chose de nous.
+		ombre.geste_vers(_poignee.global_position)
+		Son.jouer(&"refus", _poignee.global_position, -6.0)
+		return
 	frigo_ouvert = true
 	_poignee.monitorable = false
 	var contact := ombre.geste_vers(_poignee.global_position)
@@ -115,14 +144,111 @@ func _ouvrir_frigo(_o: ShadowController) -> void:
 	if cam:
 		await get_tree().create_timer(1.0).timeout
 		cin.plan(_m(9.3, 4.35, 0.55) + Vector3(-0.15, 0, 0.2), func(): return ombre.global_position + Vector3.UP * 0.1, 1.0, 45.0)
-		cin.texte("Plus la lumière est basse, plus une ombre est longue.", 3.4)
 		await get_tree().create_timer(1.0).timeout
-	ombre.pulser(2, 1.2)
-	ombre.peut_etirer = true
 	ombre.sonder_etirement = true
 	if cam:
-		await get_tree().create_timer(1.8).timeout
+		await _montrer_le_geste(cin)
 		await cin.terminer(0.9)
+	ombre.debloquer_commandes()
+	_guette_but = true
+
+
+## L'ombre du bidon, de son pied jusque sous la porte du placard.
+func _montrer_le_geste(cin: Cinematique) -> void:
+	cin.plan(_m(8.5, 3.95, 0.8), _m(8.55, 4.95, 0.05), 1.0, 50.0)
+	await get_tree().create_timer(1.3).timeout
+	cin.plan(_m(7.95, 4.45, 0.55), _m(7.84, 5.4, 0.08), 1.4, 48.0)
+	await get_tree().create_timer(2.2).timeout
+
+
+# --- Le placard et le morceau -------------------------------------------------------
+
+## Le loquet se pousse du dedans.
+class Loquet extends Interactable:
+	func can_interact(shadow: ShadowController) -> bool:
+		return super(shadow) and shadow.global_position.z < global_position.z + 0.05
+
+
+## La porte tourne vers la pièce et se rabat contre le meuble d'à côté : elle
+## ne fait d'ombre à rien.
+func _ouvrir_placard(_o: ShadowController) -> void:
+	if placard_ouvert:
+		return
+	placard_ouvert = true
+	_loquet.monitorable = false
+	ombre.bloquer_commandes(6.0)
+	var contact := ombre.geste_vers(_loquet.global_position)
+	await get_tree().create_timer(contact).timeout
+	Son.jouer(&"action_cle", _loquet.global_position, -6.0)
+	_corps_placard.collision_layer = PHYS_OCCULTEUR
+	var t := create_tween()
+	t.tween_property(_porte_placard, "rotation:y", deg_to_rad(176.0), 1.1).set_trans(Tween.TRANS_SINE)
+	await t.finished
+	ombre.debloquer_commandes()
+
+
+func _morceau() -> void:
+	morceau = MorceauPose.new()
+	morceau.name = "Morceau"
+	morceau.id = &"etirer"
+	morceau.capacite = &"etirer"
+	morceau.pensee = &"etirer"
+	morceau.rayon = 0.05
+	morceau.recupere.connect(func(_quoi: Morceau): ombre.peut_etirer = true)
+	add_child(morceau)
+	morceau.position = _m(MORCEAU.x, MORCEAU.y, BUFFET[4] + 0.002)
+
+
+# --- Le but : l'ombre du tabouret sous la porte de la cave ---------------------------
+
+func _physics_process(delta: float) -> void:
+	if not _guette_but or ombre.is_in_action() or ombre.is_dead or ombre.etiree:
+		return
+	_attente_but -= delta
+	if _attente_but > 0.0:
+		return
+	_attente_but = 0.2
+	if ombre_sous_la_porte():
+		_guette_but = false
+		_plan_but()
+
+
+## L'ombre d'un objet couvre-t-elle le seuil, sur la largeur de la flaque ?
+func ombre_sous_la_porte() -> bool:
+	var capteur := ombre.get_node("LightSensor") as LightSensor
+	var suite := 0
+	var y := PORTE_CAVE.x + 0.04
+	while y < PORTE_CAVE.y - 0.04:
+		suite = suite + 1 if capteur.dans_ombre_de(lampe, _m(6.47, y, 0.01)) else 0
+		if suite >= 10:         # 36 cm
+			return true
+		y += 0.04
+	return false
+
+
+## L'œil s'ouvre sur la porte, dans l'ombre (voir cuisine_refonte.gd).
+func _oeil_du_but(_oui: bool) -> void:
+	pass
+
+
+## On suit cette ombre, du tabouret jusqu'au jour sous la porte.
+func _plan_but() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	ombre.bloquer_commandes(12.0)
+	var cin := Cinematique.new()
+	cin.name = "CinematiqueBut"
+	niveau.add_child(cin)
+	cin.demarrer(cam)
+	var t := Vector2(tabouret.global_position.x + origine.x, origine.y - tabouret.global_position.z)
+	cin.plan(_m(t.x - 0.2, t.y - 0.95, 0.75), _m(t.x - 0.45, t.y + 0.2, 0.05), 0.9, 50.0)
+	await get_tree().create_timer(1.3).timeout
+	_oeil_du_but(true)
+	cin.plan(_m(8.1, 4.35, 0.8), _m(6.42, 5.45, 0.22), 1.9, 45.0)
+	await get_tree().create_timer(3.0).timeout
+	_oeil_du_but(false)
+	await cin.terminer(0.9)
 	ombre.debloquer_commandes()
 
 
@@ -140,8 +266,6 @@ func _arrivee() -> void:
 		await ombre.etirement_fini
 	reussi = true
 	if niveau.monde_continu:
-		# Appris ici : le pouvoir reste acquis une fois la cuisine finie.
-		Monde.recuperer(&"etirer", &"etirer")
 		niveau.passer(MAISON, &"Entree_Cuisine")
 
 
@@ -171,7 +295,11 @@ func _murs() -> void:
 
 func _meubles() -> void:
 	var meuble := Color(0.3, 0.32, 0.36)
-	_bloc("Plan_Travail", 7.5, 11.0, 5.4, 6.0, 0.0, 0.9, meuble)
+	_bloc("Plan_Travail", PLACARD.y, 11.0, 5.4, 6.0, 0.0, 0.9, meuble)
+	_bloc("Placard_Dessus", PLACARD.x, PLACARD.y, 5.4, 6.0, PLACARD_HAUT + 0.01, 0.9, meuble)
+	_bloc("Placard_Cote", PLACARD.x, PLACARD.x + 0.02, 5.4, 6.0, 0.0, PLACARD_HAUT + 0.01, meuble)
+	_bloc("Buffet", BUFFET[0], BUFFET[1], BUFFET[2], BUFFET[3], 0.0, BUFFET[4], meuble)
+	_cylindre("Bidon", BIDON.x, BIDON.y, 0.055, 0.45, meuble)
 	_bloc("Robinet", 8.82, 8.88, 5.82, 5.9, 0.9, 1.12, Color(0.6, 0.65, 0.7))
 	# Trois objets dans le faisceau : leurs ombres s'allongent à l'ouverture.
 	# Aucune ne va vers la porte de la cave.
@@ -237,14 +365,7 @@ func _frigo() -> void:
 
 
 func _tabouret() -> void:
-	tabouret = CharacterBody3D.new()
-	tabouret.name = "Tabouret"
-	tabouret.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
-	tabouret.collision_layer = PHYS_MONDE
-	tabouret.collision_mask = PHYS_MONDE
-	add_child(tabouret)
-	tabouret.position = _m(TABOURET.x, TABOURET.y)
-	retenir_depart(tabouret)
+	tabouret = _poussable("Tabouret", TABOURET)
 	# Plein : un tabouret à pieds laisserait passer la lumière sous l'assise.
 	var visuel := _rond("Visuel", TABOURET_RAYON, TABOURET_HAUTEUR, Color(0.62, 0.45, 0.25), PHYS_OCCULTEUR)
 	tabouret.add_child(visuel)
@@ -256,13 +377,63 @@ func _tabouret() -> void:
 	forme.shape = cyl
 	forme.position.y = TABOURET_HAUTEUR * 0.5 + 0.01
 	tabouret.add_child(forme)
+
+
+## Ce qu'on saisit et qu'on pousse ; sa forme reste à lui donner.
+func _poussable(nom: String, ou: Vector2) -> CharacterBody3D:
+	var corps := CharacterBody3D.new()
+	corps.name = nom
+	corps.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	corps.collision_layer = PHYS_MONDE
+	corps.collision_mask = PHYS_MONDE
+	add_child(corps)
+	corps.position = _m(ou.x, ou.y)
+	retenir_depart(corps)
 	var prise := Grabbable.new()
 	prise.name = "Prise"
 	prise.prompt_height = 0.5
 	var zone := _sphere(0.22)
 	zone.position.y = 0.15
 	prise.add_child(zone)
-	tabouret.add_child(prise)
+	corps.add_child(prise)
+	return corps
+
+
+## Un banc d'enfant : des pieds fins, qui ne font pas d'ombre utile (ni à
+## l'écran, ni pour le capteur). Il ne sert que de marche.
+func _banc() -> void:
+	banc = _poussable("Banc", BANC)
+	var visuel := _boite("Visuel", BANC_TAILLE, Color(0.55, 0.42, 0.28), false)
+	visuel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	banc.add_child(visuel)
+	visuel.position.y = BANC_TAILLE.y * 0.5
+	var forme := CollisionShape3D.new()
+	var boite := BoxShape3D.new()
+	boite.size = BANC_TAILLE - Vector3(0.0, 0.01, 0.0)
+	forme.shape = boite
+	forme.position.y = BANC_TAILLE.y * 0.5 + 0.005
+	banc.add_child(forme)
+
+
+func _placard() -> void:
+	var large := PLACARD.y - PLACARD.x - 0.02
+	_porte_placard = Node3D.new()
+	_porte_placard.name = "PortePlacard"
+	add_child(_porte_placard)
+	_porte_placard.position = _m(PLACARD.y, PLACARD.z - 0.025)
+	var porte := _boite("Battant", Vector3(large, PLACARD_HAUT - jour, 0.02), Color(0.36, 0.38, 0.42))
+	_porte_placard.add_child(porte)
+	porte.position = Vector3(-large * 0.5 - 0.01, (PLACARD_HAUT + jour) * 0.5, -0.01)
+	_corps_placard = porte.get_child(0) as StaticBody3D
+	_loquet = Loquet.new()
+	_loquet.name = "Loquet"
+	_loquet.requires_human_form = true
+	_loquet.prompt = "Ouvrir"
+	_loquet.prompt_height = 0.2
+	_loquet.add_child(_sphere(0.2))
+	add_child(_loquet)
+	_loquet.position = _m(8.12, PLACARD.z + 0.06, 0.2)
+	_loquet.interacted.connect(_ouvrir_placard)
 
 
 func _sortie() -> void:

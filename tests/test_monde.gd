@@ -130,6 +130,7 @@ func _run() -> void:
 		var nom := but.get_file()
 		var sait: bool = nom in ["salon_refonte.tscn#Entree_Cuisine", "salon_refonte.tscn#Entree_Cave"]
 		tl.preparer_arrivee(but)
+		Monde.noter("cave/palier_vu", true)     # sans son plan d'arrivée (test_cave_refonte)
 		change_scene_to_file(but.get_slice("#", 0))
 		await _frames(20)
 		var ou := current_scene.find_child(but.get_slice("#", 1), true, false) as Node3D

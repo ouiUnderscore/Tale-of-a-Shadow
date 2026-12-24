@@ -1047,3 +1047,72 @@ fait, et la correction.
 **Ce que l'IA a mal fait.**
 - « S'étirer » était actif dès la sortie de la chambre, alors qu'on l'apprend dans la cuisine : un reste des essais de la maison seule, resté invisible tant que les pièces n'étaient pas dans le vrai parcours.
 - Elle avait inventé pour les prototypes un passage de pièce à part, en double de celui du jeu : il a fallu le retirer.
+
+
+## 23/12 : le premier essai du parcours refait
+
+**La demande.** « On ne sait pas pourquoi l'eau arrive, ce n'est pas évident pour la buée ; la cuisine, je n'ai pas compris comment faire, et on n'obtient pas le pouvoir. »
+
+**Ce qui est fait.** La fuite commence par sa cause : le tonnerre, puis le tuyau de la douche qui lâche. Le nuage, le miroir qui se voile et la lumière qui pâlit tiennent dans une seule image. Dans la cuisine, l'ombre pose les mains sur ce qu'elle pousse, un double montre comment s'étirer, et la touche apparaît à l'écran.
+
+**Ce que l'IA a mal fait.**
+- Le pouvoir était bien donné, mais sans rien à l'écran : les tests passaient, le joueur ne pouvait pas le savoir.
+- Elle montrait l'eau qui descend sans jamais montrer d'où elle vient.
+- Le premier miroir embué était si blanc qu'on aurait dit une lampe, et le nuage s'arrêtait à mi-chemin.
+
+
+## 23/12 : l'eau, le pouvoir et le salon, avec les idées du joueur
+
+**La demande.** « Pourquoi la vanne explose ? » L'eau serait coupée au début ; devant le perron, on verrait la poussière du corps, on essaierait d'ouvrir la porte, et à la place on mettrait l'eau. Dans la cuisine, gagner un morceau de nous par une petite énigme, avec une pensée en dessin d'enfant, puis un vrai apprentissage avant la sortie. Au salon : « j'ai pas compris ce qu'il fallait faire. »
+
+**Ce qui est fait.** Les trois. Le coup de tonnerre est retiré : c'est nous qui ouvrons l'eau, en essayant de sortir. Le salon passe de trois passages au fusible à un seul.
+
+**Ce que l'IA a mal fait.**
+- Sa première correction de l'eau, le tonnerre, montrait une cause qui n'en était pas une.
+- Elle a d'abord fait la poussière en confettis carrés, et une bulle dont les coins dépassaient.
+- Dans son premier tracé de la cuisine, l'ombre du bidon se fondait dans celle du frigo : on ne pouvait pas s'y étirer. Le test l'a montré.
+- Elle a lancé des tests sans vérifier que l'éditeur Godot était fermé.
+
+
+## 24/12 : le salon, deux allers-retours et quatre chaînes
+
+**La demande.** Après l'essai : le premier déplacement du fusible ne sert à rien, seules deux chaînes comptent. Le joueur veut que les autres chaînes corsent l'énigme, et un aller-retour obligé, « deux pièces éteintes précisément ».
+
+**Ce qui est fait.** On va d'abord au salon. Pour ouvrir sa porte, il faut l'entrée et le salon éteints, donc le fusible sur la cave ; pour sortir, il faut la télé, donc le fusible sur le salon. Le film est fort mais se coupe, la météo est fixe mais trop pâle, la neige est la bonne.
+
+**Ce que l'IA a mal fait.**
+- Elle avait promis que l'ombre de la météo tomberait à côté de la porte, sans l'avoir calculé : c'est impossible avec cette disposition.
+- Le film laissait sortir : une ombre dont la lumière baissait portait encore la flaque. Le test l'a montré.
+- À l'écran, la nuit du film était presque aussi claire que le jour, car l'image s'adaptait trop.
+
+
+## 24/12 : l'arrivée d'eau, un seul geste
+
+**La demande.** « Je comprends pas trop pourquoi il change avec la poignée. » Et mettre le personnage en flaque.
+
+**Ce qui est fait.** La flaque veut la poignée, trop haute. Elle se hisse à la vanne, qui cède sous son poids.
+
+**Ce que l'IA a mal fait.**
+- Son premier plan enchaînait cinq causes (la poussière, la poignée, la lumière, la brûlure, la vanne) : on ne savait plus laquelle amenait l'eau.
+- À la chute, elle a réutilisé un effet qui faisait un grand disque noir et tachait les bottes.
+
+
+## 24/12 : la salle de bain, un petit miroir pour comprendre
+
+**La demande.** « Toujours un problème de compréhension sur l'idée de la buée. » Un dessin, mais sans donner la solution ; plutôt un autre miroir qui montre que ça marche.
+
+**Ce qui est fait.** Un petit miroir de rasage, que la fuite voile par moments : son rond de lumière s'éteint, puis revient. La bulle ne dessine que le problème.
+
+**Ce que l'IA a mal fait.**
+- Sa version d'avant faisait pâlir le grand reflet lui-même : c'était la solution, montrée d'avance.
+- Son petit reflet était d'abord si fort qu'il tuait, et le miroir embué restait noir à l'image.
+
+## 24/12 : de la cuisine à la cave, on se croyait téléporté
+
+**La demande.** « J'ai l'impression qu'on se téléporte, vu que la seule porte qu'on voit dans la cave, c'est celle du hall. »
+
+**Ce qui est fait.** La caméra du palier montre les deux portes face à face. À la première arrivée, un court plan : la flaque sort de sous la porte de la cuisine, puis on voit le verrou de celle du hall.
+
+**Ce que l'IA a mal fait.**
+- Sa caméra filmait à travers le mur de la cuisine : le jeu cachait ce mur et sa porte pour voir quelque chose.
+- Son test disait « la porte du hall est fermée » pendant le nouveau plan, commandes bloquées : il passait sans rien vérifier.

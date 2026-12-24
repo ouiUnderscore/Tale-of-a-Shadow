@@ -22,6 +22,8 @@ const ENCRE := preload("res://shaders/spirit_ink.gdshader")
 ## Identifiant unique dans le monde (sauvegarde) et pouvoir rendu.
 @export var id: StringName = &"morceau"
 @export var capacite: StringName = &""
+## Ce qu'on comprend en le retrouvant (PenseeDessin), à la place de la démonstration.
+@export var pensee: StringName = &""
 ## Phrase affichée quand on le récupère.
 @export_multiline var message := "Un morceau de toi revient."
 ## Rayon de la goutte, en mètres.
@@ -186,6 +188,7 @@ func _recuperer(joueur: ShadowController) -> void:
 		absorption.name = "Absorption"
 		absorption.ombre = joueur
 		absorption.capacite = capacite
+		absorption.pensee = pensee
 		niveau.add_child(absorption)
 		absorption.jouer()
 	var t := create_tween()
