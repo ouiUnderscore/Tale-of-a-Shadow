@@ -1183,3 +1183,15 @@ fait, et la correction.
 - Elle avait supposé qu'on atteindrait le fauteuil pendant une scène de nuit : on y brûlait. Un calcul du chemin le moins coûteux a donné la place d'un meuble relais, la malle.
 - La main se bloquait entre deux rangées de livres, puis dérivait de 75 cm sur le côté parce que la caméra est de biais.
 - Au premier rendu, le halo de la main restait à plat, et le feu du dessin animé éclairait en bleu.
+
+## 24/12 : les dessins de la flaque
+
+**La demande.** « Les dessins d'explication sont assez moches, il faudrait aussi des dessins de situation avant le pouvoir. »
+
+**Ce qui est fait.** Douze dessins à l'encre, dont six qui montrent le problème quand on bute, sans la solution. Le fond est la vraie pièce, rendue puis encrée, pour qu'on la reconnaisse. L'idée ne vient que si l'on reste bloqué.
+
+**Ce que l'IA a mal fait.**
+- Les anciens dessins étaient des schémas : la flaque n'y ressemblait pas à la vraie, ni la pièce.
+- Plusieurs premiers cadrages coupaient l'essentiel : l'antenne, les pieds, le miroir.
+- Le dessin du pouf ne serait jamais apparu : il attendait qu'on monte dessus, alors qu'en pleine lumière on ne peut même pas se redresser à côté. Le test l'a montré.
+- Dans le dessin du hall, la flaque traversait la lumière sans brûler : le contraire de la règle du jeu.

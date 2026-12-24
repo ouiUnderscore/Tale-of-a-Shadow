@@ -161,10 +161,10 @@ Même scène que le salon (touche 2). Décor : `tools/blender/hall_refonte.py`.
 
 **Le parcours refait (23/12, à essayer).** Le pouvoir se gagne et s'apprend avant de servir. Ce qui suit remplace les paragraphes plus haut sur le tabouret.
 1. **Le morceau.** À l'arrivée, un court plan le montre sur le buffet. Dans le noir, on se redresse, on pousse le petit banc contre le buffet, on monte et on saute. Sans lui, la poignée du frigo est trop haute.
-2. **La bulle.** Un dessin d'enfant : le bras trop court pour la poignée du frigo, le morceau qui revient, le bras qui l'atteint. Puis la touche C se range à l'écran.
+2. **La bulle.** Un dessin : le bras trop court pour la poignée du frigo, le morceau qui revient, le bras qui l'atteint. Puis la touche C se range à l'écran.
 3. **Le problème, la pensée, l'essai** (24/12). On ouvre le frigo, et une seule fois :
    - la vraie flaque essaie deux fois de suivre l'ombre d'un balai : le trait est trop mince, elle déborde et se brûle ;
-   - elle réfléchit, en trois dessins : elle est plus large que l'ombre ; elle s'étire, toute fine ; elle tient dans l'ombre et passe sous la porte ;
+   - elle réfléchit, en un dessin : elle déborde de l'ombre du balai et se brûle ; elle s'étire, toute fine, et passe sous la porte ;
    - elle s'étire un peu dans l'ombre du balai, revient, et l'on reprend la main derrière la brosse.
 
    Captures : `docs/screens/2026-12-24_cuisine_{bute,pensee,essaie,etirement}.png`.
@@ -229,11 +229,30 @@ Le ventilateur quitte le parcours. La tirette de l'ampoule, déjà faite, est ga
 - Au salon, l'image s'adapte à la télé, comme un œil : sinon la neige brûle tout l'écran. La mesure de lumière n'en dépend pas.
 
 **L'énigme refaite (23/12, remplacée le 24/12, voir plus bas).** Trois passages au tableau, avec la cause et l'effet dans des pièces différentes : le joueur n'a pas compris. Un seul suffit maintenant, et tout se joue dans le salon. Ce qui suit remplace « les trois passages ».
-1. Fusible sur le salon : la télé marche, le perron s'éteint. Dans le hall, une bulle dessinée montre ce qui manque, l'ombre du portemanteau jusqu'à la porte d'entrée.
+1. Fusible sur le salon : la télé marche, le perron s'éteint. Dans le hall, un dessin montre le problème : la porte d'entrée, et son jour trop fin.
 2. La télécommande éteint la télé (après le film, la météo et le dessin animé). Dans le noir, on se redresse, on monte sur le pouf, on tire l'écharpe, puis on pousse le pouf : la porte s'ouvre.
 3. On rallume : la télé revient sur la neige, et un plan suit aussitôt l'ombre qui traverse le hall.
 
 Si l'on reste 50 secondes sans y penser, une autre bulle montre la télé éteinte et l'ombre debout sur le pouf. Mettre le fusible sur la cave fait toujours le noir au salon : l'ancienne solution marche encore.
+
+## Les dessins de la flaque (24/12, à essayer)
+Après le deuxième essai complet : les dessins au crayon étaient moches, et il en manquait pour montrer la situation avant le pouvoir. Ce sont maintenant des feuilles à l'encre : la vraie pièce, où seule l'ombre bouge.
+
+| Pièce | Le problème, quand on bute | L'idée, plus tard |
+|---|---|---|
+| Cuisine, frigo | le bras trop court pour la poignée | le morceau revient, le bras l'atteint (en retrouvant le morceau) |
+| Cuisine, balai | elle déborde et se brûle | elle s'étire (les deux à la suite) |
+| Cuisine, seau | la porte de la cave, au bout d'un sol en pleine lumière | la main tire le seau, son ombre mène à la porte |
+| Salle de bain | la lune renvoyée par le miroir barre le lavabo | aucune, on laisse chercher |
+| Salon, porte | sur le pouf, on fond, sous la lanterne comme sous la télé | tout s'éteint, on se redresse, on tire l'écharpe (au bout de 50 s) |
+| Salon, antenne | la main s'arrête trop bas sur la bibliothèque | le fauteuil avance, son ombre grandit |
+| Hall | dans le noir, la porte d'entrée et son jour trop fin | la télé éclaire, l'ombre du portemanteau mène à la porte |
+
+- **Le problème** se dessine une seule fois, dès qu'on bute, et ne donne jamais la solution. Buter, c'est : tirer le frigo sans le morceau ; brûler vers la porte de la cave, ou rester 25 s sans savoir où aller ; ne pas pouvoir se redresser près du pouf ; ramener la main de la bibliothèque sans l'antenne ; arriver devant la porte d'entrée éteinte.
+- **L'idée** ne vient que 75 s plus tard, si l'on est encore bloqué au même endroit (seau, antenne, hall).
+- Jamais pendant qu'on brûle ou qu'on est étiré : la bulle attend qu'on soit à l'abri.
+- Fabrication : `tools/blender/pensees.py` rend la pièce, `tools/textures/pensees.py` l'encre dans `assets/pensees/`. Déplacer un meuble : relancer les deux. En jeu : `scripts/ombre/pensee_dessin.gd` (le dessin) et `pensee_a_venir.gd` (le moment).
+- Capture : `docs/screens/2026-12-24_pensees_douze_dessins.png`.
 
 ## La salle de bain refaite (23/12)
 Même scène (touche 3) : on part maintenant de l'étage, devant la chambre. Décor : `tools/blender/bain_refonte.py` ; jeu : `scripts/prototypes/bain_refonte.gd` ; vérifié par `tests/test_bain_refonte.gd`.

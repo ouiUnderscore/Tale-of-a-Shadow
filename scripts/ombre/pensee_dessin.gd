@@ -1,41 +1,71 @@
 class_name PenseeDessin
 extends CanvasLayer
-## La flaque réfléchit : une bulle de papier au-dessus d'elle, où se dessine au
-## crayon, comme par un enfant, ce qu'elle vient de comprendre. Sans un mot.
-##   &"bras" : la poignée du frigo est trop haute ; un morceau revient, on l'atteint.
-##   &"etirer" : trois dessins. Trop large pour un trait d'ombre, on se brûle ; on
-##               se tire en longueur ; toute fine, on y passe.
-##   &"ombre_porte" : la porte d'entrée ; de la lumière venue d'une autre porte
-##                    allonge l'ombre du portemanteau jusqu'à elle.
-##   &"noir" : la lanterne puis la télé s'éteignent ; dans le noir, on se redresse et on ouvre.
-##   &"miroir" : le grand miroir de la salle de bain renvoie la lune entre nous
-##               et le lavabo ; on bute dessus. Le problème, pas la solution.
+## La flaque réfléchit : une feuille à l'encre, au-dessus d'elle, où se rejoue ce
+## qui la bloque ou ce qu'elle vient de comprendre. Sans un mot.
+## Le problème, quand on bute (jamais la solution) :
+##   &"poignee_haute" : la poignée du frigo est trop loin, le bras trop court.
+##   &"porte_eclairee" : la porte de la cave, au bout d'un sol en pleine lumière.
+##   &"miroir" : la lune, renvoyée par le miroir, barre le chemin du lavabo.
+##   &"pouf_eclaire" : debout sur le pouf, la lumière nous fait fondre.
+##   &"antenne_haute" : la main s'arrête trop bas sur la bibliothèque.
+##   &"porte_noire" : la porte d'entrée, son jour trop fin pour la flaque.
+## L'idée, plus tard :
+##   &"bras" : un morceau revient, le bras atteint la poignée.
+##   &"etirer" : trop large pour l'ombre du balai ; on s'étire, et l'on passe.
+##   &"seau" : la main tire le seau, son ombre mène sous la porte.
+##   &"noir" : la lanterne puis la télé s'éteignent ; on se redresse, on ouvre.
+##   &"fauteuil" : le fauteuil avance, son ombre grandit, la main monte.
+##   &"ombre_porte" : la télé éclaire le hall, l'ombre du portemanteau mène à la porte.
+## La feuille est la vraie pièce, rendue par tools/blender/pensees.py et encrée par
+## tools/textures/pensees.py, une image par état ; seule l'ombre est dessinée ici.
 ##   await pensee.jouer(&"etirer", ombre)
 
 const PAPIER := Color(0.95, 0.92, 0.83)
-const CRAYON := Color(0.16, 0.13, 0.24)
-const OMBRE := Color(0.33, 0.33, 0.5)
-const JAUNE := Color(0.95, 0.68, 0.12)
-const BRUN := Color(0.5, 0.29, 0.14)
+const ENCRE := Color(0.05, 0.045, 0.1)
+const BRULE := Color(0.86, 0.27, 0.1)
+const LUNE := Color(1.0, 0.86, 0.5)
 
-## Durée d'un dessin, quand la pensée en compte plusieurs.
-const PAGE := 2.5
+const DUREES := {
+	&"poignee_haute": 4.6, &"porte_eclairee": 4.6, &"miroir": 5.4, &"pouf_eclaire": 6.2,
+	&"antenne_haute": 5.4, &"porte_noire": 4.6,
+	&"bras": 6.0, &"etirer": 7.2, &"seau": 7.8, &"noir": 7.2, &"fauteuil": 7.6, &"ombre_porte": 7.0,
+}
+## La feuille de chaque dessin et son nombre d'états.
+const FONDS := {
+	&"poignee_haute": [&"bras", 1], &"bras": [&"bras", 2], &"etirer": [&"etirer", 1],
+	&"porte_eclairee": [&"seau", 1], &"seau": [&"seau", 5], &"miroir": [&"miroir", 1],
+	&"pouf_eclaire": [&"noir", 2], &"noir": [&"noir", 3],
+	&"antenne_haute": [&"antenne", 1], &"fauteuil": [&"antenne", 6],
+	&"porte_noire": [&"porte", 1], &"ombre_porte": [&"porte", 2],
+}
+## Où tombent, sur la feuille (large de 1, haute de 0,625), les points de la pièce.
+const REPERES := {
+	&"etirer": {&"abri": Vector2(0.6692, 0.4358), &"deborde": Vector2(0.5150, 0.3083), &"trait": Vector2(0.4338, 0.2428), &"porte": Vector2(0.3898, 0.1769), &"dedans": Vector2(0.3895, 0.1541)},
+	&"bras": {&"pied": Vector2(0.403, 0.545), &"tete": Vector2(0.398, 0.345), &"poignee": Vector2(0.561, 0.287), &"recule": Vector2(0.215, 0.545), &"poignee_2": Vector2(0.327, 0.277)},
+	&"seau": {&"abri": Vector2(0.862, 0.518), &"devant": Vector2(0.422, 0.250), &"main": Vector2(0.708, 0.358), &"main_2": Vector2(0.688, 0.415), &"trait": Vector2(0.760, 0.435), &"pied": Vector2(0.690, 0.400), &"ombre": Vector2(0.500, 0.280), &"ombre_2": Vector2(0.400, 0.225), &"porte": Vector2(0.300, 0.165), &"dedans": Vector2(0.277, 0.145)},
+	&"miroir": {&"noir": Vector2(0.780, 0.500), &"bord": Vector2(0.590, 0.440), &"lavabo": Vector2(0.500, 0.170)},
+	&"noir": {&"sol": Vector2(0.645, 0.555), &"sol_2": Vector2(0.585, 0.465), &"pouf": Vector2(0.450, 0.385), &"echarpe": Vector2(0.655, 0.215)},
+	&"antenne": {&"nous": Vector2(0.503, 0.500), &"pied": Vector2(0.557, 0.461), &"bas": Vector2(0.561, 0.308), &"milieu": Vector2(0.562, 0.232), &"antenne": Vector2(0.571, 0.118), &"fauteuil": Vector2(0.431, 0.449), &"fauteuil_2": Vector2(0.285, 0.505)},
+	&"porte": {&"nous": Vector2(0.664, 0.484), &"seuil": Vector2(0.659, 0.375), &"dehors": Vector2(0.656, 0.345), &"manteau": Vector2(0.375, 0.435), &"trait": Vector2(0.500, 0.400), &"bout": Vector2(0.605, 0.368)},
+}
 
-const DUREES := {&"bras": 5.6, &"etirer": 3 * PAGE, &"ombre_porte": 6.5, &"noir": 6.5, &"miroir": 5.5}
-
+var _fonds: Array[Texture2D] = []
 var _feuille: Control
+## Le repère du dessin sur l'écran.
+var _repere := Transform2D.IDENTITY
 var _dessin: StringName
 var _qui: Node3D
 var _t := 0.0
 var _ouvert := 0.0
-## Le trait tremble : redessiné autrement plusieurs fois par seconde.
+## L'encre tremble : redessinée autrement plusieurs fois par seconde.
 var _graine := 0
-var _trait := 0
 
 
 func jouer(dessin: StringName, qui: Node3D) -> void:
 	_dessin = dessin
 	_qui = qui
+	for k in FONDS[dessin][1]:
+		_fonds.append(load("res://assets/pensees/%s%s_1k.png" % [FONDS[dessin][0], "" if k == 0 else "_%d" % (k + 1)]))
 	layer = 6
 	_feuille = Control.new()
 	_feuille.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -62,288 +92,365 @@ func _u(a: float, b: float) -> float:
 	return smoothstep(a, b, _t)
 
 
+## Une feuille au bord déchiré, posée sur l'image ; des gouttes y mènent.
 func _dessiner() -> void:
 	if _ouvert <= 0.01:
 		return
-	_trait = 0
 	var ecran := _feuille.size
-	var h := ecran.y * 0.42
-	var l := h * 1.7
-	var pied := Vector2(ecran.x * 0.5, ecran.y * 0.75)
+	var fond := _fonds[0]
+	var l := minf(ecran.y * 0.8, ecran.x * 0.5)
+	var h := l * fond.get_height() / fond.get_width()
+	var pied := ecran * Vector2(0.5, 0.8)
 	var cam := _feuille.get_viewport().get_camera_3d()
 	if cam and is_instance_valid(_qui):
 		pied = cam.unproject_position(_qui.global_position + Vector3.UP * 0.06)
-	pied = pied.clamp(ecran * 0.15, ecran * 0.88)
-	var centre := Vector2(clampf(pied.x + l * 0.15, l * 0.56, ecran.x - l * 0.56), h * 0.56 + ecran.y * 0.07)
-	# Les petites bulles, de la flaque à la grande.
+	pied = pied.clamp(ecran * 0.12, ecran * 0.9)
+	# Du côté où elle ne cache pas la flaque.
+	var cote := -1.0 if pied.x > ecran.x * 0.5 else 1.0
+	var centre := Vector2(clampf(pied.x + cote * l * 0.62, l * 0.54, ecran.x - l * 0.54), h * 0.5 + ecran.y * 0.09)
+	var bas := centre + Vector2(-cote * l * 0.36, h * 0.47)
 	_feuille.draw_set_transform(Vector2.ZERO)
-	var bas := centre + Vector2(-l * 0.16, h * 0.5)
 	for i in 3:
-		var p := pied.lerp(bas, 0.3 + 0.28 * i)
-		_feuille.draw_circle(p, h * (0.018 + 0.013 * i) * _ouvert, PAPIER)
-	_feuille.draw_set_transform(centre, 0.0, Vector2.ONE * _ouvert)
-	# Le nuage de papier.
-	for i in 14:
-		var a := TAU * i / 14.0
-		_feuille.draw_circle(Vector2(cos(a) * l * 0.4, sin(a) * h * 0.36), h * (0.17 + 0.02 * sin(i * 2.4)), PAPIER)
-	var fond := PackedVector2Array()
-	for i in 32:
-		fond.append(Vector2(cos(TAU * i / 32.0) * l * 0.44, sin(TAU * i / 32.0) * h * 0.42))
-	_feuille.draw_colored_polygon(fond, PAPIER)
-	# Le dessin : x de 0 à 1,6 et y de 0 (haut) à 1.
-	_feuille.draw_set_transform(centre - Vector2(l * 0.385, h * 0.47) * _ouvert, 0.0, Vector2.ONE * h * 0.8 * _ouvert)
-	if _dessin == &"etirer":
-		_dessin_etirer()
-	elif _dessin == &"bras":
-		_dessin_bras()
-	elif _dessin == &"noir":
-		_dessin_noir()
-	elif _dessin == &"miroir":
-		_dessin_miroir()
-	else:
-		_dessin_porte()
+		_feuille.draw_circle(pied.lerp(bas, 0.3 + 0.24 * i), l * (0.008 + 0.006 * i) * _ouvert, PAPIER, true, -1.0, true)
+	_repere = Transform2D(0.012 * sin(_t * 0.9) - 0.02 * cote, Vector2.ONE * l * maxf(_ouvert, 0.001), 0.0, centre)
+	_repere = _repere.translated_local(Vector2(-0.5, -0.5 * h / l))
+	_feuille.draw_set_transform_matrix(_repere)
+	_feuille.draw_texture_rect(fond, Rect2(0.012, 0.016, 1.0, h / l), false, Color(0, 0, 0, 0.35))
+	_feuille.draw_texture_rect(fond, Rect2(0.0, 0.0, 1.0, h / l), false)
+	# L'état de la pièce, et le suivant qui sèche par-dessus.
+	var etat := clampf(_etat(), 0.0, _fonds.size() - 1.0)
+	for k in range(1, _fonds.size()):
+		if etat > k - 1 and etat < k + 1:
+			_feuille.draw_texture_rect(_fonds[k], Rect2(0.0, 0.0, 1.0, h / l), false, Color(1, 1, 1, clampf(etat - k + 1, 0.0, 1.0)))
+	call("_dessin_" + _dessin)
 
 
-# --- Le crayon ---------------------------------------------------------------------
-
-func _alea(i: int) -> float:
-	return fposmod(sin(float(i) * 12.9898 + _graine * 78.233) * 43758.5453, 1.0) - 0.5
-
-
-## Un trait qui tremble un peu, repassé deux fois.
-func _ligne(a: Vector2, b: Vector2, c: Color, e := 0.012) -> void:
-	for k in 2:
-		var pts := PackedVector2Array()
-		for i in 6:
-			_trait += 1
-			pts.append(a.lerp(b, i / 5.0) + Vector2(_alea(_trait), _alea(_trait + 500)) * 0.011)
-		_feuille.draw_polyline(pts, c, e)
-
-
-func _rond(centre: Vector2, r: Vector2, c: Color, plein := false) -> void:
-	var pts := PackedVector2Array()
-	for i in 19:
-		_trait += 1
-		var a := TAU * i / 18.0
-		pts.append(centre + Vector2(cos(a), sin(a)) * r * (1.0 + _alea(_trait) * 0.1))
-	pts[18] = pts[0]
-	if plein:
-		_feuille.draw_colored_polygon(pts.slice(0, 18), c)
-	else:
-		_feuille.draw_polyline(pts, c, 0.012)
+## L'état de la pièce à cet instant ; entre deux entiers, on passe de l'un à l'autre.
+func _etat() -> float:
+	match _dessin:
+		&"bras":
+			return _u(4.3, 5.0)
+		&"seau":
+			return _saccade(4.0 * _u(2.2, 4.0))
+		&"pouf_eclaire":
+			return _u(3.0, 3.4)
+		&"noir":
+			return _u(0.7, 1.1) + _u(1.6, 2.1)
+		&"fauteuil":
+			return _saccade(4.0 * _u(1.6, 3.6)) + _u(4.0, 4.5)
+		&"ombre_porte":
+			return _u(1.8, 2.5)
+	return 0.0
 
 
-## Un quadrilatère colorié à la va-vite, en hachures.
-func _colorie(a: Vector2, b: Vector2, c: Vector2, d: Vector2, coul: Color, n: int) -> void:
-	for i in n:
-		var u := (i + 0.5) / n
-		_ligne(a.lerp(b, u), d.lerp(c, minf(u + 0.04, 1.0)), coul, 0.009)
+## Un objet qui se déplace va d'une image à l'autre d'un coup : fondu, on en verrait deux.
+func _saccade(x: float) -> float:
+	return floorf(x) + smoothstep(0.42, 0.58, fposmod(x, 1.0))
 
 
-func _soleil(p: Vector2, force: float) -> void:
-	_rond(p, Vector2(0.07, 0.07), JAUNE, true)
-	for i in 8:
-		var d := Vector2.from_angle(TAU * i / 8.0 + 0.2)
-		_ligne(p + d * 0.095, p + d * (0.1 + 0.06 * force), JAUNE)
+## Des essais qui échouent, commencés aux instants `debuts` : x, jusqu'où l'on est
+## allé (0 à 1) ; y, la force du choc au bout.
+func _essais(debuts: Array, aller := 0.5) -> Vector2:
+	var e := Vector2.ZERO
+	for d: float in debuts:
+		e.x = maxf(e.x, _u(d, d + aller) - _u(d + aller + 0.25, d + aller + 0.5))
+		e.y = maxf(e.y, _u(d + aller - 0.15, d + aller + 0.05) * (1.0 - _u(d + aller + 0.3, d + aller + 0.6)))
+	return e
 
 
-## La flaque et ses deux yeux.
-func _flaque(p: Vector2, r: Vector2, content := false) -> void:
-	_rond(p, r, CRAYON, true)
-	for s in [-1.0, 1.0]:
-		_feuille.draw_circle(p + Vector2(s * 0.028, -0.008), 0.013, Color.WHITE)
-	if content:
-		_feuille.draw_arc(p + Vector2(0.0, 0.01), 0.022, 0.3, PI - 0.3, 8, Color.WHITE, 0.007)
+# --- Le problème -------------------------------------------------------------------
+
+## Le bras se tend deux fois vers la poignée, et n'y arrive pas.
+func _dessin_poignee_haute() -> void:
+	var r: Dictionary = REPERES[&"bras"]
+	var essai := _essais([0.5, 2.1], 0.6).x
+	_debout(r.pied, 0.2, 0.0, r.poignee)
+	_bras(r.pied, 0.2, r.poignee, essai * 0.62)
 
 
-## En trois dessins, vus de haut : trop large pour le trait d'ombre, elle se
-## brûle ; elle se tire en longueur et devient fine ; fine, elle y passe.
-func _dessin_etirer() -> void:
-	var page := mini(int(_t / PAGE), 2)
-	var u := _t - page * PAGE
-	for i in 3:
-		_rond(Vector2(0.72 + 0.09 * i, 1.0), Vector2(0.018, 0.018), CRAYON, i == page)
-	var y := 0.55
-	if page == 1:
-		# Une boule qu'on tire des deux côtés.
-		var tire := _u2(u, 0.5, 1.7)
-		var r := Vector2(lerpf(0.13, 0.5, tire), lerpf(0.13, 0.03, tire))
-		_rond(Vector2(0.8, y), r, CRAYON, true)
-		_yeux(Vector2(0.8 + r.x * 0.75 * tire, y))
-		for s in [-1.0, 1.0]:
-			var x: float = 0.8 + s * (r.x + 0.06)
-			_ligne(Vector2(x, y), Vector2(x + s * 0.12, y), OMBRE)
-			for d in [-0.04, 0.04]:
-				_ligne(Vector2(x + s * 0.12, y), Vector2(x + s * 0.07, y + d), OMBRE)
-		return
-	# La lumière partout, sauf un trait, du balai à la porte.
-	_colorie(Vector2(0.34, 0.2), Vector2(1.24, 0.2), Vector2(1.24, 0.9), Vector2(0.34, 0.9), Color(JAUNE, 0.75), 17)
-	_feuille.draw_line(Vector2(0.3, y), Vector2(1.5, y), PAPIER, 0.09)
-	_feuille.draw_line(Vector2(0.3, y), Vector2(1.5, y), OMBRE, 0.05)
-	_colorie(Vector2(0.1, 0.36), Vector2(0.34, 0.36), Vector2(0.34, 0.74), Vector2(0.1, 0.74), OMBRE, 9)
-	for a in [[1.24, 0.2, 1.24, 0.5], [1.24, 0.6, 1.24, 0.9], [1.3, 0.2, 1.3, 0.5], [1.3, 0.6, 1.3, 0.9]]:
-		_ligne(Vector2(a[0], a[1]), Vector2(a[2], a[3]), BRUN, 0.022)
-	if page == 0:
-		var x := 0.22
-		var choc := 0.0
-		for d in [0.4, 1.4]:
-			x += 0.4 * _u2(u, d, d + 0.45) - 0.4 * _u2(u, d + 0.65, d + 0.9)
-			choc = maxf(choc, _u2(u, d + 0.3, d + 0.42) * (1.0 - _u2(u, d + 0.65, d + 0.85)))
-		_rond(Vector2(x, y), Vector2(0.1, 0.1) * (1.0 - 0.2 * choc), CRAYON, true)
-		_yeux(Vector2(x, y))
-		if choc > 0.1:
-			for s in [-1.0, 1.0]:
-				for i in 3:
-					var p := Vector2(x + 0.06 * (i - 1), y + s * 0.12)
-					_ligne(p, p + Vector2(0.03 * (i - 1), s * 0.07 * choc), Color(0.8, 0.2, 0.15), 0.012)
-		return
-	var tete := lerpf(0.22, 1.42, _u2(u, 0.3, 1.5))
-	var queue := lerpf(0.22, 1.42, _u2(u, 1.55, 1.95))
-	if tete - queue > 0.03:
-		_feuille.draw_line(Vector2(queue, y), Vector2(tete, y), CRAYON, 0.03)
-		_rond(Vector2(queue, y), Vector2(0.1, 0.1) * lerpf(1.0, 0.5, _u2(u, 0.3, 1.5)), CRAYON, true)
-		_rond(Vector2(tete, y), Vector2(0.045, 0.03), CRAYON, true)
-		_yeux(Vector2(tete, y))
-	else:
-		_flaque(Vector2(tete, y), Vector2(0.1, 0.1), u > 2.0)
+## Au bout du sol, la porte. On s'élance dans la lumière, on brûle, on revient.
+func _dessin_porte_eclairee() -> void:
+	var r: Dictionary = REPERES[&"seau"]
+	var essai := _essais([0.7, 2.4])
+	_encre((r.abri as Vector2).lerp(r.devant, essai.x * 0.42), 0.046 * (1.0 - 0.3 * essai.x), essai.y, r.porte)
 
 
-func _yeux(p: Vector2) -> void:
-	for s in [-1.0, 1.0]:
-		_feuille.draw_circle(p + Vector2(s * 0.024, -0.004), 0.012, Color.WHITE)
-
-
-## Le frigo entrouvert, sa poignée trop haute ; un morceau revient, le bras s'allonge.
-func _dessin_bras() -> void:
-	var sol := 0.86
-	_ligne(Vector2(0.05, sol), Vector2(1.58, sol), CRAYON)
-	var ouvre := _u(4.4, 5.0)
-	for a in [[1.0, sol, 1.0, 0.1], [1.45, sol, 1.45, 0.1], [1.0, 0.1, 1.45, 0.1]]:
-		_ligne(Vector2(a[0], a[1]), Vector2(a[2], a[3]), BRUN, 0.02)
-	for i in 5:
-		_ligne(Vector2(1.03 + 0.02 * ouvre, 0.2 + 0.13 * i), Vector2(1.06 + 0.34 * ouvre, 0.2 + 0.13 * i), JAUNE)
-	var poignee := Vector2(0.97 - 0.1 * ouvre, 0.36)
-	_ligne(poignee - Vector2(0.0, 0.07), poignee + Vector2(0.0, 0.07), BRUN, 0.03)
-	# Nous, debout.
-	var tete := Vector2(0.55, 0.56)
-	var epaule := tete + Vector2(0.0, 0.1)
-	_ligne(Vector2(0.55, sol), tete, CRAYON, 0.05)
-	_flaque(tete, Vector2(0.06, 0.06), _t > 4.0)
-	# Trop court, deux fois ; puis la goutte nous rejoint, et il atteint.
-	var essai := 0.5 * maxf(sin(PI * _u(0.4, 1.1)), sin(PI * _u(1.2, 1.9)))
-	var long := maxf(essai, _u(3.3, 4.0))
-	if _t < 2.8:
-		_rond(Vector2(0.18, 0.5).lerp(tete, _u(2.1, 2.8)), Vector2(0.035, 0.035), CRAYON, true)
-	if long > 0.02:
-		_ligne(epaule, epaule.lerp(poignee, long), CRAYON, 0.025)
-
-
-func _u2(u: float, a: float, b: float) -> float:
-	return smoothstep(a, b, u)
-
-
-## Aïe.
-func _piquant(p: Vector2, choc: float) -> void:
-	for i in 5:
-		var v := Vector2.from_angle(-PI * (0.15 + 0.175 * i))
-		_ligne(p + v * 0.1, p + v * (0.1 + 0.06 * choc), Color(0.8, 0.2, 0.15), 0.011)
-
-
-func _dessin_porte() -> void:
-	# Le hall vu de haut, à plat, comme les enfants : deux portes, un manteau.
-	_ligne(Vector2(0.08, 0.12), Vector2(1.52, 0.12), CRAYON)
-	_ligne(Vector2(0.08, 0.12), Vector2(0.08, 0.92), CRAYON)
-	# À droite en haut, la porte d'entrée.
-	for a in [[1.2, 0.12, 1.2, 0.5], [1.42, 0.12, 1.42, 0.5], [1.2, 0.5, 1.42, 0.5]]:
-		_ligne(Vector2(a[0], a[1]), Vector2(a[2], a[3]), BRUN, 0.02)
-	_rond(Vector2(1.37, 0.33), Vector2(0.015, 0.015), JAUNE, true)
-	# À gauche, celle du salon : elle s'ouvre, la télé éclaire.
-	var ouvre := _u(1.0, 1.8)
-	_ligne(Vector2(0.08, 0.42), Vector2(0.08 + 0.17 * ouvre, 0.42 - 0.02 + 0.3 * (1.0 - ouvre)), BRUN, 0.025)
-	_ligne(Vector2(0.08, 0.74), Vector2(0.16, 0.74), BRUN, 0.02)
-	if ouvre > 0.5:
-		for i in 5:
-			var v := i / 4.0
-			_ligne(Vector2(0.12, 0.56 + 0.1 * v), Vector2(0.12 + 0.42 * _u(1.8, 2.5), lerpf(0.38, 0.86, v)), JAUNE)
-	# Le portemanteau, et son ombre qui file jusqu'à l'entrée.
-	var p := Vector2(0.62, 0.62)
-	var file := _u(2.5, 3.8)
-	if file > 0.01:
-		var bout := p.lerp(Vector2(1.3, 0.56), file)
-		_colorie(p + Vector2(0.05, -0.05), bout + Vector2(0.0, -0.07), bout + Vector2(0.0, 0.06), p + Vector2(0.05, 0.06), OMBRE, int(4 + 16 * file))
-	_ligne(p + Vector2(0.0, 0.12), p + Vector2(0.0, -0.2), BRUN, 0.022)
-	_ligne(p + Vector2(-0.07, 0.13), p + Vector2(0.07, 0.13), BRUN, 0.02)
-	_ligne(p + Vector2(-0.07, -0.16), p + Vector2(0.07, -0.16), BRUN, 0.02)
-	_rond(p + Vector2(0.0, -0.04), Vector2(0.06, 0.1), CRAYON)
-	var va := _u(4.2, 5.4)
-	_flaque(Vector2(0.72, 0.64).lerp(Vector2(1.31, 0.56), va), Vector2(0.06 + 0.05 * sin(va * PI), 0.04), va > 0.95)
-
-
-func _dessin_noir() -> void:
-	var sol := 0.86
-	var eteinte := _u(1.6, 1.9)
-	# Tout s'assombrit quand la télé s'éteint.
-	if eteinte > 0.0:
-		_colorie(Vector2(0.03, 0.14), Vector2(1.58, 0.14), Vector2(1.58, sol), Vector2(0.03, sol), Color(OMBRE, 0.6), int(1 + 40 * _u(1.6, 2.6)))
-	_ligne(Vector2(0.05, sol), Vector2(1.58, sol), CRAYON)
-	# La lanterne, dehors, derrière sa fenêtre : elle s'éteint la première.
-	for a in [[0.64, 0.16, 0.98, 0.16], [0.98, 0.16, 0.98, 0.46], [0.98, 0.46, 0.64, 0.46], [0.64, 0.46, 0.64, 0.16]]:
-		_ligne(Vector2(a[0], a[1]), Vector2(a[2], a[3]), BRUN, 0.014)
-	if _t < 1.1:
-		_soleil(Vector2(0.81, 0.31), 0.4)
-	else:
-		_rond(Vector2(0.81, 0.31), Vector2(0.06, 0.06), CRAYON)
-	# La télé et ses antennes.
-	_feuille.draw_rect(Rect2(0.12, 0.5, 0.3, 0.22), JAUNE if eteinte < 0.5 else CRAYON)
-	for a in [[0.12, 0.5, 0.42, 0.5], [0.42, 0.5, 0.42, 0.72], [0.42, 0.72, 0.12, 0.72], [0.12, 0.72, 0.12, 0.5],
-			[0.27, 0.5, 0.18, 0.34], [0.27, 0.5, 0.36, 0.34], [0.16, 0.72, 0.16, sol], [0.38, 0.72, 0.38, sol]]:
-		_ligne(Vector2(a[0], a[1]), Vector2(a[2], a[3]), BRUN, 0.016)
-	if eteinte < 0.5:
-		for i in 4:
-			_ligne(Vector2(0.47, 0.54 + 0.05 * i), Vector2(0.62, 0.48 + 0.09 * i), JAUNE)
-	# Le pouf, et la porte à sa droite.
-	for a in [[1.34, sol, 1.34, 0.2], [1.5, sol, 1.5, 0.2], [1.34, 0.2, 1.5, 0.2]]:
-		_ligne(Vector2(a[0], a[1]), Vector2(a[2], a[3]), BRUN, 0.02)
-	_ligne(Vector2(1.38, 0.44), Vector2(1.38, 0.6), Color(0.75, 0.2, 0.2), 0.02)
-	_rond(Vector2(1.12, 0.78), Vector2(0.13, 0.075), Color(0.4, 0.5, 0.45), true)
-	# Nous : une flaque, puis debout sur le pouf, le bras vers l'écharpe.
-	var debout := _u(2.8, 3.5)
-	if debout < 0.05:
-		_flaque(Vector2(0.84, sol - 0.02), Vector2(0.085, 0.04))
-		return
-	var pied := Vector2(0.84, sol).lerp(Vector2(1.12, 0.71), _u(3.7, 4.3)) - Vector2(0.0, 0.14 * sin(PI * _u(3.7, 4.3)))
-	var tete := pied - Vector2(0.0, 0.3 * debout)
-	_ligne(pied, tete, CRAYON, 0.045)
-	_flaque(tete, Vector2(0.06, 0.06), _t > 5.0)
-	var tire := _u(4.5, 5.0)
-	if tire > 0.0:
-		_ligne(tete + Vector2(0.0, 0.1), (tete + Vector2(0.0, 0.1)).lerp(Vector2(1.38, 0.52), tire), CRAYON, 0.02)
-
-
+## La lune tombe du miroir jusque sur le sol ; on bute sur son bord, deux fois.
 func _dessin_miroir() -> void:
-	var sol := 0.86
-	_ligne(Vector2(0.05, sol), Vector2(1.58, sol), CRAYON)
-	# À droite, le lavabo, et le miroir au-dessus.
-	for a in [[1.34, 0.62, 1.56, 0.62], [1.36, 0.62, 1.4, 0.7], [1.54, 0.62, 1.5, 0.7], [1.4, 0.7, 1.5, 0.7], [1.45, 0.7, 1.45, sol]]:
-		_ligne(Vector2(a[0], a[1]), Vector2(a[2], a[3]), BRUN, 0.016)
-	for a in [[1.44, 0.16, 1.54, 0.16], [1.54, 0.16, 1.54, 0.5], [1.54, 0.5, 1.44, 0.5], [1.44, 0.5, 1.44, 0.16]]:
-		_ligne(Vector2(a[0], a[1]), Vector2(a[2], a[3]), BRUN, 0.018)
-	# La lune entre, frappe le miroir, et repart vers le sol.
-	var va := _u(0.4, 1.0)
-	var revient := _u(1.0, 1.6)
-	_rond(Vector2(1.02, 0.12), Vector2(0.06, 0.06), JAUNE, true)
-	for k in 3:
-		var m := Vector2(1.43, 0.26 + 0.07 * k)
-		if va > 0.01:
-			_ligne(Vector2(1.08, 0.12), Vector2(1.08, 0.12).lerp(m, va), JAUNE, 0.01)
-		if revient > 0.01:
-			_ligne(m, m.lerp(Vector2(0.92 + 0.09 * k, sol), revient), JAUNE, 0.014)
-	# Nous : on avance, on se brûle, on recule ; deux fois.
-	var x := 0.3
+	var r: Dictionary = REPERES[&"miroir"]
+	var vient := _u(0.3, 1.1)
+	var a := Vector2(0.405, 0.05)
+	var b := Vector2(0.64, 0.05)
+	if vient > 0.01:
+		_feuille.draw_colored_polygon(PackedVector2Array([a, b, b.lerp(Vector2(0.655, 0.565), vient), a.lerp(Vector2(0.27, 0.565), vient)]),
+				Color(LUNE, 0.24 + 0.03 * sin(_t * 3.0)))
+	var essai := _essais([1.5, 3.2])
+	_encre((r.noir as Vector2).lerp(r.bord, essai.x), 0.05 * (1.0 - 0.15 * essai.y), essai.y, r.lavabo)
+
+
+## On monte sur le pouf, on fond ; sous l'autre lumière, pareil.
+func _dessin_pouf_eclaire() -> void:
+	var r: Dictionary = REPERES[&"noir"]
+	for d in [0.4, 3.5]:
+		if _t < d or _t > d + 2.5:
+			continue
+		var saute := _u(d + 0.4, d + 0.9)
+		var fond := _u(d + 1.0, d + 1.7)
+		var tombe := _u(d + 1.75, d + 2.2)
+		# Chaque fois, on part de l'ombre du pouf.
+		var ici := (r.sol if d < 1.0 else r.sol_2 as Vector2).lerp(r.pouf, saute - tombe) - Vector2(0.0, 0.07 * (sin(PI * saute) + sin(PI * tombe)))
+		var haut := 0.17 * _u(d, d + 0.35) * (1.0 - fond)
+		var choc := _u(d + 0.85, d + 1.0) * (1.0 - _u(d + 2.0, d + 2.3))
+		_se_dresse(ici, haut, choc, r.echarpe)
+		return
+	_encre(r.sol if _t < 3.0 else r.sol_2, 0.043, 0.0, r.echarpe)
+
+
+## La main monte le long des livres tant qu'il y a de l'ombre, et s'arrête.
+func _dessin_antenne_haute() -> void:
+	var r: Dictionary = REPERES[&"antenne"]
+	var route: Array[Vector2] = [r.nous, r.pied, r.bas]
+	var tend := maxf(_u(0.5, 1.6) - _u(2.3, 2.7), _u(2.9, 3.8) - _u(4.6, 5.1))
+	# Au bout, elle cherche plus haut, et la lumière la mord.
+	var choc := tend * (0.5 + 0.5 * sin(_t * 7.0)) if tend > 0.97 else 0.0
+	_etire(route, tend, 0.0, 0.044, 0.012, r.antenne)
+	if choc > 0.05:
+		_fumee(r.bas, 0.03, choc)
+
+
+## Dans le hall noir, le jour sous la porte est trop fin : on s'y écrase.
+func _dessin_porte_noire() -> void:
+	var r: Dictionary = REPERES[&"porte"]
+	var essai := _essais([0.6, 2.3])
+	_encre((r.nous as Vector2).lerp(r.seuil, essai.x) , 0.048 * (1.0 - 0.15 * essai.x), 0.0, r.dehors, essai.y)
+
+
+# --- L'idée ------------------------------------------------------------------------
+
+## Trop court ; un morceau de nous revient, et le bras atteint la poignée.
+func _dessin_bras() -> void:
+	var r: Dictionary = REPERES[&"bras"]
+	var essai := _essais([0.4], 0.5).x * 0.62
+	var ouvre := _u(4.3, 5.0)
+	var pied := (r.pied as Vector2).lerp(r.recule, ouvre)
+	var recu := _u(2.35, 2.5) * (1.0 - _u(2.5, 2.9))
+	var poignee := (r.poignee as Vector2).lerp(r.poignee_2, ouvre)
+	var morceau := Vector2(0.13, 0.40)
+	_debout(pied, 0.2 * (1.0 + 0.12 * recu), 0.0, morceau if _t > 1.3 and _t < 2.4 else poignee)
+	_bras(pied, 0.2, poignee, maxf(essai, _u(3.1, 3.9)))
+	if _t > 1.0 and _t < 2.45:
+		var va := _u(1.4, 2.4)
+		var p := morceau.lerp(pied - Vector2(0.0, 0.11), va) - Vector2(0.0, 0.07 * sin(PI * va))
+		_feuille.draw_circle(p, 0.028 * _u(1.0, 1.3), Color(PAPIER, 0.5))
+		_feuille.draw_circle(p, 0.019 * _u(1.0, 1.3), ENCRE)
+
+
+## La main tire le seau ; son ombre glisse jusqu'à la porte, et l'on y file.
+func _dessin_seau() -> void:
+	var r: Dictionary = REPERES[&"seau"]
+	if _t < 4.7:
+		var main := (r.main as Vector2).lerp(r.main_2, _u(2.2, 4.0))
+		var tend := _u(0.8, 1.8) - _u(4.2, 4.6)
+		_etire([r.abri, main] as Array[Vector2], tend, 0.0, 0.046, 0.013, main)
+		return
+	_etire([r.abri, r.trait, r.pied, r.ombre, r.ombre_2, r.porte, r.dedans] as Array[Vector2],
+			_u(4.9, 6.4), _u(6.4, 7.3), 0.046, 0.012, r.porte)
+
+
+## Une lumière s'éteint, puis l'autre ; dans le noir on se redresse, on grimpe, on tire.
+func _dessin_noir() -> void:
+	var r: Dictionary = REPERES[&"noir"]
+	var haut := 0.17 * _u(2.5, 3.1)
+	var saute := _u(3.5, 4.1)
+	var ici := (r.sol as Vector2).lerp(r.pouf, saute) - Vector2(0.0, 0.07 * sin(PI * saute))
+	_se_dresse(ici, haut, 0.0, r.echarpe)
+	_bras(ici, haut, (r.echarpe as Vector2) + Vector2(0.0, 0.02 * _u(5.4, 5.7)), _u(4.5, 5.2))
+
+
+## La main pousse le fauteuil vers la lumière ; son ombre grandit sur les livres.
+func _dessin_fauteuil() -> void:
+	var r: Dictionary = REPERES[&"antenne"]
+	if _t < 4.4:
+		var main := (r.fauteuil as Vector2).lerp(r.fauteuil_2, _u(1.6, 3.6))
+		_etire([r.nous, main] as Array[Vector2], _u(0.6, 1.3) - _u(3.8, 4.3), 0.0, 0.044, 0.012, main)
+		return
+	_etire([r.nous, r.pied, r.bas, r.milieu, r.antenne] as Array[Vector2], _u(4.7, 6.5), 0.0, 0.044, 0.012, r.antenne)
+
+
+## Au pied du portemanteau, la lumière de la télé entre ; on suit son ombre, jusque dehors.
+func _dessin_ombre_porte() -> void:
+	var r: Dictionary = REPERES[&"porte"]
+	if _t < 3.2:
+		_encre((r.nous as Vector2).lerp(r.manteau, _u(0.4, 1.5)), 0.044, 0.0, r.manteau if _t < 1.5 else r.bout)
+		return
+	_etire([r.manteau, r.trait, r.bout, r.dehors] as Array[Vector2], _u(3.6, 5.0), _u(5.2, 6.3), 0.044, 0.013, r.bout)
+
+
+## Trop large pour l'ombre du balai, elle s'y brûle, deux fois ; elle s'étire, passe
+## tout entière dans le trait, et file sous la porte.
+func _dessin_etirer() -> void:
+	var r: Dictionary = REPERES[&"etirer"]
+	var abri: Vector2 = r.abri
+	var gros := 0.05
+	var essai := 0.0
 	var choc := 0.0
-	for d in [1.8, 3.5]:
-		x += 0.5 * _u(d, d + 0.7) - 0.5 * _u(d + 0.8, d + 1.1)
-		choc = maxf(choc, _u(d + 0.65, d + 0.75) * (1.0 - _u(d + 0.95, d + 1.15)))
-	_flaque(Vector2(x, sol - 0.02), Vector2(0.085 - 0.02 * choc, 0.04 + 0.035 * choc))
-	if choc > 0.1:
-		_piquant(Vector2(x, sol - 0.05), choc)
+	for d in [0.5, 1.9]:
+		essai = maxf(essai, _u(d, d + 0.5) - _u(d + 0.75, d + 1.0))
+		choc = maxf(choc, _u(d + 0.35, d + 0.55) * (1.0 - _u(d + 0.8, d + 1.1)))
+	if _t < 3.4:
+		var ici := abri.lerp(r.deborde, essai)
+		_encre(ici, gros * (1.0 - 0.18 * choc), choc)
+		return
+	# Elle se ramasse, puis la main part et le corps se vide dans le fil.
+	var route: Array[Vector2] = [abri, r.trait, r.porte, r.dedans]
+	var tend := _u(3.9, 5.7)
+	var suit := _u(5.9, 6.8)
+	var elan := sin(PI * _u(3.4, 3.9)) * 0.25
+	var tete := _sur(route, tend)
+	var queue := _sur(route, suit)
+	var corps := gros * lerpf(1.0, 0.55, tend) * (1.0 - elan) * (1.0 - _u(6.5, 6.8))
+	if tend > 0.02 and suit < 0.99:
+		_fil(route, suit, tend, 0.014)
+	if corps > 0.004:
+		_encre(queue, corps, 0.0, tete if tend > 0.05 and suit < 0.05 else Vector2.INF)
+	if tend > 0.02 and tend < 0.93:
+		_doigts(tete, _sur(route, minf(tend + 0.03, 1.0)) - _sur(route, maxf(tend - 0.03, 0.0)))
+
+
+# --- L'encre, sur une feuille --------------------------------------------------------
+# (Sans lissage : dans ce repère, large de 1, il mangerait les petits traits.)
+
+## Le point à `u` (0 à 1) le long de `route`.
+func _sur(route: Array[Vector2], u: float) -> Vector2:
+	var l := 0.0
+	for i in range(1, route.size()):
+		l += route[i].distance_to(route[i - 1])
+	var s := u * l
+	for i in range(1, route.size()):
+		var d := route[i].distance_to(route[i - 1])
+		if s <= d:
+			return route[i - 1].lerp(route[i], s / d)
+		s -= d
+	return route[route.size() - 1]
+
+
+## Nous : une tache d'encre au sol, vue de biais, son bord irrégulier et son
+## reflet. `choc` : la lumière la mord, elle fume. Elle regarde vers `regard`.
+## `ecrase` : elle s'aplatit contre un obstacle.
+func _encre(p: Vector2, r: float, choc: float, regard := Vector2.INF, ecrase := 0.0) -> void:
+	for lave in [[1.16, Color(ENCRE, 0.35)], [1.0, ENCRE]]:
+		var pts := PackedVector2Array()
+		for i in 40:
+			var a := TAU * i / 40.0
+			var onde := 0.05 * sin(a * 3.0 + _t * 1.6) + 0.035 * sin(a * 7.0 - _t * 2.3) + 0.03 * sin(a * 11.0 + _graine)
+			onde += choc * 0.16 * maxf(sin(a * 9.0 + _graine * 2.0), 0.0)
+			pts.append(p + Vector2(cos(a) * (1.0 + 0.3 * ecrase), sin(a) * 0.62 * (1.0 - 0.35 * ecrase)) * r * lave[0] * (1.0 + onde))
+		_feuille.draw_colored_polygon(pts, lave[1])
+		if lave[0] == 1.0 and choc > 0.05:
+			pts.append(pts[0])
+			_feuille.draw_polyline(pts, Color(BRULE, choc), 0.006)
+	if choc > 0.05:
+		_fumee(p, r, choc)
+	var vers := Vector2.ZERO if regard == Vector2.INF else (regard - p).normalized() * r * 0.25
+	var clin := 0.15 if choc > 0.3 or fposmod(_t, 2.7) < 0.1 else 1.0
+	for s in [-1.0, 1.0]:
+		_feuille.draw_set_transform_matrix(_repere * Transform2D(0.0, Vector2(1.0, clin * 0.9), 0.0, p + vers + Vector2(s * r * 0.3, -r * 0.12)))
+		_feuille.draw_circle(Vector2.ZERO, r * 0.16, PAPIER)
+	_feuille.draw_set_transform_matrix(_repere)
+
+
+## Le fil d'encre de `a` à `b` (0 à 1) le long de `route`.
+func _fil(route: Array[Vector2], a: float, b: float, e: float) -> void:
+	var pts := PackedVector2Array()
+	var larges := PackedFloat32Array()
+	for i in 25:
+		var u := i / 24.0
+		pts.append(_sur(route, lerpf(a, b, u)))
+		larges.append(e * lerpf(1.6, 0.7, sqrt(u)) * (1.0 + 0.12 * sin(u * 20.0 - _t * 9.0)))
+	for i in 24:
+		_feuille.draw_line(pts[i], pts[i + 1], ENCRE, larges[i])
+		_feuille.draw_circle(pts[i + 1], larges[i] * 0.5, ENCRE)
+
+
+## La petite main, au bout.
+func _doigts(p: Vector2, dir: Vector2) -> void:
+	for k in 3:
+		var d := dir.normalized().rotated(0.55 * (k - 1))
+		d.y *= 0.75
+		_feuille.draw_line(p, p + d * (0.026 + 0.006 * sin(_t * 8.0 + k * 1.7)), ENCRE, 0.0065)
+
+
+## Étirée de `queue` à `tete` (0 à 1) le long de `route` : le corps, le fil, la main.
+## Le corps se vide dans le fil, et disparaît quand la queue arrive au bout.
+func _etire(route: Array[Vector2], tete: float, queue: float, gros: float, e: float, regard: Vector2) -> void:
+	if tete > 0.02 and queue < 0.99:
+		_fil(route, queue, tete, e)
+	var corps := gros * lerpf(1.0, 0.7, tete) * (1.0 - _uu(queue, 0.7, 1.0))
+	if corps > 0.004:
+		_encre(_sur(route, queue), corps, 0.0, regard)
+	if tete > 0.02 and queue < 0.05:
+		_doigts(_sur(route, tete), _sur(route, minf(tete + 0.03, 1.0)) - _sur(route, maxf(tete - 0.03, 0.0)))
+
+
+func _uu(x: float, a: float, b: float) -> float:
+	return smoothstep(a, b, x)
+
+
+## Nous, debout : une silhouette d'encre haute de `h`, les pieds dans leur flaque.
+func _debout(pied: Vector2, h: float, choc: float, regard: Vector2) -> void:
+	var tete := pied - Vector2(0.0, h * 0.86)
+	var r := h * 0.13
+	var flaque := PackedVector2Array()
+	for i in 24:
+		var a := TAU * i / 24.0
+		flaque.append(pied + Vector2(cos(a), sin(a) * 0.4) * h * 0.2 * (1.0 + 0.08 * sin(a * 5.0 + _graine)))
+	_feuille.draw_colored_polygon(flaque, ENCRE)
+	var gauche := PackedVector2Array()
+	var droite := PackedVector2Array()
+	for i in 13:
+		var u := i / 12.0
+		# Large aux épaules, pincée à la taille, évasée au sol.
+		var large := h * (0.075 + 0.045 * exp(-pow((u - 0.72) / 0.14, 2.0)) + 0.07 * pow(1.0 - u, 3.0))
+		var p := pied.lerp(tete, u) + Vector2(0.004 * sin(_t * 2.0 + u * 4.0) + 0.0015 * sin(u * 30.0 + _graine * 2.0), 0.0)
+		gauche.append(p - Vector2(large, 0.0))
+		droite.append(p + Vector2(large, 0.0))
+	droite.reverse()
+	_feuille.draw_colored_polygon(gauche + droite, ENCRE)
+	_feuille.draw_circle(tete, r, ENCRE)
+	if choc > 0.05:
+		_feuille.draw_polyline(gauche, Color(BRULE, choc), 0.005)
+		_feuille.draw_polyline(droite, Color(BRULE, choc), 0.005)
+		_fumee(tete, r * 1.6, choc)
+	var vers := (regard - tete).normalized() * r * 0.3
+	var clin := 0.15 if choc > 0.3 or fposmod(_t, 2.7) < 0.1 else 1.0
+	for s in [-1.0, 1.0]:
+		_feuille.draw_set_transform_matrix(_repere * Transform2D(0.0, Vector2(1.0, clin), 0.0, tete + vers + Vector2(s * r * 0.4, 0.0)))
+		_feuille.draw_circle(Vector2.ZERO, r * 0.24, PAPIER)
+	_feuille.draw_set_transform_matrix(_repere)
+
+
+## De la flaque à la silhouette : l'une se vide pendant que l'autre monte.
+func _se_dresse(pied: Vector2, h: float, choc: float, regard: Vector2) -> void:
+	if h < 0.09:
+		_encre(pied, 0.043 * (1.0 - 3.0 * h), choc, regard)
+	else:
+		_debout(pied, h, choc, regard)
+
+
+## Son bras, tendu de `u` (0 à 1) vers `cible`.
+func _bras(pied: Vector2, h: float, cible: Vector2, u: float) -> void:
+	if u < 0.03:
+		return
+	var epaule := pied - Vector2(0.0, h * 0.62)
+	var milieu := epaule.lerp(cible, 0.5) + Vector2(0.0, 0.02)
+	var route: Array[Vector2] = [epaule, milieu, cible]
+	_fil(route, 0.0, u, 0.012)
+	_doigts(_sur(route, u), cible - milieu)
+
+
+## Des gouttes d'encre qui s'envolent : la lumière mord.
+func _fumee(p: Vector2, r: float, choc: float) -> void:
+	for i in 5:
+		var monte := fposmod(_t * 1.7 + i * 0.37, 1.0)
+		_feuille.draw_circle(p + Vector2((i - 2) * r * 0.45 + 0.008 * sin(_t * 9.0 + i), -r * 0.4 - monte * 0.09),
+				0.0065 * (1.0 - monte), Color(ENCRE if i % 2 else BRULE, choc))

@@ -68,6 +68,10 @@ var _loquet: Interactable
 ## Le frigo ouvert, on attend que l'ombre du seau atteigne la porte.
 var _guette_but := false
 var _attente_but := 0.0
+## Ce qu'on pense de la poignée du frigo, puis de la porte de la cave.
+var _pensee_frigo: PenseeAVenir
+var _pensee_cave: PenseeAVenir
+var _attente_cave := 0.0
 
 
 func _init() -> void:
@@ -86,6 +90,11 @@ func _preparer() -> void:
 	_camera()
 	ombre.poser_depart(Transform3D(Basis.IDENTITY, _m(8.85, 5.6, 0.92)))
 	ombre.died.connect(_sur_mort)
+	# L'idée du bras vient avec le morceau (_morceau).
+	_pensee_frigo = PenseeAVenir.creer(ombre, &"poignee_haute", &"", func(): return not ombre.peut_etirer)
+	add_child(_pensee_frigo)
+	_pensee_cave = PenseeAVenir.creer(ombre, &"porte_eclairee", &"seau", func(): return _guette_but and not reussi)
+	add_child(_pensee_cave)
 	ombre.etirement_fini.connect(func(passe: bool):
 		if passe:
 			ombre.sonder_etirement = false)
@@ -121,6 +130,7 @@ func _ouvrir_frigo(_o: ShadowController) -> void:
 		# Le bras n'est pas assez long : il manque quelque chose de nous.
 		ombre.geste_vers(_poignee.global_position)
 		Son.jouer(&"refus", _poignee.global_position, -6.0)
+		_pensee_frigo.buter()
 		return
 	frigo_ouvert = true
 	_poignee.monitorable = false
@@ -290,6 +300,11 @@ func _morceau() -> void:
 func _physics_process(delta: float) -> void:
 	if not _guette_but or ombre.is_in_action() or ombre.is_dead or ombre.etiree:
 		return
+	# Sorti du placard, on se brûle vers la porte de la cave, ou l'on ne sait qu'y faire.
+	if placard_ouvert:
+		_attente_cave += delta
+		if _attente_cave > 25.0 or (ombre.is_lit and ombre.global_position.x + origine.x < 8.2):
+			_pensee_cave.buter()
 	_attente_but -= delta
 	if _attente_but > 0.0:
 		return

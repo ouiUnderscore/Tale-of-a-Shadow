@@ -164,6 +164,9 @@ func _run() -> void:
 		await physics_frame
 		if not _ombre.is_in_action():
 			break
+	_check(await _pensee() == &"porte_noire", "la flaque dessine la porte, et son jour trop fin")
+	_piece._pensee_perron._temps = 99.0
+	_check(await _pensee() == &"ombre_porte", "bien plus tard, l'idée de l'ombre du portemanteau")
 	await _frames(5)
 	_check(not _ombre.is_in_action(), "puis les commandes reviennent")
 	_piece.tirette_coupee = false
@@ -321,6 +324,19 @@ func _appui(action: StringName) -> void:
 	await _frames(2)
 	Input.action_release(action)
 	await _frames(2)
+
+
+## Le dessin que la flaque fait maintenant (&"" : aucun) ; on attend qu'il se range.
+func _pensee() -> StringName:
+	var vu := &""
+	for i in 1200:
+		await physics_frame
+		var bulle := _niveau.find_child("Pensee", true, false) as PenseeDessin
+		if bulle:
+			vu = bulle._dessin
+		if (vu != &"" and not _ombre.is_in_action()) or (vu == &"" and i > 240):
+			break
+	return vu
 
 
 func _frames(n: int) -> void:

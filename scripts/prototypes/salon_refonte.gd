@@ -194,6 +194,11 @@ var _fuites: Array[Fuite] = []
 var fuite_venue := false
 var _aide_vue := false
 var _temps_salon := 0.0
+var _pensee_pouf: PenseeAVenir
+var _pensee_antenne: PenseeAVenir
+var _pensee_perron: PenseeAVenir
+## Depuis quand la main cherche en haut de la bibliothèque.
+var _main_haute := 0.0
 var _oeil_au_bain := false
 ## Devant la porte d'entrée, l'œil s'ouvre : on doit lire notre bras.
 var _oeil_porte := false
@@ -231,6 +236,7 @@ func _preparer() -> void:
 	_demi_largeur = ombre.etirer_demi_largeur
 	_preparer_fauteuil()
 	_preparer_antenne()
+	_preparer_pensees()
 	_preparer_soleil()
 	_preparer_telecommande()
 	_cave()
@@ -472,6 +478,8 @@ func _physics_process(delta: float) -> void:
 	if lieu == &"hall" and _en_haut != (ombre.global_position.y > 2.4):
 		_en_haut = not _en_haut
 		ombre.noter_depart(Transform3D(Basis.IDENTITY, ETAGE if _en_haut else _m(4.9, 5.2, 0.02)))
+	if lieu == &"salon":
+		_guetter_les_butees(delta)
 	if ombre.is_in_action():
 		return
 	# La porte ouverte, la neige allumée : l'effet se voit tout de suite, même
@@ -703,7 +711,7 @@ func _recenser() -> void:
 
 ## Dans le hall, le perron éteint, dès que la télé marche ou que la porte du
 ## salon est ouverte : la vitre est noire, le premier obstacle est levé. Reste
-## le jour, trop fin ; la bulle montre la lumière et l'ombre qui manquent.
+## le jour, trop fin ; la bulle le montre, et l'idée ne vient que plus tard.
 func _plan_perron() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
@@ -718,9 +726,9 @@ func _plan_perron() -> void:
 	cin.plan(_m(3.8, 4.3, 0.7), _m(4.05, 6.0, 0.05), 1.3, 46.0)
 	await get_tree().create_timer(2.2).timeout
 	await cin.terminer(0.9)
-	# Le perron éteint ne suffit pas : la flaque réfléchit à ce qui manque.
-	await _penser(&"ombre_porte")
 	ombre.debloquer_commandes()
+	# Le perron éteint ne suffit pas : la flaque y pense, sans la réponse.
+	_pensee_perron.buter()
 
 
 func _penser(dessin: StringName) -> void:
@@ -736,11 +744,47 @@ func _aider_au_salon(delta: float) -> void:
 	if _aide_vue or deverrouillee or not (_tele.visible or _terrasse.visible):
 		return
 	_temps_salon += delta
-	if _temps_salon > delai_aide:
+	if _temps_salon > delai_aide and not ombre.is_lit:
 		_aide_vue = true
 		ombre.bloquer_commandes(12.0)
 		await _penser(&"noir")
 		ombre.debloquer_commandes()
+
+
+## Les bulles des trois obstacles, chacune à son moment.
+func _preparer_pensees() -> void:
+	# L'idée du pouf, c'est _aider_au_salon : elle vient même sans y être monté.
+	_pensee_pouf = PenseeAVenir.creer(ombre, &"pouf_eclaire", &"", func(): return lieu == &"salon" and not deverrouillee)
+	_pensee_antenne = PenseeAVenir.creer(ombre, &"antenne_haute", &"fauteuil", func(): return lieu == &"salon" and not antenne_tombee)
+	_pensee_perron = PenseeAVenir.creer(ombre, &"porte_noire", &"ombre_porte", func(): return lieu == &"hall" and not _plan_vu and not reussi)
+	for p in [_pensee_pouf, _pensee_antenne, _pensee_perron]:
+		add_child(p)
+	# Au pied du pouf, trop de lumière pour seulement se redresser : on bute aussi.
+	ombre.transform_refused.connect(func(_raison: String):
+		if lieu == &"salon" and not deverrouillee and ombre.is_lit and _du_pouf() < 1.2:
+			_pensee_pouf.buter())
+
+
+func _du_pouf() -> float:
+	var d := ombre.global_position - pouf.global_position
+	return Vector2(d.x, d.z).length()
+
+
+## Au salon, voit-on qu'on bute ? Sur le pouf, en pleine lumière ; ou la main
+## revenue de la bibliothèque sans l'antenne.
+func _guetter_les_butees(delta: float) -> void:
+	if not deverrouillee and ombre.is_lit and ombre.global_position.y > 0.2 and _du_pouf() < RAYON_POUF + 0.1:
+		_pensee_pouf.buter()
+	if antenne_tombee:
+		return
+	if ombre.etiree:
+		var ecart := ombre.main_etiree() - _antenne.global_position
+		if ecart.y > -1.6 and Vector2(ecart.x, ecart.z).length() < 1.2:
+			_main_haute += delta
+	elif _main_haute > 0.0:
+		if _main_haute > 1.5:
+			_pensee_antenne.buter()
+		_main_haute = 0.0
 
 
 ## Au retour dans le hall, porte ouverte et télé sur la neige : un plan court

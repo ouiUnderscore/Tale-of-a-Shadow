@@ -22,6 +22,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	Monde.chemin = "user://test_cuisine_refonte.cfg"
+	PenseeAVenir.actives = false        # une par une, là où on les attend
 	Monde.reinitialiser()
 	_niveau = (load(SCENE) as PackedScene).instantiate()
 	_niveau.monde_continu = false            # la pièce seule : on ne la quitte pas
@@ -69,9 +70,13 @@ func _run() -> void:
 	await _frames(40)
 	_check(_ombre.form == ShadowController.Form.HUMAN, "derrière le battant, noir total : on se redresse")
 	await _aller(9.8, 3.75, 90)
+	PenseeAVenir.actives = true
 	await _appui(&"interact")
-	await _frames(60)
+	_check(await _pensee() == &"poignee_haute", "elle bute : un dessin du problème")
 	_check(not _piece.frigo_ouvert and not _ombre.is_in_action(), "debout, le bras est trop court")
+	await _appui(&"interact")
+	_check(await _pensee() == &"", "la fois suivante, plus de dessin")
+	PenseeAVenir.actives = false
 
 	print("== Le morceau, sur le buffet")
 	_poser(7.35, 3.3)
@@ -249,6 +254,13 @@ func _run() -> void:
 		await _aller(q.x, q.y, 150)
 	_check(not _ombre.is_dead and _ombre.ink > 0.6 and _carte(_ombre).distance_to(Vector2(8.95, 4.6)) < 0.1, "on y revient (encre %.2f, %s)" % [_ombre.ink, _carte(_ombre)])
 	await _frames(90)
+	PenseeAVenir.actives = true
+	_piece._attente_cave = 99.0
+	_check(await _pensee() == &"porte_eclairee", "sans savoir où aller, elle pense à la porte de la cave en pleine lumière")
+	_check(await _pensee() == &"", "l'idée ne vient pas tout de suite")
+	_piece._pensee_cave._temps = 99.0
+	_check(await _pensee() == &"seau", "bien plus tard, l'idée du seau")
+	PenseeAVenir.actives = false
 
 	print("== Le seau, saisi par son ombre")
 	var depart := _ombre.global_position
@@ -437,6 +449,19 @@ func _appui(action: StringName) -> void:
 	await _frames(2)
 	Input.action_release(action)
 	await _frames(2)
+
+
+## Le dessin que la flaque fait maintenant (&"" : aucun) ; on attend qu'il se range.
+func _pensee() -> StringName:
+	var vu := &""
+	for i in 1200:
+		await physics_frame
+		var bulle := _niveau.find_child("Pensee", true, false) as PenseeDessin
+		if bulle:
+			vu = bulle._dessin
+		if (vu != &"" and not _ombre.is_in_action()) or (vu == &"" and i > 240):
+			break
+	return vu
 
 
 func _frames(n: int) -> void:

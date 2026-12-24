@@ -27,6 +27,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	Monde.chemin = "user://test_salon_refonte.cfg"
+	PenseeAVenir.actives = false        # une par une, là où on les attend
 	Monde.reinitialiser()
 	Monde.recuperer(&"etirer", &"etirer")       # appris dans la cuisine
 	_niveau = (load(SCENE) as PackedScene).instantiate()
@@ -94,9 +95,12 @@ func _run() -> void:
 		_check(haut > 0.12, "chaîne « %s » : le dessus du pouf brûle (%.3f)" % [c, haut])
 	_piece.chaine = &"film"
 	_piece.appliquer()
+	PenseeAVenir.actives = true
 	_check(not await _sur_le_pouf(), "on n'y tient pas debout non plus, même sur le film")
 	await _forme_plate()
 	_poser(-0.2, 4.6)
+	_check(await _pensee() == &"pouf_eclaire", "revenue à l'ombre, elle dessine le pouf en pleine lumière")
+	PenseeAVenir.actives = false
 	await _frames(60)
 	_check(_ombre.light_level < 0.02, "derrière le pouf, noir total (%.3f)" % _ombre.light_level)
 	await _aller(-1.3, 3.55)
@@ -203,7 +207,12 @@ func _run() -> void:
 		await _aller(but.x, but.y)
 		creux = minf(creux, _ombre.ink)
 	_check(not _ombre.is_dead and _x() < -5.6, "la nuit d'après, derrière le fauteuil (encre au plus bas %.2f)" % creux)
+	PenseeAVenir.actives = true
 	_check((await _tendre_la_main(&"meteo", 700)).x < 1.3, "le fauteuil à sa place, la météo ne suffit pas (main à %.2f m)" % _haut)
+	_check(await _pensee() == &"antenne_haute", "la main revenue, elle dessine l'antenne trop haute")
+	_piece._pensee_antenne._temps = 99.0
+	_check(await _pensee() == &"fauteuil", "bien plus tard, l'idée du fauteuil")
+	PenseeAVenir.actives = false
 	await _chaine(&"dessin")
 	Input.action_press(&"etirer")
 	await _frames(20)
@@ -485,6 +494,19 @@ func _appui(action: StringName) -> void:
 	await _frames(2)
 	Input.action_release(action)
 	await _frames(2)
+
+
+## Le dessin que la flaque fait maintenant (&"" : aucun) ; on attend qu'il se range.
+func _pensee() -> StringName:
+	var vu := &""
+	for i in 1200:
+		await physics_frame
+		var bulle := _niveau.find_child("Pensee", true, false) as PenseeDessin
+		if bulle:
+			vu = bulle._dessin
+		if (vu != &"" and not _ombre.is_in_action()) or (vu == &"" and i > 240):
+			break
+	return vu
 
 
 func _frames(n: int) -> void:
