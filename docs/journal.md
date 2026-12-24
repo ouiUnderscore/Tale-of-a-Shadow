@@ -1237,3 +1237,14 @@ fait, et la correction.
 **Ce que l'IA a mal fait.**
 - Elle avait écrit elle-même que le dessin animé était « facultatif », sans voir que c'était le défaut.
 - Première version : un robot qui réappuie sans cesse gagnait encore 60 cm en 20 s. La main saisissait dès la première image, avant de savoir si la lumière était calme.
+
+## 24/12 : le fusible, trois positions utiles
+
+**La demande.** « La troisième position du fusible ne sert à rien. »
+
+**Ce qui est fait.** Sur la cave, une lampe de chantier posée au sol éclaire la porte du hall par en dessous. L'ombre d'un poteau de l'escalier y monte jusqu'au verrou, trop haut pour l'atteindre debout : la main la suit et ouvre. La cordelette disparaît.
+
+**Ce que l'IA a mal fait.**
+- Son premier plan, déjà validé, supposait que l'ampoule du plafond pouvait éclairer le verrou. Mesuré avant de construire : faux, il manquait 1,10 m. Elle a dû proposer un autre plan.
+- Le test du retour à pied annonçait une encre pleine : il ne regardait qu'aux arrêts. L'ombre mourait en route et réapparaissait au palier. Suivie image par image, la mort s'est vue, et une grande caisse a été ajoutée pour faire de l'ombre.
+- Rien ne disait au joueur qu'on pouvait s'étirer au pied de la porte. Vu seulement sur les images.

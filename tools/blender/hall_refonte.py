@@ -71,7 +71,7 @@ Y_TREMIE = 2.0                              # l'escalier de la cave commence là
 MANTEAU = (2.2, 5.36, 0.22, 0.3)            # x, y, rayon et hauteur du pied
 PERRON = V((4.05, 6.95, 2.3))
 H_LAMBRIS = 0.95
-Z_VERROU = 0.36
+Z_VERROU = 0.88
 S["PORTE_ENTREE"] = PORTE_ENTREE = (3.6, 4.5, 2.05)
 S["JOUR_PORTE"] = JOUR
 S["VITRE_ENTREE"] = (1.2, 1.9)
@@ -237,8 +237,8 @@ def porte_entree(M):
 
 def porte_cave(M):
     """Sous l'escalier, la porte de la cave. Elle s'ouvre vers la cave,
-    charnière côté façade ; son verrou est de l'autre côté, assez bas pour
-    l'ombre debout (32 cm)."""
+    charnière côté façade ; son verrou est de l'autre côté, trop haut pour
+    l'ombre debout : la main y monte par l'ombre d'un poteau (cave_refonte.py)."""
     a, b, h = PORTE_CAVE
     x, e = XE + 0.01, 0.04
     pieces = [cube("OBJ_Porte_Cave", x, x + e, a + 0.003, b - 0.003, JOUR, h - 0.003, M["M_Porte"], collection="OBJ")]

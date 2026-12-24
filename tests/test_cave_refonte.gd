@@ -1,15 +1,18 @@
 extends SceneTree
 ## La cave refaite (refonte du 23/12), à sa place sous le hall :
 ##   godot --headless --fixed-fps 60 --path . -s res://tests/test_cave_refonte.gd
-## Le palier, le verrou, la descente, le tableau, la tirette, la remontée.
+## Le palier, la descente, le tableau, la remontée, l'ombre qui mène au verrou.
 ## Cotes de la carte : y vers la façade ; `_c` : cotes de la cave (cave.py).
 
 const SCENE := "res://scenes/prototypes/salon_refonte.tscn"
 ## Le coin du tableau, derrière le ballon, au pied du marchepied.
 const COIN := Vector3(4.8, 0.0, -3.44)
+## Du coin à l'escalier, lampe allumée : dans l'éventail de la grande caisse, puis derrière la pile.
+const RETOUR := [Vector3(4.72, 0, -3.2), Vector3(4.6, 0, -2.9), Vector3(3.8, 0, -3.0), Vector3(1.6, 0, -3.2), Vector3(1.12, 0, -2.75), Vector3(1.15, 0, -0.45), Vector3(0.7, 0, -0.1), Vector3(0.53, 0, 0.0)]
 const MARCHES := [Vector3(4.8, 0.27, -3.58), Vector3(4.8, 0.54, -3.7), Vector3(4.8, 0.81, -3.84)]
 
 var _failures := 0
+var _haut := 0.0
 var _niveau: Node
 var _piece: Node
 var _ombre: ShadowController
@@ -95,64 +98,55 @@ func _run() -> void:
 	var x0 := fus.global_position.x
 	_check(_voyant() == "Entree", "voyant de l'entrée")
 	await _appui(&"interact")
-	var vu := false
-	for i in 900:
+	var vu := [false, false]
+	for i in 1800:
 		await physics_frame
-		var cin := _niveau.find_child("CinematiqueCourant", true, false)
-		vu = vu or cin != null
-		if vu and cin == null:
+		vu[0] = vu[0] or _niveau.find_child("CinematiqueCourant", true, false) != null
+		vu[1] = vu[1] or _niveau.find_child("CinematiqueAmpoule", true, false) != null
+		if vu[1] and not _ombre.is_in_action():
 			break
-	await _frames(10)
-	_check(vu and not _ombre.is_in_action(), "la première fois, on voit le perron et la lanterne s'éteindre ensemble")
-	_check(_piece.fusible == &"salon" and _voyant() == "Salon" and fus.global_position.x > x0 + 0.1, "premier appui : le salon")
-	_check(_l(3.0, 0.0, -2.9) < 0.02 and _marches().max() < 0.02, "toute la cave est noire")
-	await _appui(&"interact")
-	vu = false
-	for i in 900:
-		await physics_frame
-		var cin := _niveau.find_child("CinematiqueAmpoule", true, false)
-		vu = vu or cin != null
-		if vu and cin == null:
-			break
-	await _frames(10)
-	_check(vu and not _ombre.is_in_action(), "puis la caméra suit le câble de l'ampoule jusqu'à la tirette")
-	_check(_piece.fusible == &"cave" and _voyant() == "Cave" and fus.global_position.x > x0 + 0.2, "deuxième appui : la cave")
-	_check(_l(3.0, 0.0, -1.5) > 0.3, "l'ampoule brûle la cave (%.2f)" % _l(3.0, 0.0, -1.5))
-	_check(_l_v(COIN) < 0.02 and _l_v(MARCHES[2]) < 0.02 and not _ombre.is_dead, "le coin et le marchepied restent noirs")
-	_check(_marches().max() > 0.1, "l'escalier brûle (%.2f)" % _marches().max())
-	_check(_lumiere(6.12, 5.6) < 0.02 and _lumiere(5.7, 5.55) < 0.02, "le palier reste noir (%.3f)" % _lumiere(6.12, 5.6))
-	await _appui(&"interact")
-	await _frames(60)
-	_check(_piece.fusible == &"entree" and _voyant() == "Entree", "troisième appui : l'entrée")
+	_check(vu[0], "la première fois, on voit le perron et la lanterne s'éteindre ensemble")
+	_check(vu[1] and not _ombre.is_in_action(), "puis la lampe de la cave, et l'ombre du poteau qui monte au verrou")
+	_check(_piece.fusible == &"cave" and _voyant() == "Cave" and fus.global_position.x > x0 + 0.1, "premier appui : la cave")
+	_check(_l(3.0, 0.0, -1.5) > 0.3, "la lampe brûle la cave (%.2f)" % _l(3.0, 0.0, -1.5))
+	_check(_l_v(COIN) < 0.02 and _l_v(MARCHES[2]) < 0.02 and not _ombre.is_dead, "le coin et le marchepied restent noirs (%.3f, %.3f)" % [_l_v(COIN), _l_v(MARCHES[2])])
+	_check(_marches().max() < 0.05, "éclairé par en dessous, l'escalier reste noir (%.2f)" % _marches().max())
+	_check(_lumiere(6.12, 5.6) < 0.02 and _lumiere(5.7, 5.55) < 0.02, "le palier aussi (%.3f)" % _lumiere(6.12, 5.6))
 
-	print("== La remontée et la tirette")
-	_piece.poser_fusible(&"salon")
+	print("== La remontée, lampe allumée")
 	await _forme_plate()
-	_ombre.global_position = _c(Vector3(0.53, 0.02, 0.05))
-	await _frames(10)
+	await _vers(_c(COIN), 200)
+	var bas := [1.0]
+	var suivre := func() -> void: bas[0] = minf(bas[0], _ombre.ink)
+	physics_frame.connect(suivre)
+	for c in RETOUR:
+		await _vers(_c(c), 500)
+	physics_frame.disconnect(suivre)
+	_check(not _ombre.is_dead and bas[0] > 0.35, "du tableau à l'escalier, devant le ballon puis derrière les caisses (encre au plus bas %.2f)" % bas[0])
 	await _grimper(Vector2(5.93, 5.4))
 	_check(_ombre.global_position.y > -0.05 and not _ombre.is_dead, "en flaque, un saut par marche, on remonte (%.2f)" % _ombre.global_position.y)
-	var tir := (_piece._tirette as Node3D).global_position
-	_check(await _debout(tir.x - 0.05, -tir.z), "sur le palier, on se redresse")
-	_check(_ombre.focus_activate == _piece._tirette, "la cordelette est à portée (%s)" % _ombre.focus_activate)
-	await _appui(&"interact")
-	await _frames(60)
-	_piece.poser_fusible(&"cave")
-	await _frames(5)
-	_check(_piece.tirette_coupee and _marches().max() < 0.02, "coupée à sa tirette, l'ampoule reste éteinte")
-	await _appui(&"interact")
-	await _frames(60)
-	_check(_marches().max() > 0.1, "on la retire : elle se rallume")
-	_piece.tirette_coupee = true
-	_piece.poser_fusible(&"salon")
 
 	print("== Le verrou")
-	_check(await _debout(5.62, 5.45), "derrière la porte du hall, on se redresse")
-	_check(_ombre.focus_activate == _piece._verrou, "le verrou est à portée (%s)" % _ombre.focus_activate)
-	await _appui(&"interact")
+	_check(await _debout(5.62, 5.45) and _ombre.focus_activate == null and _ombre.focus_move == null, "debout, le verrou est trop haut")
+	await _forme_plate()
+	for c in [&"entree", &"salon"]:
+		_piece.poser_fusible(c)
+		await _aller(5.6, 5.42, 60)
+		await _frames(10)
+		_check(not _ombre._dirige.possible() and not _ombre.indice_etirer, "fusible sur %s : rien à suivre sur la porte" % c)
+	_piece.poser_fusible(&"cave")
+	await _aller(5.6, 5.75, 60)
+	await _frames(10)
+	_check(not (await _monter_au_verrou()), "à côté de l'ombre du poteau, la main n'y monte pas (%.2f m)" % _haut)
+	await _aller(5.6, 5.42, 60)
+	await _frames(10)
+	_check(_ombre.indice_etirer, "au pied de la porte, le filet et la touche disent qu'on peut s'étirer")
+	_check(await _monter_au_verrou(), "dans l'ombre du poteau, la main monte et tire le verrou (%.2f m)" % _haut)
 	await _frames(200)
 	_check(_piece.cave_ouverte and _piece.angle_cave >= 90.0, "tiré, la porte s'ouvre")
 	_check(absf(_ombre.global_position.y) < 0.05 and not _ombre.is_dead, "sans coincer l'ombre (%s)" % _ombre.global_position.snapped(Vector3.ONE * 0.01))
+	_piece.poser_fusible(&"salon")
+	_check(_voyant() == "Salon" and fus.global_position.x > x0 + 0.2, "deuxième appui : le salon")
 	await _forme_plate()
 	await _aller(5.65, 5.6, 60)
 	await _aller(5.25, 5.6, 100)
@@ -169,20 +163,41 @@ func _run() -> void:
 	_check(await _pensee() == &"ombre_porte", "bien plus tard, l'idée de l'ombre du portemanteau")
 	await _frames(5)
 	_check(not _ombre.is_in_action(), "puis les commandes reviennent")
-	_piece.tirette_coupee = false
 	_piece.poser_fusible(&"cave")
 	await _frames(5)
 	var fuite := 0.0
 	for i in 12:
 		for k in 12:
 			fuite = maxf(fuite, _lumiere(0.4 + 0.42 * i, 0.4 + 0.47 * k))
-	_check(fuite < 0.02, "porte ouverte, l'ampoule de la cave n'éclaire pas le hall (%.3f)" % fuite)
+	_check(fuite < 0.02, "porte ouverte, la lampe de la cave n'éclaire pas le hall (%.3f)" % fuite)
 	await _aller(5.3, 5.55, 100)
 	await _aller(5.93, 5.55, 150)
 	_check(_piece.lieu == &"palier" and not _ombre.is_dead, "et l'on revient au palier quand on veut")
 
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
 	quit(0 if _failures == 0 else 1)
+
+
+## S'étire au pied de la porte du hall et pousse vers elle ; prend dès que la
+## main touche quelque chose. Vrai si le verrou cède ; `_haut` : jusqu'où elle va.
+func _monter_au_verrou() -> bool:
+	_haut = 0.0
+	Input.action_press(&"etirer")
+	await _frames(4)
+	for i in 300:
+		_diriger(Vector3(-1, 0, 0))
+		await physics_frame
+		if not _ombre.etiree:
+			break
+		_haut = maxf(_haut, _ombre.main_etiree().y)
+		if _ombre._dirige._cible and _ombre._dirige._cible.arrachable:
+			_relacher()
+			await _appui(&"grab")
+			break
+	_relacher()
+	Input.action_release(&"etirer")
+	await _frames(60)
+	return _piece.cave_ouverte
 
 
 ## Des cotes de la cave (repère Godot de cave.py) au monde.

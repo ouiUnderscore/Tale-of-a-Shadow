@@ -59,6 +59,12 @@ const PAS_BORD := 0.015
 ## lumière, pas plus que ça (m). Au pied de la porte d'entrée, 0,51 ; le grand
 ## noir de la porte du frigo, 0,59, n'en est pas une.
 const LARGEUR_BORDEE := 0.55
+## Pour partir du pied d'un mur : la flaque en est à cette distance au plus, et la
+## lumière y mord à cette hauteur au plus (m).
+const PIED_PORTEE := 0.22
+const PIED_HAUT := 0.6
+## Le fil s'arrête un peu avant le mur, sinon il croirait le traverser (m).
+const RECUL_PIED := 0.03
 ## On ne tient un objet par son ombre que si la lumière est calme : plus vite que
 ## ça (m/s), l'ombre se dérobe sous la main ; il faut ensuite un moment de calme (s).
 const LUMIERE_CALME := 0.06
@@ -140,6 +146,8 @@ var _entoure: Node3D
 ## sol d'où elle est partie, dernier coude du fil.
 var _mur := Vector3.ZERO
 var _pied := Vector3.ZERO
+var _doigt_mur := Vector3.ZERO        # le mur où l'aperçu grimpe (nul : au sol)
+var _du_pied := false                # partie du pied d'un mur, sans ombre au sol
 ## Dernier point avant un jour trop fin (INF : pas dans un jour).
 var _avant_jour := Vector3.INF
 var _jour_franchi := false   # la flaque entière a eu la place, de l'autre côté
@@ -186,6 +194,9 @@ func _ready() -> void:
 func commencer() -> bool:
 	var ici := capteur.get_ground_point()
 	var debut: Variant = _depart(ici)
+	var mur := {} if debut != null else _depart_au_mur(ici)
+	if not mur.is_empty():
+		debut = ici
 	if debut == null:
 		return false
 	_hauteur_sol = ombre.global_position.y - ici.y
@@ -200,13 +211,22 @@ func commencer() -> bool:
 	_avant_jour = Vector3.INF
 	_rompu = 0
 	_mur = Vector3.ZERO
+	_du_pied = not mur.is_empty()
 	phase = Phase.ENTRER
+	if not mur.is_empty():
+		_mur = mur.normale
+		_pied = mur.pied + _mur * RECUL_PIED
+		_fil.append(_pied)
+		_tete = mur.pied + Vector3.UP * 0.02
+		_cap = Vector3.UP
+		phase = Phase.TENDRE
 	return true
 
 
 ## Vrai si l'on pourrait s'étirer d'ici (pour montrer la touche).
 func possible() -> bool:
-	return phase == Phase.REPOS and _depart(capteur.get_ground_point()) != null
+	var ici := capteur.get_ground_point()
+	return phase == Phase.REPOS and (_depart(ici) != null or not _depart_au_mur(ici).is_empty())
 
 
 ## Longueur du fil (m), de l'ancre à la tête.
@@ -280,6 +300,48 @@ func _depart(ici: Vector3) -> Variant:
 		if debut != null:
 			return debut
 	return null
+
+
+## Le mur le plus proche dont on peut partir : son pied est dans l'ombre, et la
+## même lumière mord plus haut. {normale, pied}, vide s'il n'y en a pas.
+func _depart_au_mur(ici: Vector3) -> Dictionary:
+	if not ombre.etirer_du_pied:
+		return {}
+	var espace := capteur.get_world_3d().direct_space_state
+	var bas := ici + Vector3.UP * 0.04
+	var proche := {}
+	for k in 16:
+		var q := PhysicsRayQueryParameters3D.create(bas, bas + Vector3.RIGHT.rotated(Vector3.UP, TAU * k / 16.0) * PIED_PORTEE,
+				ombre.collision_mask, [ombre.get_rid()])
+		var t := espace.intersect_ray(q)
+		if not t.is_empty() and absf(t.normal.y) < 0.3 \
+				and (proche.is_empty() or bas.distance_to(t.position) < bas.distance_to(proche.position)):
+			proche = t
+	if proche.is_empty():
+		return {}
+	var n := ((proche.normal as Vector3) * Vector3(1, 0, 1)).normalized()
+	# Droit devant la flaque, pas de côté.
+	var pied := ici - n * (bas - (proche.position as Vector3)).dot(n)
+	for l in capteur.get_tree().get_nodes_in_group(LightSensor.LIGHT_GROUP):
+		if not l is Light3D or not (l as Light3D).is_visible_in_tree():
+			continue
+		_lumiere = l
+		if _tient_au_mur(pied + Vector3.UP * 0.02, n) and _mord_au_dessus(pied, n):
+			return {"normale": n, "pied": pied}
+	return {}
+
+
+## Vrai si `_lumiere` éclaire le mur au-dessus de `pied`, ou tout près de côté.
+func _mord_au_dessus(pied: Vector3, n: Vector3) -> bool:
+	var travers := Vector3.UP.cross(n)
+	var mord := false
+	capteur.normale = n
+	for k in range(-4, 5):
+		for h in range(1, int(PIED_HAUT / 0.05) + 1):
+			var p := pied + travers * k * 0.05 + Vector3.UP * h * 0.05
+			mord = mord or (capteur.apport_libre(_lumiere, p) >= ombre.seuil_brulure and not capteur.dans_ombre_de(_lumiere, p))
+	capteur.normale = Vector3.UP
+	return mord
 
 
 ## Où entrer, depuis `ici`, dans l'ombre que fait `_lumiere`, si elle se découpe.
@@ -802,6 +864,10 @@ func _fil_tient() -> bool:
 	if _mur != Vector3.ZERO:
 		if not _libre_au_mur(_tete):
 			return false
+		if _du_pied:
+			# La lumière vient de dessous : elle ne touche pas ce sol, le fil n'y
+			# craint que ce qui le couperait.
+			return _rayon_libre(_fil[0], _pied, EPAISSEUR * ombre.echelle)
 		pts.remove_at(pts.size() - 1)
 		if pts.size() < 2:
 			return true
@@ -1060,7 +1126,12 @@ func apercu(portee: float) -> PackedVector3Array:
 		return res
 	var ici := capteur.get_ground_point()
 	var debut: Variant = _depart(ici)
+	_doigt_mur = Vector3.ZERO
 	if debut == null:
+		var mur := _depart_au_mur(ici)
+		if not mur.is_empty():
+			_doigt_mur = mur.normale
+			res = PackedVector3Array([ici, mur.pied, mur.pied + Vector3.UP * PAS_APERCU * 2.0])
 		return res
 	_chemin.epaisseur = EPAISSEUR * ombre.echelle
 	res.append(ici)
@@ -1096,11 +1167,20 @@ func tendre_un_doigt(chemin: PackedVector3Array) -> void:
 	if not _ruban.visible:
 		return
 	var large := ombre.get_blob_scale() * ombre.echelle * 0.5
+	var souffle := sin(Time.get_ticks_msec() / 1000.0 * 3.5)
+	if _doigt_mur != Vector3.ZERO:
+		# Contre un mur, le filet y grimpe.
+		_mur = _doigt_mur
+		_pied = chemin[1] + _mur * RECUL_PIED
+		_bande(m, PackedVector3Array([chemin[1] + Vector3.UP * 0.01, chemin[1] + Vector3.UP * large * (1.3 + 0.4 * souffle)]),
+				large * 0.6, large * 0.35, large * 0.08)
+		_mur = Vector3.ZERO
+		return
 	var loin := chemin[mini(4, chemin.size() - 1)] - chemin[0]
 	loin.y = 0.0
 	if loin.length() < 0.005:
 		_ruban.visible = false
 		return
 	var dir := loin.normalized()
-	var long := large * (1.25 + 0.3 * sin(Time.get_ticks_msec() / 1000.0 * 3.5))
+	var long := large * (1.25 + 0.3 * souffle)
 	_bande(m, PackedVector3Array([chemin[0] + dir * large * 0.3, chemin[0] + dir * long]), large * 0.6, large * 0.3, large * 0.08)

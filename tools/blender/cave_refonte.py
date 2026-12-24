@@ -4,10 +4,12 @@ Shadow_Cave_Refonte.blend. Ensuite : export_piece.py (nom déduit du fichier).
     blender -b --factory-startup --python tools/blender/cave_refonte.py
 
 On garde de l'ancienne cave (cave.py) ce qui marche : la bande de lumière du
-soupirail, l'ombre du ballon qui mène au tableau, le marchepied, la tirette de
-l'ampoule. Ce qui change : elle est à sa vraie place, sous la cuisine, son
-escalier sous celui du hall ; son palier a deux portes face à face (le hall et
-la cuisine), qui sont dans hall_refonte.py ; la fuite d'eau du hall y finit.
+soupirail, l'ombre du ballon qui mène au tableau, le marchepied. L'ampoule est
+devenue une lampe de chantier, au sol : elle éclaire la porte du hall par en
+dessous, et l'ombre d'un poteau de la rampe monte jusqu'au verrou. Ce qui
+change aussi : la cave est à sa vraie place, sous la cuisine, son escalier sous
+celui du hall ; son palier a deux portes face à face (le hall et la cuisine),
+qui sont dans hall_refonte.py ; la fuite d'eau du hall y finit.
 
 Repère : celui de cave.py. Dans la carte (tools/plans/carte_maison.py) :
 x_carte = x + 5,4 ; y_carte = y + 2 ; z_carte = z - 2,4.
@@ -16,7 +18,7 @@ x_carte = x + 5,4 ; y_carte = y + 2 ; z_carte = z - 2,4.
     ┌──────────┬──────────────────────────────────────────┐
   hall  PALIER cuisine                          BALLON ▓ tableau
     ├──────────┤▒▒▒▒▒▒▒▒▒▒ la bande ▒▒▒▒▒▒▒▒▒▒ ombre ▒▒▒▒│
-    │ESCALIER ↓│    ampoule                               │
+    │ESCALIER ↓│     lampe                                │
     │  (eau)   │ caisses     grille       vélo    étagère │
     └──────────┴──────────────────────────────────────────┘
 
@@ -55,8 +57,12 @@ L, P, H, EP = C["LARGEUR"], C["PROFONDEUR"], C["HAUTEUR"], C["EP"]
 EPF, PALIER, GIRON, CONTRE, MARCHES = C["EP_FONDATION"], C["PALIER"], C["GIRON"], C["CONTREMARCHE"], C["MARCHES"]
 XM = 0.05                                   # le mur du hall (x carte 5,45)
 C["CAGE"] = CAGE = 1.0                      # le mur de la cuisine (x carte 6,4)
-# La porte du hall, ouverte, se range contre la façade : la tirette passe à côté.
-C["TIRETTE"] = (0.85, 1.0, 0.36)
+# La lampe de chantier, sur le circuit de la cave ; le verrou de la porte du hall
+# (hall_refonte.py) ; et le poteau, sur la ligne qui va de l'une à l'autre.
+LAMPE = V((2.4, 1.0, 0.35))
+VERROU = V((0.10, 3.42, H + 0.88))
+XR = CAGE - 0.02
+POTEAU = LAMPE.lerp(VERROU, (LAMPE.x - XR) / (LAMPE.x - VERROU.x))
 # La lampe de l'allée, dehors, sur le circuit de l'entrée comme le perron.
 ALLEE = C["PERRON"]
 
@@ -105,10 +111,13 @@ def escalier(M):
 
 
 def tableau(M):
-    """Trois circuits : l'entrée (tout ce qui éclaire dehors, et le frigo), le
-    salon, la cave."""
+    """Trois circuits : l'entrée (tout ce qui éclaire dehors, et le frigo), la
+    cave, le salon."""
     C["tableau"](M)
     bpy.data.objects["OBJ_Voyant_Cuisine"].name = "OBJ_Voyant_Entree"
+    bpy.data.objects["OBJ_Voyant_Salon"].name = "Milieu"
+    bpy.data.objects["OBJ_Voyant_Cave"].name = "OBJ_Voyant_Salon"
+    bpy.data.objects["Milieu"].name = "OBJ_Voyant_Cave"
     bpy.data.objects.remove(bpy.data.objects["SET_Cable_Perron"])
     # Le câble du perron, qu'on a vu passer sous la porte : il longe le palier,
     # traverse, suit le haut du mur et descend au tableau.
@@ -121,6 +130,78 @@ def tableau(M):
         cylindre(bm, (p + q) / 2, r, r, (q - p).length, rot=orienter(q - p), seg=8)
         ellipsoide(bm, q, (r, r, r), seg=8, anneaux=6)
     objet("SET_Cable_Perron", bm, [M["blanc"]], sans_collision=1, sans_ombre=1)
+
+
+def poteau(M):
+    """Un poteau de plus à la rampe : son ombre, sur la porte, mène au verrou.
+    Les barreaux voisins s'écartent, pour qu'elle se lise seule."""
+    o = bpy.data.objects["SET_Rampe"]
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    trop = [v for v in bm.verts if 0.02 < abs(v.co.y + o.location.y - POTEAU.y) < 0.24 and abs(v.co.x + o.location.x - XR) < 0.0135]
+    pris = set(trop)
+    # Des barreaux entiers seulement : pas la main courante, qui passe au-dessus.
+    bmesh.ops.delete(bm, geom=[v for v in trop if all(e.other_vert(v) in pris for e in v.link_edges)], context="VERTS")
+    bm.to_mesh(o.data)
+    bm.free()
+    k = int((PALIER - POTEAU.y) / GIRON) + 1
+    bas = H - CONTRE * k
+    bm = bmesh.new()
+    boite(bm, V((XR, POTEAU.y, bas + 0.47)), (0.07, 0.07, 0.94))
+    objet("SET_Rampe_Poteau", bm, [M["bois_brut"]], non_adherent=1)
+
+
+def lampe_chantier(M):
+    """La baladeuse : un trépied court, un projecteur grillagé tourné vers
+    l'escalier, son fil branché à la vieille douille du plafond."""
+    C["ampoule"](M)
+    bpy.data.objects.remove(bpy.data.objects["OBJ_Ampoule_Cave"])
+    c = LAMPE
+    jaune = mat("M_Lampe_Chantier", (0.85, 0.55, 0.08), 0.45)
+    bm = bmesh.new()
+    for i in range(3):
+        a = i * 2 * math.pi / 3 + 0.5
+        pied = V((c.x + 0.13 * math.cos(a), c.y + 0.13 * math.sin(a), 0.0))
+        haut = V((c.x, c.y, 0.24))
+        cylindre(bm, (pied + haut) / 2, 0.009, 0.009, (haut - pied).length, rot=orienter(haut - pied), seg=8)
+    cylindre(bm, V((c.x, c.y, 0.26)), 0.035, 0.045, 0.05, seg=16)
+    for i in range(8):                                  # la grille, autour de l'ampoule
+        a = i * math.pi / 4
+        p, q = V((c.x + 0.06 * math.cos(a), c.y + 0.06 * math.sin(a), 0.28)), V((c.x + 0.05 * math.cos(a), c.y + 0.05 * math.sin(a), 0.43))
+        cylindre(bm, (p + q) / 2, 0.003, 0.003, (q - p).length, rot=orienter(q - p), seg=6)
+    cylindre(bm, V((c.x, c.y, 0.435)), 0.055, 0.03, 0.02, seg=16)
+    objet("SET_Lampe_Chantier", bm, [jaune], sans_collision=1, sans_ombre=1)
+    bm = bmesh.new()
+    ellipsoide(bm, c, (0.036, 0.036, 0.055), seg=14, anneaux=8)
+    objet("OBJ_Ampoule_Cave", bm, [M["M_Ampoule"]], collection="OBJ", sans_collision=1, sans_ombre=1)
+    d = C["AMPOULE"]
+    pts = [V((d.x, d.y, d.z + 0.05)), V((d.x + 0.01, d.y - 0.02, 1.1)), V((d.x - 0.02, d.y - 0.05, 0.01)), V((2.78, 1.62, 0.008)),
+           V((2.52, 1.42, 0.008)), V((2.45, 1.15, 0.008)), V((c.x, c.y, 0.24))]
+    bm = bmesh.new()
+    for p, q in zip(pts, pts[1:]):
+        cylindre(bm, (p + q) / 2, 0.005, 0.005, (q - p).length, rot=orienter(q - p), seg=6)
+        ellipsoide(bm, q, (0.005, 0.005, 0.005), seg=6, anneaux=4)
+    objet("SET_Fil_Lampe", bm, [M["M_Cable"]], sans_collision=1, sans_ombre=1)
+
+
+def abris(M):
+    """Le retour du tableau, lampe allumée. Le ballon a un socle plein : son
+    ombre couvre le coin. Une grande caisse, derrière la lampe, en jette une en
+    éventail jusqu'à la façade ; une autre prolonge celle de la pile jusqu'au pied
+    de l'escalier."""
+    c = C["BALLON"]
+    bm = bmesh.new()
+    cylindre(bm, c + V((0, 0, 0.15)), C["RAYON_BALLON"] + 0.05, C["RAYON_BALLON"] + 0.05, 0.3, seg=28)
+    objet("SET_Ballon_Socle", bm, [M["beton"]], lisse=True)
+    for k, (x0, x1, y0, y1, h) in enumerate(((1.6, 2.0, 0.68, 1.14, 0.42), (2.18, 2.76, 1.45, 1.8, 0.46))):
+        bm = bmesh.new()
+        boite(bm, V(((x0 + x1) / 2, (y0 + y1) / 2, h / 2)), (x1 - x0 - 0.02, y1 - y0 - 0.02, h - 0.01))
+        for z in (0.05, h / 2, h - 0.05):               # les planches, clouées aux coins
+            for y in (y0, y1):
+                boite(bm, V(((x0 + x1) / 2, y, z)), (x1 - x0, 0.018, 0.085))
+            for x in (x0, x1):
+                boite(bm, V((x, (y0 + y1) / 2, z)), (0.018, y1 - y0, 0.085))
+        objet("SET_Caisse_%d" % (4 + k), bm, [M["bois_brut"]])
 
 
 def lampe_allee(M):
@@ -163,6 +244,7 @@ def lumieres():
     et un fil du frigo sous la porte de la cuisine. Circuit de la cave :
     l'ampoule."""
     C["lumieres"]()
+    bpy.data.objects["LUM_Ampoule_Cave"].location = LAMPE
     allee = bpy.data.objects["LUM_Perron"]
     allee.name, allee["brouillard"] = "LUM_Allee", 0.03
     bpy.data.objects.remove(bpy.data.objects["LUM_Sous_Porte"])
@@ -177,8 +259,9 @@ def construire():
     C["ballon"](M)
     tableau(M)
     C["marchepied"](M)
-    C["ampoule"](M)
-    C["tirette"](M)
+    poteau(M)
+    lampe_chantier(M)
+    abris(M)
     C["rangement"](M)
     C["details"](M)
     lampe_allee(M)

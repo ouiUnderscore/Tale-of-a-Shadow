@@ -247,6 +247,9 @@ var _tween_etirement: Tween
 var sonder_etirement: bool = false
 ## La main étirée grimpe aux murs où l'ombre grimpe (EtirementDirige).
 var etirer_murs: bool = false
+## Une lumière venue d'en dessous n'éclaire que le mur : la main part alors de son
+## pied, sans ombre au sol (le palier de la cave).
+var etirer_du_pied: bool = false
 ## Vrai quand cet étirement existe : le HUD montre alors la touche.
 var indice_etirer: bool = false
 ## L'aperçu (22/12 : on ne savait pas où l'étirement allait mener) : à
@@ -1012,8 +1015,12 @@ func _update_silhouette() -> void:
 	# au-dessus de lui, le cache et passe pour un meuble).
 	var sol := lerpf(get_blob_scale(), 1.0, morph)
 	var goutte := 0.45 * get_blob_scale() * (1.0 + _drop_elongation * 0.9)
-	_silhouette.scale = Vector3.ONE * echelle * lerpf(sol, goutte, _gather)
-	_silhouette.position = _silhouette_base_position.lerp(_air_drop.position, _gather)
+	# Au mur, le disque s'y plaque comme la flaque : couché, il entrerait dedans
+	# et se croirait caché.
+	var au_mur := not is_zero_approx(_visual.rotation.x)
+	var base := _visual.basis.orthonormalized() if au_mur else Basis.IDENTITY
+	_silhouette.basis = base.scaled(Vector3.ONE * echelle * lerpf(sol, goutte, _gather))
+	_silhouette.position = (base * _silhouette_base_position).lerp(_air_drop.position, _gather)
 	var mat := _silhouette.material_override as ShaderMaterial
 	var marge := lerpf(0.25 * echelle, human_height * 0.9, morph)
 	# La goutte est devant son centre d'au plus sa longueur : on l'ignore.

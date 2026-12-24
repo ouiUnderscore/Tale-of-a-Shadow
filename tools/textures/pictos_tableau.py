@@ -9,8 +9,8 @@ Création du jeu, sans source externe. Lancer avec le Python du système
 (numpy, Pillow) :   python tools/textures/pictos_tableau.py
 
 Avec l'option --circuits : l'étiquette de la maison refaite (refonte du 23/12),
-pictos_circuits_diff_1k.jpg : la porte d'entrée et sa lanterne, la télé,
-l'ampoule de la cave.
+pictos_circuits_diff_1k.jpg : la porte d'entrée et sa lanterne,
+l'ampoule de la cave, la télé.
 
 Écrit blender/textures/pictos_tableau_diff_1k.jpg (1024 × 256). Dans cave.py,
 l'étiquette est collée au-dessus des trois emplacements ; ses UV couvrent
@@ -154,7 +154,7 @@ def ampoule_cave(d, ox):
 
 def main():
     refonte = "--circuits" in sys.argv
-    dessins = (entree, tele, ampoule_cave) if refonte else (casserole_lampe, canape, escalier)
+    dessins = (entree, ampoule_cave, tele) if refonte else (casserole_lampe, canape, escalier)
     sortie = SORTIE.replace("pictos_tableau", "pictos_circuits") if refonte else SORTIE
     img = papier()
     d = ImageDraw.Draw(img)

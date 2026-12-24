@@ -14,17 +14,13 @@ extends PieceGrise
 ##     entrée : tout ce qui éclaire dehors. La lampe de l'allée barre la cave ;
 ##              le perron, la porte d'entrée ; la lanterne de la terrasse, par
 ##              la baie, le dessus du pouf : on n'y tient pas debout ;
-##     salon  : la télé. Elle éclaire aussi le dessus du pouf, sur toutes les
-##              chaînes. Porte ouverte, elle allonge l'ombre du portemanteau
-##              jusqu'à la porte d'entrée : le film est fort mais se coupe, la
-##              météo et le dessin sont fixes mais trop pâles pour s'y étirer,
-##              la neige est forte et fixe ;
-##     cave   : l'ampoule de la cave, qui en brûle l'escalier (sauf si l'on a
-##              tiré sa tirette, sur le palier). Le salon est tout noir : debout
-##              sur le pouf, on tire l'écharpe pendue à la poignée.
-## Deux allers-retours obligés : la porte veut l'entrée et le salon éteints
-## (fusible sur la cave), puis la sortie veut la télé (fusible sur le salon).
-## Du palier, on tire le verrou de la porte du hall : elle reste ouverte.
+##     cave   : la lampe de chantier, au sol de la cave. Elle éclaire la porte du
+##              hall par en dessous : l'ombre d'un poteau de la rampe y monte
+##              jusqu'au verrou, et la main avec elle. La porte reste ouverte ;
+##     salon  : la télé. Dans les noirs du film, debout sur le pouf, on tire
+##              l'écharpe pendue à la poignée ; sur la neige, porte ouverte,
+##              l'ombre du portemanteau va jusqu'à la porte d'entrée.
+## Un aller-retour obligé : le verrou veut la cave, la sortie veut le salon.
 ## La porte s'ouvre vers le salon et bute sur le pouf : il faut le pousser.
 
 ## La poignée est trop haute : on tire l'écharpe, et seulement depuis le pouf.
@@ -33,19 +29,13 @@ class Echarpe extends Interactable:
 		return super(shadow) and shadow.global_position.y > 0.3
 
 
-## Le verrou est du côté de la cave.
-class Verrou extends Interactable:
-	func can_interact(shadow: ShadowController) -> bool:
-		return super(shadow) and shadow.global_position.x > 5.46
-
-
-## L'ordre du tableau, de gauche à droite comme sur l'étiquette. Le salon
-## d'abord : la lanterne s'éteint, mais la télé éclaire le pouf à son tour. Il
-## faut chercher la place qui éteint les deux.
-const CIRCUITS: Array[StringName] = [&"entree", &"salon", &"cave"]
+## L'ordre du tableau, de gauche à droite comme sur l'étiquette. Chaque place
+## ouvre quelque chose : l'entrée fait l'ombre qui mène au tableau ; la cave,
+## celle qui monte au verrou du hall ; le salon allume la télé.
+const CIRCUITS: Array[StringName] = [&"entree", &"cave", &"salon"]
 const CUISINE := "res://scenes/prototypes/cuisine_refonte.tscn"
 const JARDIN := "res://scenes/levels/jardin.tscn"
-const EMPLACEMENTS: Array[StringName] = [&"entree", &"salon", &"cave"]
+const EMPLACEMENTS: Array[StringName] = [&"entree", &"cave", &"salon"]
 const VOYANTS := {&"entree": "OBJ_Voyant_Entree", &"salon": "OBJ_Voyant_Salon", &"cave": "OBJ_Voyant_Cave"}
 const PAS_EMPLACEMENT := 0.35 / 3.0
 ## Où l'on arrive : de la chambre, de la cuisine.
@@ -59,7 +49,7 @@ const FOND_SOUPIRAIL_NUIT := preload("res://assets/levels/cave/cave_vue_soupirai
 ## De la cave, elle ne voit que l'escalier ; du hall, on la voit par sa porte.
 const TRAVERSE_AU_PALIER := ["SET_Perron", "SET_Allee"]
 const CAVE_VUE_DU_PALIER := ["SET_Palier", "SET_Marches", "SET_Contremarches", "SET_Limons", "SET_Rampe", "SET_Mur_Gauche",
-		"SET_Fuite_Cave", "SET_Cable_Perron", "SET_Cable_Tirette", "OBJ_Tirette", "SET_Tirette_Boitier"]
+		"SET_Fuite_Cave", "SET_Cable_Perron"]
 const CAVE_VUE_DU_HALL := ["SET_Palier", "SET_Marches", "SET_Contremarches", "SET_Limons", "SET_Fuite_Cave", "SET_Cable_Perron"]
 const Tuyau := preload("res://scripts/prototypes/tuyau_refonte.gd")
 ## Ce qui coule encore du raccord, une fois qu'il a lâché.
@@ -175,9 +165,8 @@ var _fusibles: Array[Node3D] = []
 var _fusibles_x: Array[float] = []
 var _voyants: Array[StandardMaterial3D] = []
 var _tableau: Interactable
-var _tirette: Interactable
-var _cordelette: Node3D
-var _verrou: Verrou
+## Le verrou de la porte du hall : la main étirée l'attrape (Grabbable).
+var _verrou: CharacterBody3D
 var _lune: DirectionalLight3D
 @onready var bain := $Bain as Piece
 ## Dans le hall : à l'étage ?
@@ -212,8 +201,6 @@ var _en_geste := false
 var _plan_vu := false
 ## Où est l'ombre : &"salon", &"hall", &"bain", &"palier" (de la cave) ou &"cave".
 var lieu: StringName = &""
-## L'ampoule est coupée à sa tirette.
-var tirette_coupee := false
 var cave_ouverte := false
 var angle_cave := 0.0
 var _temps := 0.0
@@ -258,7 +245,7 @@ func _preparer() -> void:
 	if arrivee == &"Entree_Cave":
 		fusible = &"salon"
 		cave_ouverte = true
-		_verrou.monitorable = false
+		_oter_le_verrou()
 	appliquer()
 
 
@@ -335,7 +322,7 @@ func appliquer() -> void:
 	_allee.visible = vu and entree
 	_renvoi.visible = vu and entree
 	_vue_soupirail.set_shader_parameter(&"perron", 1.0 if entree else 0.0)
-	_ampoule.visible = vu and fusible == &"cave" and not tirette_coupee
+	_ampoule.visible = vu and fusible == &"cave"
 	_verre_ampoule.set_surface_override_material(0, _verres[0 if _ampoule.visible else 1])
 	for c in VOYANTS:
 		(find_child(VOYANTS[c], true, false) as MeshInstance3D).set_surface_override_material(0, _voyants[1 if c == fusible else 0])
@@ -658,6 +645,7 @@ func _changer_de_lieu(nouveau: StringName) -> void:
 	lieu = nouveau
 	# Au salon, l'ombre grimpe aux murs, et celle du fauteuil y est très large.
 	ombre.etirer_murs = lieu == &"salon"
+	ombre.etirer_du_pied = lieu == &"palier"
 	ombre.etirer_demi_largeur = demi_largeur_salon if lieu == &"salon" else _demi_largeur
 	_en_haut = ombre.global_position.y > 2.4
 	var depart := ETAGE if _en_haut else _m(4.9, 5.2, 0.02)
@@ -686,7 +674,7 @@ func _changer_de_lieu(nouveau: StringName) -> void:
 			bain.entrer()
 
 
-## `vu` : un lieu, ou &"plan" (l'ampoule et sa tirette dans le même plan).
+## `vu` : un lieu, ou &"plan" (la lampe de la cave et la porte du hall).
 func _montrer_lieu(vu: StringName) -> void:
 	for m: MeshInstance3D in _maillages:
 		var etat: Array = _maillages[m]
@@ -1039,10 +1027,6 @@ func _cave() -> void:
 	# Devant les emplacements : on n'y arrive que du haut du marchepied.
 	_tableau = _prise("Tableau", "Déplacer le fusible", 0.2, 0.25,
 			centre(find_child("OBJ_Tableau", true, false) as MeshInstance3D) + Vector3(0.0, -0.03, 0.08), _sur_tableau)
-	_cordelette = find_child("OBJ_Tirette", true, false) as Node3D
-	var b := _cordelette.global_transform * (_cordelette as MeshInstance3D).get_aabb()
-	_tirette = _prise("Tirette", "Tirer la cordelette", 0.2, 0.12,
-			Vector3(b.get_center().x, b.position.y + 0.04, b.get_center().z), _sur_tirette)
 	_preparer_porte_cave()
 
 
@@ -1071,7 +1055,27 @@ func _preparer_porte_cave() -> void:
 		for c in o.find_children("*", "CollisionObject3D", true, false):
 			_corps_porte_cave.append(c)
 			(c as CollisionObject3D).collision_layer = PHYS_MONDE | PHYS_OCCULTEUR
-	_verrou = _prise("Verrou", "Tirer le verrou", 0.2, 0.16, _m(5.53, 5.45, 0.34), _sur_verrou, Verrou.new()) as Verrou
+	_verrou = CharacterBody3D.new()
+	_verrou.name = "Verrou"
+	_verrou.collision_layer = PHYS_MONDE
+	_verrou.collision_mask = 0
+	var forme := CollisionShape3D.new()
+	var pave := BoxShape3D.new()
+	pave.size = Vector3(0.03, 0.07, 0.2)
+	forme.shape = pave
+	_verrou.add_child(forme)
+	_pivot_cave.add_child(_verrou)
+	_verrou.global_position = centre(find_child("OBJ_Verrou_Platine", true, false) as MeshInstance3D)
+	var prise := Grabbable.new()
+	prise.name = "Prise"
+	prise.arrachable = true
+	prise.prompt_height = 0.12
+	prise.arrache.connect(_sur_verrou)
+	_verrou.add_child(prise)
+
+
+func _oter_le_verrou() -> void:
+	_verrou.collision_layer = 0
 
 
 ## Le geste de l'ombre vers `cible` ; rend la main au contact.
@@ -1097,27 +1101,11 @@ func _sur_tableau(_o: ShadowController) -> void:
 		_plan_ampoule()
 
 
-func _sur_tirette(_o: ShadowController) -> void:
-	if _en_geste:
-		return
-	_en_geste = true
-	await _geste(_tirette.global_position)
-	tirette_coupee = not tirette_coupee
-	appliquer()
-	Son.jouer(&"lampe_choc", _tirette.global_position, -8.0, 0.25)
-	var y := _cordelette.position.y
-	var t := create_tween()
-	t.tween_property(_cordelette, "position:y", y - 0.05, 0.08)
-	t.tween_property(_cordelette, "position:y", y, 0.25).set_trans(Tween.TRANS_BACK)
-	_en_geste = false
-
-
-func _sur_verrou(_o: ShadowController) -> void:
+func _sur_verrou() -> void:
 	if cave_ouverte or _en_geste:
 		return
 	_en_geste = true
-	await _geste(_verrou.global_position)
-	_verrou.monitorable = false
+	_oter_le_verrou()
 	Son.jouer(&"action_cle", _verrou.global_position, -4.0, 0.05)
 	var barre := find_child("OBJ_Verrou", true, false) as Node3D
 	var t := create_tween()
@@ -1166,8 +1154,8 @@ func _plan_courant(suivant: StringName) -> void:
 	ombre.debloquer_commandes()
 
 
-## La première fois que l'ampoule s'allume : la caméra suit son câble jusqu'à
-## la tirette, sur le palier. Cette lumière a son propre interrupteur.
+## La première fois que la lampe de la cave s'allume : la caméra la montre, puis
+## suit l'ombre du poteau, de la rampe au verrou.
 func _plan_ampoule() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
@@ -1176,19 +1164,21 @@ func _plan_ampoule() -> void:
 	var cin := Cinematique.new()
 	cin.name = "CinematiqueAmpoule"
 	niveau.add_child(cin)
-	var ampoule := centre(_verre_ampoule)
-	var tirette := _tirette.global_position + Vector3(0.0, 0.2, 0.0)
+	var lampe := centre(_verre_ampoule)
+	var haut := _verrou.global_position
 	await get_tree().create_timer(0.5).timeout
 	cin.demarrer(cam)
 	_montrer_lieu(&"plan")
-	cin.plan(ampoule + Vector3(0.75, 0.4, 1.5), ampoule, 1.2, 45.0)
+	cin.plan(lampe + Vector3(0.7, 0.9, -1.4), lampe, 1.2, 45.0)     # par-dessus la grande caisse
 	await get_tree().create_timer(1.6).timeout
 	var vise := Marker3D.new()
 	add_child(vise)
-	vise.global_position = ampoule
-	create_tween().tween_property(vise, "global_position", tirette, 2.4).set_trans(Tween.TRANS_SINE)
-	cin.plan(tirette + Vector3(-0.3, 0.3, 1.25), vise, 2.4, 48.0)
-	await get_tree().create_timer(3.4).timeout
+	vise.global_position = haut + Vector3(0.0, -0.75, 0.0)
+	cin.fov = 50.0
+	cin.couper(_m(6.3, 4.35, 0.75), vise.global_position)
+	cin.plan(_m(6.25, 4.75, 0.7), vise, 2.6, 50.0)
+	create_tween().tween_property(vise, "global_position", haut, 2.2).set_trans(Tween.TRANS_SINE)
+	await get_tree().create_timer(3.6).timeout
 	vise.queue_free()
 	_montrer_lieu(lieu)
 	await cin.terminer(1.0)

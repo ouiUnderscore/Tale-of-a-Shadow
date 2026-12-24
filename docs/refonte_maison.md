@@ -196,7 +196,7 @@ Le banc a des pieds fins et ne fait pas d'ombre : il ne remplace pas le seau. La
 |---|---|---|---|
 | **Entrée** (au départ) | le perron, la lampe de la terrasse, le frigo | la lampe de la terrasse y arrive par la baie : on retombe en flaque | la porte d'entrée brûle |
 | **Salon** | la télé | la télé y arrive, même sur la chaîne la plus sombre : on retombe en flaque | le perron est éteint |
-| **Cave** | l'ampoule de la cave | **noir total** : on se redresse | l'escalier de la cave brûle, sauf si l'on a tiré la tirette de l'ampoule |
+| **Cave** | la lampe de la cave | **noir total** : on se redresse | l'ombre d'un poteau de l'escalier monte jusqu'au verrou de la porte du hall (depuis le 24/12) |
 
 **Les trois passages**
 1. **Fusible sur le salon.** La télé marche. De la télécommande, sur l'accoudoir du canapé, on change de chaîne. Dans le hall, le fil de lumière sous la porte change avec elle : sur la neige, il file vers le portemanteau. Le joueur comprend qu'il manque la porte ouverte.
@@ -216,7 +216,7 @@ Le banc a des pieds fins et ne fait pas d'ombre : il ne remplace pas le seau. La
 | Forme humaine | l'écharpe pendue à la poignée, depuis le pouf |
 | Action sur la lumière | changer de chaîne : le fil sous la porte change |
 
-Le ventilateur quitte le parcours. La tirette de l'ampoule, déjà faite, est gardée. Au salon, une mort ramène sous le canapé, dans le noir.
+Le ventilateur quitte le parcours. La tirette de l'ampoule, d'abord gardée, est partie le 24/12 avec l'ampoule. Au salon, une mort ramène sous le canapé, dans le noir.
 
 **Le salon refait (23/12, validé).** `scenes/prototypes/salon_refonte.tscn`, ou les touches 2, 3, 6 et 7 en jeu : le salon et le hall avec leur décor (`tools/blender/salon_refonte.py`, `hall_refonte.py`) (depuis, la cave aussi). Les trois passages sont joués en entier par `tests/test_salon_refonte.gd`, essais de triche compris. L'ancien salon reste dans la démo tant que la maison n'est pas toute refaite.
 
@@ -322,15 +322,27 @@ Même scène (touche 6) : on y arrive de la cuisine, sur le palier. Décor : `to
 
 **Le déroulé**
 1. **L'arrivée** (24/12), une seule fois : la flaque sort de sous la porte de la cuisine, puis la caméra montre la porte du hall et son verrou. En jeu, on voit les deux portes face à face, de sous l'escalier du hall. Capture : `docs/screens/2026-12-24_cave_palier.png`.
-   **Le palier**, toujours noir. Trois choses à voir : le verrou de la porte du hall, la cordelette de l'ampoule, l'eau qui descend.
+   **Le palier**, toujours noir. Deux choses à voir : le verrou de la porte du hall, trop haut même debout, et l'eau qui descend.
 2. **La cave.** La lampe de l'allée entre par le soupirail et barre le sol ; l'ombre du ballon d'eau chaude mène au tableau.
 3. **Le tableau**, en haut d'un marchepied, debout. Un appui déplace le fusible : entrée, puis cave, puis salon.
-4. **La remontée**, puis le verrou : la porte s'ouvre et reste ouverte.
+4. **La remontée**, lampe de la cave allumée, puis le verrou, tiré par la main étirée : la porte s'ouvre et reste ouverte.
 
 **Les choix**
-- Le premier appui allume l'ampoule de la cave au-dessus du joueur, à l'abri dans son coin : une erreur sans danger, qui montre la règle. La caméra suit alors le câble jusqu'à la cordelette du palier.
-- Le verrou et le fusible peuvent se faire dans n'importe quel ordre. Sortir d'abord ne fait rien gagner : la porte d'entrée brûle encore.
-- Sur le palier, l'ampoule n'arrive jamais : une mort y ramène, quel que soit le fusible.
+- **Chaque position ouvre quelque chose (24/12, à essayer).** Le joueur trouvait que la troisième position ne servait à rien.
+
+  | Fusible sur | Ce qui s'allume | Ce que ça ouvre |
+  |---|---|---|
+  | Entrée (au départ) | la lampe de l'allée | l'ombre du ballon mène au tableau |
+  | Cave | une lampe de chantier, posée au sol | l'ombre d'un poteau de la rampe monte jusqu'au verrou, et la main avec elle |
+  | Salon | la télé | les chaînes, puis la sortie |
+
+- L'ancienne ampoule, au plafond, ne pouvait pas atteindre le verrou : sa lumière s'arrêtait 1,10 m sous le palier. La lampe au sol l'éclaire par en dessous et laisse l'escalier noir. La cordelette n'a plus de raison d'être.
+- Le verrou est à 88 cm. Contre la porte, un filet d'encre et la touche disent qu'on peut s'étirer, seulement là où tombe l'ombre du poteau. Fusible ailleurs : rien.
+- Le premier appui allume la lampe, joueur à l'abri dans son coin. La caméra montre la lampe, puis suit l'ombre du poteau jusqu'au verrou.
+- Le retour se fait dans les ombres : devant le ballon, un court passage éclairé (15 % d'encre), puis l'éventail d'une grande caisse, puis la pile de caisses jusqu'à l'escalier.
+- L'aller-retour est obligé : la cave pour ouvrir, puis redescendre mettre le salon. Raccourci accepté : fusible sur la cave, le salon est noir, on peut y ouvrir la porte tout de suite.
+- Captures : `docs/screens/2026-12-24_cave_lampe.png` et `2026-12-24_cave_verrou.png`.
+- Sur le palier, la lampe n'arrive jamais au sol : une mort y ramène, quel que soit le fusible.
 - Le circuit de l'entrée tient tout ce qui éclaire dehors (perron, allée, terrasse), et le frigo.
 - Les marches ont des contremarches : sans elles, la flaque glissait sous l'escalier.
 - Dehors, une haie arrête la lune : elle entrait par le soupirail et laissait une tache qui brûle, même courant coupé.
@@ -418,8 +430,8 @@ Dessinée et calculée par `tools/plans/carte_maison.py`, avec la formule du cap
 3. **Salle de bain** : on remonte la fuite jusqu'à elle. La douche, la buée, puis la bonde.
 4. **Tuyau puis robinet**, d'un seul tenant : on jaillit dans la cuisine.
 5. **Cuisine** : le frigo, « s'étirer », la porte de la cave.
-6. **Cave, puis salon** : on ouvre le verrou vers le hall. Au salon, la lanterne empêche de se redresser sur le pouf.
-7. **Premier aller au tableau** : fusible sur la cave, l'entrée et le salon s'éteignent. Au salon, on ouvre la porte dans le noir.
+6. **Cave, premier aller au tableau** : fusible sur la cave. La lampe au sol monte l'ombre d'un poteau jusqu'au verrou : on s'étire, la porte du hall s'ouvre.
+7. **Salon** : l'entrée et la télé sont éteintes, tout est noir. On peut déjà y ouvrir la porte, ou l'ouvrir plus tard dans les noirs du film.
 8. **Deuxième aller** : fusible sur le salon. On cherche la chaîne, et c'est la neige.
 9. **Hall** : l'ombre du portemanteau atteint la porte d'entrée. On s'étire dessous.
 10. **Jardin** : l'examen, puis la fin.
