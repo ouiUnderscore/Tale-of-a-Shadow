@@ -114,6 +114,9 @@ const RAYON_POUF := 0.25
 @export var exposition_cave: float = 1.2
 ## L'œil, dans la salle de bain.
 @export var exposition_bain: float = 0.75
+## Dans le hall et l'escalier, la lueur bleue générale : on doit y lire les marches,
+## les portes et les meubles. Elle n'éclaire que l'image : le capteur l'ignore.
+@export var ambiance_hall: float = 0.23
 ## Le film (s) : le noir entre deux scènes, la scène, et le passage de l'un à l'autre.
 @export var film_noir: float = 8.0
 @export var film_jour: float = 4.0
@@ -208,6 +211,7 @@ var cave_ouverte := false
 var angle_cave := 0.0
 var _temps := 0.0
 var _exposition := -1.0
+var _ambiance := 0.0
 
 
 func _preparer() -> void:
@@ -386,6 +390,7 @@ func _regler_exposition(delta: float) -> void:
 	var env := (niveau.get_node("WorldEnvironment") as WorldEnvironment).environment
 	if _exposition < 0.0:
 		_exposition = env.tonemap_exposure
+		_ambiance = env.ambient_light_energy
 	var part := 1.0 if not _oeil_porte else 2.2
 	if _oeil_hall:
 		part = 0.75
@@ -400,6 +405,8 @@ func _regler_exposition(delta: float) -> void:
 	elif lieu == &"bain" or _oeil_au_bain:
 		part = exposition_bain
 	env.tonemap_exposure = lerpf(env.tonemap_exposure, _exposition * part, 1.0 - exp(-7.0 * delta))
+	var au_hall := lieu == &"hall" and not (_oeil_porte or _oeil_maison or _oeil_au_bain)
+	env.ambient_light_energy = lerpf(env.ambient_light_energy, ambiance_hall if au_hall else _ambiance, 1.0 - exp(-7.0 * delta))
 
 
 func _exit_tree() -> void:
@@ -1344,7 +1351,10 @@ func _arrivee() -> void:
 
 func _cameras() -> void:
 	_camera("Salon", _m(-4.2, -1.75, 4.6), _m(-3.45, 3.3, 0.2), Vector3(-3.6, 1.2, -3.0), Vector3(6.9, 3.2, 6.0))
-	_camera("Hall", _m(2.5, -1.7, 4.4), _m(3.0, 3.9, 0.2), Vector3(2.85, 0.3, -3.5), Vector3(5.2, 1.4, 9.0))
+	# Le hall est grand : la caméra se tient près et suit la flaque, sans jamais perdre
+	# la porte d'entrée.
+	_camera("Hall", _m(2.75, -0.95, 3.4), _m(2.85, 4.1, 0.65), Vector3(2.85, 0.3, -3.5), Vector3(5.2, 1.4, 9.0), 52.0, 1.1)
+	(get_node("CamHall") as FixedCamera).position_follow = 0.35
 	_camera("Etage", _m(3.2, -1.9, 4.9), _m(3.4, 4.6, 2.1), Vector3(3.365, 2.7, -3.5), Vector3(6.23, 3.4, 9.0))
 	_zone("Hall", "Pied_Escalier", Vector3(6.05, 0.3, -1.4), Vector3(1.2, 1.4, 4.8))
 	var b := bain.position

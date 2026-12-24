@@ -1267,3 +1267,11 @@ fait, et la correction.
 - Le salon infaisable venait d'elle (« une chaîne, un besoin »). Ses tests posaient l'ombre derrière le fauteuil avant de changer de chaîne : personne ne faisait le trajet.
 - Sur la neige, un test disait « on y arrive, encre pleine » : l'ombre mourait en route et réapparaissait au bon endroit. Le même piège que dans la cave, le même jour. Le test compte maintenant les morts.
 - Sa première protection contre les chutes bloquait la flaque sous la porte d'entrée. Seule la suite complète l'a vu.
+
+## 24/12 : le hall plus lisible
+
+**La demande.** Après l'audit de la vidéo par ChatGPT : caméra plus proche qui suit la flaque, décor lisible dans le noir, sans toucher à la lumière qui brûle ni aux énigmes.
+
+**Ce qui est fait.** La caméra du hall est plus basse et plus proche, et suit la flaque sans perdre la porte d'entrée. La lueur bleue générale est plus forte dans le hall et l'escalier : l'image presque noire passe d'environ 70 % à 11 %. Le capteur ne la voit pas. Avant/après validé d'abord sur un essai à part : `docs/screens/2026-12-24_hall_avant_apres.jpg`.
+
+**Ce que l'IA a mal fait.** Son premier cadrage perdait la fenêtre de la porte d'entrée, le but du joueur, et la nuit devenait trop claire.
