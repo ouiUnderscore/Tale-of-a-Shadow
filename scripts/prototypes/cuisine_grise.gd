@@ -6,10 +6,10 @@ extends PieceGrise
 ##
 ## Parcours (refait le 23/12, après essai) :
 ##   1. un morceau de nous attend sur le buffet : debout dans le noir, on pousse
-##      le petit banc, on monte, on saute. Il apprend à s'étirer (PenseeDessin) ;
+##      le petit banc, on monte, on saute. Il nous rend un bras assez long pour la poignée ;
 ##   2. le bras assez long, on ouvre le frigo : la lumière rasante allonge les
 ##      ombres. Celle du bidon, déjà en place, mène sous la porte du placard :
-##      on s'y étire une première fois ;
+##      elle essaie, bute, réfléchit (PenseeDessin), et l'on s'y étire ;
 ##   3. dans le placard, le tonneau. On ouvre de l'intérieur, on le sort en
 ##      restant caché derrière lui : son ombre file sous la porte de la cave.
 ##
@@ -147,13 +147,71 @@ func _ouvrir_frigo(_o: ShadowController) -> void:
 		await get_tree().create_timer(1.0).timeout
 	ombre.sonder_etirement = true
 	if cam:
-		await _montrer_le_geste(cin)
+		if Monde.lire("cuisine/compris", false):
+			await _montrer_le_geste(cin)
+		else:
+			Monde.noter("cuisine/compris", true)
+			await _comprendre(cin)
 		await cin.terminer(0.9)
 	ombre.debloquer_commandes()
 	_guette_but = true
 
 
-## L'ombre du bidon, de son pied jusque sous la porte du placard.
+## La première fois : elle bute sous la porte du placard, elle réfléchit, elle essaie dans
+## l'ombre du bidon et revient. Le passage reste à faire par le joueur.
+func _comprendre(cin: Cinematique) -> void:
+	var mortelle := not ombre.invincible
+	ombre.invincible = true
+	ombre.set_form(ShadowController.Form.FLAT)
+	# Elle essaie : jusqu'à la porte du placard. Trop épaisse : elle bute dessous.
+	cin.plan(_m(8.75, 3.9, 0.85), _m(8.4, 5.1, 0.05), 1.0, 58.0)
+	await _glisser(_m(9.3, 4.9), 0.7)
+	await _glisser(_m(8.62, 5.2), 0.8)
+	var devant := _m(7.87, 5.22)
+	cin.plan(_m(8.25, 4.2, 0.6), _m(7.92, 5.4, 0.2), 1.1, 52.0)
+	await _glisser(devant, 0.8)
+	for i in 2:
+		await get_tree().create_timer(0.3).timeout
+		await _glisser(_m(7.87, 5.31), 0.18)
+		ombre.tendre_vers(_m(7.87, 5.5), 0.4)
+		Son.jouer(&"refus", ombre.global_position, -8.0)
+		await get_tree().create_timer(0.4).timeout
+		await _glisser(devant, 0.25, false)
+	ombre.bloquer_commandes(30.0)
+	await get_tree().create_timer(0.4).timeout
+	# Elle réfléchit.
+	var bulle := PenseeDessin.new()
+	bulle.name = "Pensee"
+	add_child(bulle)
+	await bulle.jouer(&"etirer", ombre)
+	# Elle essaie autrement : derrière le bidon, dans son ombre.
+	cin.plan(_m(8.6, 3.95, 0.8), _m(8.45, 4.95, 0.05), 0.8, 52.0)
+	await _glisser(_m(BIDON.x - 0.14, BIDON.y + 0.1), 0.7)
+	await get_tree().create_timer(0.3).timeout
+	if ombre.montrer_etirement(_m(8.3, 5.05)):
+		await get_tree().create_timer(1.5).timeout
+		ombre.lacher_etirement()
+		while ombre.etiree:
+			await get_tree().process_frame
+	ombre.invincible = not mortelle
+	# Et là où l'ombre du bidon mène : sous la porte du placard.
+	cin.plan(_m(7.95, 4.45, 0.55), _m(7.84, 5.4, 0.08), 1.1, 48.0)
+	await get_tree().create_timer(1.7).timeout
+
+
+## La flaque glisse seule jusqu'à `vers`, tournée de ce côté (ou à reculons).
+func _glisser(vers: Vector3, duree: float, en_avant := true) -> void:
+	var depuis := ombre.global_position
+	vers.y = depuis.y
+	var regard := vers if en_avant else depuis * 2.0 - vers
+	var t := create_tween()
+	t.tween_method(func(x: float) -> void:
+		ombre.placer(depuis.lerp(vers, x), depuis.lerp(vers, x) + (regard - depuis)),
+		0.0, 1.0, duree).set_trans(Tween.TRANS_SINE)
+	await t.finished
+
+
+## Les fois suivantes : l'ombre du bidon, de son pied jusque sous le placard.
 func _montrer_le_geste(cin: Cinematique) -> void:
 	cin.plan(_m(8.5, 3.95, 0.8), _m(8.55, 4.95, 0.05), 1.0, 50.0)
 	await get_tree().create_timer(1.3).timeout
@@ -192,7 +250,7 @@ func _morceau() -> void:
 	morceau.name = "Morceau"
 	morceau.id = &"etirer"
 	morceau.capacite = &"etirer"
-	morceau.pensee = &"etirer"
+	morceau.pensee = &"bras"
 	morceau.rayon = 0.05
 	morceau.recupere.connect(func(_quoi: Morceau): ombre.peut_etirer = true)
 	add_child(morceau)

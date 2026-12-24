@@ -117,14 +117,24 @@ func _run() -> void:
 	_check(_piece.frigo_ouvert, "le bras est assez long : on ouvre")
 	var pire := 0.0
 	var encre := 1.0
-	for i in 1500:
+	var etapes: Array[String] = []
+	for i in 2700:
 		await physics_frame
-		pire = maxf(pire, _ombre.light_level)
-		encre = minf(encre, _ombre.ink)
+		if _ombre.form == ShadowController.Form.HUMAN:
+			pire = maxf(pire, _ombre.light_level)
+			encre = minf(encre, _ombre.ink)
+		var etape := "pense" if _piece.has_node("Pensee") else "essaie" if _ombre.etiree else "bute" if 2.0 - _ombre.global_position.z > 5.28 else ""
+		if etape != "" and not etape in etapes:
+			etapes.append(etape)
 		if i > 60 and not _ombre.is_in_action():
 			break
 	_check(not _ombre.is_in_action(), "la mise en scène rend les commandes")
 	_check(pire < 0.02 and encre > 0.99, "le battant protège tout du long (lumière max %.3f)" % pire)
+	_check(etapes == (["bute", "pense", "essaie"] as Array[String]), "elle bute sous le placard, réfléchit, puis essaie (%s)" % [etapes])
+	_check(not _ombre.is_dead and not _ombre.invincible, "la mise en scène ne la rend pas invincible ensuite")
+	_check(_fins == ([false] as Array[bool]) and 2.0 - _ombre.global_position.z < 5.0, "elle revient : le passage reste à faire")
+	_fins.clear()
+	_check(_ombre.ink > 0.6 and _ombre.light_level < 0.1, "on reprend la main à l'abri du bidon (encre %.2f, lumière %.3f)" % [_ombre.ink, _ombre.light_level])
 	_check(absf(_piece.angle_battant() - 110.0) < 1.0, "le frigo est grand ouvert")
 	_check(not _piece.ombre_sous_la_porte(), "aucune ombre ne mène encore à la porte de la cave")
 	seuil = _seuil()

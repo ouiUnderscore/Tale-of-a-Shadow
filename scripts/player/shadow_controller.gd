@@ -1494,6 +1494,20 @@ func _physics_etirement(delta: float) -> bool:
 	return true
 
 
+## Mise en scène : la flaque s'étire seule vers `cible`, si l'ombre où elle est
+## le permet. `lacher_etirement` la fait revenir.
+func montrer_etirement(cible: Vector3) -> bool:
+	if _dirige == null or not essayer_etirer():
+		return false
+	_dirige.guide = cible
+	return true
+
+
+func lacher_etirement() -> void:
+	if _dirige:
+		_dirige.guide = Vector3.INF
+
+
 ## Direction demandée par le joueur au sol, relative à la caméra (longueur 0..1).
 func direction_voulue() -> Vector3:
 	var input := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")

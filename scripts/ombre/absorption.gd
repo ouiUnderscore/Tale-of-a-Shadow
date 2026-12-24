@@ -39,6 +39,11 @@ func jouer() -> void:
 	ombre.pulser(3, 1.1)
 	await _attendre(1.3)
 	if pensee != &"" and cin and is_instance_valid(ombre):
+		# On recule, elle en bas de l'image : la bulle ne doit pas la cacher.
+		var ici := ombre.global_position
+		var recul := ((get_viewport().get_camera_3d().global_position - ici) * Vector3(1, 0, 1)).normalized()
+		cin.plan(ici + recul * 0.75 + Vector3.UP * 0.6, ici - recul * 0.1 + Vector3.UP * 0.12, 0.7, 45.0)
+		await _attendre(0.5)
 		var bulle := PenseeDessin.new()
 		bulle.name = "Pensee"
 		add_child(bulle)

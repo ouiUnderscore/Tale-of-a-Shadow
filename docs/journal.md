@@ -1116,3 +1116,14 @@ fait, et la correction.
 **Ce que l'IA a mal fait.**
 - Sa caméra filmait à travers le mur de la cuisine : le jeu cachait ce mur et sa porte pour voir quelque chose.
 - Son test disait « la porte du hall est fermée » pendant le nouveau plan, commandes bloquées : il passait sans rien vérifier.
+
+## 24/12 : la cuisine, buter, réfléchir, essayer
+
+**La demande.** « Les dessins ne sont pas super clairs, fais-les en plusieurs étapes, montre le personnage confronté au problème en animation, avant et après penser. »
+
+**Ce qui est fait.** Le frigo ouvert, la vraie flaque bute sous la porte du placard. Elle réfléchit en trois dessins, puis s'étire un peu dans l'ombre du bidon et revient. Le morceau du buffet a son propre dessin : le bras trop court pour le frigo.
+
+**Ce que l'IA a mal fait.**
+- Son premier dessin arrivait sur le buffet, loin du placard : on voyait la réponse avant la question.
+- Sa première version montrait la flaque arrêtée par la lumière, alors que c'est la porte qui est trop basse.
+- La bulle cachait la flaque qui réfléchit.

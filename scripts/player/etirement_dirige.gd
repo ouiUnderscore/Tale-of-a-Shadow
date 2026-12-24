@@ -42,6 +42,8 @@ const DELAI_BOUT := 0.12
 var ombre: ShadowController
 var capteur: LightSensor
 var phase := Phase.REPOS
+## Mise en scène : la tête va d'elle-même vers ce point, sans la touche. INF : au joueur.
+var guide := Vector3.INF
 
 var _chemin: CheminOmbre
 var _lumiere: Light3D
@@ -146,6 +148,7 @@ func physique(delta: float) -> bool:
 ## Coupe court (mort, retour au départ) : la flaque reste où elle est.
 func arreter() -> void:
 	phase = Phase.REPOS
+	guide = Vector3.INF
 	_ruban.visible = false
 	_ancre.visible = false
 
@@ -182,7 +185,8 @@ func _eclaire_vers(p: Vector3, cote: Vector3) -> bool:
 
 func _tendre(delta: float) -> void:
 	_chemin.epaisseur = EPAISSEUR * ombre.echelle
-	if not Input.is_action_pressed(&"etirer"):
+	var guidee := guide != Vector3.INF
+	if not guidee and not Input.is_action_pressed(&"etirer"):
 		_lacher(_bout_atteint())
 		return
 	if not _fil_tient() or _trop_pale():
@@ -193,6 +197,8 @@ func _tendre(delta: float) -> void:
 	else:
 		_rompu = 0
 	var voulu := ombre.direction_voulue()
+	if guidee:
+		voulu = ((guide - _tete) * Vector3(1, 0, 1) / 0.05).limit_length()
 	if voulu != Vector3.ZERO:
 		_avancer(voulu, ombre.vitesse_tension * delta * minf(voulu.length(), 1.0))
 	var arrive := _jour_traverse() or (voulu != Vector3.ZERO and _bout_atteint())

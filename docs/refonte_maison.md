@@ -161,8 +161,14 @@ Même scène que le salon (touche 2). Décor : `tools/blender/hall_refonte.py`.
 
 **Le parcours refait (23/12, à essayer).** Le pouvoir se gagne et s'apprend avant de servir. Ce qui suit remplace les paragraphes plus haut sur le tabouret.
 1. **Le morceau.** À l'arrivée, un court plan le montre sur le buffet. Dans le noir, on se redresse, on pousse le petit banc contre le buffet, on monte et on saute. Sans lui, la poignée du frigo est trop haute.
-2. **La bulle.** La flaque réfléchit : un dessin d'enfant montre une ombre longue, où elle s'étire pour passer sous une porte. Puis la touche C se range à l'écran.
-3. **L'étirement d'apprentissage.** On ouvre le frigo. L'ombre du bidon, déjà en place, mène sous la porte du placard de gauche. Rien à déplacer, il faut juste s'étirer.
+2. **La bulle.** Un dessin d'enfant : le bras trop court pour la poignée du frigo, le morceau qui revient, le bras qui l'atteint. Puis la touche C se range à l'écran.
+3. **Le problème, la pensée, l'essai** (24/12). On ouvre le frigo, et une seule fois :
+   - la vraie flaque va au placard et bute deux fois sous sa porte, trop épaisse ;
+   - elle réfléchit, en trois dessins : elle bute ; un objet fait une ombre longue sous la porte ; elle s'y étire, toute fine, et passe ;
+   - elle s'étire un peu dans l'ombre du bidon, revient, et l'on reprend la main à cet endroit.
+
+   Captures : `docs/screens/2026-12-24_cuisine_{bute,pensee,essaie}.png`.
+   **L'étirement d'apprentissage** reste à faire par le joueur. L'ombre du bidon, déjà en place, mène sous la porte du placard de gauche. Rien à déplacer, il faut juste s'étirer.
 4. **Le vrai passage.** Le tonneau est dans ce placard. On ouvre du dedans, on le sort en restant caché derrière lui, et son ombre atteint la porte de la cave.
 
 Le banc a des pieds fins et ne fait pas d'ombre : il ne remplace pas le tonneau. La porte du placard se rabat contre le meuble voisin, sinon elle couperait l'ombre. (`scripts/ombre/pensee_dessin.gd`, `morceau_pose.gd`.)
