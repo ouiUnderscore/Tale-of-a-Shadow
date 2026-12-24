@@ -1219,3 +1219,11 @@ fait, et la correction.
 - Elle avait d'abord accusé un manque d'abri sur le trajet et proposé un meuble de plus. La mesure à pied a montré que c'était faux.
 - Sa première correction ouvrait un raccourci : sur le film, on sortait sans faire tomber l'antenne. Le test des autres chaînes, étendu au pied de la porte, l'a attrapé.
 - Sa nouvelle règle du mur laissait aussi s'étirer dans le grand noir du frigo. Les tests de la cuisine l'ont vu : elle ne vaut plus que pour une ombre étroite.
+
+## 24/12 : la flaque réfléchit
+
+**La demande.** « Il faudrait plus voir le fait que l'ombre réfléchit, façon cartoon. »
+
+**Ce qui est fait.** Avant chaque dessin, un petit buste d'encre sort de la vraie flaque. Elle s'écrase et secoue la tête, met la main sous le menton, et un gribouillis tourne au-dessus d'elle : la feuille en sort. Après un problème, le gribouillis lui retombe dessus et elle soupire. Après une idée, il éclate en étoile et elle saute.
+
+**Ce que l'IA a mal fait.** Au premier rendu, elle était trop petite, la main lui cachait un œil, et l'étoile lui tombait sur le visage.

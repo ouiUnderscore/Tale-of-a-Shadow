@@ -317,6 +317,8 @@ var _drop_elongation: float = 0.0
 var _drop_up: Vector3 = Vector3.UP
 ## Yeux de la flaque (shadow_blob.glb : ShadowEyes > ShadowEye_L/R) et leur
 ## pose de repos dans le repère de $Visual, sans son échelle.
+## Le temps d'une mise en scène, un autre dessin porte ses yeux (Reflexion).
+var yeux_caches := false
 var _eyes: Node3D
 var _eyes_rest: Transform3D
 var _eyes_fear: float = 0.0
@@ -941,7 +943,7 @@ func _update_eyes(delta: float) -> void:
 	# Disparaissent quand l'ombre se redresse, se résorbe en goutte ou passe
 	# sous un tissu.
 	var vis := (1.0 - smoothstep(0.0, 0.25, morph)) * (1.0 - smoothstep(0.1, 0.6, _gather))
-	if under_cover or is_dead or not _visual.visible:
+	if under_cover or is_dead or yeux_caches or not _visual.visible:
 		vis = 0.0
 	_eyes.visible = vis > 0.01
 	if not _eyes.visible:

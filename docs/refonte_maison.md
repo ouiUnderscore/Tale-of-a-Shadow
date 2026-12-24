@@ -251,6 +251,7 @@ Après le deuxième essai complet : les dessins au crayon étaient moches, et il
 - **Le problème** se dessine une seule fois, dès qu'on bute, et ne donne jamais la solution. Buter, c'est : tirer le frigo sans le morceau ; brûler vers la porte de la cave, ou rester 25 s sans savoir où aller ; ne pas pouvoir se redresser près du pouf ; ramener la main de la bibliothèque sans l'antenne ; arriver devant la porte d'entrée éteinte.
 - **L'idée** ne vient que 75 s plus tard, si l'on est encore bloqué au même endroit (seau, antenne, hall).
 - Jamais pendant qu'on brûle ou qu'on est étiré : la bulle attend qu'on soit à l'abri.
+- Avant et après la feuille, la flaque réfléchit, façon dessin animé (24/12) : un petit buste d'encre sort d'elle, la main sous le menton, et la feuille sort du gribouillis qui tourne au-dessus. Un problème : elle s'est d'abord cognée, et elle soupire à la fin. Une idée : le gribouillis éclate en étoile, elle saute. (`scripts/ombre/reflexion.gd`, environ 3 s de plus par idée, 4 s par problème.)
 - Fabrication : `tools/blender/pensees.py` rend la pièce, `tools/textures/pensees.py` l'encre dans `assets/pensees/`. Déplacer un meuble : relancer les deux. En jeu : `scripts/ombre/pensee_dessin.gd` (le dessin) et `pensee_a_venir.gd` (le moment).
 - Capture : `docs/screens/2026-12-24_pensees_douze_dessins.png`.
 

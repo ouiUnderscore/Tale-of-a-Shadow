@@ -19,6 +19,8 @@ var _ombre: ShadowController
 var _capteur: LightSensor
 var _fins: Array[bool] = []
 var _haut := 0.0
+## Par où passe la flaque quand elle réfléchit (Reflexion.Phase).
+var _phases: Array[int] = []
 
 
 func _initialize() -> void:
@@ -102,6 +104,8 @@ func _run() -> void:
 	await _forme_plate()
 	_poser(-0.2, 4.6)
 	_check(await _pensee() == &"pouf_eclaire", "revenue à l'ombre, elle dessine le pouf en pleine lumière")
+	_check(_phases == ([0, 1, 2, 3] as Array[int]), "un problème : elle bute, réfléchit, regarde, soupire (%s)" % [_phases])
+	_check(not _ombre.yeux_caches, "puis ses vrais yeux reviennent")
 	PenseeAVenir.actives = false
 	await _frames(60)
 	_check(_ombre.light_level < 0.02, "derrière le pouf, noir total (%.3f)" % _ombre.light_level)
@@ -112,10 +116,15 @@ func _run() -> void:
 	_piece._temps_salon = 99.0
 	await _frames(30)
 	_check(_niveau.find_child("Pensee", true, false) != null, "au bout d'un moment, la flaque a une idée")
+	_phases.clear()
 	for i in 700:
 		await physics_frame
+		var bulle := _niveau.find_child("Pensee", true, false) as PenseeDessin
+		if bulle:
+			_noter_phase(bulle)
 		if not _ombre.is_in_action():
 			break
+	_check(_phases == ([1, 2, 3] as Array[int]) and _niveau.find_child("Pensee", true, false) == null, "une idée : elle ne bute pas, et va au bout (%s)" % [_phases])
 	_piece.chaine = &"neige"
 	_piece.appliquer()
 	await _tenter_entree("neige, porte du salon fermée")
@@ -517,14 +526,22 @@ func _appui(action: StringName) -> void:
 	await _frames(2)
 
 
+func _noter_phase(bulle: PenseeDessin) -> void:
+	var phase: int = bulle._reflexion.phase
+	if _phases.is_empty() or _phases[-1] != phase:
+		_phases.append(phase)
+
+
 ## Le dessin que la flaque fait maintenant (&"" : aucun) ; on attend qu'il se range.
 func _pensee() -> StringName:
 	var vu := &""
+	_phases.clear()
 	for i in 1200:
 		await physics_frame
 		var bulle := _niveau.find_child("Pensee", true, false) as PenseeDessin
 		if bulle:
 			vu = bulle._dessin
+			_noter_phase(bulle)
 		if (vu != &"" and not _ombre.is_in_action()) or (vu == &"" and i > 240):
 			break
 	return vu

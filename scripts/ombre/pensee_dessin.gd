@@ -1,6 +1,6 @@
 class_name PenseeDessin
 extends CanvasLayer
-## La flaque réfléchit : une feuille à l'encre, au-dessus d'elle, où se rejoue ce
+## La flaque réfléchit (Reflexion) : une feuille à l'encre sort du gribouillis, au-dessus d'elle, où se rejoue ce
 ## qui la bloque ou ce qu'elle vient de comprendre. Sans un mot.
 ## Le problème, quand on bute (jamais la solution) :
 ##   &"poignee_haute" : la poignée du frigo est trop loin, le bras trop court.
@@ -30,6 +30,8 @@ const DUREES := {
 	&"antenne_haute": 5.4, &"porte_noire": 4.6,
 	&"bras": 6.0, &"etirer": 7.2, &"seau": 7.8, &"noir": 7.2, &"fauteuil": 7.6, &"ombre_porte": 7.0,
 }
+## Ceux qui montrent ce qui bloque : la flaque s'y cogne d'abord, et soupire après.
+const PROBLEMES: Array[StringName] = [&"poignee_haute", &"porte_eclairee", &"miroir", &"pouf_eclaire", &"antenne_haute", &"porte_noire"]
 ## La feuille de chaque dessin et son nombre d'états.
 const FONDS := {
 	&"poignee_haute": [&"bras", 1], &"bras": [&"bras", 2], &"etirer": [&"etirer", 1],
@@ -51,6 +53,7 @@ const REPERES := {
 
 var _fonds: Array[Texture2D] = []
 var _feuille: Control
+var _reflexion: Reflexion
 ## Le repère du dessin sur l'écran.
 var _repere := Transform2D.IDENTITY
 var _dessin: StringName
@@ -72,11 +75,16 @@ func jouer(dessin: StringName, qui: Node3D) -> void:
 	_feuille.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_feuille.draw.connect(_dessiner)
 	add_child(_feuille)
+	_reflexion = Reflexion.creer(qui, dessin in PROBLEMES)
+	add_child(_reflexion)
+	await _reflexion.commencer()
+	_t = 0.0
 	var t := create_tween().set_ignore_time_scale(true)
 	t.tween_property(self, "_ouvert", 1.0, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_interval(DUREES.get(dessin, 5.0))
 	t.tween_property(self, "_ouvert", 0.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	await t.finished
+	await _reflexion.finir()
 	queue_free()
 
 
@@ -85,6 +93,8 @@ func _process(delta: float) -> void:
 	_graine = int(_t * 7.0) % 4
 	if _feuille:
 		_feuille.queue_redraw()
+	if _reflexion:
+		_reflexion.feuille = clampf(_ouvert, 0.0, 1.0)
 
 
 ## Où en est le dessin entre `a` et `b` secondes, de 0 à 1.
@@ -107,11 +117,14 @@ func _dessiner() -> void:
 	pied = pied.clamp(ecran * 0.12, ecran * 0.9)
 	# Du côté où elle ne cache pas la flaque.
 	var cote := -1.0 if pied.x > ecran.x * 0.5 else 1.0
-	var centre := Vector2(clampf(pied.x + cote * l * 0.62, l * 0.54, ecran.x - l * 0.54), h * 0.5 + ecran.y * 0.09)
-	var bas := centre + Vector2(-cote * l * 0.36, h * 0.47)
+	var centre := Vector2(clampf(pied.x + cote * l * 0.72, l * 0.54, ecran.x - l * 0.54), h * 0.5 + ecran.y * 0.09)
+	var nuage := _reflexion.nuage()
+	_reflexion.vers = centre
+	var bas := centre + Vector2(-cote * l * 0.42, -h * 0.1)
+	centre = nuage.lerp(centre, clampf(_ouvert, 0.0, 1.0))      # elle sort du gribouillis
 	_feuille.draw_set_transform(Vector2.ZERO)
 	for i in 3:
-		_feuille.draw_circle(pied.lerp(bas, 0.3 + 0.24 * i), l * (0.008 + 0.006 * i) * _ouvert, PAPIER, true, -1.0, true)
+		_feuille.draw_circle(nuage.lerp(bas, 0.1 + 0.3 * i), l * (0.008 + 0.006 * i) * _ouvert, PAPIER, true, -1.0, true)
 	_repere = Transform2D(0.012 * sin(_t * 0.9) - 0.02 * cote, Vector2.ONE * l * maxf(_ouvert, 0.001), 0.0, centre)
 	_repere = _repere.translated_local(Vector2(-0.5, -0.5 * h / l))
 	_feuille.draw_set_transform_matrix(_repere)
