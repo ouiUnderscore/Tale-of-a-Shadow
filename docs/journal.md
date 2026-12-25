@@ -1376,3 +1376,5 @@ Elle a aussi annoncé un piège avec le banc près du balai : c'était encore ce
 **Ce que l'IA a mal fait.** Elle avait réglé la durée du noir pour qu'on ne puisse pas courir de la brouette à la niche, sans regarder les autres ombres du jardin. Et le relou a d'abord crié au piège parce qu'il voulait finir de tirer une brouette déjà assez avancée.
 
 **Les raccourcis fermés.** L'arbre est contre la palissade, près de la façade ; les sièges de la balançoire pendent à une seule corde, de chant ; ses tubes sont plus fins ; le ballon est plus loin de la brouette. En rejouant, la gruge a trouvé pire : la main étirée passait entre les piquets de la clôture, et on sortait sans le chariot. Une planche pleine court maintenant au pied, sauf au portillon. Il ne reste que l'ombre d'un tube, où il faudrait s'arrêter au centimètre près.
+
+**L'insomnie, une heure.** 500 tours des cinq scènes, soit 2 500 chargements, en appuyant sur tout : aucun plantage, aucune erreur de script, aucun nœud oublié. La mémoire passe de 241 à 257 Mo, environ 0,03 Mo par tour : rien de gênant pour une partie.
