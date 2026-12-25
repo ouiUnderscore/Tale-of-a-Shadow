@@ -85,6 +85,8 @@ const RAIL_RESTE := 0.12
 ## Images sans avancer avant de chercher ailleurs.
 const BLOQUEE := 10
 const RAIL_BUDGET_US := 2000
+## Le rail ne se recalcule pas deux fois à moins de cette distance (m).
+const RELANCE := 0.03
 ## Le pas de cette exploration (m) : plus fin que la plus mince ombre où l'on passe.
 const RAIL_PAS := 0.025
 ## La main saisit ce qu'elle touche à cette distance (échelle 1, m).
@@ -134,6 +136,8 @@ var _repere := Vector3.INF
 var _vaine := Vector3.ZERO
 ## La direction demandée quand la main s'est mise à suivre ce chemin (ZERO : elle ne le suit pas).
 var _suivi := Vector3.ZERO
+## Où le rail a été recalculé, la main bloquée.
+var _relance := Vector3.INF
 ## L'objet à portée de la main, et celui qu'elle tient.
 var _cible: Grabbable
 var _prise: Grabbable
@@ -457,6 +461,7 @@ func _explorer(debut: Vector3) -> void:
 	_bloquee = 0
 	_vaine = Vector3.ZERO
 	_suivi = Vector3.ZERO
+	_relance = Vector3.INF
 
 
 ## Ce qui reste à parcourir de l'ombre, de la main jusqu'à son bout (m). 0 si l'on
@@ -478,6 +483,12 @@ func _par_ou(voulu: Vector3) -> Vector3:
 			_route.remove_at(0)
 		if _route.size() > 0 and _bloquee < BLOQUEE:
 			return ((_route[0] - _tete) * Vector3(1, 0, 1)).normalized()
+		# Le chemin exploré du départ ne passe pas d'ici (elle s'est décalée au
+		# bord) : il repart de la main, une fois par endroit.
+		if _route.size() > 0 and (_relance == Vector3.INF or _tete.distance_to(_relance) > RELANCE):
+			_explorer(_tete)
+			_relance = _tete
+			return _branche(voulu)
 		_vaine = voulu
 	_suivi = Vector3.ZERO
 	var par := _branche(voulu)
@@ -492,6 +503,7 @@ func _par_ou(voulu: Vector3) -> Vector3:
 		if voulu.dot(bout) > -REPOND:
 			_suivi = voulu
 			_route = route
+			_bloquee = 0            # le temps d'essayer
 			return ((_route[0] - _tete) * Vector3(1, 0, 1)).normalized() if _route[0].distance_to(_tete) > 0.012 else par
 	return par
 

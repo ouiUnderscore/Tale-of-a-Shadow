@@ -194,6 +194,17 @@ func _run() -> void:
 		Input.action_release(&"etirer")
 		await _frames(70)
 
+	print("== De tout l'abri, même mal placée, la main trouve le trait")
+	for depart: Vector2 in [Vector2(8.89, 4.69), Vector2(8.92, 4.66), Vector2(8.98, 4.63), Vector2(8.94, 4.618)]:
+		_poser(depart.x, depart.y)
+		await _frames(70)
+		Input.action_press(&"etirer")
+		await _frames(3)
+		await _tendre_vers(7.65, 5.55, 130)
+		_check(_carte(_ombre).x < 8.45, "de %s, elle ne se coince pas contre la porte du frigo (x %.2f)" % [depart, _carte(_ombre).x])
+		Input.action_release(&"etirer")
+		await _frames(90)
+
 	_fins.clear()
 
 	print("== Un premier étirement, jusque dans le placard")
