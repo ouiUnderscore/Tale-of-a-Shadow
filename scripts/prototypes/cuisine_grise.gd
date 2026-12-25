@@ -17,6 +17,7 @@ extends PieceGrise
 ## Les cotes sont dans le repère de la carte (x vers la droite, y vers la
 ## façade, en mètres) ; `_m` les passe dans celui de la pièce.
 
+const PorteLourde := preload("res://scripts/prototypes/porte_lourde.gd")
 ## Où mène la porte de la cave.
 const MAISON := "res://scenes/prototypes/salon_refonte.tscn"
 const ORIGINE := Vector2(6.4, 2.0)
@@ -125,8 +126,8 @@ func _autour(angle: float, r: float) -> Vector3:
 	return _m(CHARNIERE.x - r * sin(a), CHARNIERE.y - r * cos(a))
 
 
-## Debout derrière la porte, on la tire en reculant : le battant fait écran
-## tout du long. Puis un plan court : les ombres s'allongent, la nôtre aussi.
+## Debout derrière la porte, on la tire à grand-peine (porte_lourde.gd) : le battant
+## fait écran tout du long. Puis les ombres s'allongent, la nôtre aussi.
 func _ouvrir_frigo(_o: ShadowController) -> void:
 	if frigo_ouvert:
 		return
@@ -138,10 +139,7 @@ func _ouvrir_frigo(_o: ShadowController) -> void:
 		return
 	frigo_ouvert = true
 	_poignee.monitorable = false
-	var contact := ombre.geste_vers(_poignee.global_position)
-	ombre.bloquer_commandes(30.0)   # après le geste, qui fixe sa propre durée
-	await get_tree().create_timer(contact).timeout
-	Son.jouer(&"frigo", _poignee.global_position, -4.0, 0.04)
+	ombre.bloquer_commandes(30.0)
 	_corps_battant.collision_layer = PHYS_OCCULTEUR
 	var cin := Cinematique.new()
 	cin.name = "CinematiqueFrigo"
@@ -149,21 +147,18 @@ func _ouvrir_frigo(_o: ShadowController) -> void:
 	if cam:
 		niveau.add_child(cin)
 		cin.demarrer(cam)
-		cin.plan(_m(7.1, 2.5, 1.0), _m(8.7, 3.7, 0.1), 1.0, 55.0)
-		await get_tree().create_timer(1.0).timeout
-	var depuis := ombre.global_position
-	var t := create_tween()
-	t.tween_method(func(x: float) -> void:
-		var a := lerpf(angle_entrouvert, angle_ouvert, x)
-		poser_angle(a)
-		var arc := _autour(a + 22.0, 0.6)
-		arc.y = depuis.y
-		ombre.placer(depuis.lerp(arc, minf(x * 4.0, 1.0)), _poignee.global_position),
-		0.0, 1.0, 2.0).set_trans(Tween.TRANS_SINE)
-	await t.finished
+	var effort := PorteLourde.new()
+	effort.name = "PorteLourde"
+	effort.piece = self
+	effort.cin = cin if cam else null
+	add_child(effort)
+	await effort.fini
+	effort.queue_free()
 	_corps_battant.collision_layer = PHYS_MONDE | PHYS_OCCULTEUR
 	if cam:
-		await get_tree().create_timer(1.0).timeout
+		# Toute la pièce est en lumière.
+		cin.plan(_m(7.1, 2.5, 1.0), _m(8.7, 3.7, 0.1), 0.9, 55.0)
+		await get_tree().create_timer(1.4).timeout
 		cin.plan(_m(9.3, 4.35, 0.55) + Vector3(-0.15, 0, 0.2), func(): return ombre.global_position + Vector3.UP * 0.1, 1.0, 45.0)
 		await get_tree().create_timer(1.0).timeout
 	ombre.sonder_etirement = true

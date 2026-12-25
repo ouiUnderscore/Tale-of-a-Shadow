@@ -23,6 +23,9 @@ const SEAU_LARGE := 1.22
 ## mangeait l'ombre du balai.
 @export var eclat := Vector2(0.25, 0.06)
 
+## Pendant qu'elle tire la porte : on doit voir de l'encre noire dans le noir.
+@export var oeil_effort := Vector2(1.45, 0.85)
+
 ## Sur le robinet, au sortir du tuyau : assez clair pour lire l'encre du bras.
 @export var oeil_robinet := Vector2(3.2, 0.3)
 
@@ -166,6 +169,8 @@ func _regler_oeil(part: float) -> void:
 	var vise := oeil_entrouvert.lerp(oeil_ouvert, x)
 	if _jaillit:
 		vise = oeil_robinet
+	elif has_node(^"PorteLourde"):
+		vise = oeil_effort
 	elif _sur_le_morceau:
 		vise = Vector2(oeil_robinet.x, 0.3)
 	elif _sur_la_porte:

@@ -110,6 +110,12 @@ Même scène que le salon (touche 2). Décor : `tools/blender/hall_refonte.py`.
 - **Le perron éteint** : la première fois qu'on revient sans le courant de l'entrée, un plan court montre la vitre noire de la porte, puis son jour, encore trop fin.
 - **L'œil de la tempête** par la fenêtre du palier (25/12) : il tourne au-dessus de la forêt, là où finit le jardin.
 
+**La caméra et la boiserie (25/12).** Sur la vidéo, la flaque était petite, le suivi ne se voyait pas, les portes et l'escalier se perdaient dans le noir.
+- La caméra avance avec la flaque, surtout en profondeur (`place_suit` de `FixedCamera`) : la flaque est environ 40 % plus grande à l'image en moyenne. La vitre de la porte d'entrée reste dans le cadre depuis tout le sol du hall (calculé sur 81 points).
+- Les encadrements, les plinthes, la rive du palier et le bord des marches sont en boiserie claire (`repeindre`, `hall_refonte.py`). Aucune lampe n'a changé.
+- Ce qu'on y perd : de la gauche et du fond, l'escalier et l'horloge sortent de l'image.
+- Avant et après : `docs/screens/2026-12-25_hall_avant_apres.jpg`.
+
 ## « S'étirer » et la cuisine (décidé le 23/12)
 
 **Pourquoi le pouvoir était bancal.** On appuyait une fois et le jeu choisissait tout : il filait au point le plus loin de la lumière, d'un coup, en changeant d'ombre au passage. Le joueur ne décidait ni la direction ni la distance.
@@ -137,7 +143,7 @@ Même scène que le salon (touche 2). Décor : `tools/blender/hall_refonte.py`.
 **La cave a deux portes.** Celle de la cuisine, et une autre sous l'escalier du hall, verrouillée côté cave. On ouvre le verrou de l'intérieur, et le raccourci reste ouvert : revenir au tableau devient rapide. Le courant sur le salon éteint le frigo, donc on ne repasse pas par la cuisine, et l'on n'est pas coincé.
 
 **Le prototype gris (23/12, validé).** Des blocs, la vraie lumière, le nouveau « s'étirer ». Son jeu (`scripts/prototypes/cuisine_grise.gd`) sert de base à la pièce finie :
-- on ouvre le frigo sans brûler : l'ombre recule avec la porte, qui la cache tout du long ;
+- on ouvre le frigo sans brûler : l'ombre tire la porte, qui la cache tout du long ;
 - on garde le noir total en poussant le tabouret : il sert de bouclier ;
 - la flaque bute sur le jour de la porte de la cave (1,5 cm), l'ombre étirée y passe (8 mm) ;
 - avant l'ouverture du frigo, la porte de la cave ne reçoit rien et le pouvoir n'est pas connu.
@@ -155,6 +161,8 @@ Même scène que le salon (touche 2). Décor : `tools/blender/hall_refonte.py`.
 - Une seule lumière, le frigo. La fenêtre montre la nuit et le perron, sans rien éclairer.
 - L'image s'adapte quand le frigo s'ouvre, comme un œil. La mesure de lumière n'en dépend pas.
 - Frigo grand ouvert, l'œil se ferme davantage et le halo disparaît presque (24/12) : le blanc du frigo attirait plus que l'ombre du balai. La lueur de nuit monte d'autant, les coins sombres restent lisibles.
+- Le frigo est peint en vieux vert pâle (25/12), pour attirer moins l'œil que ce qu'il éclaire.
+- **L'ouverture du frigo, un effort** (25/12, `porte_lourde.gd`, 6 s). L'ombre fait 30 cm, la porte 1,60 m. Elle tire une fois, rien ne bouge ; elle s'arc-boute, tremble, patine, les bras étirés jusqu'à la poignée ; la porte cède en trois à-coups, puis lâche et l'envoie en arrière. Elle s'éponge le front. La sueur et les traits sont dessinés comme les bulles (`effort.gd`). Avant, la porte tournait seule et la poussait. L'angle final, la lumière et l'énigme n'ont pas changé. Capture : `docs/screens/2026-12-25_cuisine_frigo_effort.jpg`.
 
 **Après le premier essai du parcours (23/12).** Le joueur est resté bloqué : il ne comprenait pas quoi faire et n'a pas vu qu'il avait le pouvoir.
 - **Saisir et pousser se voient** : l'ombre se tourne vers l'objet, y pose les mains, se penche pour pousser ou pour tirer.

@@ -170,6 +170,7 @@ const ACTIONS := {
 var _action: Dictionary = {}
 var _action_t: float = 0.0
 var _secousse_faite := false
+var _ferme := 0.0                 # les yeux : 0 ouverts, 1 fermés par l'effort
 
 ## Pose courante en angles par os : {nom: Vector3(tangage X, lacet Y, roulis Z)}.
 var _angles: Dictionary = {}
@@ -207,9 +208,16 @@ func _ready() -> void:
 
 ## Lance une action (voir ACTIONS) ; renvoie sa durée (0 si inconnue).
 func jouer_action(nom: StringName) -> float:
-	if not ACTIONS.has(nom) or _skel == null:
+	return jouer_poses(ACTIONS[nom]) if ACTIONS.has(nom) else 0.0
+
+
+## De même, avec des poses écrites ailleurs (une cinématique). Leurs clés peuvent
+## aussi porter : « tremble » et « patine » (les jambes glissent sur place), « ferme »
+## (les yeux), de 0 à 1 ; « bas » (m) : tout le corps descend, les genoux pliés.
+func jouer_poses(poses: Dictionary) -> float:
+	if _skel == null:
 		return 0.0
-	_action = ACTIONS[nom]
+	_action = poses
 	_action_t = 0.0
 	_secousse_faite = false
 	return float(_action["duree"])
@@ -232,6 +240,7 @@ func _process(delta: float) -> void:
 	if not _action.is_empty():
 		_jouer(delta)
 		return
+	_ferme = 0.0
 	var v := _body.velocity
 	var speed := Vector2(v.x, v.z).length()
 	# Un corps mené par script (cinématique) peut se dire au sol par une méta.
@@ -376,10 +385,19 @@ func _jouer(delta: float) -> void:
 	var f := clampf((_action_t - float(a["t"])) / maxf(float(b["t"]) - float(a["t"]), 1e-4), 0.0, 1.0)
 	f = f * f * (3.0 - 2.0 * f)
 	var k := 1.0 - exp(-28.0 * delta)
-	_model.rotation.x = lerpf(_model.rotation.x, lerpf(float(a.get("lean", 0.0)), float(b.get("lean", 0.0)), f), k)
-	_model.position.y = lerpf(_model.position.y, 0.0, k)
-	for nom in _bones:
+	var entre := func(cle: String) -> float: return lerpf(float(a.get(cle, 0.0)), float(b.get(cle, 0.0)), f)
+	var tremble: float = entre.call("tremble")
+	var patine: float = entre.call("patine")
+	_ferme = entre.call("ferme")
+	_model.rotation.x = lerpf(_model.rotation.x, entre.call("lean") + 0.05 * tremble * sin(_action_t * 63.0), k)
+	_model.position.y = lerpf(_model.position.y, entre.call("bas"), k)
+	for nom: String in _bones:
 		var cible := _valeur(a, nom).lerp(_valeur(b, nom), f)
+		if tremble > 0.0 and (nom == "Spine" or nom == "Head"):
+			cible.z += 0.12 * tremble * sin(_action_t * 57.0 + (1.0 if nom == "Head" else 0.0))
+		if patine > 0.0 and (nom.begins_with("Thigh") or nom.begins_with("Shin")):
+			var phase := _action_t * 25.0 + (PI if nom.ends_with("_R") else 0.0)
+			cible.x += patine * (0.6 * sin(phase) if nom.begins_with("Thigh") else -0.7 * maxf(cos(phase), 0.0))
 		_pose(nom, cible, k)
 	_lean = _model.rotation.x
 	if not _secousse_faite and _action_t >= float(_action.get("secousse", INF)):
@@ -427,6 +445,6 @@ func _update_blink(delta: float) -> void:
 		_blink = 0.14
 		_blink_in = randf_range(2.0, 5.5)
 	_blink = maxf(_blink - delta, 0.0)
-	var ouvert := 1.0 - sin(clampf(_blink / 0.14, 0.0, 1.0) * PI) * 0.92
+	var ouvert := minf(1.0 - sin(clampf(_blink / 0.14, 0.0, 1.0) * PI) * 0.92, 1.0 - 0.9 * _ferme)
 	for eye in _eyes:
 		eye.scale.y = ouvert

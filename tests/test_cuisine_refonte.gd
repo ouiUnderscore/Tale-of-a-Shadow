@@ -123,8 +123,15 @@ func _run() -> void:
 	var pire := 0.0
 	var encre := 1.0
 	var etapes: Array[String] = []
+	var mains := 0.0
+	var angles := [_piece.angle_battant()]
 	for i in 2700:
 		await physics_frame
+		var porte := _piece.get_node_or_null("PorteLourde")
+		if porte and porte._t > 0.4 and porte._t < 3.9:
+			mains = maxf(mains, porte.ecart_des_mains())
+		if porte and absf(porte._t - 2.2) < 0.02:
+			angles.append(_piece.angle_battant())
 		if _ombre.form == ShadowController.Form.HUMAN:
 			pire = maxf(pire, _ombre.light_level)
 			encre = minf(encre, _ombre.ink)
@@ -134,6 +141,8 @@ func _run() -> void:
 		if i > 60 and not _ombre.is_in_action():
 			break
 	_check(not _ombre.is_in_action(), "la mise en scène rend les commandes")
+	_check(mains < 0.02, "elle la tire vraiment : ses mains ne quittent pas la poignée (%.3f m au pire)" % mains)
+	_check(angles.size() > 1 and absf(angles[-1] - angles[0]) < 1.0, "c'est lourd : au bout de deux secondes, rien n'a bougé (%s)" % [angles])
 	_check(pire < 0.02 and encre > 0.99, "le battant protège tout du long (lumière max %.3f)" % pire)
 	_check(etapes == (["deborde", "pense", "essaie"] as Array[String]), "elle déborde du trait et se brûle, réfléchit, puis essaie (%s)" % [etapes])
 	_check(not _ombre.is_dead and not _ombre.invincible, "la mise en scène ne la rend pas invincible ensuite")

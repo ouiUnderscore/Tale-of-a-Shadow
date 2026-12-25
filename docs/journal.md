@@ -1434,3 +1434,18 @@ Elle a aussi annoncé un piège avec le banc près du balai : c'était encore ce
 - L'antenne ne se montrait qu'à qui était déjà monté près d'elle.
 
 **La correction.** La météo porte à 15 m au lieu de 16 ; baisser sa force aurait rendu le pouf presque sûr. La main va au pied de la porte, pâlit, revient, et la flaque dessine l'antenne, avec deux feuilles qui existaient déjà. La gruge essaie maintenant toute la porte en attendant le soleil : sur l'ancienne version elle retrouve le chemin, sur la nouvelle non. Capture : `docs/screens/2026-12-25_salon_bulle_antenne.jpg`.
+
+## 25/12 : le hall se lit, le frigo pèse
+
+**La demande.** Après l'audit de la vidéo par ChatGPT : un avant/après du hall, sans toucher à la lumière qui brûle ni aux énigmes. Et une remarque : « le frigo quand on l'ouvre c'est moche, notre perso ne bouge pas et se fait pousser ; il faudrait rendre ça plus cartoon, avec une expression d'effort, car c'est lourd ».
+
+**Le hall.** Le suivi de la caméra existait depuis la veille, mais sur la vidéo il ne se voyait pas : elle ne bougeait presque pas en profondeur. Les cadrages ont été calculés avant tout rendu, avec une condition : ne jamais perdre la vitre de la porte d'entrée. Le premier avant/après de l'IA montrait deux fois la même image : la zone de caméra du jeu reprenait la main. Les portes et l'escalier se lisent par de la peinture, pas par une lampe de plus.
+
+**Le frigo.** Avant, le script faisait glisser le personnage le long de la porte, sans un geste. Maintenant c'est lui qui la tire.
+
+**Ce que l'IA avait mal fait en route.**
+- Ses mains tiraient dans le vide, sous la poignée. Ses bras s'étirent donc jusqu'à elle : c'est justement le pouvoir qu'il vient de retrouver.
+- Quand la porte lâchait, il passait au travers, du côté de la lumière. C'est la mesure de lumière qui l'a montré (3,07 au lieu de 0), pas l'image.
+- Des taches blanches passaient sur son corps. Ce n'étaient pas les volutes, première idée de l'IA, mais le reflet de la lampe négative qui fait le noir autour de lui.
+
+Captures : `docs/screens/2026-12-25_hall_avant_apres.jpg`, `docs/screens/2026-12-25_cuisine_frigo_effort.jpg`.

@@ -1,0 +1,312 @@
+extends Node3D
+## Le frigo s'ouvre, et c'est lourd : elle fait 30 cm, la porte 1,60 m. Elle tire,
+## rien ne vient ; elle s'arc-boute, tremble, patine ; la porte cède par à-coups,
+## puis lâche d'un coup et l'envoie en arrière. Elle s'éponge le front.
+##
+## Ses mains restent sur la poignée, trop haute pour elle : ses bras s'étirent, c'est
+## ce que le morceau retrouvé lui permet. Son corps suit, et la porte ne la pousse
+## jamais. Elle reste derrière le battant tout du long, donc dans son ombre. L'angle
+## de départ et celui de la fin sont ceux de la pièce.
+
+signal fini
+
+const SAISIT := 0.35
+const HEIN := 1.05       # rien n'a bougé ; elle regarde la porte
+const PLANTE := 1.35     # les pieds plantés, les genoux pliés
+const CEDE := [2.35, 2.85, 3.3]
+## Où en est la porte après chaque à-coup (part du chemin).
+const PALIERS := [0.13, 0.29, 0.45]
+const LACHE := 3.7
+const ENVOL := 3.93      # la poignée lui échappe
+const RATTRAPE := 4.75
+const SOUFFLE := 5.05
+const FIN := 6.0
+## La poignée : sa distance à la charnière, et son relief. Le recul de l'envol (m).
+const POIGNEE_R := 0.61
+const RELIEF := 0.07
+## Où chaque main la tient (m du sol), l'une au-dessus de l'autre.
+const MAINS := {"L": 0.3, "R": 0.335}
+## De ses épaules à la poignée, à l'horizontale : au repos, et en plus en forçant.
+const BRAS := 0.085
+const BRAS_ETIRES := 0.085
+## De ses pieds à la poignée, au moins : plus près, couchée en arrière, elle
+## passerait à travers la porte, dans la lumière.
+const PIEDS := 0.06
+const RECUL := 0.3
+
+## Poses clés (spirit_animator.gd). « tremble », « patine », « ferme » (les yeux) et
+## « bas » (le bassin descend) vont de 0 à 1, sauf « bas », en mètres.
+const POSES := {
+	"duree": FIN,
+	"secousse": ENVOL,
+	"cles": [
+		{"t": 0.0, "lean": 0.0, "UpperArm_": Vector3(0.1, 0, 0.1), "Forearm_": Vector3(0.2, 0, 0)},
+		{"t": SAISIT, "lean": -0.08, "UpperArm_": Vector3(1.85, 0, 0.02), "Forearm_": Vector3(0.25, 0, 0), "Hand_": Vector3(-0.3, 0, 0),
+			"Head": Vector3(0.25, 0, 0)},
+		# Un premier coup, confiante.
+		{"t": 0.55, "lean": 0.36, "UpperArm_": Vector3(1.45, 0, 0.02), "Forearm_": Vector3(0.05, 0, 0), "Head": Vector3(0.1, 0, 0),
+			"Thigh_": Vector3(0.45, 0, 0), "Shin_": Vector3(-0.5, 0, 0), "Foot_": Vector3(-0.2, 0, 0), "bas": -0.03, "tremble": 0.3},
+		{"t": 0.8, "lean": 0.38, "UpperArm_": Vector3(1.43, 0, 0.02), "Forearm_": Vector3(0.05, 0, 0), "Head": Vector3(0.1, 0, 0),
+			"Thigh_": Vector3(0.45, 0, 0), "Shin_": Vector3(-0.5, 0, 0), "Foot_": Vector3(-0.2, 0, 0), "bas": -0.03, "tremble": 0.5},
+		# Hein ? Elle penche la tête, sans lâcher.
+		{"t": HEIN, "lean": -0.06, "UpperArm_": Vector3(1.8, 0, 0.02), "Forearm_": Vector3(0.5, 0, 0), "Hand_": Vector3(-0.3, 0, 0),
+			"Head": Vector3(0.35, 0.45, 0.35)},
+		{"t": PLANTE, "lean": 0.2, "UpperArm_": Vector3(1.6, 0, 0.02), "Forearm_": Vector3(0.2, 0, 0), "Head": Vector3(-0.1, 0.2, 0),
+			"Thigh_": Vector3(0.95, 0, 0.12), "Shin_": Vector3(-1.2, 0, 0), "Foot_": Vector3(0.05, 0, 0), "bas": -0.09},
+		# Elle s'arc-boute : de plus en plus couchée, les yeux fermés.
+		{"t": 1.75, "lean": 0.5, "UpperArm_": Vector3(1.28, 0, 0.02), "Forearm_": Vector3(0.0, 0, 0), "Head": Vector3(0.3, 0.6, 0.1),
+			"Thigh_": Vector3(0.85, 0, 0.1), "Shin_": Vector3(-0.85, 0, 0), "Foot_": Vector3(-0.35, 0, 0), "bas": -0.08,
+			"tremble": 0.6, "ferme": 1.0, "patine": 0.2},
+		{"t": 2.3, "lean": 0.62, "UpperArm_": Vector3(1.18, 0, 0.02), "Forearm_": Vector3(0.0, 0, 0), "Head": Vector3(0.45, 0.7, 0.15),
+			"Thigh_": Vector3(0.8, 0, 0.1), "Shin_": Vector3(-0.75, 0, 0), "Foot_": Vector3(-0.45, 0, 0), "bas": -0.08,
+			"tremble": 1.0, "ferme": 1.0, "patine": 1.0},
+		# Par à-coups : elle recule d'un pas, se recale, recommence.
+		{"t": 2.5, "lean": 0.78, "UpperArm_": Vector3(1.0, 0, 0.02), "Head": Vector3(0.5, 0.6, 0),
+			"Thigh_L": Vector3(0.3, 0, 0), "Shin_L": Vector3(-0.4, 0, 0), "Thigh_R": Vector3(1.0, 0, 0), "Shin_R": Vector3(-0.7, 0, 0),
+			"Foot_": Vector3(-0.5, 0, 0), "bas": -0.06, "tremble": 0.4, "ferme": 0.3},
+		{"t": 2.8, "lean": 0.58, "UpperArm_": Vector3(1.22, 0, 0.02), "Head": Vector3(0.4, 0.7, 0.15),
+			"Thigh_": Vector3(0.8, 0, 0.1), "Shin_": Vector3(-0.75, 0, 0), "Foot_": Vector3(-0.4, 0, 0), "bas": -0.08,
+			"tremble": 1.0, "ferme": 1.0, "patine": 0.8},
+		{"t": 3.0, "lean": 0.8, "UpperArm_": Vector3(0.98, 0, 0.02), "Head": Vector3(0.5, 0.5, 0),
+			"Thigh_R": Vector3(0.3, 0, 0), "Shin_R": Vector3(-0.4, 0, 0), "Thigh_L": Vector3(1.0, 0, 0), "Shin_L": Vector3(-0.7, 0, 0),
+			"Foot_": Vector3(-0.5, 0, 0), "bas": -0.06, "tremble": 0.4, "ferme": 0.3},
+		{"t": 3.25, "lean": 0.6, "UpperArm_": Vector3(1.2, 0, 0.02), "Head": Vector3(0.4, 0.7, -0.15),
+			"Thigh_": Vector3(0.8, 0, 0.1), "Shin_": Vector3(-0.75, 0, 0), "Foot_": Vector3(-0.4, 0, 0), "bas": -0.08,
+			"tremble": 1.0, "ferme": 1.0, "patine": 1.0},
+		{"t": LACHE, "lean": 0.7, "UpperArm_": Vector3(1.1, 0, 0.02), "Head": Vector3(0.5, 0.6, 0),
+			"Thigh_": Vector3(0.75, 0, 0.1), "Shin_": Vector3(-0.65, 0, 0), "Foot_": Vector3(-0.5, 0, 0), "bas": -0.08,
+			"tremble": 1.0, "ferme": 1.0, "patine": 1.0},
+		# Ça lâche : les yeux grands ouverts, elle part avec la porte.
+		{"t": ENVOL, "lean": 0.85, "UpperArm_": Vector3(1.0, 0, 0.1), "Head": Vector3(0.1, 0, 0),
+			"Thigh_L": Vector3(1.2, 0, 0), "Shin_L": Vector3(-0.5, 0, 0), "Thigh_R": Vector3(0.6, 0, 0), "Shin_R": Vector3(-0.6, 0, 0)},
+		# Elle bat des bras, un pied en l'air, puis l'autre.
+		{"t": 4.12, "lean": 0.62, "UpperArm_L": Vector3(3.0, 0, -0.5), "UpperArm_R": Vector3(0.4, 0, 0.9), "Head": Vector3(-0.2, 0, 0.1),
+			"Thigh_L": Vector3(1.3, 0, 0), "Shin_L": Vector3(-0.4, 0, 0), "Thigh_R": Vector3(0.1, 0, 0), "Shin_R": Vector3(-0.6, 0, 0)},
+		{"t": 4.32, "lean": 0.34, "UpperArm_L": Vector3(0.4, 0, -0.9), "UpperArm_R": Vector3(3.0, 0, 0.5), "Head": Vector3(-0.2, 0, -0.1),
+			"Thigh_R": Vector3(1.2, 0, 0), "Shin_R": Vector3(-0.4, 0, 0), "Thigh_L": Vector3(0.1, 0, 0), "Shin_L": Vector3(-0.5, 0, 0)},
+		# Trop loin de l'autre côté, puis d'aplomb.
+		{"t": 4.55, "lean": -0.34, "Spine": Vector3(0.25, 0, 0), "UpperArm_": Vector3(0.9, 0, 1.1), "Forearm_": Vector3(0.2, 0, 0),
+			"Thigh_L": Vector3(0.5, 0, 0), "Shin_L": Vector3(-0.4, 0, 0), "Thigh_R": Vector3(-0.3, 0, 0), "Shin_R": Vector3(-0.3, 0, 0)},
+		{"t": RATTRAPE, "lean": 0.05, "UpperArm_": Vector3(0.3, 0, 0.5), "Forearm_": Vector3(0.3, 0, 0),
+			"Thigh_": Vector3(0.15, 0, 0), "Shin_": Vector3(-0.25, 0, 0)},
+		# Ouf : les épaules tombent.
+		{"t": SOUFFLE, "lean": -0.12, "Spine": Vector3(0.4, 0, 0), "Head": Vector3(-0.35, 0, 0), "UpperArm_": Vector3(0.5, 0, 0.05),
+			"Forearm_": Vector3(0.15, 0, 0), "Thigh_": Vector3(0.2, 0, 0), "Shin_": Vector3(-0.35, 0, 0), "bas": -0.02, "ferme": 0.9},
+		# Le front, d'un revers de main.
+		{"t": 5.35, "lean": 0.0, "Spine": Vector3(0.1, 0, 0), "Head": Vector3(0.05, 0, 0.15), "UpperArm_R": Vector3(2.35, 0, -0.35),
+			"Forearm_R": Vector3(1.55, 0, 0), "UpperArm_L": Vector3(0.2, 0, -0.1), "ferme": 0.9},
+		{"t": 5.6, "lean": 0.03, "Head": Vector3(0.1, 0, -0.1), "UpperArm_R": Vector3(1.3, 0, 1.1), "Forearm_R": Vector3(0.2, 0, 0),
+			"UpperArm_L": Vector3(0.2, 0, -0.1)},
+		{"t": FIN, "lean": 0.0, "UpperArm_": Vector3(0.1, 0, 0.1), "Forearm_": Vector3(0.2, 0, 0)},
+	],
+}
+
+## La cuisine (cuisine_grise.gd).
+var piece: Node3D
+var cin: Cinematique
+
+var _t := 0.0
+var _esprit: Node3D
+var _os: Skeleton3D
+var _dessin: Effort
+var _depuis := Vector3.ZERO
+var _envol := Vector3.ZERO
+var _faits := {}
+var _reflet := 0.5
+
+
+func _ready() -> void:
+	process_priority = 10       # après l'animation du corps
+	_esprit = piece.ombre.get_node(^"Spirit")
+	_os = _esprit.find_children("*", "Skeleton3D", true, false).front()
+	_depuis = piece.ombre.global_position
+	_esprit.jouer_poses(POSES)
+	_de_pres(true)
+	var calque := CanvasLayer.new()
+	calque.name = "Calque"
+	calque.layer = 6
+	add_child(calque)
+	_dessin = Effort.new()
+	calque.add_child(_dessin)
+	# De profil, dans le noir derrière la porte, sur le fond éclairé. Des plans
+	# coupés : en mouvement, la caméra traverserait la lumière du frigo, puis elle.
+	_couper(piece._m(10.5, 4.68, 0.4), 30.0)
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	piece.poser_angle(_angle())
+	_porter()
+	_dessiner()
+	_moments()
+	if _t >= FIN:
+		piece.poser_angle(piece.angle_ouvert)
+		_de_pres(false)
+		set_process(false)
+		fini.emit()
+
+
+# --- La porte -----------------------------------------------------------------------
+
+func _angle() -> float:
+	var part := 0.0
+	for i in 3:
+		var pas: float = PALIERS[i] - (PALIERS[i - 1] if i else 0.0)
+		part += pas * _ressort(_t - CEDE[i], 0.22)
+	part += (1.0 - PALIERS[2]) * _ressort(_t - LACHE, 0.55)
+	return lerpf(piece.angle_entrouvert, piece.angle_ouvert, part) + 0.35 * _force() * sin(_t * 71.0)
+
+
+## De 0 à 1 en `duree`, en dépassant un peu.
+func _ressort(t: float, duree: float) -> float:
+	var x := clampf(t / duree, 0.0, 1.0) - 1.0
+	return 1.0 + x * x * (2.3 * x + 1.3)
+
+
+## Combien elle force : un premier coup, puis de plus en plus, jusqu'à ce que ça lâche.
+func _force() -> float:
+	if _t < HEIN:
+		return 0.45 * smoothstep(0.4, 0.6, _t) * (1.0 - smoothstep(0.8, HEIN, _t))
+	var f := smoothstep(PLANTE, 2.2, _t) * (1.0 - smoothstep(LACHE, LACHE + 0.1, _t))
+	# La porte vient d'un coup : elle se relâche, et recommence.
+	for c: float in CEDE:
+		if _t > c:
+			f *= 1.0 - 0.7 * exp(-(_t - c) / 0.12)
+	return f
+
+
+# --- Le corps -----------------------------------------------------------------------
+
+## Les mains sur la poignée, le corps au bout des bras ; puis la poignée lui échappe.
+func _porter() -> void:
+	var a: float = piece.angle_battant()
+	var dehors := _dehors(a)
+	var poignee: Vector3 = piece._autour(a, POIGNEE_R) + dehors * RELIEF
+	var ombre: ShadowController = piece.ombre
+	if _t < ENVOL:
+		var epaules := (_main("UpperArm_L") + _main("UpperArm_R")) * 0.5 - ombre.global_position
+		var la := poignee + dehors * maxf(BRAS + BRAS_ETIRES * _force() - epaules.dot(dehors), PIEDS)
+		la.y = _depuis.y
+		la = _depuis.lerp(la, smoothstep(0.0, SAISIT, _t))
+		ombre.placer(la, poignee)
+		_envol = la
+		for c: String in MAINS:
+			_tendre(c, poignee + Vector3.UP * MAINS[c], smoothstep(0.15, SAISIT, _t))
+		return
+	# Les bras claquent en revenant à leur taille.
+	for c: String in MAINS:
+		_allonger(c, 1.0)
+	var x := clampf((_t - ENVOL) / (RATTRAPE - ENVOL), 0.0, 1.0)
+	var ici := _envol + _dehors(piece.angle_ouvert) * RECUL * (1.0 - (1.0 - x) * (1.0 - x))
+	# D'aplomb, elle se retourne vers nous.
+	var devant := poignee - ici
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		devant = devant.normalized().slerp(((cam.global_position - ici) * Vector3(1, 0, 1)).normalized(), smoothstep(4.5, RATTRAPE + 0.1, _t))
+	ombre.placer(ici, ici + devant)
+
+
+## Le bras `cote` va jusqu'à `but`, quitte à s'allonger. `part` : 0, sa pose ; 1, il y est.
+func _tendre(cote: String, but: Vector3, part: float) -> void:
+	var bras := _os.find_bone("UpperArm_" + cote)
+	_allonger(cote, 1.0)
+	var pose := _os.get_bone_global_pose(bras)
+	var main := _os.get_bone_global_pose(_os.find_bone("Hand_" + cote)).origin - pose.origin
+	var vers := _os.global_transform.affine_inverse() * but - pose.origin
+	_allonger(cote, lerpf(1.0, clampf(vers.length() / main.length(), 0.6, 2.4), part))
+	var tourne := Quaternion.IDENTITY.slerp(Quaternion(main.normalized(), vers.normalized()), part)
+	_os.set_bone_global_pose(bras, Transform3D(Basis(tourne) * pose.basis, pose.origin))
+
+
+func _allonger(cote: String, fois: float) -> void:
+	for os: String in ["Forearm_", "Hand_"]:
+		var i := _os.find_bone(os + cote)
+		_os.set_bone_pose_position(i, _os.get_bone_rest(i).origin * fois)
+
+
+## Du battant vers la pièce, du côté de la poignée.
+func _dehors(angle: float) -> Vector3:
+	var a := deg_to_rad(angle)
+	return Vector3(-cos(a), 0.0, -sin(a))
+
+
+## De ses mains à la barre de la poignée, au pire (m) : pour les tests.
+func ecart_des_mains() -> float:
+	var a: float = piece.angle_battant()
+	var barre: Vector3 = piece._autour(a, POIGNEE_R) + _dehors(a) * RELIEF
+	var pire := 0.0
+	for c: String in MAINS:
+		pire = maxf(pire, _main("Hand_" + c).distance_to(barre + Vector3.UP * MAINS[c]))
+	return pire
+
+
+func _main(os: String) -> Vector3:
+	return _os.global_transform * _os.get_bone_global_pose(_os.find_bone(os)).origin
+
+
+func _tete() -> Vector3:
+	return _main("Head") + Vector3.UP * 0.03
+
+
+# --- Le dessin, les bruits, la caméra ------------------------------------------------
+
+func _dessiner() -> void:
+	_dessin.tete = _tete()
+	_dessin.force = _force()
+	_dessin.eclat = clampf((_t - LACHE) / 0.4, 0.0, 1.0)
+	_dessin.soupir = clampf((_t - SOUFFLE + 0.1) / 0.8, 0.0, 1.0)
+	_dessin.prise = piece._autour(piece.angle_battant(), POIGNEE_R) + Vector3.UP * 0.3
+
+
+func _moments() -> void:
+	var ou: Vector3 = piece.ombre.global_position
+	if _une_fois(&"tire", 0.45):
+		Son.jouer(&"refus", ou, -10.0)
+	for i in 3:
+		if _une_fois(StringName("cede%d" % i), CEDE[i]):
+			Son.jouer(&"placard", ou, -12.0 + 2.0 * i, 0.12)
+			_dessin.gicler(3)
+			if cin:
+				cin.secouer(0.003, 0.15)
+	if _une_fois(&"lache", LACHE):
+		Son.jouer(&"frigo", ou, -4.0, 0.04)
+		_dessin.gicler(5)
+		if cin:
+			cin.secouer(0.008, 0.3)
+		_couper(piece._m(8.95, 5.0, 0.36), 34.0)
+	for i in 3:
+		if _une_fois(StringName("pas%d" % i), ENVOL + 0.12 + 0.2 * i):
+			Son.jouer(&"pas", ou, -4.0)
+	if _une_fois(&"essuie", 5.5):
+		_dessin.gicler(4, Vector2(-1.0, -0.4).normalized())
+
+
+## De si près, le noir qu'elle fait autour d'elle (darkness_absorb.gd) gêne : ses
+## volutes flottent devant l'image, et le reflet de sa lampe négative, sur l'encre
+## brillante, passe sous zéro et ressort en taches blanches.
+func _de_pres(oui: bool) -> void:
+	var volutes := piece.ombre.get_node_or_null(^"Absorb/Wisps") as Node3D
+	if volutes:
+		volutes.visible = not oui
+	var noir := piece.ombre.get_node_or_null(^"Absorb/Darkening") as Light3D
+	if noir:
+		if oui:
+			_reflet = noir.light_specular
+		noir.light_specular = 0.0 if oui else _reflet
+
+
+## Un plan coupé qui la garde au milieu.
+func _couper(place: Vector3, ouverture: float) -> void:
+	if cin == null:
+		return
+	var avant := cin.fov
+	cin.fov = ouverture
+	cin.couper(place, func() -> Vector3: return _tete() - Vector3.UP * 0.07)
+	cin.fov = avant
+
+
+func _une_fois(quoi: StringName, quand: float) -> bool:
+	if _t < quand or _faits.has(quoi):
+		return false
+	_faits[quoi] = true
+	return true

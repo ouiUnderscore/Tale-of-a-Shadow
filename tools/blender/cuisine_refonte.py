@@ -63,8 +63,9 @@ JOUR = 0.015
 
 def materiaux():
     M = B["materiaux"]()
-    # Le frigo est à 60 cm de sa lampe : blanc, il brûlerait l'image.
-    M["frigo"] = mat("M_Frigo", (0.34, 0.36, 0.36), 0.4)
+    # Le frigo est à 60 cm de sa lampe : blanc, il brûlerait l'image. Un vieil émail
+    # vert pâle : il attire moins l'œil que ce qu'il éclaire.
+    M["frigo"] = mat("M_Frigo", (0.19, 0.31, 0.23), 0.4)
     M["creme"] = mat("M_Gres", (0.55, 0.52, 0.45), 0.5)
     M["interieur"] = B["_emissif"]("M_Frigo_Fond", (0.2, 0.21, 0.22), 0.6)
     M["bouteille"] = mat("M_Bouteille", (0.03, 0.12, 0.06), 0.12)
