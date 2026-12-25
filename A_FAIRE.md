@@ -89,7 +89,7 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 - [x] Salon : on sortait sans l'antenne, par la météo (trouvé en jouant le 25/12). La météo porte moins loin, et une bulle montre l'antenne quand la main pâlit au pied de la porte. Le test essaie toute la porte, à tous les moments du soleil.
 - [x] Hall : la caméra avance avec la flaque, les encadrements et le bord des marches sont peints en clair (25/12, après l'audit de la vidéo).
 - [x] Cuisine : le frigo s'ouvre à grand-peine, les bras étirés, avec la sueur dessinée ; il est peint en vieux vert pâle (25/12).
-- [ ] Télé : après la chute de l'antenne, ne garder que le plan du portemanteau (proposé après l'audit).
+- [x] Télé : après la chute de l'antenne, un seul plan, le portemanteau (25/12) ; 3,6 s au lieu de 5,4.
 - [ ] Des taches blanches passent sur le corps de l'ombre debout : le reflet de sa lampe négative (`darkness_absorb.gd`, `Darkening`) sur l'encre brillante. Coupé pendant l'ouverture du frigo ; à couper partout si le noir au sol n'en souffre pas.
 - [ ] Faire jouer le salon à quelqu'un qui ne le connaît pas : l'antenne se remarque-t-elle, maintenant ?
 - [ ] Le son sature un instant au grand coup de tonnerre du prologue et aux rafales du jardin (mesuré sur la vidéo) : un limiteur sur le bus principal.

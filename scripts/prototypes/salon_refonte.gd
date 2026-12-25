@@ -975,12 +975,13 @@ func _plan_ombre() -> void:
 	cin.name = "CinematiqueOmbre"
 	niveau.add_child(cin)
 	cin.demarrer(cam)
-	if lieu == &"salon":
-		# L'antenne vient de tomber : d'abord la télé, qui n'a plus que de la neige.
-		cin.plan(_m(-4.7, 3.5, 1.5), _m(-6.6, 2.3, 0.85), 0.9, 50.0)
-		await get_tree().create_timer(1.7).timeout
 	_oeil_hall = true
-	cin.plan(_m(2.6, 3.4, 1.5), _m(2.25, 5.3, 0.4), 1.2, 52.0)
+	var seau := _m(2.25, 5.3, 0.4)
+	if lieu == &"salon":
+		# La télé qui n'a plus que de la neige se voit déjà d'ici : pas de plan pour
+		# elle. On passe la porte avec la lumière.
+		cin.couper(_m(-0.75, 4.35, 0.8), seau)
+	cin.plan(_m(2.6, 3.4, 1.5), seau, 1.3, 52.0)
 	await get_tree().create_timer(2.8).timeout
 	_oeil_hall = false
 	await cin.terminer(0.9)

@@ -1449,3 +1449,5 @@ Elle a aussi annoncé un piège avec le banc près du balai : c'était encore ce
 - Des taches blanches passaient sur son corps. Ce n'étaient pas les volutes, première idée de l'IA, mais le reflet de la lampe négative qui fait le noir autour de lui.
 
 Captures : `docs/screens/2026-12-25_hall_avant_apres.jpg`, `docs/screens/2026-12-25_cuisine_frigo_effort.jpg`.
+
+**La télé.** Quand l'antenne tombe, il ne reste qu'un plan : on passe la porte du salon avec la lumière, jusqu'au portemanteau. L'IA avait d'abord élargi le cadre pour montrer aussi la porte d'entrée ; un commentaire du code lui a rappelé la décision prise après le retour d'Emilie : le début de l'ombre, pas où elle mène. Cadrage remis.

@@ -337,6 +337,9 @@ func _run() -> void:
 		if _ombre.is_in_action():
 			break
 	_check(_ombre.is_in_action(), "un plan court montre l'ombre du portemanteau")
+	await _frames(10)
+	var oeil := root.get_viewport().get_camera_3d().global_position
+	_check(oeil.x > _piece._m(-1.0, 0.0).x, "sans passer d'abord par la télé : on est déjà à la porte du hall (x %.2f)" % oeil.x)
 	for i in 700:
 		await physics_frame
 		if not _ombre.is_in_action():

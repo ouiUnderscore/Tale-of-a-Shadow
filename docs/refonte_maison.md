@@ -413,7 +413,7 @@ La neige n'est plus une chaîne. Une antenne est posée au bord de la bibliothè
 1. Du canapé, on gagne l'ombre de la malle, puis celle du fauteuil. Trois piles de livres tombés coupent ces traversées (24/12) : le film a ses noirs, mais les autres chaînes éclairent sans arrêt, et l'on fondait à mi-chemin.
 2. De derrière, on saisit le fauteuil par son ombre et on le pousse vers la télé. Il roule droit, 1,20 m au plus. Plus il est près de l'écran, plus son ombre est haute.
 3. La main monte dans cette ombre, le long des livres. Si l'ombre baisse, la main redescend avec elle.
-4. En haut, A : l'antenne tombe. Un plan montre la télé, puis le seau du portemanteau et le début de son ombre, pas où elle mène (25/12).
+4. En haut, A : l'antenne tombe. Un seul plan (25/12) : on passe la porte du salon avec la lumière, jusqu'au seau du portemanteau et au début de son ombre, pas où elle mène. La télé qui passe à la neige se voit déjà depuis le salon.
 
 - *Grimper* : pousser vers le mur monte, tirer redescend. La flaque ne passe pas au bout, la main ne fait que toucher. Au salon seulement (`ombre.etirer_murs`) ; à étendre si ça plaît.
 - *Une chaîne, un besoin (24/12).* On ne tient un objet par son ombre que si la lumière est calme : quand elle bouge, l'ombre se dérobe sous la main. Le soleil de la météo glisse ; au film, l'image se retourne à chaque plan et la lune change de côté. En 20 s d'acharnement on y gagne moins de 20 cm, contre 1,20 m d'un trait sur le dessin animé. À la main, dans le noir du film, le fauteuil est trop lourd.
