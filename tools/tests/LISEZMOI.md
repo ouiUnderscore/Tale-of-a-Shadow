@@ -5,7 +5,7 @@ Les suites de `tests/` vérifient ce qu'on sait déjà. Eux cherchent ce qu'on n
 | Qui | Ce qu'il fait | Lancer |
 |---|---|---|
 | **Le singe** | appuie sur tout au hasard, signale chutes, murs traversés, blocages | `personnage.sh singe maison 1 60` (pièce, graine, secondes) |
-| **La gruge** | triche : sans le pouf, sans rouler le fauteuil, sans la neige | `personnage.sh gruge 1 60` (graine, secondes) |
+| **La gruge** | triche : sans le pouf, sans rouler le fauteuil, sans la neige | `personnage.sh gruge 1 60` (graine, secondes ; un seul but si l'on ajoute `sortie`, `antenne` ou `écharpe`) |
 | **Le relou** | part d'un état bizarre et insiste jusqu'à finir : y a-t-il un point de non-retour ? | `personnage.sh relou 0 3` (premier cas, nombre) |
 | **Moufles** | connaît la solution mais vise mal et traîne : où meurt-on ? | `personnage.sh moufles 1 3` (première graine, parties) |
 | **L'insomnie** | enchaîne les pièces en boucle : qu'est-ce qui grossit ? | `LIMITE=3700 personnage.sh insomnie 60` (minutes) |

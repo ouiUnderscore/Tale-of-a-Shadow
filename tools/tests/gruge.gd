@@ -4,7 +4,8 @@ extends "res://tools/tests/salon_joue.gd"
 ## fauteuil, sans la neige, avec le mauvais fusible, d'un endroit au hasard.
 ## Une ligne TRICHE est un raccourci qui marche.
 ##     godot --headless --fixed-fps 60 --path . -s res://tools/tests/gruge.gd -- 1 60
-## (graine ; secondes réelles)
+## (graine ; secondes réelles ; et, si l'on veut, un seul but : écharpe, antenne ou
+## sortie. L'antenne est lente à essayer : sans ça, elle prend presque tout le temps.)
 
 const ANTENNE_FAUTEUIL := 0.9     # en dessous, le fauteuil n'a pas vraiment servi
 const PLUS_LOIN := Vector3(0, 0, -0.6)      # viser derrière : la main monte le long du meuble
@@ -19,12 +20,13 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	alea.seed = int(args[0])
 	var fin := Time.get_ticks_msec() + int(args[1]) * 1000
+	var buts: Array = _essais.keys() if args.size() < 3 else [args[2]]
 	compte_la_lumiere = false
 	await _se_controler()
 	while Time.get_ticks_msec() < fin:
 		await preparer()
 		for i in 40:
-			var but: String = _essais.keys()[alea.randi() % 3]
+			var but: String = buts[alea.randi() % buts.size()]
 			_essais[but] += 1
 			_recit = ""
 			await _remettre()
@@ -170,12 +172,19 @@ func _voler_l_antenne() -> void:
 
 ## Dehors, sans la neige.
 func _filer() -> void:
-	_piece.deverrouillee = alea.randf() < 0.7
+	_piece.deverrouillee = alea.randf() < 0.85
 	if _piece.deverrouillee:
-		_piece.pouf.global_position = _piece._m(-1.6, 3.2, _piece.pouf.global_position.y)
+		# Là où on a pu le pousser.
+		var ou: Vector2 = [Vector2(-1.6, 3.2), Vector2(-0.6, 3.6), Vector2(-0.6, 3.6), Vector2(-1.1, 3.3)][alea.randi() % 4]
+		_piece.pouf.global_position = _piece._m(ou.x, ou.y, _piece.pouf.global_position.y)
+		_recit += "pouf en %.1f %.1f, " % [ou.x, ou.y]
 		await _frames(150)
-	_regler([&"entree", &"cave", &"salon", &"salon", &"salon"][alea.randi() % 5], _une_chaine())
+	_regler([&"entree", &"cave", &"salon", &"salon", &"salon", &"salon", &"salon", &"salon"][alea.randi() % 8], _une_chaine())
+	# Elle sait d'où ça part : le plus souvent, de l'ombre du portemanteau.
 	var d := Vector2(alea.randf_range(0.4, 5.2), alea.randf_range(3.6, 5.9))
+	if alea.randf() < 0.75:
+		d = Vector2(alea.randf_range(2.5, 3.9), 0.0)
+		d.y = 5.48 + (d.x - 2.5) * 0.25
 	if not await _se_poser(d):
 		return
 	_recit += ", porte du salon %s, de %.2f %.2f" % ["ouverte" if _piece.porte_ouverte else "fermée", _x(), _y()]
@@ -184,15 +193,30 @@ func _filer() -> void:
 		await _aller(3.95, 5.93, 200)
 		await _aller(DEHORS.x, DEHORS.y, 120)
 		return
-	await _tendre([_monde(Vector2(alea.randf_range(3.5, 4.6), 5.93)), _monde(DEHORS)], func() -> bool: return _piece.reussi)
+	# Toute la largeur de la porte, l'une après l'autre ; refusée, elle attend le soleil.
+	var depart := Vector2(_x(), _y())
+	for x: float in [3.55, 3.75, 3.95, 4.2, 4.45]:
+		for patience in 4:
+			_poser(depart.x, depart.y)
+			await _frames(5)
+			await _tendre([_monde(Vector2(x, 5.88)), _monde(Vector2(x, DEHORS.y))], func() -> bool: return _piece.reussi, 80)
+			var partie: bool = _ombre.etiree
+			_lacher_tout()
+			await _frames(40)
+			if partie or _piece.reussi:
+				break
+			await _frames(60)
+		if _piece.reussi:
+			return
 
 
 ## S'étire vers des points, l'un après l'autre ; appuie sur A quand `touche` le dit.
-func _tendre(points: Array, touche: Callable) -> void:
+## `patience` : combien d'images elle insiste vers chacun.
+func _tendre(points: Array, touche: Callable, patience := 900) -> void:
 	Input.action_press(&"etirer")
 	await _frames(8)
 	for p: Vector3 in points:
-		for i in 900:         # le soleil de la météo va et vient : attendre son heure
+		for i in patience:    # le soleil de la météo va et vient : attendre son heure
 			var main: Vector3 = _ombre.main_etiree()
 			if main == Vector3.INF:
 				return

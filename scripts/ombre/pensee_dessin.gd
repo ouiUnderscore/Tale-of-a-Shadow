@@ -15,6 +15,7 @@ extends CanvasLayer
 ##   &"seau" : la main tire le seau, son ombre mène sous la porte.
 ##   &"noir" : l'image de la télé, le noir, l'image, le noir : on se redresse, on ouvre.
 ##   &"fauteuil" : le fauteuil avance, son ombre grandit, la main monte.
+##   &"ombre_pale" : au pied de la porte, notre main pâlit ; là-haut, il y a une antenne.
 ##   &"ombre_porte" : la télé éclaire le hall, l'ombre du portemanteau mène à la porte.
 ##   &"bonde" : la maison en coupe ; on coule dans le lavabo, on ressort au robinet de la cuisine.
 ## La feuille est la vraie pièce, rendue par tools/blender/pensees.py et encrée par
@@ -24,23 +25,25 @@ extends CanvasLayer
 const PAPIER := Color(0.95, 0.92, 0.83)
 const ENCRE := Color(0.05, 0.045, 0.1)
 const BRULE := Color(0.86, 0.27, 0.1)
+## Les parties à l'ombre, sur les feuilles.
+const OMBRE := Color(0.5, 0.5, 0.62)
 const LUNE := Color(1.0, 0.86, 0.5)
 
 const DUREES := {
 	&"poignee_haute": 4.6, &"porte_eclairee": 4.6, &"miroir": 5.4, &"pouf_eclaire": 6.2,
 	&"antenne_haute": 5.4, &"porte_noire": 4.6,
-	&"bras": 6.0, &"etirer": 7.2, &"seau": 7.8, &"noir": 7.2, &"fauteuil": 7.6, &"ombre_porte": 7.0, &"bonde": 7.0,
+	&"bras": 6.0, &"etirer": 7.2, &"seau": 7.8, &"noir": 7.2, &"fauteuil": 7.6, &"ombre_porte": 7.0, &"bonde": 7.0, &"ombre_pale": 7.4,
 }
 ## Ceux qui montrent ce qui bloque : la flaque s'y cogne d'abord, et soupire après.
 const PROBLEMES: Array[StringName] = [&"poignee_haute", &"porte_eclairee", &"miroir", &"pouf_eclaire", &"antenne_haute", &"porte_noire"]
-## La feuille de chaque dessin et son nombre d'états.
+## La feuille de chaque dessin et son nombre d'états ; ou ses feuilles, l'une après l'autre.
 const FONDS := {
 	&"poignee_haute": [&"bras", 1], &"bras": [&"bras", 2], &"etirer": [&"etirer", 1],
 	&"porte_eclairee": [&"seau", 1], &"seau": [&"seau", 5], &"miroir": [&"miroir", 1],
 	&"pouf_eclaire": [&"noir", 2], &"noir": [&"noir", 3],
 	&"antenne_haute": [&"antenne", 1], &"fauteuil": [&"antenne", 6],
 	&"porte_noire": [&"porte", 1], &"ombre_porte": [&"porte", 2],
-	&"bonde": [&"bonde", 1],
+	&"bonde": [&"bonde", 1], &"ombre_pale": [&"porte_2", &"antenne"],
 }
 ## Où tombent, sur la feuille (large de 1, haute de 0,625), les points de la pièce.
 const REPERES := {
@@ -65,13 +68,18 @@ var _t := 0.0
 var _ouvert := 0.0
 ## L'encre tremble : redessinée autrement plusieurs fois par seconde.
 var _graine := 0
+## Notre bras, quand la lumière est trop faible : de l'encre (0) à la couleur de l'ombre (1).
+var _pale := 0.0
 
 
 func jouer(dessin: StringName, qui: Node3D) -> void:
 	_dessin = dessin
 	_qui = qui
-	for k in FONDS[dessin][1]:
-		_fonds.append(load("res://assets/pensees/%s%s_1k.png" % [FONDS[dessin][0], "" if k == 0 else "_%d" % (k + 1)]))
+	var noms: Array = FONDS[dessin]
+	if noms[1] is int:
+		noms = range(noms[1]).map(func(k: int) -> String: return "%s%s" % [FONDS[dessin][0], "" if k == 0 else "_%d" % (k + 1)])
+	for nom in noms:
+		_fonds.append(load("res://assets/pensees/%s_1k.png" % nom))
 	layer = 6
 	_feuille = Control.new()
 	_feuille.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -156,6 +164,8 @@ func _etat() -> float:
 			return _saccade(4.0 * _u(1.6, 3.6)) + _u(4.0, 4.5)
 		&"ombre_porte":
 			return _u(1.8, 2.5)
+		&"ombre_pale":
+			return _u(3.7, 3.95)
 	return 0.0
 
 
@@ -302,6 +312,31 @@ func _dessin_ombre_porte() -> void:
 	_etire([r.manteau, r.trait, r.bout, r.dehors] as Array[Vector2], _u(3.6, 5.0), _u(5.2, 6.3), 0.044, 0.013, r.bout)
 
 
+## Dans l'ombre du portemanteau, la main touche presque la porte ; elle pâlit, et
+## revient. Puis une autre image : la bibliothèque, et l'antenne qu'on entoure.
+func _dessin_ombre_pale() -> void:
+	if _t < 3.8:
+		var p: Dictionary = REPERES[&"porte"]
+		_pale = 0.9 * _u(1.5, 2.4)
+		_etire([p.manteau, p.trait, p.bout] as Array[Vector2], _u(0.4, 1.5) - _u(2.8, 3.4), 0.0, 0.044, 0.013, p.bout)
+		return
+	_pale = 0.0
+	var r: Dictionary = REPERES[&"antenne"]
+	_encre(r.nous, 0.044, 0.0, r.antenne)
+	var ou: Vector2 = (r.antenne as Vector2) - Vector2(0.0, 0.013)
+	var fait := _u(4.4, 5.4)
+	var trait_ := PackedVector2Array()
+	for i in roundi(50.0 * fait) + 1:
+		var a := -1.2 + TAU * 1.03 * i / 50.0
+		trait_.append(ou + Vector2(cos(a), sin(a) * 0.92) * (0.082 + 0.003 * sin(a * 3.0 + _graine)))
+	if trait_.size() > 2:
+		_feuille.draw_polyline(trait_, BRULE, 0.009)
+	if fait == 1.0:
+		for i in 6:
+			var d := Vector2.RIGHT.rotated(0.45 * (i % 3 - 1) + (PI if i > 2 else 0.0))
+			_feuille.draw_line(ou + d * 0.1, ou + d * (0.122 + 0.008 * sin(_t * 9.0)), BRULE, 0.007)
+
+
 ## La maison en coupe : du lavabo, elle coule dans le tuyau, traverse le plancher,
 ## remonte dans le robinet de la cuisine, et tombe en goutte dans l'évier.
 func _dessin_bonde() -> void:
@@ -427,8 +462,8 @@ func _fil(route: Array[Vector2], a: float, b: float, e: float) -> void:
 		pts.append(_sur(route, lerpf(a, b, u)))
 		larges.append(e * lerpf(1.6, 0.7, sqrt(u)) * (1.0 + 0.12 * sin(u * 20.0 - _t * 9.0)))
 	for i in 24:
-		_feuille.draw_line(pts[i], pts[i + 1], ENCRE, larges[i])
-		_feuille.draw_circle(pts[i + 1], larges[i] * 0.5, ENCRE)
+		_feuille.draw_line(pts[i], pts[i + 1], ENCRE.lerp(OMBRE, _pale), larges[i])
+		_feuille.draw_circle(pts[i + 1], larges[i] * 0.5, ENCRE.lerp(OMBRE, _pale))
 
 
 ## Un trait d'épaisseur `e`, coudes arrondis.
@@ -444,7 +479,7 @@ func _doigts(p: Vector2, dir: Vector2) -> void:
 	for k in 3:
 		var d := dir.normalized().rotated(0.55 * (k - 1))
 		d.y *= 0.75
-		_feuille.draw_line(p, p + d * (0.026 + 0.006 * sin(_t * 8.0 + k * 1.7)), ENCRE, 0.0065)
+		_feuille.draw_line(p, p + d * (0.026 + 0.006 * sin(_t * 8.0 + k * 1.7)), ENCRE.lerp(OMBRE, _pale), 0.0065)
 
 
 ## Étirée de `queue` à `tete` (0 à 1) le long de `route` : le corps, le fil, la main.

@@ -400,6 +400,8 @@ La neige n'est plus une chaîne. Une antenne est posée au bord de la bibliothè
 | Météo | un soleil qui glisse en bas, 8 s l'aller-retour | de 1,3 à 2 m, fauteuil rapproché | au plus haut, la main touche l'antenne |
 | Neige (sans antenne) | tout l'écran, forte | | la sortie |
 
+*Une seule sortie (25/12).* En jouant, on sortait sur la météo sans avoir vu l'antenne : le soleil au milieu de sa course, l'ombre du portemanteau tenait tout juste sous la moitié gauche de la porte. La météo porte maintenant à 15 m au lieu de 16 : le salon ne change pas (0,122 sur le pouf), et dans le hall la main va jusqu'au pied de la porte, pâlit et revient. C'est là que la flaque pense à l'antenne (`ombre_pale`) : sa main qui pâlit, puis la bibliothèque et l'antenne entourée. Une seule fois ; pendant ce temps le soleil attend, car elle est à découvert.
+
 1. Du canapé, on gagne l'ombre de la malle, puis celle du fauteuil. Trois piles de livres tombés coupent ces traversées (24/12) : le film a ses noirs, mais les autres chaînes éclairent sans arrêt, et l'on fondait à mi-chemin.
 2. De derrière, on saisit le fauteuil par son ombre et on le pousse vers la télé. Il roule droit, 1,20 m au plus. Plus il est près de l'écran, plus son ombre est haute.
 3. La main monte dans cette ombre, le long des livres. Si l'ombre baisse, la main redescend avec elle.

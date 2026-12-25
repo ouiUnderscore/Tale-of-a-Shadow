@@ -1423,3 +1423,14 @@ Elle a aussi annoncé un piège avec le banc près du balai : c'était encore ce
 **Deux retours.** « Ya pas de son » : le son y était, mais l'aperçu de VS Code ne lit pas l'AAC ; des copies `_vscode.mp4` ont un son en MP3. « Un peu molle à certains moments » : le jeu ne commençait qu'à 23 s, dix cartons arrêtaient l'image, un plan ne bougeait pas du tout. Deuxième montage, 48 s au lieu de 82 : les textes s'écrivent sur l'image, le jeu commence à 11 s, les coupes suivent un tempo régulier, sept plans courts s'enchaînent avant le silence du corps, et la musique revient d'un coup sur l'œil.
 
 **Troisième montage.** « Je préfère la première version, mais j'aime bien le côté plus dynamique », et il manquait les dessins. En ôtant les cartons, l'IA avait enlevé ce qui plaisait. Ils sont revenus, plus courts, avec le rythme du deuxième montage (1 min 10). Un carton de plus, « Réfléchis. » : l'ombre dessine ce qu'elle imagine, l'étoile de l'idée éclate, et le plan suivant montre qu'elle le fait (le frigo, la bonde, le seau, le portemanteau). Deux dessins viennent de la partie filmée, deux de la capture des douze dessins. À la fin, « Projet de M2 TILL-A », les trois noms et le logo de l'UBO ; la même chose en tête des crédits du jeu, visible dès l'ouverture.
+
+## 25/12 : le salon, une sortie de trop
+
+**La demande.** En regardant le robot jouer : « je ne le résous pas du tout comme ça, jamais je fais tomber l'antenne, je ne l'avais même pas remarquée ; j'utilise la chaîne météo, et on peut s'étirer au bon moment ».
+
+**Ce que l'IA avait mal fait.**
+- Le chemin existait, et elle avait affirmé le contraire. Son test ne s'étirait qu'à un seul moment du soleil, vers le milieu de la porte.
+- La gruge, le robot qui cherche les raccourcis, passait son temps sur l'antenne et n'essayait la sortie que deux ou trois fois, d'un endroit souvent sans ombre. « Aucun raccourci » ne voulait donc rien dire.
+- L'antenne ne se montrait qu'à qui était déjà monté près d'elle.
+
+**La correction.** La météo porte à 15 m au lieu de 16 ; baisser sa force aurait rendu le pouf presque sûr. La main va au pied de la porte, pâlit, revient, et la flaque dessine l'antenne, avec deux feuilles qui existaient déjà. La gruge essaie maintenant toute la porte en attendant le soleil : sur l'ancienne version elle retrouve le chemin, sur la nouvelle non. Capture : `docs/screens/2026-12-25_salon_bulle_antenne.jpg`.

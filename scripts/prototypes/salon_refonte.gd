@@ -82,10 +82,11 @@ const IMAGES := {
 ## de la météo), et les ombres grimpent aux murs. Rasante, elle éclaire moins le
 ## sol et le pouf : il lui faut plus de force. Pour le
 ## film, l'œil s'ouvre pendant les noirs. Toutes font retomber en flaque sur le
-## pouf ; seule la neige porte une ombre franche jusqu'à l'entrée.
+## pouf ; seule la neige porte une ombre franche jusqu'à l'entrée. Le soleil passe
+## bas et loin : sa `portee` est plus courte (m), l'ombre pâlit au pied de la porte.
 const REGLAGES := {
 	&"film": {"energie": 0.0, "couleur": Color(0.4, 0.5, 1.0), "ecran": 0.02, "exposition": 0.38},
-	&"meteo": {"energie": 12.6, "bas": true, "couleur": Color(0.6, 0.8, 0.95), "ecran": 0.6, "exposition": 0.38},
+	&"meteo": {"energie": 12.6, "portee": 15.0, "bas": true, "couleur": Color(0.6, 0.8, 0.95), "ecran": 0.6, "exposition": 0.38},
 	&"dessin": {"energie": 10.5, "bas": true, "couleur": Color(1.0, 0.85, 0.6), "ecran": 0.6, "exposition": 0.38},
 	&"neige": {"energie": 18.0, "couleur": Color(0.92, 0.95, 1.0), "ecran": 0.9, "exposition": 0.32},
 }
@@ -163,6 +164,7 @@ var angle_porte := 0.0
 var _tele: OmniLight3D
 var _tele_y := 0.0
 var _tele_h := 0.0
+var _tele_portee := 0.0
 var _ecran_x := 0.0
 var _demi_largeur := 0.7
 var _soleil: MeshInstance3D
@@ -216,8 +218,11 @@ var _temps_salon := 0.0
 var _pensee_pouf: PenseeAVenir
 var _pensee_antenne: PenseeAVenir
 var _pensee_perron: PenseeAVenir
+var _pensee_pale: PenseeAVenir
 ## Depuis quand la main cherche en haut de la bibliothèque.
 var _main_haute := 0.0
+## La main est arrivée au pied de la porte d'entrée.
+var _main_au_seuil := false
 var _oeil_au_bain := false
 ## Devant la porte d'entrée, l'œil s'ouvre : on doit lire notre bras.
 var _oeil_porte := false
@@ -374,6 +379,7 @@ func appliquer() -> void:
 	var vu := lieu != &"bain"
 	_tele.visible = vu and fusible == &"salon"
 	_tele.light_energy = r.energie
+	_tele.omni_range = r.get("portee", _tele_portee)
 	_tele.light_color = r.couleur
 	_mat_ecran.albedo_texture = load(IMAGES[chaine])
 	_mat_ecran.albedo_color = Color(r.ecran, r.ecran, r.ecran) if _tele.visible else Color(0.015, 0.015, 0.02)
@@ -513,7 +519,9 @@ func _process(delta: float) -> void:
 		_regler_sons()
 	if _tele == null or not _tele.visible:
 		return
-	_temps += delta
+	# Dans le hall, elle réfléchit à découvert, sans pouvoir bouger : l'image attend.
+	if lieu != &"hall" or not has_node(^"Pensee"):
+		_temps += delta
 	_placer_la_lumiere()
 	var energie: float = REGLAGES[chaine].energie
 	match chaine:
@@ -635,6 +643,7 @@ func _physics_process(delta: float) -> void:
 	if not fuite_venue:
 		_guetter_fuite()
 		return
+	_guetter_l_ombre_pale()
 	if not _plan_vu and porte_ouverte and _tele.visible and chaine == &"neige":
 		_plan_vu = true
 		_plan_ombre()
@@ -901,8 +910,14 @@ func _preparer_pensees() -> void:
 	_pensee_pouf = PenseeAVenir.creer(ombre, &"pouf_eclaire", &"", func(): return lieu == &"salon" and not deverrouillee)
 	_pensee_antenne = PenseeAVenir.creer(ombre, &"antenne_haute", &"fauteuil", func(): return lieu == &"salon" and not antenne_tombee)
 	_pensee_perron = PenseeAVenir.creer(ombre, &"porte_noire", &"ombre_porte", func(): return lieu == &"hall" and not _plan_vu and not reussi)
-	for p in [_pensee_pouf, _pensee_antenne, _pensee_perron]:
+	_pensee_pale = PenseeAVenir.creer(ombre, &"ombre_pale", &"", func(): return lieu == &"hall" and _trop_pale_pour_sortir() and not reussi)
+	for p in [_pensee_pouf, _pensee_antenne, _pensee_perron, _pensee_pale]:
 		add_child(p)
+	# Trop pâle pour seulement s'y étirer, au pied du portemanteau ou de la porte.
+	ombre.etirement_refuse.connect(func():
+		var p := ombre.global_position
+		if lieu == &"hall" and _trop_pale_pour_sortir() and _tele.light_energy > 1.0 and p.x > 2.2 and p.x < 4.8 and -p.z > 5.2:
+			_pensee_pale.buter())
 	# Au pied du pouf, trop de lumière pour seulement se redresser : on bute aussi.
 	ombre.transform_refused.connect(func(_raison: String):
 		if lieu == &"salon" and not deverrouillee and ombre.is_lit and _du_pouf() < 1.2:
@@ -929,6 +944,24 @@ func _guetter_les_butees(delta: float) -> void:
 		if _main_haute > 1.5:
 			_pensee_antenne.buter()
 		_main_haute = 0.0
+
+
+## La télé éclaire le hall, mais aucune image n'est assez forte pour porter l'ombre
+## du portemanteau jusque dehors : il manque la neige.
+func _trop_pale_pour_sortir() -> bool:
+	return porte_ouverte and _tele.visible and not antenne_tombee and chaine != &"neige"
+
+
+## Dans l'ombre du portemanteau, la main va jusqu'au pied de la porte d'entrée,
+## pâlit, et revient : c'est là qu'elle pense à l'antenne.
+func _guetter_l_ombre_pale() -> void:
+	if ombre.etiree:
+		var main := ombre.main_etiree()
+		if main != Vector3.INF and _trop_pale_pour_sortir() and main.x > 3.3 and main.x < 4.7 and -main.z > 5.6:
+			_main_au_seuil = true
+	elif _main_au_seuil:
+		_main_au_seuil = false
+		_pensee_pale.buter()
 
 
 ## Porte ouverte et télé sur la neige : un seul plan, le pied du portemanteau et le
@@ -1097,6 +1130,7 @@ func _tomber_antenne() -> void:
 func _preparer_soleil() -> void:
 	_tele_y = -_tele.global_position.z
 	_tele_h = _tele.global_position.y
+	_tele_portee = _tele.omni_range
 	_ecran_x = (_ecran.global_transform * _ecran.get_aabb()).end.x
 	var degrade := Gradient.new()
 	degrade.offsets = PackedFloat32Array([0.0, 0.55, 0.62, 1.0])

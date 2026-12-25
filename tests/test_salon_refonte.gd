@@ -100,6 +100,11 @@ func _run() -> void:
 		_piece.appliquer()
 		await _frames(3)
 		haut = _haut_pouf()
+		if c == &"meteo":                # où que soit le soleil
+			for k in 8:
+				_piece._temps = k
+				await _frames(2)
+				haut = minf(haut, _haut_pouf())
 		_check(haut > 0.12, "chaîne « %s » : le dessus du pouf brûle (%.3f)" % [c, haut])
 	_piece.chaine = &"film"
 	_piece.appliquer()
@@ -233,6 +238,33 @@ func _run() -> void:
 	for c in [&"film", &"dessin", &"meteo"]:
 		_check(not await _sortir_par_l_ombre(c), "chaîne « %s » : on n'atteint pas la porte d'entrée" % c)
 		_check(not await _sortir_par_l_ombre(c, Vector2(3.9, 5.85)), "chaîne « %s » : ni du pied de la porte" % c)
+	# Partout sous la porte ; pour la météo, à tous les moments du soleil : le 25/12,
+	# un joueur sortait par la gauche, le soleil au milieu de sa course.
+	for c in [&"film", &"dessin", &"meteo"]:
+		var essais := 0
+		var sorties := 0
+		for x in [3.55, 3.7, 3.85, 4.1, 4.4]:
+			for t in ([1.8, 2.6, 3.4, 4.2, 5.0] if c == &"meteo" else [_piece.film_noir + 0.5]):
+				essais += 1
+				sorties += int(await _glisser_dehors(c, x, t))
+		_check(sorties == 0, "chaîne « %s » : %d essais sur toute la porte, %d sortie(s), la main au plus loin à %.2f" % [c, essais, sorties, _haut])
+	print("== Trop pâle : elle pense à l'antenne")
+	PenseeAVenir.actives = true
+	await _chaine(&"meteo")
+	_poser(2.75, 5.7)
+	await _frames(10)
+	_piece._temps = 2.4
+	Input.action_press(&"etirer")
+	await _frames(3)
+	await _aller(3.7, 5.9, 90)
+	Input.action_release(&"etirer")
+	_check(_piece._pensee_pale._demande or _piece._main_au_seuil, "sur la météo, la main va jusqu'au pied de la porte")
+	_check(await _pensee() == &"ombre_pale", "revenue, elle dessine sa main qui pâlit, et l'antenne")
+	_check(not _ombre.is_dead and _ombre.ink > 0.9, "pendant ce temps, le soleil attend (encre %.2f)" % _ombre.ink)
+	_poser(2.75, 5.7)
+	_piece._pensee_pale.buter()
+	_check(await _pensee() == &"", "une seule fois")
+	PenseeAVenir.actives = false
 	print("== L'antenne")
 	await _chaine(&"film")
 	_poser(-4.2, 2.5)
@@ -366,6 +398,38 @@ func _sortir_par_l_ombre(c: StringName, depart := Vector2(2.62, 5.48)) -> bool:
 	await _frames(40)
 	Input.action_release(&"etirer")
 	await _frames(60)
+	_ombre.invincible = false
+	return _y() > 6.0 or _piece.reussi
+
+
+## Du portemanteau, s'étirer tout droit sous la porte d'entrée, en `x`, à l'instant
+## `t` de la chaîne `c`. Vrai si l'on sort ; `_haut` : la main au plus loin (y).
+func _glisser_dehors(c: StringName, x: float, t: float) -> bool:
+	if x == 3.55 and t < 2.0 or c != &"meteo" and x == 3.55:
+		_haut = 0.0
+	_ombre.invincible = true
+	_piece.chaine = c
+	_piece.appliquer()
+	_piece.reussi = false
+	_poser(2.75, 5.7)
+	_piece._temps = t - 0.1
+	await _frames(6)
+	Input.action_press(&"etirer")
+	await _frames(3)
+	for but in [Vector2(x, 5.88), Vector2(x, 6.5)]:
+		for i in 60:
+			var main: Vector3 = _ombre.main_etiree() if _ombre.etiree else Vector3.INF
+			if main == Vector3.INF:
+				break
+			_haut = maxf(_haut, -main.z)
+			var vers: Vector3 = (_piece._m(but.x, but.y) - main) * Vector3(1, 0, 1)
+			if vers.length() < 0.05:
+				break
+			_diriger(vers)
+			await physics_frame
+	_relacher()
+	Input.action_release(&"etirer")
+	await _frames(30)
 	_ombre.invincible = false
 	return _y() > 6.0 or _piece.reussi
 
