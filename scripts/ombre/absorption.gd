@@ -33,7 +33,7 @@ func jouer() -> void:
 	ombre.bloquer_commandes(12.0 if pensee == &"" else 20.0)
 	var cin := _cinematique()
 	await _attendre(ASPIRATION)
-	Son.jouer(&"action_cle", ombre.global_position, -4.0)
+	Son.jouer(&"morceau", ombre.global_position, -4.0, 0.0)
 	if cin:
 		cin.impact(0.35, 0.35, 0.7)
 	ombre.pulser(3, 1.1)
@@ -123,7 +123,7 @@ func _demontrer_etirement(cin: Cinematique) -> void:
 	t = create_tween().set_ignore_time_scale(true)
 	t.tween_method(avance, 0.0, 1.0, duree).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await t.finished
-	Son.jouer(&"action_cle", double.global_position, -12.0, 0.2)
+	Son.jouer(&"morceau", double.global_position, -12.0, 0.2)
 	t = create_tween().set_ignore_time_scale(true)
 	t.tween_property(double, "scale", Vector3(echelle0.x, echelle0.y, echelle0.z) * 0.05, 0.4)
 	await t.finished

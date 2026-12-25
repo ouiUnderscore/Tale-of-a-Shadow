@@ -98,7 +98,7 @@ var buee := 0.0
 
 
 func _entrer() -> void:
-	Son.ambiance(&"douche" if _ouverte() else &"", 0.0, 1.5)
+	Son.ambiance(&"douche" if _ouverte() else &"maison_nuit", 0.0, 1.5)
 	if not _ouverte() and not _lire("bain/plan_entree"):
 		_plan_entree.call_deferred()
 

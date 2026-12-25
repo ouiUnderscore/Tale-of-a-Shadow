@@ -88,6 +88,8 @@ var _verre: StandardMaterial3D
 var _etait_morte := false
 var _env: Environment
 var _portillon: Node3D
+var _vent: Array[BoucleSon] = []
+var _rafale := false
 
 
 func _preparer() -> void:
@@ -114,11 +116,21 @@ func _preparer() -> void:
 	brouette = _roulant("Brouette", brouette_depart, brouette_but, 0.7, Vector3(0.62, 0.38, 0.94), 0.18)
 	chariot = _roulant("Chariot", chariot_depart, chariot_but, 0.3, Vector3(0.44, 0.4, 0.4), 0.1)
 	ombre.died.connect(_sur_mort)
+	musique = &"jardin"
+	# Ce que le vent secoue : on l'entend en s'en approchant.
+	for s in [["portillon", "OBJ_Portillon", -4.0, 2.5], ["balancoire", "SET_Balancoire_Sieges", -6.0, 3.0]]:
+		var quoi := find_child(s[1], true, false) as MeshInstance3D
+		if quoi:
+			var b := BoucleSon.creer("effets/" + s[0], self, s[2], s[3])
+			b.global_position = centre(quoi)
+			_vent.append(b)
 	appliquer(0.0)
 
 
 func _entrer() -> void:
 	Son.ambiance(&"orage", -2.0, 1.5)
+	for b in _vent:
+		b.cible = 1.0
 	appliquer(depart_cycle)
 	ombre.sonder_etirement = true
 	if not Monde.lire("jardin/vu", false):
@@ -232,6 +244,7 @@ func _roulant(nom: String, a: Vector3, b: Vector3, portee: float, taille: Vector
 	retenir_depart(corps)
 	var prise := Grabbable.new()
 	prise.name = "Prise"
+	prise.son = &"roule"
 	prise.prompt_height = 0.6
 	prise.origine = corps.global_position
 	prise.axe = (global_basis * (b - a)).normalized()
@@ -252,7 +265,14 @@ func appliquer(t: float) -> void:
 	_t = t
 	var allume := projecteur_allume(t) if rythme_actif else false
 	if _projecteur:
+		if allume and not _projecteur.visible and active:
+			Son.jouer(&"projecteur", _projecteur.global_position, 0.0, 0.03)
 		_projecteur.visible = allume
+	# La rafale monte pendant une seconde et demie, puis rabat la branche.
+	var souffle := rythme_actif and t > periode - 1.5
+	if souffle and not _rafale and active:
+		Son.jouer(&"rafale", null, -10.0, 0.06)
+	_rafale = souffle
 	if _verre:
 		_verre.emission_energy_multiplier = 6.0 if allume else 0.0
 	var avant := _niveau_eclair

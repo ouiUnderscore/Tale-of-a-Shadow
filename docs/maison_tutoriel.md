@@ -126,7 +126,7 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
 - **L'apprentissage** : tant que « s'étirer » n'a jamais mené jusqu'à une sortie, l'ombre cherche en tâche de fond si un étirement depuis sa place y mènerait ; si oui, la touche C paraît au-dessus d'elle. Le premier étirement qui atteint une sortie vaut appris (sauvegardé) : la touche ne revient plus. Critère commun à toutes les pièces, sans repère posé à la main.
 - **Le point de reprise** : la goutte prise, une mort ramène au pied de la chaise du plan (à l'ombre), plus à l'évier.
 - **L'aperçu et la démonstration** (22/12, « on ne sait pas ce qu'il fait ni où l'utiliser ») : à l'absorption de la goutte, une courte démonstration : la caméra se rapproche, un fantôme de l'ombre s'aplatit et glisse le long d'une traînée bleue jusqu'au bout de l'ombre portée la plus proche. Ensuite, en jeu, dès qu'une ombre portée part de là où l'on est (au moins 50 cm), sa traînée bleue s'affiche au sol : on voit où l'on irait avant d'appuyer (`TraceEtirement`, `shaders/trace_etirement.gdshader`).
-- *Reste à faire :* le son du moment (provisoirement `action_cle`), à choisir à l'écoute.
+- *Le son du moment* est choisi (25/12, `effets/morceau`).
 
 *Décidé le 16/12 : pas de croissance dans la maison.* Un morceau donne son pouvoir tout de suite, mais l'ombre garde sa taille (échelle 0,2) tant qu'elle est dans la maison ; elle ne grandit qu'une fois dehors, à partir du jardin. Toutes les pièces (passages sous les portes, ombres qui protègent) sont réglées pour cette taille.
 
@@ -227,7 +227,7 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
 - *Comprend :* la sortie est là, barrée par la lumière. L'œil reste un mystère (monstre ? phare ?) ; c'est vers lui que la poussière est partie.
 - *Suite :* descendre voir la porte. Il n'y a pas d'indice à inventer pour faire renoncer à la sortie : en explorant, la seule porte nouvelle qui s'ouvre à l'étage est celle de la salle de bain ; le câble, puis le glouglou du tuyau, confirment.
 
-**3. Hall, premier passage : l'exploration** *(fait, sauf le son du glouglou, à choisir à l'écoute)*
+**3. Hall, premier passage : l'exploration** *(fait)*
 - *Le tuyau apparent : retiré le 23/12.* Une évacuation qui longe l'escalier n'est pas crédible dans une maison. Le guidage passe par l'envie : le joueur veut la cuisine (le câble y mène), n'y entre pas (l'arche du salon brûle), et pense lui-même aux tuyaux (l'évier, la bonde).
 - *Voit :* l'escalier dans les bandes de lune ; en bas, la porte d'entrée et le perron qui tue ; l'interrupteur, qui ne fait rien ; le câble qui longe la plinthe vers le mur de la cuisine ; le tuyau qui sort du même mur et monte à l'étage, avec un glouglou ; un fil de lumière chaude, faible, sous la porte du salon.
 - *Comprend :* on ne sortira pas tant que le perron brille ; ça se joue du côté de la cuisine.

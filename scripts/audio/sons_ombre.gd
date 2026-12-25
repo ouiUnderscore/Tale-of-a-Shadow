@@ -11,19 +11,24 @@ extends Node
 ##   atterrissage_flaque / atterrissage_humain (volume = hauteur de chute)
 ##   transformation_monte   flaque -> humanoïde (l'encre se redresse)
 ##   transformation_retombe humanoïde -> flaque
+##   etirer                 boucle, la main avance (volume = sa vitesse)
 ##   refus                  transformation ou étirement impossible
 ##   brulure                boucle, dans la lumière (volume = brûlure)
 ##   disparition            l'ombre est dissoute par la lumière
 
-@export var volume_glisse := -10.0
+@export var volume_glisse := -12.0
 @export var volume_pas := -10.0
-@export var volume_brulure := -6.0
+@export var volume_brulure := -2.0
+@export var volume_etirer := -8.0
 
 var _ombre: ShadowController
 var _glisse: AudioStreamPlayer3D
 var _brulure: AudioStreamPlayer3D
 var _niveau_glisse := 0.0
 var _niveau_brulure := 0.0
+var _etirer: BoucleSon
+var _main := Vector3.INF
+var _depart_main := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -41,6 +46,11 @@ func _ready() -> void:
 		esprit.connect(&"pas_pose", _sur_pas)
 	_glisse = _lecteur_boucle(&"glisse_flaque")
 	_brulure = _lecteur_boucle(&"brulure")
+	_etirer = BoucleSon.creer("effets/etirer", self, volume_etirer)
+	var oreille := Oreille.new()
+	oreille.name = "Oreille"
+	oreille.ombre = _ombre
+	add_child(oreille)
 
 
 func _lecteur_boucle(nom: StringName) -> AudioStreamPlayer3D:
@@ -56,6 +66,8 @@ func _lecteur_boucle(nom: StringName) -> AudioStreamPlayer3D:
 	l.set_meta(&"boucle", boucle)
 	l.bus = Son.BUS_EFFETS
 	l.unit_size = 3.0
+	# Le plafond monte avec le gain : sinon un fichier très faible reste inaudible.
+	l.max_db = maxf(0.0, float(l.get_meta(&"gain")))
 	l.volume_db = -80.0
 	add_child(l)
 	return l
@@ -79,6 +91,26 @@ func _process(delta: float) -> void:
 	_niveau_brulure = move_toward(_niveau_brulure, cible_brulure,
 			delta * (6.0 if cible_brulure > _niveau_brulure else 2.0))
 	_regler(_brulure, _niveau_brulure, volume_brulure, lerpf(0.9, 1.25, 1.0 - _ombre.ink))
+	_suivre_la_main(delta)
+	# Ce nœud n'a pas de place dans la pièce : les boucles suivent l'ombre à la main.
+	for l in [_glisse, _brulure, _etirer]:
+		if l:
+			l.global_position = _ombre.global_position
+
+
+## On l'entend quand la main bouge, de plus en plus tendue à mesure qu'elle s'éloigne.
+func _suivre_la_main(delta: float) -> void:
+	var main := _ombre.main_etiree()
+	_etirer.cible = 0.0
+	if main == Vector3.INF:
+		_main = Vector3.INF
+		return
+	if _main == Vector3.INF:
+		_depart_main = main
+	else:
+		_etirer.cible = clampf(main.distance_to(_main) / maxf(_ombre.vitesse_tension * delta, 1e-5), 0.0, 1.0)
+	_main = main
+	_etirer.pitch_scale = 0.9 + 0.1 * minf(main.distance_to(_depart_main), 3.0)
 
 
 ## Boucle jouée seulement quand on l'entend (pas de lecteur qui tourne à vide).
@@ -100,7 +132,8 @@ func _regler(l: AudioStreamPlayer3D, niveau: float, volume: float, hauteur: floa
 
 
 func _jouer(nom: StringName, volume := 0.0, variation := 0.06) -> void:
-	Son.jouer(nom, _ombre.global_position, volume, variation)
+	# L'oreille est plus près que la caméra de la chambre, où ils ont été réglés.
+	Son.jouer(nom, _ombre.global_position, volume - 3.0, variation)
 
 
 func _humain() -> bool:
@@ -118,7 +151,7 @@ func _sur_atterrissage(force: float) -> void:
 
 func _sur_transformation(forme: ShadowController.Form) -> void:
 	var monte := forme == ShadowController.Form.HUMAN
-	_jouer(&"transformation_monte" if monte else &"transformation_retombe", -4.0, 0.04)
+	_jouer(&"transformation_monte" if monte else &"transformation_retombe", -8.0, 0.04)
 
 
 func _sur_pas(allure: float) -> void:

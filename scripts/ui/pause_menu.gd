@@ -38,6 +38,7 @@ func is_waiting_for_key() -> bool:
 
 func open() -> void:
 	_root.visible = true
+	StyleMenu.taire(250)
 	_show_main()
 	get_tree().paused = true
 	opened.emit()

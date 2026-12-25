@@ -11,22 +11,14 @@ Générés par `tools/audio/generer_sons.py`, sans échantillon externe : aucune
 | Fichier |
 |---|
 | `assets/audio/effets/action_cle.wav` |
-| `assets/audio/effets/atterrissage_flaque_1.wav` à `_3.wav` |
-| `assets/audio/effets/atterrissage_humain.wav` |
-| `assets/audio/effets/disparition.wav` |
 | `assets/audio/effets/elan.wav` |
 | `assets/audio/effets/lampe_choc.wav` |
 | `assets/audio/effets/lampe_gresille.wav` |
 | `assets/audio/effets/livre_choc_1.wav` à `_4.wav` |
 | `assets/audio/effets/livres_glissent.wav` |
-| `assets/audio/effets/pas_1.wav` à `_4.wav` |
-| `assets/audio/effets/refus.wav` |
-| `assets/audio/effets/saut_flaque.wav` |
 | `assets/audio/effets/saut_humain.wav` |
 | `assets/audio/effets/separation.wav` |
 | `assets/audio/effets/tonnerre_loin.wav` |
-| `assets/audio/effets/transformation_monte.wav` |
-| `assets/audio/effets/transformation_retombe.wav` |
 
 ### À remplacer : origine inconnue
 Ces fichiers ont été ajoutés sans trace de leur source, et sans métadonnées. Leur licence est donc inconnue : ils ne doivent pas rester dans une version publiée. À remplacer par des sons CC0 ou CC-BY (Freesound) ou par des sons synthétisés, sous le même nom. Le générateur sait déjà produire une version de chacun : il suffit de retirer le `.mp3`.
@@ -49,6 +41,50 @@ Choisis à l'écoute le 16/12/2026 parmi des candidats Freesound (licence vérif
 | `assets/audio/ambiance/ventilateur.ogg` | Ceiling Fan (Indoor).wav | liferecorded_archive | https://freesound.org/people/liferecorded_archive/sounds/345230/ | CC0 |
 | `assets/audio/ambiance/douche.ogg` | shower.wav | simosco | https://freesound.org/people/simosco/sounds/235574/ | CC0 |
 | `assets/audio/effets/robinet.wav` | bath tap on.wav | Walter_Odington | https://freesound.org/people/Walter_Odington/sounds/26767/ | CC0 |
+
+Choisis à l'écoute le 25/12/2026, trois propositions par son (licence vérifiée par l'API). Extraits HQ (mp3 128 kbit/s) découpés, mis au volume du jeu et préparés en boucle par `tools/audio/sons_choisis.py`.
+
+| Fichier | Son d'origine | Auteur | Lien | Licence |
+|---|---|---|---|---|
+| `assets/audio/effets/pas_1.wav` à `_6.wav` | WoodWalking20200419-091852_01.wav | szegvari | https://freesound.org/people/szegvari/sounds/514146/ | CC0 |
+| `assets/audio/effets/atterrissage_humain.wav` | Jump_Landing_Wood_01.wav | IPaddeh | https://freesound.org/people/IPaddeh/sounds/422857/ | CC0 |
+| `assets/audio/effets/saut_flaque.wav` | Slime Jump 2 | qubodup | https://freesound.org/people/qubodup/sounds/751342/ | CC0 |
+| `assets/audio/effets/atterrissage_flaque.wav` | Slime Land | DrMinky | https://freesound.org/people/DrMinky/sounds/167075/ | CC-BY 4.0 |
+| `assets/audio/effets/transformation_monte.wav` | Custom_inque_morphing_burst_sound_01 | Artninja | https://freesound.org/people/Artninja/sounds/750391/ | CC-BY 4.0 |
+| `assets/audio/effets/transformation_retombe.wav` | Small Water Spill | Braleven | https://freesound.org/people/Braleven/sounds/319418/ | CC0 |
+| `assets/audio/effets/etirer.ogg` | Looped Rubber-y Stretch | walllable | https://freesound.org/people/walllable/sounds/631739/ | CC-BY 4.0 |
+| `assets/audio/effets/accroche.wav` | Suction Pop | JoBot__ | https://freesound.org/people/JoBot__/sounds/523687/ | CC0 |
+| `assets/audio/effets/refus.wav` | UI Error Gentle V03 | zenosounds | https://freesound.org/people/zenosounds/sounds/885398/ | CC-BY 4.0 |
+| `assets/audio/effets/disparition.wav` | Hot Knife Quenched in Water | Clearwavsound | https://freesound.org/people/Clearwavsound/sounds/541035/ | CC-BY 3.0 |
+| `assets/audio/effets/morceau.wav` | Magical Airy Transition-Riser | mikiko850 | https://freesound.org/people/mikiko850/sounds/848208/ | CC-BY 4.0 |
+| `assets/audio/ambiance/glouglou.ogg` | gurgle_water_in_pipe.flac | Zabuhailo | https://freesound.org/people/Zabuhailo/sounds/194454/ | CC-BY 4.0 |
+| `assets/audio/ambiance/maison_nuit.ogg` | Rain on Windows, Interior, B.wav | InspectorJ | https://freesound.org/people/InspectorJ/sounds/346641/ | CC-BY 4.0 |
+| `assets/audio/ambiance/cave.ogg` | room tone quiet low ceiling cellar unfinished basement drips and light water pipe hiss +some concrete shoe grit.flac | kyles | https://freesound.org/people/kyles/sounds/454170/ | CC0 |
+| `assets/audio/effets/fusible.wav` | Fuse Box (klick) | Syndicate12 | https://freesound.org/people/Syndicate12/sounds/141581/ | CC0 |
+| `assets/audio/effets/verrou.wav` | Lock - strong door | Vrymaa | https://freesound.org/people/Vrymaa/sounds/734641/ | CC0 |
+| `assets/audio/effets/porte_grince.wav` | Creaky Door Slow 01 | Rudmer_Rotteveel | https://freesound.org/people/Rudmer_Rotteveel/sounds/590947/ | CC0 |
+| `assets/audio/effets/meuble.ogg` | Chair Scrape | bangcorrupt | https://freesound.org/people/bangcorrupt/sounds/832998/ | CC0 |
+| `assets/audio/effets/chute_metal.wav` | Iron Bar Drop onto Wood & Straw Floor | dkudos | https://freesound.org/people/dkudos/sounds/213124/ | CC0 |
+| `assets/audio/effets/tele_zapping.wav` | TV static Channel change | dotY21 | https://freesound.org/people/dotY21/sounds/335205/ | CC0 |
+| `assets/audio/ambiance/tele_film.ogg` | Old Movie Intro II | RandomRecord19 | https://freesound.org/people/RandomRecord19/sounds/741187/ | CC0 |
+| `assets/audio/ambiance/tele_dessin.ogg` | Numskull | Beetlemuse | https://freesound.org/people/Beetlemuse/sounds/650939/ | CC0 |
+| `assets/audio/ambiance/tele_meteo.ogg` | Short Elevator Music Loop | BlondPanda | https://freesound.org/people/BlondPanda/sounds/659889/ | CC0 |
+| `assets/audio/ambiance/tele_neige.ogg` | WhiteNoise.mp3 | Les Blachut | https://freesound.org/people/Les%20Blachut/sounds/523542/ | CC0 |
+| `assets/audio/effets/frigo.wav` | fridge door open rattle natural.wav | kyles | https://freesound.org/people/kyles/sounds/452636/ | CC0 |
+| `assets/audio/effets/placard.wav` | Ball-bearing latched cupboard door | wlabarron | https://freesound.org/people/wlabarron/sounds/509108/ | CC0 |
+| `assets/audio/effets/seau.ogg` | Small metal bucket being pushed | melle_teich | https://freesound.org/people/melle_teich/sounds/565967/ | CC0 |
+| `assets/audio/ambiance/fuite.ogg` | Water - Leak, small | colinpoh | https://freesound.org/people/colinpoh/sounds/146346/ | CC0 |
+| `assets/audio/effets/roule.ogg` | Squeaky Wheels.wav | Shamewap | https://freesound.org/people/Shamewap/sounds/389687/ | CC0 |
+| `assets/audio/effets/projecteur.wav` | Spotlight_reverb.wav | EricsSoundschmiede | https://freesound.org/people/EricsSoundschmiede/sounds/338083/ | CC0 |
+| `assets/audio/effets/rafale.wav` | Wind Gust | crashoverride6 | https://freesound.org/people/crashoverride6/sounds/146932/ | CC0 |
+| `assets/audio/effets/portillon.ogg` | Creaky Metal Door and Spooky Wind | Breviceps | https://freesound.org/people/Breviceps/sounds/683012/ | CC0 |
+| `assets/audio/effets/balancoire.ogg` | swing.mp3 | morgantj | https://freesound.org/people/morgantj/sounds/60610/ | CC-BY 4.0 |
+| `assets/audio/effets/menu_choix.wav` | Paper Scrawling | jackyyang09 | https://freesound.org/people/jackyyang09/sounds/476840/ | CC0 |
+| `assets/audio/effets/menu_valide.wav` | Water_drop_8.wav | deleted_user_2104797 | https://freesound.org/people/deleted_user_2104797/sounds/166322/ | CC0 |
+| `assets/audio/musique/maison.ogg` | Music Box - J. Brahms - Opus 39 - Waltz no 3 | Flying_Deer_Fx | https://freesound.org/people/Flying_Deer_Fx/sounds/369405/ | CC0 |
+| `assets/audio/musique/cave.ogg` | Ghost Music Box BGM (Rev. 1) | ChristmasKrumble666 | https://freesound.org/people/ChristmasKrumble666/sounds/753583/ | CC0 |
+| `assets/audio/musique/jardin.ogg` | Dark Sad Mood Orchestra Synth Strings Drone Dramatic Thriller Cinematic Music Surround.wav | szegvari | https://freesound.org/people/szegvari/sounds/610534/ | CC0 |
+| `assets/audio/musique/fin.ogg` | Stardust, Minimalist Piano Background Music That Evokes Emotion | kjartan_abel | https://freesound.org/people/kjartan_abel/sounds/546087/ | CC-BY 4.0 |
 
 ## Polices
 

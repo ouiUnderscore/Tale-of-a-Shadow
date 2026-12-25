@@ -31,6 +31,8 @@ var ombre: ShadowController
 ## Le niveau qui contient la pièce (test_level.gd) : HUD, bandeaux...
 var niveau: Node
 var active := false
+## Ce qu'on y joue en fond (assets/audio/musique/). Vide : rien.
+var musique: StringName = &""
 var _preparee := false
 var _visees_placees := false
 
@@ -65,9 +67,9 @@ func preparer(p_niveau: Node, p_ombre: ShadowController) -> void:
 
 ## L'ombre arrive dans la pièce.
 func entrer() -> void:
-	# La musique de la chambre ne suit pas l'ombre dans la maison : chaque
-	# pièce a son ambiance (audit du 22/12).
-	Son.musique(&"", 0.0, 3.0)
+	# La musique de la chambre ne suit pas l'ombre dans la maison (audit du
+	# 22/12). D'une pièce à l'autre, la même musique continue sans coupure.
+	Son.musique(musique, 0.0, 3.0)
 	active = true
 	_entrer()
 

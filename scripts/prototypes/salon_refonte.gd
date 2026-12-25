@@ -68,6 +68,7 @@ const Fuite := preload("res://scripts/prototypes/fuite.gd")
 ## noir ne se trouve qu'au tableau.
 ## La neige n'en est pas une : c'est la télé sans antenne.
 const CHAINES: Array[StringName] = [&"film", &"dessin", &"meteo"]
+const SONS_TELE := {&"film": "ambiance/tele_film", &"dessin": "ambiance/tele_dessin", &"meteo": "ambiance/tele_meteo", &"neige": "ambiance/tele_neige"}
 const IMAGES := {
 	&"film": "res://assets/levels/salon/salon_chaine_film_diff.jpg",
 	&"dessin": "res://assets/levels/salon_refonte/chaine_dessin_diff.jpg",
@@ -205,6 +206,9 @@ var _plan_courant_vu := false
 var _plonge := false
 ## L'eau du hall, celle de la salle de bain et celle de la cave.
 var _fuites: Array[Fuite] = []
+var _sons_tele := {}
+var _sons_eau: Array[BoucleSon] = []
+var _grince_apres := 0
 ## L'eau est-elle venue ? Et ce qu'on a vu avant : l'entrée, la cave, le temps.
 var fuite_venue := false
 var _aide_vue := false
@@ -260,6 +264,7 @@ func _preparer() -> void:
 	_cameras()
 	bain.preparer(niveau, ombre)
 	_bonde()
+	_preparer_sons()
 	_poser_entree(&"Entree_Chambre", ETAGE)
 	_poser_entree(&"Entree_Cuisine", PALIER_CAVE)
 	# Pour tester (touches 3 et 7) : sous la porte du bain, et de retour de la cave.
@@ -314,6 +319,7 @@ func _retrouver(etat: Dictionary) -> void:
 func _entrer() -> void:
 	ombre.peut_etirer = Monde.a(&"etirer")      # appris dans la cuisine
 	ombre.sonder_etirement = ombre.peut_etirer
+	_sonoriser()
 	if arrivee == &"Entree_Cuisine" and not Monde.lire("cave/palier_vu", false):
 		_plan_palier.call_deferred()
 
@@ -393,6 +399,64 @@ func appliquer() -> void:
 		(find_child(VOYANTS[c], true, false) as MeshInstance3D).set_surface_override_material(0, _voyants[1 if c == fusible else 0])
 	for k in _fusibles.size():
 		_fusibles[k].position.x = _fusibles_x[k] + PAS_EMPLACEMENT * EMPLACEMENTS.find(fusible)
+	_sonoriser()
+
+
+# --- Ce qu'on entend ----------------------------------------------------------------
+
+func _preparer_sons() -> void:
+	musique = &"cave" if arrivee == &"Entree_Cuisine" else &"maison"
+	for c in SONS_TELE:
+		var b := BoucleSon.creer(SONS_TELE[c], self, -3.0 if c == &"neige" else -7.0, 2.5)
+		b.global_position = centre(_ecran)
+		b.descend = 10.0          # on zappe
+		_sons_tele[c] = b
+	# L'eau : sur l'escalier, au raccord de la douche, et dans leurs tuyaux.
+	var raccord: Vector3 = bain.to_global(bain.RACCORD)
+	for s in [["fuite", _m(6.2, 1.9, 0.5), -2.0, 2.5], ["fuite", raccord, 0.0, 2.0],
+			["glouglou", _m(5.1, 5.95, 1.2), -2.0, 1.5], ["glouglou", repere(&"Bonde").global_position, -4.0, 1.0]]:
+		var b := BoucleSon.creer("ambiance/" + s[0], self, s[2], s[3])
+		b.global_position = s[1]
+		_sons_eau.append(b)
+
+
+## Le fond du lieu : la pluie sur les vitres, ou la cave. La télé allumée fait sa
+## propre musique : celle de la maison se tait.
+func _sonoriser() -> void:
+	if not active:
+		return
+	var en_bas := lieu == &"cave" or lieu == &"palier" or (lieu == &"" and arrivee == &"Entree_Cuisine")
+	if lieu != &"bain":
+		Son.ambiance(&"cave" if en_bas else &"maison_nuit", -4.0 if lieu == &"salon" else 0.0, 2.0)
+	var tele := _tele.visible and lieu in [&"hall", &"salon"]
+	Son.musique(&"" if tele else (&"cave" if en_bas else &"maison"), 0.0, 3.0)
+
+
+## La télé s'entend du hall, étouffée tant que la porte est fermée.
+func _regler_sons() -> void:
+	var tele := 0.0
+	if _tele.visible:
+		if lieu == &"salon" or _oeil_maison or _oeil_hall:
+			tele = 1.0
+		elif lieu == &"hall":
+			tele = 0.6 if porte_ouverte else 0.15
+	for c in _sons_tele:
+		(_sons_tele[c] as BoucleSon).cible = tele if c == chaine else 0.0
+	var au_bain := lieu == &"bain" or _oeil_au_bain
+	var coule := _fuites[0].front > 0.0
+	_sons_eau[0].cible = 1.0 if coule and _fuites[0].visible else 0.0
+	_sons_eau[1].cible = 1.0 if au_bain and (coule or _fuites[1].front > 0.0) else 0.0
+	_sons_eau[2].cible = 1.0 if fuite_venue and lieu == &"hall" and not _oeil_au_bain else 0.0
+	_sons_eau[3].cible = 1.0 if au_bain and fuite_venue else 0.0
+
+
+## La charnière grince quand la porte se met à tourner (pas à chaque à-coup du
+## pouf qui la bloque).
+func _grincer(pivot: Node3D) -> void:
+	if Time.get_ticks_msec() < _grince_apres:
+		return
+	_grince_apres = Time.get_ticks_msec() + 3000
+	Son.jouer(&"porte_grince", pivot.global_position + Vector3.UP * 0.8, -8.0, 0.08)
 
 
 func _sur_telecommande(_o: ShadowController) -> void:
@@ -401,7 +465,7 @@ func _sur_telecommande(_o: ShadowController) -> void:
 	_en_geste = true
 	var cible := centre(find_child("OBJ_Telecommande", true, false) as MeshInstance3D)
 	await get_tree().create_timer(ombre.geste_vers(cible)).timeout
-	Son.jouer(&"action_cle", cible, -8.0, 0.1)
+	Son.jouer(&"tele_zapping", centre(_ecran), -8.0, 0.05)
 	if not antenne_tombee:
 		chaine = CHAINES[(CHAINES.find(chaine) + 1) % CHAINES.size()]
 	appliquer()
@@ -446,6 +510,7 @@ func _process(delta: float) -> void:
 		_vue_ciel.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _en_haut else SubViewport.UPDATE_DISABLED
 	if niveau and _tele:
 		_regler_exposition(delta)
+		_regler_sons()
 	if _tele == null or not _tele.visible:
 		return
 	_temps += delta
@@ -506,7 +571,7 @@ func _sur_echarpe(_o: ShadowController) -> void:
 	await get_tree().create_timer(ombre.geste_vers(_echarpe.global_position)).timeout
 	deverrouillee = true
 	_echarpe.monitorable = false
-	Son.jouer(&"action_cle", _echarpe.global_position, -6.0, 0.05)
+	Son.jouer(&"verrou", _echarpe.global_position, -8.0, 0.05)
 	_en_geste = false
 
 
@@ -536,6 +601,8 @@ func _physics_process(delta: float) -> void:
 		var avant := angle_porte
 		angle_porte = move_toward(angle_porte, angle_libre(), vitesse_porte * delta)
 		_pivot.rotation.y = -deg_to_rad(angle_porte)
+		if angle_porte > avant:
+			_grincer(_pivot)
 		# En mouvement, elle ne coince pas l'ombre ; elle arrête la lumière.
 		for c in _corps_porte:
 			c.collision_layer = PHYS_OCCULTEUR | (PHYS_MONDE if is_equal_approx(avant, angle_porte) else 0)
@@ -748,6 +815,7 @@ func _changer_de_lieu(nouveau: StringName) -> void:
 			bain.sortir()
 		else:
 			bain.entrer()
+	_sonoriser()
 
 
 ## `vu` : un lieu, ou &"plan" (la lampe de la cave et la porte du hall).
@@ -1020,7 +1088,7 @@ func _tomber_antenne() -> void:
 	t.parallel().tween_property(_antenne, "global_position:x", sol.x, 0.55)
 	t.parallel().tween_property(_antenne, "rotation", Vector3(1.75, 0.5, 0.0), 0.55)
 	t.tween_callback(func() -> void:
-		Son.jouer(&"livre_choc", sol, -4.0, 0.1)
+		Son.jouer(&"chute_metal", sol, -4.0, 0.05)
 		chaine = &"neige"
 		appliquer())
 
@@ -1165,7 +1233,7 @@ func _sur_tableau(_o: ShadowController) -> void:
 		return
 	_en_geste = true
 	await _geste(_tableau.global_position)
-	Son.jouer(&"lampe_choc", _tableau.global_position, -6.0, 0.1)
+	Son.jouer(&"fusible", _tableau.global_position, -4.0, 0.05)
 	var suivant := CIRCUITS[(CIRCUITS.find(fusible) + 1) % CIRCUITS.size()]
 	if fusible == &"entree" and not _plan_courant_vu:
 		_plan_courant_vu = true
@@ -1183,11 +1251,12 @@ func _sur_verrou() -> void:
 		return
 	_en_geste = true
 	_oter_le_verrou()
-	Son.jouer(&"action_cle", _verrou.global_position, -4.0, 0.05)
+	Son.jouer(&"verrou", _verrou.global_position, -9.0, 0.05)
 	var barre := find_child("OBJ_Verrou", true, false) as Node3D
 	var t := create_tween()
 	t.tween_property(barre, "position:z", barre.position.z - 0.07, 0.18)
 	await t.finished
+	_grincer(_pivot_cave)
 	cave_ouverte = true
 	_en_geste = false
 
@@ -1212,7 +1281,7 @@ func _plan_courant(suivant: StringName) -> void:
 	await get_tree().create_timer(1.1).timeout
 	_perron.visible = false
 	_mat_vitre.set_shader_parameter(&"lueur", 0.0)
-	Son.jouer(&"lampe_choc", _perron.global_position, -10.0, 0.1)
+	Son.jouer(&"fusible", _perron.global_position, -10.0, 0.1)
 	await get_tree().create_timer(1.1).timeout
 	cin.fov = 58.0
 	cin.couper(_m(-2.7, 2.3, 1.6), _m(-0.95, 5.3, 0.95))
@@ -1220,7 +1289,7 @@ func _plan_courant(suivant: StringName) -> void:
 	_terrasse.visible = false
 	_vue.set_shader_parameter(&"proche", LANTERNE[false])
 	_vue.set_shader_parameter(&"perron", 0.0)
-	Son.jouer(&"lampe_choc", _terrasse.global_position, -10.0, 0.1)
+	Son.jouer(&"fusible", _terrasse.global_position, -10.0, 0.1)
 	await get_tree().create_timer(1.4).timeout
 	poser_fusible(suivant)
 	await get_tree().create_timer(1.8).timeout

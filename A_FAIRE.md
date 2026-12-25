@@ -35,7 +35,7 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 | Cave | `scenes/levels/cave.tscn` | faite : plan, lumières, tableau et fusible, remontée de l'escalier, embellissement, murs |
 | Salon | `scenes/levels/salon.tscn` | fait (plan, lumières, télécommande et chaînes, jeu, embellissement) |
 | Salle de bain | `scenes/levels/salle_de_bain.tscn` | faite : plan, lumières, jeu, embellissement (faïence, tempête, vapeur) |
-| Canalisations | `scenes/levels/canalisations.tscn` | faites : plan, lumières, jeu, embellissement ; reste le glouglou |
+| Canalisations | `scenes/levels/canalisations.tscn` | faites : plan, lumières, jeu, embellissement, glouglou |
 | Hall (palier, escalier, hall) | `scenes/levels/hall.tscn` | fait : plan, lumières, cinématique du palier, premier, deuxième et troisième passages, embellissement |
 | Jardin (avant) | `scenes/levels/jardin.tscn` | fait : plan, lumières, jeu (caméra en travelling), embellissement |
 
@@ -87,7 +87,7 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 - [x] Zéro texte dans la chambre (16/12) : plus de titre ni de sous-titre à l'intro ; en forme humaine à la porte, le son du refus remplace « Trop grande pour passer sous la porte… » ; la sortie n'a plus que son fondu (« Tu glisses sous la porte… » retiré). Vérifié par `test_lumiere`.
 - [x] Zéro texte dans l'interface commune (17/12) : au-dessus des objets, la touche seule (grisée si l'action n'est pas possible) ; F refusé : touche grisée et son du refus ; plus de bannière (titre de pièce, morceau, « Sortie atteinte ! ») ; à la mort, plus d'écran de game over : fondu au noir et retour à l'entrée (R recommence toujours) ; la liste des commandes n'est plus que dans le menu pause (H retiré) ; « Espace : passer » de l'intro devient la touche seule. Le menu pause et le debug F1 gardent leur texte (hors du jeu) ; le prologue (en pause) n'est pas touché. Vérifié par `test_interactions`, `test_light`, `test_possession`, `test_morceau`, `test_cuisine`. Capture `2026-12-17_interface_zero_texte.png`.
 - [ ] L'ombre qui se penche vers la suite (l'aide au joueur, voir `docs/maison_tutoriel.md`), et vers une ombre portée qu'on peut suivre.
-- [ ] Un son et une petite onde quand la flaque se fond dans l'ombre et quand elle se reforme (signal `etirement`).
+- [ ] Une petite onde quand la flaque se fond dans l'ombre et quand elle se reforme (signal `etirement`). Le son, lui, est fait (25/12) : `etirer` suit la vitesse de la main, `accroche` quand elle prend.
 - [ ] Essayer « s'étirer » à la main dans une vraie pièce : vitesse du glissement (`vitesse_etirement`), portée du contact.
 
 ### Pièce par pièce : énigmes, animations, embellissement
@@ -97,9 +97,9 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 - [x] Animation « appuyer » (interrupteur, debout et en flaque).
 - [ ] Animation pour glisser sous une porte : la flaque s'aplatit et s'étire, avec un son.
 - [x] Absorption d'un morceau (22/12, `scripts/ombre/absorption.gd`) : courte cinématique (rapproché, arrêt sur image, la flaque bat trois fois), puis la touche du pouvoir vole se ranger en haut à gauche, parmi des emplacements en creux (`scripts/ui/capacites.gd`) : sans texte, un morceau rend un pouvoir, et il en reste d'autres. Vérifié par `test_cuisine`.
-- [ ] Le son du retour d'un morceau, à choisir à l'écoute (provisoirement `action_cle`).
+- [x] Le son du retour d'un morceau (25/12) : `effets/morceau`, choisi à l'écoute.
 - [x] Le tuyau du hall se voit (22/12) : il suit l'escalier jusqu'à la porte de la salle de bain (`hall.py`). Le glouglou est branché au pied du tuyau et dans les canalisations (`Son.poser_boucle`, fichier attendu `assets/audio/ambiance/glouglou`).
-- [ ] Le son du glouglou, à choisir à l'écoute (huit candidats Freesound analysés le 22/12).
+- [x] Le son du glouglou (25/12), choisi à l'écoute.
 - [ ] L'ombre qui se penche vers le but (guidage), toujours pas faite.
 - [x] Apprendre « s'étirer » (22/12) : la touche C paraît au-dessus de l'ombre quand un étirement depuis sa place mène à une sortie, jusqu'au premier qui y mène. À la cuisine, au bord de la table, elle paraît dès que le tabouret est bien placé (premier usage obligatoire : celui du tabouret ; le premier usage « sans risque » est abandonné, voir la conception). La goutte prise, on reprend au pied de la chaise du plan.
 
@@ -172,6 +172,8 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
   - `ZONE_Entree_Jardin` ;
   - la forêt sous l'œil calme de la tempête, sans pluie.
 - [x] Le menu du début (25/12, `scripts/ui/menu_titre.gd`) : sur la vraie chambre, l'ombre du titre est vivante et s'enfuit par la fenêtre quand on lance la partie. Continuer, Nouvelle partie, Choisir une pièce (seulement celles déjà atteintes, `scripts/monde/voyage.gd`), Réglages, Crédits. Réglages refaits (`menu_reglages.gd`, le même panneau dans la pause) : Son, Image, Touches. À essayer. Reste : les noms à mettre dans les crédits (`scripts/ui/credits.gd`).
+- [x] Les sons (25/12) : 39 sons et musiques choisis à l'écoute sur Freesound, un par usage (`tools/audio/sons_choisis.py` les télécharge, les coupe et les met à niveau). Une musique par lieu (maison, cave, jardin, fin), un son par chaîne de la télé, les gestes, les objets qu'on pousse, les portes, le fusible. L'oreille est près de l'ombre, pas à la caméra (`scripts/audio/oreille.gd`). Vérifié par `test_sons` : chaque son demandé a son fichier, chaque fichier a sa ligne dans `CREDITS.md`.
+- [ ] Sons encore synthétisés, à choisir à l'écoute (une petite séance) : `saut_humain`, `elan`, `separation`, `tonnerre_loin`, `livre_choc_1` à `4`, `livres_glissent`, `lampe_choc`, `lampe_gresille`, `action_cle`.
 
 ## Mémo technique
 - **Plan complet :** `C:\Users\cleme\.claude\plans\wise-stirring-kite.md`, section 6 pour la maison en L.
@@ -228,6 +230,6 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 - [x] Fusible en deux allers-retours : la prise de l'escalier du hall sur le circuit de la cave (pictogramme au-dessus) ; la tirette de l'ampoule en haut de l'escalier de la cave, montrée par un plan la première fois que l'ampoule s'allume.
 - [ ] À décider : retirer « tourner la lampe » et « la botte » pour rendre le deuxième aller-retour obligatoire ?
 - [ ] Le pilote de la vidéo (`tools/video/pilote_demo.gd`) passe encore par « tourner la lampe » : à mettre sur le deuxième aller-retour si on le rend obligatoire.
-- [ ] Le glouglou : son à choisir à l'écoute (la descente et la bonde en ont besoin).
+- [x] Le glouglou (25/12), choisi à l'écoute.
 - [x] 23/12 : le son de glisse qui bouclait sans fin après la descente (boucle sur une copie).
 - [x] 23/12 : le hall sans tuyau ; pensées de l'ombre (palier, interrupteur, arche du salon) ; plan de la lampe de secours ; le circuit dit dans la touche des prises.

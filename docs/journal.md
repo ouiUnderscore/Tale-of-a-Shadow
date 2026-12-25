@@ -1389,3 +1389,21 @@ Elle a aussi annoncé un piège avec le banc près du balai : c'était encore ce
 - Elle avait annoncé une veilleuse dans la chambre, sans vérifier : la lumière vient de la lampe du bureau et de la lune.
 - À la première photo, les boutons cachaient l'enfant qui dort. La caméra a reculé : l'armoire fait un fond sombre aux boutons, et l'enfant est à côté.
 - « Netteté » avait l'air barré, les deux « t » se rejoignant dans cette police : c'est devenu « Finesse ».
+
+## 25/12 : les sons
+
+**La demande.** « Je voulais que tu travailles le son. » Règle du projet : les sons sont choisis à l'écoute par nous, jamais générés.
+
+**Ce que l'IA a fait.** Une page d'écoute avec 39 usages et quelques candidats pour chacun, tous mis au même volume, avec le son actuel à côté pour comparer. Nous avons choisi les 39 en une fois. Un script les télécharge depuis Freesound, les coupe, les met à niveau et écrit les crédits. Dans le jeu : une musique par lieu, un son par chaîne de la télé, les gestes de l'ombre, les objets qu'on pousse, les portes, le fusible, le jardin, la fin et le menu.
+
+**Ce que l'IA a mal fait.**
+- La première page d'écoute, le 16/12, proposait une centaine de sons bruts : quatre choix seulement en étaient sortis. Trop long, et des volumes trop différents pour comparer.
+- Le son du seau, presque tout en silence, ne s'entendait pas ; le frigo, lui, avait été poussé trop fort. Réglés après mesure.
+- L'IA n'entend pas : elle mesure le niveau de chaque bus, pièce par pièce. Le dernier mot sur les volumes reste à l'écoute.
+
+**Des bugs plus anciens, trouvés en route.**
+- Chaque petit bruit de glisse durait 30 secondes et s'ajoutait aux autres.
+- La glisse et la brûlure sortaient du centre du décor, pas de l'ombre.
+- Elles étaient aussi presque inaudibles : le lecteur plafonnait le volume qu'on leur ajoutait. La brûlure, qui prévient du danger, passe de 12 à 20 dB plus fort.
+- Au premier lancement, deux ambiances partaient ensemble et la première ne s'arrêtait plus.
+- On écoutait depuis la caméra : au jardin, à presque 12 m, les gestes de l'ombre ne s'entendaient plus. L'oreille est maintenant près de l'ombre.

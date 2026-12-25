@@ -56,6 +56,7 @@ func _ready() -> void:
 	_construire_ouvertures()
 	_construire_vue()
 	Son.ambiance(&"glouglou", 0.0, 1.0)
+	Son.musique(&"", 0.0, 1.0)
 	_appliquer(0.0)
 
 

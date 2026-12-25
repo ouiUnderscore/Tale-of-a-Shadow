@@ -38,6 +38,7 @@ var _jaillit := false
 
 func _preparer() -> void:
 	super()
+	musique = &"maison"
 	_env = (niveau.get_node("WorldEnvironment") as WorldEnvironment).environment
 	_regler_oeil(1.0)
 	_poser_entree(&"Entree_Bonde", _m(EVIER.x, EVIER.y, EVIER.z))

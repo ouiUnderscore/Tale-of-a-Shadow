@@ -17,12 +17,31 @@ var par_son_ombre := false
 var axe := Vector3.ZERO
 var course := 0.0
 var origine := Vector3.ZERO
+## Ce qu'on entend tant qu'il glisse (boucle « effets/<son> »).
+var son: StringName = &"meuble"
+var _glisse: BoucleSon
+var _avant := Vector3.INF
 
 
 func _init() -> void:
 	self.action = Action.MOVE
 	self.requires_human_form = true
 	self.prompt = "Déplacer"
+
+
+## À la main, par son ombre ou dans une cinématique : s'il bouge, on l'entend.
+func _physics_process(delta: float) -> void:
+	var corps := get_body()
+	if corps == null or arrachable:
+		return
+	var pas := corps.global_position.distance_to(_avant)
+	_avant = corps.global_position
+	var vitesse := pas / delta if pas < 0.2 else 0.0      # au-delà, il est remis à sa place
+	if _glisse == null:
+		if vitesse < 0.03:
+			return
+		_glisse = BoucleSon.creer("effets/" + String(son), self, -4.0)
+	_glisse.cible = sqrt(clampf(vitesse / 0.5, 0.0, 1.0)) if vitesse > 0.03 else 0.0
 
 
 func get_prompt() -> String:

@@ -740,11 +740,12 @@ func _accrocher() -> void:
 		# Trop léger pour tenir : il tombe, et la main revient.
 		var touche := _cible
 		_lacher(false)
+		Son.jouer(&"accroche", touche.global_position, -8.0, 0.1)
 		touche.arrache.emit()
 		return
 	_prise = _cible
 	_contour.set_shader_parameter(&"force", 1.6)
-	Son.jouer(&"glisse_flaque", _prise.global_position, -14.0, 0.1)
+	Son.jouer(&"accroche", _prise.global_position, -6.0, 0.1)
 
 
 func _decrocher() -> void:

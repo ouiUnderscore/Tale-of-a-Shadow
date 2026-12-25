@@ -168,7 +168,7 @@ func _onglet_son() -> Control:
 		c.drag_ended.connect(func(_change: bool):
 			SonsConfig.sauver()
 			if quoi != &"musique" and quoi != &"ambiance":
-				Son.jouer(&"action_cle"))
+				Son.jouer(&"menu_valide"))
 		c.focus_exited.connect(SonsConfig.sauver)
 		grille.add_child(c)
 		_pourcents[quoi] = _pourcent()

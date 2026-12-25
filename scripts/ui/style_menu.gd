@@ -13,6 +13,24 @@ const PALE := Color(0.92, 0.89, 0.81, 0.55)
 const LAMPE := Color(1.0, 0.84, 0.5)
 
 static var _theme: Theme
+## Pas de bruit de choix avant ce moment (ms) : un bouton validé, une page qui s'ouvre.
+static var _muet_jusqua := 0
+
+
+## Le crayon : on passe d'un bouton à l'autre.
+static func son_choix() -> void:
+	if Time.get_ticks_msec() > _muet_jusqua:
+		Son.jouer(&"menu_choix", null, -14.0, 0.12)
+
+
+## La goutte : on valide.
+static func son_valide() -> void:
+	taire(250)
+	Son.jouer(&"menu_valide", null, -8.0, 0.08)
+
+
+static func taire(ms: int) -> void:
+	_muet_jusqua = Time.get_ticks_msec() + ms
 
 
 static func theme() -> Theme:
@@ -115,6 +133,8 @@ static func bouton(texte_bouton: String, au_clic: Callable, nom := "") -> Button
 	b.text = texte_bouton
 	b.name = nom if nom != "" else texte_bouton.validate_node_name()
 	b.custom_minimum_size = Vector2(250, 48)
+	b.pressed.connect(son_valide)
+	b.focus_entered.connect(son_choix)
 	if au_clic.is_valid():
 		b.pressed.connect(au_clic)
 	# À la souris comme au clavier, un seul bouton est choisi à la fois.

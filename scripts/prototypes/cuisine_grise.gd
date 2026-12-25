@@ -141,6 +141,7 @@ func _ouvrir_frigo(_o: ShadowController) -> void:
 	var contact := ombre.geste_vers(_poignee.global_position)
 	ombre.bloquer_commandes(30.0)   # après le geste, qui fixe sa propre durée
 	await get_tree().create_timer(contact).timeout
+	Son.jouer(&"frigo", _poignee.global_position, -4.0, 0.04)
 	_corps_battant.collision_layer = PHYS_OCCULTEUR
 	var cin := Cinematique.new()
 	cin.name = "CinematiqueFrigo"
@@ -252,7 +253,7 @@ func _ouvrir_placard(_o: ShadowController) -> void:
 	var contact := ombre.geste_vers(_loquet.global_position)
 	ombre.bloquer_commandes(12.0)   # le geste seul rendrait la main plus tôt
 	await get_tree().create_timer(contact).timeout
-	Son.jouer(&"action_cle", _loquet.global_position, -6.0)
+	Son.jouer(&"placard", _loquet.global_position, -6.0, 0.04)
 	_corps_placard.collision_layer = PHYS_OCCULTEUR
 	var t := create_tween()
 	t.tween_property(_porte_placard, "rotation:y", deg_to_rad(176.0), 1.1).set_trans(Tween.TRANS_SINE)
@@ -276,7 +277,6 @@ func _pousser_le_seau() -> void:
 	var contact := ombre.geste_vers(seau.global_position + Vector3.UP * 0.15)
 	ombre.bloquer_commandes(8.0)
 	await get_tree().create_timer(contact).timeout
-	Son.jouer(&"livres_glissent", seau.global_position, -8.0, 0.1)
 	var t := create_tween()
 	t.tween_property(seau, "global_position", to_global(_m(SEAU_DEHORS.x, SEAU_DEHORS.y)), 0.9) \
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -504,6 +504,7 @@ func _poussable(nom: String, ou: Vector2) -> CharacterBody3D:
 ## Le seau : trop loin dans la lumière pour les mains, il se saisit par son ombre.
 func _seau() -> void:
 	seau = _poussable("Seau", SEAU)
+	(seau.get_node("Prise") as Grabbable).son = &"seau"
 	var visuel := _rond("Visuel", SEAU_RAYON, SEAU_HAUTEUR, Color(0.5, 0.53, 0.56), PHYS_OCCULTEUR)
 	seau.add_child(visuel)
 	visuel.position.y = SEAU_HAUTEUR * 0.5

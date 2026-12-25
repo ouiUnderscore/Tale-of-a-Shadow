@@ -1,6 +1,7 @@
 """Sons provisoires de la chambre, synthétisés (aucun échantillon externe).
 
-    python tools/audio/generer_sons.py
+    python tools/audio/generer_sons.py             # seulement ce qui manque
+    python tools/audio/generer_sons.py --refaire   # réécrit aussi les .wav présents
 
 Écrit des WAV mono 16 bits dans assets/audio/. Chaque son peut être remplacé
 par un vrai enregistrement du même nom (.wav, .ogg ou .mp3) : le jeu prend
@@ -8,6 +9,7 @@ le fichier qu'il trouve, voir scripts/audio/son.gd.
 """
 import glob
 import os
+import sys
 import wave
 
 import numpy as np
@@ -73,10 +75,11 @@ def fondu(x, entree=0.002, sortie=0.02):
 
 
 def ecrire(nom, x, crete=0.89):
-    """N'écrase pas un vrai son : si un .mp3 ou .ogg du même nom existe, rien."""
+    """N'écrase pas un vrai son. Un .wav présent peut avoir été choisi à l'écoute
+    (sons_choisis.py) : il n'est réécrit qu'avec --refaire."""
     # Variantes : « pas_3 » est remplacé dès qu'il existe un pas.mp3 ou pas_*.mp3.
     base = nom.rsplit("_", 1)[0] if nom.rsplit("_", 1)[-1].isdigit() else nom
-    for ext in (".mp3", ".ogg"):
+    for ext in (".mp3", ".ogg") if "--refaire" in sys.argv else (".mp3", ".ogg", ".wav"):
         if glob.glob(os.path.join(RACINE, base + ext)) or glob.glob(os.path.join(RACINE, base + "_*" + ext)):
             print(f"{nom} : déjà remplacé ({ext}), ignoré")
             return

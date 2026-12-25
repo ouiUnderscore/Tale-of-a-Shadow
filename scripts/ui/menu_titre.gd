@@ -53,6 +53,7 @@ func _ready() -> void:
 	layer = 9
 	add_to_group(GROUPE)
 	ControlsConfig.load_saved()
+	StyleMenu.taire(800)
 	_construire()
 	_racine.modulate.a = 0.0
 	create_tween().tween_property(_racine, "modulate:a", 1.0, 1.4).set_delay(0.7)
@@ -145,6 +146,11 @@ func _demander(texte: String, oui: Callable) -> void:
 func _aller(page: Control) -> void:
 	if page != _accueil and _accueil.visible:
 		_dernier = get_viewport().gui_get_focus_owner() as Button
+	# Les crédits ont la musique de la fin.
+	if page == _credits:
+		Son.musique(&"fin", 0.0, 2.0)
+	elif _credits.visible:
+		Son.musique(&"chambre", get_parent().get(&"volume_musique") if &"volume_musique" in get_parent() else 0.0, 2.0)
 	for p in _pages:
 		p.visible = p == page
 	var contenu: Control = page.get_meta(&"contenu", page)

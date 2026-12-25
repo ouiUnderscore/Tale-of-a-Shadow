@@ -50,6 +50,7 @@ func _init() -> void:
 	baignoire_x = 1.25
 	buee_indice = 0.0
 	titre = "Salle de bain refaite"
+	musique = &"maison"
 
 
 func _lire(cle: String) -> Variant:
@@ -87,7 +88,6 @@ func _preparer() -> void:
 
 
 func _sortir() -> void:
-	Son.ambiance(&"", 0.0, 1.5)
 	montrer(false)
 
 

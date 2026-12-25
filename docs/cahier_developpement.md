@@ -161,7 +161,7 @@ Une **vraie maison**, cohérente, la nuit, vide : pas de parents, pas de personn
 - **Échelle :** l'ombre paraît minuscule face aux meubles.
 - **Couleurs :** une nuit bleutée ; les lumières artificielles sont chaudes, la lune et les éclairs sont froids.
 - **Décor :** textures réalistes (Poly Haven), objets du quotidien, détails qui racontent la famille absente (photos, bottes, manteaux, jouets).
-- **Le son** compense le noir : ambiance de pluie, robinet, douche, refus, brûlure. Les sons sont **choisis à l'écoute**, sur Freesound, de préférence en CC0, et analysés avant d'entrer dans le jeu (durée, niveau, attaques).
+- **Le son** compense le noir : ambiance de pluie, robinet, douche, refus, brûlure. Les sons sont **choisis à l'écoute**, sur Freesound, de préférence en CC0, et analysés avant d'entrer dans le jeu (durée, niveau, attaques). Chaque lieu a sa musique, chaque chaîne de la télé a son ambiance, et l'oreille est près de l'ombre : on entend ses gestes même quand la caméra est loin.
 
 ---
 

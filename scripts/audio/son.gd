@@ -31,14 +31,14 @@ const BUS_EFFETS := &"Effets"
 ##            morceau tiré au hasard à chaque fois
 ##   boucle   [debut, fin] : partie jouée en boucle (sons longs avec des
 ##            silences ou des à-coups au début et à la fin)
+##   coup     s jouées, prises au hasard, quand une boucle sert en coup isolé
 ## Une clé de variante (« effets/x_2 ») complète la clé du son (« effets/x »).
 ## Niveaux mesurés sur les fichiers des 9 et 10/12/2026 (pic et moyenne),
-## alignés sur les sons provisoires. Les effets courts sont synthétisés
-## (tools/audio/generer_sons.py), déjà à niveau et sans silence : pas de
-## réglage. Restent ici les fichiers d'origine inconnue, à remplacer (voir
-## CREDITS.md).
+## alignés sur les sons provisoires. Les effets courts sont déjà à niveau et sans
+## silence (tools/audio/sons_choisis.py pour les vrais, generer_sons.py pour les
+## synthétisés qui restent) : pas de réglage.
 const REGLAGES := {
-	"effets/glisse_flaque": {"gain": 20.0, "boucle": [0.0, 29.9]},
+	"effets/glisse_flaque": {"gain": 20.0, "boucle": [0.0, 29.9], "coup": 0.9},
 	"effets/brulure": {"gain": 12.0, "boucle": [0.0, 29.9]},
 	"ambiance/chambre_nuit": {"gain": 26.0},
 	"musique/chambre": {"gain": 16.0},
@@ -52,12 +52,24 @@ const REGLAGES := {
 	# douche prend le relais.
 	"ambiance/douche": {"gain": 6.0},
 	"effets/robinet": {"gain": 6.0, "duree": 3.0},
+	# Choisis à l'écoute le 25/12/2026. Les fonds sont à -24 dB, les musiques à
+	# -20 dB (et leur bus à -6) : on les entend à peine sous les gestes.
+	"effets/frigo": {"gain": 2.0},
+	"effets/projecteur": {"gain": 3.0},
+	"ambiance/maison_nuit": {"gain": -9.0},
+	"ambiance/cave": {"gain": -7.0},
+	"ambiance/glouglou": {"gain": -6.0},
+	"musique/maison": {"gain": -9.0},
+	"musique/cave": {"gain": -13.0},
+	"musique/jardin": {"gain": -5.0},
+	"musique/fin": {"gain": -2.0},
 }
 
 static var _instance: Son
 
 var _cache := {}                        # chemin sans extension -> Array[AudioStream]
 var _boucles := {}                      # bus -> AudioStreamPlayer en cours
+var _attente := {}                      # bus -> ce qu'on a demandé avant d'être dans l'arbre
 
 
 static func instance() -> Son:
@@ -98,6 +110,14 @@ static func boucle_effet(nom: StringName) -> Array:
 	return [instance()._en_boucle(flux[0]), reglage(base, flux[0])]
 
 
+## Un son prêt à boucler et son gain (dB), pour BoucleSon ; [null, 0.0] sans fichier.
+static func flux_en_boucle(base: String) -> Array:
+	var flux := instance()._charger(base)
+	if flux.is_empty():
+		return [null, 0.0]
+	return [instance()._en_boucle(flux[0]), float(reglage(base, flux[0]).get("gain", 0.0))]
+
+
 ## Un son en boucle posé dans la pièce (`base`, ex. « ambiance/glouglou ») :
 ## on l'entend plus fort en s'en approchant. Rien (null) s'il n'y a pas
 ## encore de fichier : le jeu reste muet à cet endroit.
@@ -131,6 +151,12 @@ static func reglage(base: String, flux: AudioStream = null) -> Dictionary:
 
 func _init() -> void:
 	_preparer_bus()
+
+
+func _ready() -> void:
+	for bus: StringName in _attente:
+		_boucle.callv([bus] + _attente[bus])
+	_attente.clear()
 
 
 func _exit_tree() -> void:
@@ -183,6 +209,9 @@ func _jouer(nom: StringName, ou: Variant, volume_db: float, variation: float) ->
 		var morceau: Array = (r["decoupes"] as Array).pick_random()
 		debut = morceau[0]
 		duree = morceau[1]
+	if duree <= 0.0 and r.has("coup"):
+		duree = r["coup"]
+		debut = randf_range(r["boucle"][0], r["boucle"][1] - duree)
 	var hauteur := randf_range(1.0 - variation, 1.0 + variation)
 	hauteur *= lerpf(1.0, clampf(Engine.time_scale, 0.25, 1.0), 0.5)
 	var lecteur: Node
@@ -190,6 +219,7 @@ func _jouer(nom: StringName, ou: Variant, volume_db: float, variation: float) ->
 		var l3 := AudioStreamPlayer3D.new()
 		l3.unit_size = 3.0                 # échelle de la pièce : audible à 2-3 m
 		l3.attenuation_filter_cutoff_hz = 12000.0
+		l3.max_db = maxf(3.0, float(r.get("gain", 0.0)))   # un fichier faible doit pouvoir monter
 		lecteur = l3
 	else:
 		lecteur = AudioStreamPlayer.new()
@@ -213,20 +243,24 @@ func _jouer(nom: StringName, ou: Variant, volume_db: float, variation: float) ->
 
 
 func _boucle(bus: StringName, dossier: String, nom: StringName, volume_db: float, duree: float) -> void:
+	if not is_inside_tree():
+		# Seule la dernière demande compte (25/12 : au lancement, deux ambiances
+		# démarraient, et la première ne s'arrêtait plus de toute la partie).
+		_attente[bus] = [dossier, nom, volume_db, duree]
+		return
 	var ancien: AudioStreamPlayer = _boucles.get(bus)
 	var flux: Array = [] if nom == &"" else _charger(dossier + String(nom))
+	volume_db += float(REGLAGES.get(dossier + String(nom), {}).get("gain", 0.0))
 	if ancien and is_instance_valid(ancien) and not flux.is_empty() and ancien.get_meta(&"source", null) == flux[0]:
-		return                                  # déjà en cours
+		# Déjà en cours : il continue, au volume demandé.
+		if not is_equal_approx(ancien.get_meta(&"volume"), volume_db):
+			_fondre(ancien, volume_db, duree)
+		return
 	if ancien and is_instance_valid(ancien):
-		var t := ancien.create_tween()
-		t.tween_property(ancien, "volume_db", -60.0, duree)
-		t.tween_callback(ancien.queue_free)
+		_fondre(ancien, -60.0, duree).tween_callback(ancien.queue_free)
 		_boucles.erase(bus)
 	if flux.is_empty():
 		return
-	if not is_inside_tree():
-		await tree_entered
-	volume_db += float(REGLAGES.get(dossier + String(nom), {}).get("gain", 0.0))
 	var lecteur := AudioStreamPlayer.new()
 	lecteur.stream = _en_boucle(flux[0])
 	lecteur.set_meta(&"source", flux[0])
@@ -234,9 +268,19 @@ func _boucle(bus: StringName, dossier: String, nom: StringName, volume_db: float
 	lecteur.volume_db = -60.0
 	add_child(lecteur)
 	lecteur.play()
-	lecteur.create_tween().tween_property(lecteur, "volume_db", volume_db, duree) \
-			.set_trans(Tween.TRANS_SINE)
+	_fondre(lecteur, volume_db, duree)
 	_boucles[bus] = lecteur
+
+
+## Un seul fondu à la fois par lecteur : le dernier demandé l'emporte.
+func _fondre(lecteur: AudioStreamPlayer, volume_db: float, duree: float) -> Tween:
+	if lecteur.has_meta(&"fondu"):
+		(lecteur.get_meta(&"fondu") as Tween).kill()
+	var t := lecteur.create_tween()
+	t.tween_property(lecteur, "volume_db", volume_db, duree).set_trans(Tween.TRANS_SINE)
+	lecteur.set_meta(&"fondu", t)
+	lecteur.set_meta(&"volume", volume_db)
+	return t
 
 
 ## Une copie du flux qui boucle. Jamais le flux lui-même : il est partagé

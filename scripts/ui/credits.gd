@@ -6,8 +6,22 @@ extends Control
 signal retour
 
 const PARTIES: Array[Array] = [
-	["Sons", "Freesound, licence CC0", ["Framefive", "loganzsound", "brytonentertainment",
-			"liferecorded_archive", "simosco", "Walter_Odington"]],
+	["Sons et musiques", "Freesound, licence CC0", ["Framefive", "loganzsound", "brytonentertainment", "liferecorded_archive", "simosco",
+			"Walter_Odington", "szegvari", "IPaddeh", "qubodup", "Braleven", "JoBot__", "kyles",
+			"Syndicate12", "Vrymaa", "Rudmer_Rotteveel", "bangcorrupt", "dkudos", "dotY21",
+			"RandomRecord19", "Beetlemuse", "BlondPanda", "Les Blachut", "wlabarron", "melle_teich",
+			"colinpoh", "Shamewap", "EricsSoundschmiede", "crashoverride6", "Breviceps", "jackyyang09",
+			"deleted_user_2104797", "Flying_Deer_Fx", "ChristmasKrumble666"]],
+	["", "Freesound, sous licence CC-BY : découpés et mis en boucle pour le jeu", ["Slime Land, par DrMinky (CC-BY 4.0)",
+			"Custom_inque_morphing_burst_sound_01, par Artninja (CC-BY 4.0)",
+			"Looped Rubber-y Stretch, par walllable (CC-BY 4.0)",
+			"UI Error Gentle V03, par zenosounds (CC-BY 4.0)",
+			"Hot Knife Quenched in Water, par Clearwavsound (CC-BY 3.0)",
+			"Magical Airy Transition-Riser, par mikiko850 (CC-BY 4.0)",
+			"gurgle_water_in_pipe.flac, par Zabuhailo (CC-BY 4.0)",
+			"Rain on Windows, Interior, B.wav, par InspectorJ (CC-BY 4.0)",
+			"swing.mp3, par morgantj (CC-BY 4.0)",
+			"Stardust, Minimalist Piano Background Music That Evokes Emotion, par kjartan_abel (CC-BY 4.0)"]],
 	["Textures", "Poly Haven, licence CC0", ["Jenelle van Heerden", "Sergej Majboroda", "Rob Tuytel",
 			"Amal Kumar", "Colormass", "Rico Cilliers", "Charlotte Baglioni", "Dimitrios Savva"]],
 	["Écritures", "", ["Love Ya Like A Sister, par Kimberly Geswein (SIL OFL)", "Schoolbell, par Font Diner (Apache 2.0)"]],
@@ -41,8 +55,10 @@ func _init() -> void:
 	colonne.add_child(StyleMenu.titre("Tale of a Shadow", 64))
 	colonne.add_child(_ligne("Un projet d'école", 28))
 	for partie in PARTIES:
-		colonne.add_child(_vide(54))
-		colonne.add_child(StyleMenu.titre(partie[0], 40))
+		# Sans titre : la suite de la partie d'avant.
+		colonne.add_child(_vide(54 if partie[0] != "" else 24))
+		if partie[0] != "":
+			colonne.add_child(StyleMenu.titre(partie[0], 40))
 		if partie[1] != "":
 			colonne.add_child(_ligne(partie[1], 20, true))
 		colonne.add_child(_vide(6))

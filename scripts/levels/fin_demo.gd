@@ -101,6 +101,7 @@ func jouer(oeil: Vector3, ombre: Node3D = null) -> void:
 	add_child(calque)
 
 	plan = 1
+	Son.musique(&"fin", 0.0, 4.0)
 	var t := create_tween()
 	if corps != Vector3.INF and _ombre:
 		t.tween_property(_noir, "color:a", 1.0, 0.25)
@@ -118,7 +119,9 @@ func jouer(oeil: Vector3, ombre: Node3D = null) -> void:
 	t.tween_property(_noir, "color:a", 0.0, duree_coupe * 0.5)
 	t.parallel().tween_method(_approcher, 0.0, 1.0, duree_oeil)
 	# L'orage s'éloigne pendant que l'image s'éteint.
-	t.parallel().tween_callback(func(): Son.ambiance(&"", 0.0, duree_fondu + noir_tenu)).set_delay(duree_oeil - duree_fondu)
+	t.parallel().tween_callback(func():
+		Son.ambiance(&"", 0.0, duree_fondu + noir_tenu)
+		Son.musique(&"", 0.0, duree_fondu + noir_tenu)).set_delay(duree_oeil - duree_fondu)
 	t.parallel().tween_property(_noir, "color:a", 1.0, duree_fondu).set_trans(Tween.TRANS_SINE).set_delay(duree_oeil - duree_fondu)
 	t.tween_interval(noir_tenu)
 	t.tween_callback(_terminer)
