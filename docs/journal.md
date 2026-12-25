@@ -1363,3 +1363,14 @@ fait, et la correction.
 Elle a aussi annoncé un piège avec le banc près du balai : c'était encore ce défaut de la main, et il a disparu avec lui.
 
 **Le seau.** Tiré au hasard puis lâché, on ne pouvait plus le reprendre : cinq essais sur cinq finissaient par R. Il ne glisse plus que droit vers la lumière, comme le fauteuil du salon. L'IA lui avait d'abord donné 40 cm de course : l'ombre touchait la porte, mais la main ne passait plus. À 28 cm, tiré à fond, il est toujours bien placé.
+
+## 25/12 : les robots au jardin
+
+**La demande.** Apprendre le jardin à la gruge, au relou et à moufles.
+
+**Ce qu'ils ont trouvé.**
+- La gruge : on va à la niche sans toucher à la brouette ni à la balançoire. Dans le noir, on longe la clôture de droite d'abri en abri (l'ombre près de la porte, celle du tronc, celle de la poutre), en 61 s. Le chariot reste obligatoire. À décider : fermer ce chemin ou le garder.
+- Moufles : un avertissement dans « s'étirer », quand la main ressort d'un passage étroit du côté où elle est entrée. Sans effet à l'écran, corrigé.
+- Le relou : 16 états différents, il finit toujours, sans jamais recommencer la pièce.
+
+**Ce que l'IA a mal fait.** Elle avait réglé la durée du noir pour qu'on ne puisse pas courir de la brouette à la niche, sans regarder les autres ombres du jardin. Et le relou a d'abord crié au piège parce qu'il voulait finir de tirer une brouette déjà assez avancée.

@@ -409,8 +409,9 @@ func _tendre(delta: float) -> void:
 	var voulu := ombre.direction_voulue()
 	if guidee:
 		voulu = ((guide - _tete) * Vector3(1, 0, 1) / 0.05).limit_length()
-	elif voulu == Vector3.ZERO and _dans_le_jour() and not _jour_traverse():
-		# Engagée sous une porte, la main finit de passer d'elle-même.
+	elif voulu == Vector3.ZERO and _dans_le_jour() and not _jour_traverse() and _dans_le_jour():
+		# Engagée sous une porte, la main finit de passer d'elle-même. (Revenue du
+		# même côté, `_jour_traverse` vient de l'oublier : d'où le second test.)
 		voulu = ((_tete - _avant_jour) * Vector3(1, 0, 1)).normalized()
 	if not _rail_fini and _explore.avancer(RAIL_BUDGET_US if not _explore.bout_sur() else RAIL_BUDGET_US / 2):
 		_rail_fini = true
