@@ -1351,3 +1351,15 @@ fait, et la correction.
 - La belle-mère photographiait la salle de bain en pleine cinématique et prenait l'ondulation de la flaque pour un changement. Douze photos de référence maintenant (`tools/tests/photos/`), et elle voit bien un pouf effacé.
 
 **À surveiller.** Moufles meurt 5 fois en 6 parties, toujours sur le trajet vers le portemanteau, télé sur la neige.
+
+## 25/12 : les robots à la cuisine
+
+**La demande.** Apprendre la cuisine à la gruge, au relou et à moufles.
+
+**Ce qu'ils ont trouvé.** À l'abri du balai, sur une petite zone (environ une place sur dix), la main étirée glissait vers la porte du frigo et s'y coinçait, alors que l'ombre continuait. Le chemin qui la guide se recalcule maintenant de l'endroit où elle bute : plus aucune place ne la bloque. Ça vaut pour tous les étirements du jeu.
+
+**Ce que l'IA a mal fait.** Elle a d'abord cru que mourir cassait l'étirement : les échecs venaient tous après une mort. En mesurant, c'était seulement la place où l'on se remet, à 3 cm près.
+
+Elle a aussi annoncé un piège avec le banc près du balai : c'était encore ce défaut de la main, et il a disparu avec lui.
+
+**À décider.** Le seau tiré au hasard, puis lâché : dans les cinq essais mesurés, le robot n'a pas pu le reprendre et a dû recommencer (R).
