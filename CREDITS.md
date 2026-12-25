@@ -134,6 +134,12 @@ Créées pour le jeu, sans source externe : `carreaux_ciment_*` (sol de la cuisi
 
 Les textures de `blender/textures/teintes/` sont des copies teintées de ces textures, produites par `tools/blender/couloir.py` (`image_teintee`) : même licence que leur original.
 
+## Logo
+
+| Fichier | Auteur | Origine | Licence |
+|---|---|---|---|
+| `assets/ui/logo_ubo.png` (crédits du jeu et fin de la bande-annonce, passé en crème) | Université de Bretagne Occidentale | fichier d'un ancien projet du même cursus | marque de l'université : pour signer un projet étudiant de l'UBO seulement |
+
 ## Outils (addons Godot)
 
 | Dossier | Auteur | Lien | Licence |

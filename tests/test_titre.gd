@@ -53,6 +53,13 @@ func _run() -> void:
 	var page := _page_credits(menu)
 	_check(page.is_visible_in_tree(), "Crédits ouverts")
 	_verifier_credits()
+	var logo := page.find_child("Logo", true, false) as TextureRect
+	var ecrits := page.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	var bas := logo.get_global_rect().end.y if logo else INF
+	# Sans fenêtre, l'écran du test est plus haut que celui du jeu ; le bouton Retour prend le bas.
+	var visible := int(ProjectSettings.get_setting("display/window/size/viewport_height")) - 96
+	_check(PageCredits.PROJET in ecrits and PageCredits.NOMS in ecrits and bas < visible,
+			"le projet, les noms et le logo se voient dès l'ouverture (bas du logo %.0f sur %.0f)" % [bas, visible])
 	await _touche(KEY_ESCAPE)
 
 	await _cliquer(menu, "Pieces")
@@ -137,7 +144,7 @@ func _run() -> void:
 
 ## Chaque auteur de CREDITS.md est cité à l'écran.
 func _verifier_credits() -> void:
-	var cites := ""
+	var cites := PageCredits.ECOLE + " "
 	for partie in PageCredits.PARTIES:
 		cites += partie[0] + " " + partie[1] + " " + " ".join(PackedStringArray(partie[2])) + " "
 	var manque: Array[String] = []

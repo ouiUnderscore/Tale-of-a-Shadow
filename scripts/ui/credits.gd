@@ -5,6 +5,12 @@ extends Control
 
 signal retour
 
+const PROJET := "Projet de M2 TILL-A"
+const NOMS := "Kévin Tambon  ·  Clément Mabileau  ·  Émilie Zammit"
+const ECOLE := "Université de Bretagne Occidentale"
+## Blanc sur fond transparent : il prend la couleur de l'écriture.
+const LOGO := preload("res://assets/ui/logo_ubo.png")
+
 const PARTIES: Array[Array] = [
 	["Sons et musiques", "Freesound, licence CC0", ["Framefive", "loganzsound", "brytonentertainment", "liferecorded_archive", "simosco",
 			"Walter_Odington", "szegvari", "IPaddeh", "qubodup", "Braleven", "JoBot__", "kyles",
@@ -51,9 +57,13 @@ func _init() -> void:
 	colonne.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	colonne.add_theme_constant_override(&"separation", 6)
 	_defile.add_child(colonne)
-	colonne.add_child(_vide(200))
+	colonne.add_child(_vide(120))
 	colonne.add_child(StyleMenu.titre("Tale of a Shadow", 64))
-	colonne.add_child(_ligne("Un projet d'école", 28))
+	colonne.add_child(_vide(10))
+	colonne.add_child(_ligne(PROJET, 34))
+	colonne.add_child(_ligne(NOMS, 28))
+	colonne.add_child(_vide(18))
+	colonne.add_child(_logo())
 	for partie in PARTIES:
 		# Sans titre : la suite de la partie d'avant.
 		colonne.add_child(_vide(54 if partie[0] != "" else 24))
@@ -107,6 +117,18 @@ func _vide(hauteur: float) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(0, hauteur)
 	return c
+
+
+func _logo() -> TextureRect:
+	var image := TextureRect.new()
+	image.name = "Logo"
+	image.texture = LOGO
+	image.modulate = StyleMenu.CRAIE
+	image.accessibility_name = ECOLE
+	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	image.custom_minimum_size = Vector2(260, 111)
+	return image
 
 
 func _ligne(contenu: String, taille: int, pale := false) -> Label:
