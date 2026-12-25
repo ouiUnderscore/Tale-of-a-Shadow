@@ -230,6 +230,22 @@ func _run() -> void:
 	_piece.appliquer(0.2)
 	await _etirer()
 	_check(not _dehors and _ombre.global_position.z > -11.5, "sans rouler le chariot, l'ombre de la niche ne mène pas au portillon (z %.1f)" % _ombre.global_position.z)
+	# La main ne se glisse pas entre les piquets, d'un bout à l'autre de la clôture.
+	var trous := 0
+	for k in 380:
+		var x := 0.02 + 0.03 * k
+		if x > 2.5 and x < 3.5:
+			continue
+		var rayon := PhysicsRayQueryParameters3D.create(Vector3(x, 0.05, -10.95), Vector3(x, 0.05, -12.4), 0xFFFFFFFF)
+		trous += 1 if _niveau.get_world_3d().direct_space_state.intersect_ray(rayon).is_empty() else 0
+	_check(trous == 0, "la clôture est pleine au pied, sauf au portillon (%d trou(s))" % trous)
+	# Entre la brouette et la balançoire, rien ne sert de relais : on irait à la
+	# niche sans tirer la brouette (tools/tests/gruge_jardin.gd).
+	_piece.appliquer(T_PROJECTEUR)
+	await _frames(3)
+	for relais: Vector3 in [Vector3(10.9, 0.0, -4.6), Vector3(8.8, 0.0, -4.9), Vector3(7.7, 0.0, -4.9), Vector3(10.1, 0.0, -7.0), Vector3(2.4, 0.0, -3.5)]:
+		var recue: float = (_ombre.get_node("LightSensor") as LightSensor).measure_at(relais)
+		_check(recue > _ombre.seuil_brulure, "pas d'abri en %s (lumière %.2f)" % [relais, recue])
 
 	# --- La sortie mène à la forêt ; le hall mène ici ---
 	_check(_sortie.scene_suivante.ends_with("foret.tscn") and _sortie.flaque_seulement,

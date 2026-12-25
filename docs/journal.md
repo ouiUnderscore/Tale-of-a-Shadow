@@ -1369,8 +1369,10 @@ Elle a aussi annoncé un piège avec le banc près du balai : c'était encore ce
 **La demande.** Apprendre le jardin à la gruge, au relou et à moufles.
 
 **Ce qu'ils ont trouvé.**
-- La gruge : on va à la niche sans toucher à la brouette ni à la balançoire. Dans le noir, on longe la clôture de droite d'abri en abri (l'ombre près de la porte, celle du tronc, celle de la poutre), en 61 s. Le chariot reste obligatoire. À décider : fermer ce chemin ou le garder.
+- La gruge : on va à la niche sans toucher à la brouette ni à la balançoire. Dans le noir, on longe la clôture de droite d'abri en abri (l'ombre près de la porte, celle du tronc, celle de la poutre), en 61 s. Fermé, voir plus bas.
 - Moufles : un avertissement dans « s'étirer », quand la main ressort d'un passage étroit du côté où elle est entrée. Sans effet à l'écran, corrigé.
 - Le relou : 16 états différents, il finit toujours, sans jamais recommencer la pièce.
 
 **Ce que l'IA a mal fait.** Elle avait réglé la durée du noir pour qu'on ne puisse pas courir de la brouette à la niche, sans regarder les autres ombres du jardin. Et le relou a d'abord crié au piège parce qu'il voulait finir de tirer une brouette déjà assez avancée.
+
+**Les raccourcis fermés.** L'arbre est contre la palissade, près de la façade ; les sièges de la balançoire pendent à une seule corde, de chant ; ses tubes sont plus fins ; le ballon est plus loin de la brouette. En rejouant, la gruge a trouvé pire : la main étirée passait entre les piquets de la clôture, et on sortait sans le chariot. Une planche pleine court maintenant au pied, sauf au portillon. Il ne reste que l'ombre d'un tube, où il faudrait s'arrêter au centimètre près.

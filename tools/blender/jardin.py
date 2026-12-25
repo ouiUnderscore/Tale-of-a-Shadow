@@ -87,7 +87,7 @@ VISE_PROJECTEUR = V((4.2, 7.5, 0.0))
 ENERGIE_PROJECTEUR = 40.0
 # Ce qui fait de l'ombre, du perron au portillon.
 BALANCOIRE = V((8.25, 4.45, 0.0))          # centre du portique (barre le long de x)
-TUBE_PORTIQUE = 0.022                      # rayon des tubes : leur ombre doit rester plus fine que la flaque
+TUBE_PORTIQUE = 0.016                      # rayon des tubes : leur ombre doit rester plus fine que la flaque
 BROUETTE = V((7.2, 2.59, 0.0))              # le premier abri ; tirée de 55 cm vers le portique, un de ses pieds est dans son ombre
 NAIN = V((8.8, 8.0, 0.0))
 NICHE = V((4.8, 8.11, 0.0))                # la niche du chien, dans l'axe du portillon : son ombre s'arrête 1,5 m avant ; ouverte vers la maison
@@ -102,7 +102,7 @@ SAPINS = [(-5.5, 16.5, 9), (-3.4, 14.6, 7.5), (-1.2, 16.8, 9.5), (1.1, 14.9, 7),
           (4.4, 21.8, 6.0), (10.2, 20.6, 11.5), (13.4, 20.4, 11),
           (13.2, 11.4, 6.5), (15.0, 8.6, 8.5), (13.4, 6.4, 5.5), (15.6, 4.6, 7.5), (13.6, 1.6, 6.5), (16.6, 0.8, 9), (17.0, 11.6, 9.5)]
 X_PALISSADE = 11.4                         # celle du voisin, à droite : elle ferme le jardin
-ARBRE = V((10.6, 4.0, 0.0))                 # sa branche passe devant le détecteur
+ARBRE = V((10.9, 3.0, 0.0))                 # sa branche passe devant le détecteur ; contre la palissade, son ombre ne sert pas de relais vers le fond
 # Les éclairs : depuis la forêt, haut, un peu de la droite ; les choses
 # jettent une ombre courte vers la maison.
 DIR_ECLAIR = V((-0.25, -0.55, -0.8))
@@ -449,25 +449,32 @@ def facade(M):
 def balancoire(M):
     """Le portique de la balançoire : deux A en tubes d'acier, une poutre de bois.
     Au projecteur, l'ombre d'un tube est plus étroite que la flaque : il faut
-    s'étirer pour la suivre. Celle de la poutre est assez large pour s'y poser."""
+    s'étirer pour la suivre. Celle de la poutre est assez large pour s'y poser.
+    En haut, les tubes prennent la poutre de part et d'autre : réunis, ils
+    faisaient un relais au milieu de la pelouse (la gruge y passait)."""
     c = BALANCOIRE
     demi, h, ecart, e, r = 1.1, 2.1, 0.75, 0.14, TUBE_PORTIQUE
     bm = bmesh.new()
     for sx in (-demi, demi):
         haut = c + V((sx, 0.0, h))
         for sy in (-ecart, ecart):
-            tige(bm, [c + V((sx, sy, 0.0)) + (c + V((sx, sy, 0.0)) - haut) * 0.04, haut], r, r, 10)   # planté dans le sol
-        cylindre(bm, c + V((sx, 0.0, h)), 0.085, 0.085, 0.1, rot=orienter(V((1, 0, 0))), seg=12)      # le manchon
+            cote = haut + V((0.0, math.copysign(e / 2 + r, sy), 0.0))
+            tige(bm, [c + V((sx, sy, 0.0)) + (c + V((sx, sy, 0.0)) - cote) * 0.04, cote], r, r, 10)   # planté dans le sol
+        cylindre(bm, haut, 0.012, 0.012, e + 4 * r, rot=orienter(V((0, 1, 0))), seg=8)                # le boulon
     objet("SET_Balancoire_Pieds", bm, [M["metal_vert"]], lisse=True)
     bm = bmesh.new()
     boite(bm, c + V((0.0, 0.0, h)), (2 * demi + 0.3, e, e))
     objet("SET_Balancoire_Portique", bm, [M["bois_gris"]])
     cordes, planches = bmesh.new(), bmesh.new()
-    for (sx, penche) in ((-0.5, 0.0), (0.5, 0.09)):                          # l'une pend de travers
-        for dx in (-0.2, 0.2):
-            tige(cordes, [c + V((sx + dx, 0.0, h - 0.06)), c + V((sx + dx, 0.0, 0.43 + penche * dx / 0.2))], 0.008, 0.008, 6)
-            ellipsoide(cordes, c + V((sx + dx, 0.0, 0.42 + penche * dx / 0.2)), (0.018, 0.018, 0.018), seg=8, anneaux=5)
-        boite(planches, c + V((sx, 0.0, 0.445)), (0.48, 0.18, 0.026), rot=Matrix.Rotation(-math.atan2(penche, 0.2), 4, "Y"))
+    # La tempête a rompu une corde à chaque siège : la planche pend à l'autre, de
+    # chant vers le projecteur. À plat, son ombre abritait la flaque.
+    for (sx, tenue, bas, reste, penche) in ((-0.5, -0.2, 0.36, 0.55, 3.0), (0.5, 0.2, 0.44, 0.3, -4.0)):
+        noeud = c + V((sx + tenue, 0.0, bas + 0.46))
+        tige(cordes, [c + V((sx + tenue, 0.0, h - 0.06)), noeud], 0.008, 0.008, 6)
+        ellipsoide(cordes, noeud, (0.018, 0.018, 0.018), seg=8, anneaux=5)
+        tige(cordes, [c + V((sx - tenue, 0.0, h - 0.06)), c + V((sx - tenue + 0.03, 0.02, h - 0.06 - reste))], 0.008, 0.005, 6)
+        rot = Matrix.Rotation(math.radians(penche), 4, "Y")
+        boite(planches, noeud + rot @ V((0.0, 0.0, -0.22)), (0.026, 0.18, 0.48), rot=rot)
     objet("SET_Balancoire_Cordes", cordes, [M["M_Plinthe"]], lisse=True)
     objet("SET_Balancoire_Sieges", planches, [M["rouge"]])
 
@@ -601,8 +608,8 @@ def jeux(M):
     boite(bleu, c + V((0.275, 0.37, 0.085)), (0.09, 0.13, 0.014), rot=Matrix.Rotation(0.4, 4, "Z"))
     objet("SET_Bac_Seau", rouge, [M["rouge"]], lisse=True, sans_collision=1)
     objet("SET_Bac_Pelle", bleu, [M["nain_bleu"]], lisse=True, sans_collision=1)
-    bm = bmesh.new()                                                            # un ballon perdu dans l'herbe
-    ellipsoide(bm, V((2.7, 3.35, 0.115)), (0.115, 0.115, 0.115), seg=20, anneaux=14)
+    bm = bmesh.new()                                                            # un ballon perdu dans l'herbe, trop loin de la brouette pour servir de relais
+    ellipsoide(bm, V((1.0, 3.5, 0.115)), (0.115, 0.115, 0.115), seg=20, anneaux=14)
     objet("SET_Ballon", bm, [M["ballon"]], lisse=True)
 
 
@@ -805,6 +812,8 @@ def cloture(M):
             piquet(bm, x, 0.0, h + hasard.uniform(-0.03, 0.03), hasard.gauss(0, 0.02))
         for z in (0.3, h - 0.25):
             boite(bm, V(((xa + xb) / 2, y - 0.03, z)), (xb - xa, 0.025, 0.07))
+        # Au pied, une planche pleine : la main étirée passait entre les piquets.
+        boite(bm, V(((xa + xb) / 2, y - 0.03, 0.05)), (xb - xa, 0.025, 0.2))
     objet("SET_Cloture", bm, [M["cloture"]])
     piliers, chapeaux = bmesh.new(), bmesh.new()
     for x in (a - 0.05, b + 0.05):

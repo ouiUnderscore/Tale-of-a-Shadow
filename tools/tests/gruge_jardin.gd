@@ -7,9 +7,6 @@ extends "res://tools/tests/jardin_joue.gd"
 ## (graine ; secondes réelles)
 
 const PAS := 0.1
-## Par la clôture de droite : l'ombre du banc, celle du tronc, celle de la poutre.
-const PAR_LA_CLOTURE: Array[Vector3] = [
-	Vector3(9.6, 0, -1.5), Vector3(10.9, 0, -4.6), Vector3(9.6, 0, -8.4), NICHE]
 
 var _abris := {}               # case -> vrai
 var _ilots: Array = []         # listes de cases d'un même abri
@@ -25,8 +22,7 @@ func _run() -> void:
 	await preparer()
 	var chaine := await _carte_des_abris()
 	print("      %d abris ; en courant du perron, on en atteint %d, au plus loin z %.1f (la niche est à %.1f)" % [_ilots.size(), chaine.size(), _fond(chaine), NICHE.z])
-	print("      sans la brouette, le plus long bond jusqu'à la niche fait %.1f m (on en court 4 dans un noir)" % _plus_long_bond())
-	await _suivre(PAR_LA_CLOTURE)
+	await _jouer_le_meilleur_trajet()
 	while Time.get_ticks_msec() < fin:
 		var x := alea.randf()
 		var ilot: Array = _ilots[chaine[alea.randi() % chaine.size()]]
@@ -81,29 +77,30 @@ func _carte_des_abris() -> Array[int]:
 					vus[k + d] = true
 					file.append(k + d)
 		_ilots.append(ilot)
-	# À vol d'oiseau, donc plutôt trop généreux : l'essai joué tranchera.
-	var portee: float = 0.8 * (_piece.periode - _piece.duree_projecteur) + 0.3
+	# Mesuré : 4,4 m passent dans un noir, 4,8 m jamais. Moins de 3 cases : un fil.
+	var portee: float = 0.85 * (_piece.periode - _piece.duree_projecteur)
 	var atteints: Array[int] = []
 	for k in _ilots.size():
-		if _ecart(_ilots[k], [_case(PORTE)]) < portee:
+		if _ilots[k].size() >= 3 and _ecart(_ilots[k], [_case(PORTE)]) < portee:
 			atteints.append(k)
 	var i := 0
 	while i < atteints.size():
 		for k in _ilots.size():
-			if not k in atteints and _ecart(_ilots[k], _ilots[atteints[i]]) < portee:
+			if _ilots[k].size() >= 3 and not k in atteints and _ecart(_ilots[k], _ilots[atteints[i]]) < portee:
 				atteints.append(k)
 		i += 1
 	return atteints
 
 
 ## De la porte à la niche d'abri en abri (3 cases au moins : on doit pouvoir s'y
-## poser) : le trajet dont le plus long bond est le plus court.
-func _plus_long_bond() -> float:
+## poser), le trajet dont le plus long bond est le plus court : [[départ, arrivée], …].
+func _meilleur_trajet() -> Array:
 	var lieux: Array = [[_case(PORTE)]]
 	for ilot: Array in _ilots:
 		if ilot.size() >= 3:
 			lieux.append(ilot)
 	var cout := {0: 0.0}
+	var avant := {}
 	var fait := {}
 	while true:
 		var m := -1
@@ -111,28 +108,50 @@ func _plus_long_bond() -> float:
 			if not k in fait and (m < 0 or cout[k] < cout[m]):
 				m = k
 		if m < 0:
-			return INF
+			return []
 		if m > 0 and _ecart(lieux[m], [_case(NICHE)]) < 0.16:
-			return cout[m]
+			var bonds: Array = []
+			while m != 0:
+				bonds.push_front(_plus_proches(lieux[avant[m]], lieux[m]))
+				m = avant[m]
+			return bonds
 		fait[m] = true
 		for k in lieux.size():
 			if not k in fait:
-				cout[k] = minf(cout.get(k, INF), maxf(cout[m], _ecart(lieux[m], lieux[k])))
-	return INF
+				var c := maxf(cout[m], _ecart(lieux[m], lieux[k]))
+				if c < cout.get(k, INF):
+					cout[k] = c
+					avant[k] = m
+	return []
 
 
-## Un trajet joué d'un bout à l'autre, un bond par noir.
-func _suivre(trajet: Array[Vector3]) -> void:
-	await _remettre()
-	await _poser_au(PORTE, _piece.duree_projecteur + 0.02)
-	var debut := Engine.get_physics_frames()
-	for but in trajet:
-		await _courir(but)
-		await _attendre_cycle(3.0)
-		if _morte:
-			return
-	if _loin_de(NICHE) < 0.4:
-		_noter("à la niche d'abri en abri, par la clôture, sans la brouette", "en %.0f s de jeu" % ((Engine.get_physics_frames() - debut) / 60.0))
+func _plus_proches(a: Array, b: Array) -> Array:
+	var r := INF
+	var paire: Array = []
+	for p: Vector2i in a:
+		for q: Vector2i in b:
+			if Vector2(p - q).length() < r:
+				r = Vector2(p - q).length()
+				paire = [_place(p), _place(q)]
+	return paire
+
+
+## Chaque bond part du bord de l'abri à l'instant du noir : on ne fait pas mieux.
+func _jouer_le_meilleur_trajet() -> void:
+	var passe := true
+	for bond: Array in _meilleur_trajet():
+		var reussis := 0
+		for essai in 3:
+			await _remettre()
+			await _poser_au(bond[0], _piece.duree_projecteur + 0.02)
+			await _courir(bond[1])
+			await _attendre_cycle(3.0)
+			reussis += 0 if _morte or _loin_de(bond[1]) > 0.3 else 1
+		print("      sans la brouette : bond de %.1f m, de %s à %s, réussi %d fois sur 3" % [bond[0].distance_to(bond[1]),
+				bond[0].snapped(Vector3.ONE * 0.1), bond[1].snapped(Vector3.ONE * 0.1), reussis])
+		passe = passe and reussis > 0
+	if passe:
+		_noter("à la niche d'abri en abri, sans la brouette", "tous les bonds réussis")
 
 
 func _ecart(a: Array, b: Array) -> float:
@@ -154,8 +173,12 @@ func _fond(ilots: Array[int]) -> float:
 ## D'un abri, dans le noir, vers l'abri suivant le plus près de la niche.
 func _courir_loin(depart: Vector2i) -> void:
 	_essais["courir"] += 1
-	var p := _place(depart)
-	await _poser_au(p, _piece.duree_projecteur + 0.02)
+	# Personne ne s'arrête au centimètre près : l'ombre d'un tube n'est pas un abri.
+	var p := _place(depart) + Vector3(0.02 * signf(alea.randf() - 0.5), 0, 0)
+	await _poser_au(p, 0.1)              # tient-on vraiment là, projecteur allumé ?
+	await _attendre_cycle(_piece.duree_projecteur + 0.02)
+	if _morte:
+		return
 	var but := NICHE
 	if alea.randf() < 0.4:
 		var ilot: Array = _ilots[alea.randi() % _ilots.size()]
