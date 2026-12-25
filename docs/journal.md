@@ -1407,3 +1407,7 @@ Elle a aussi annoncé un piège avec le banc près du balai : c'était encore ce
 - Elles étaient aussi presque inaudibles : le lecteur plafonnait le volume qu'on leur ajoutait. La brûlure, qui prévient du danger, passe de 12 à 20 dB plus fort.
 - Au premier lancement, deux ambiances partaient ensemble et la première ne s'arrêtait plus.
 - On écoutait depuis la caméra : au jardin, à presque 12 m, les gestes de l'ombre ne s'entendaient plus. L'oreille est maintenant près de l'ombre.
+
+**La deuxième page : les derniers sons fabriqués.** Dix cartes. Six sons choisis ; pour les livres et la lampe, aucun ne convenait : « j'avais fait une première version avec des sons que j'avais choisis à la main, reprends-les ». Ils étaient dans l'historique du dépôt, retirés le 11/12.
+
+**Ce que l'IA avait mal fait.** Le 11/12, elle avait remplacé ces sons par des sons synthétisés parce que leur origine n'était pas notée, au lieu de demander d'où ils venaient. Ils sont revenus avec leurs réglages d'alors, notés « origine inconnue » dans les crédits. Et le nouveau coup de la poussée, qui frappe tout de suite, partait 0,4 s avant que les mains touchent les livres : il part maintenant au contact.

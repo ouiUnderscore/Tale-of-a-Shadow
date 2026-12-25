@@ -6,6 +6,7 @@ extends SceneTree
 
 const MAISON := "res://scenes/prototypes/salon_refonte.tscn"
 const JARDIN := "res://scenes/levels/jardin.tscn"
+const CUISINE := "res://scenes/prototypes/cuisine_refonte.tscn"
 
 var _failures := 0
 var _niveau: Node
@@ -22,7 +23,9 @@ func _run() -> void:
 	_credits()
 	await _coups()
 	await _depart()
+	_chambre()
 	await _maison()
+	await _cuisine()
 	await _jardin()
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
 	quit(0 if _failures == 0 else 1)
@@ -146,6 +149,25 @@ func _maison() -> void:
 	for l: AudioStreamPlayer3D in [sons._glisse, sons._brulure]:
 		bride = bride or l.max_db < float(l.get_meta(&"gain"))
 	_check(not bride, "la glisse et la brûlure, très faibles, ne sont pas bridées")
+
+
+## Les livres et la lampe : les sons d'origine, avec leurs découpes.
+func _chambre() -> void:
+	var bons := true
+	for nom in ["livre_choc", "lampe_choc", "lampe_gresille"]:
+		var flux := Son.instance()._charger("effets/" + nom)
+		bons = bons and flux.size() == 1 and flux[0] is AudioStreamMP3
+	_check(bons, "la chambre : les livres et la lampe ont leurs sons d'origine")
+
+
+func _cuisine() -> void:
+	await _ouvrir(CUISINE)
+	var robinet: Node3D = _niveau.get_node("Piece").robinet
+	if not robinet.ouvert:
+		_check(robinet._coule.niveau == 0.0, "robinet fermé : pas d'eau")
+		robinet.ouvrir()
+	await _images(150)
+	_check(robinet._coule.niveau > 0.9 and robinet._coule.playing, "robinet ouvert : l'eau coule, et on l'entend")
 
 
 func _jardin() -> void:

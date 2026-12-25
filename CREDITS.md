@@ -10,15 +10,7 @@ Générés par `tools/audio/generer_sons.py`, sans échantillon externe : aucune
 
 | Fichier |
 |---|
-| `assets/audio/effets/action_cle.wav` |
-| `assets/audio/effets/elan.wav` |
-| `assets/audio/effets/lampe_choc.wav` |
-| `assets/audio/effets/lampe_gresille.wav` |
-| `assets/audio/effets/livre_choc_1.wav` à `_4.wav` |
 | `assets/audio/effets/livres_glissent.wav` |
-| `assets/audio/effets/saut_humain.wav` |
-| `assets/audio/effets/separation.wav` |
-| `assets/audio/effets/tonnerre_loin.wav` |
 
 ### À remplacer : origine inconnue
 Ces fichiers ont été ajoutés sans trace de leur source, et sans métadonnées. Leur licence est donc inconnue : ils ne doivent pas rester dans une version publiée. À remplacer par des sons CC0 ou CC-BY (Freesound) ou par des sons synthétisés, sous le même nom. Le générateur sait déjà produire une version de chacun : il suffit de retirer le `.mp3`.
@@ -29,6 +21,9 @@ Ces fichiers ont été ajoutés sans trace de leur source, et sans métadonnées
 | `assets/audio/musique/chambre.mp3` | musique de la chambre (le générateur n'en fait pas) |
 | `assets/audio/effets/brulure.mp3` | brûlure dans la lumière (boucle) |
 | `assets/audio/effets/glisse_flaque.mp3` | glissade de la flaque (boucle) |
+| `assets/audio/effets/livre_choc.mp3` | chute des livres (repris le 25/12/2026, préféré à l'écoute) |
+| `assets/audio/effets/lampe_choc.mp3` | chute de la lampe (repris le 25/12/2026, préféré à l'écoute) |
+| `assets/audio/effets/lampe_gresille.mp3` | grésillement de la lampe (repris le 25/12/2026, préféré à l'écoute) |
 
 ### Sous licence libre
 Choisis à l'écoute le 16/12/2026 parmi des candidats Freesound (licence vérifiée par l'API), importés par `tools/audio/importer_freesound.py`. Pour l'instant, ce sont les extraits HQ (mp3 128 kbit/s, convertis en .ogg) ; ils seront remplacés par les fichiers d'origine, sous le même nom.
@@ -85,6 +80,12 @@ Choisis à l'écoute le 25/12/2026, trois propositions par son (licence vérifi�
 | `assets/audio/musique/cave.ogg` | Ghost Music Box BGM (Rev. 1) | ChristmasKrumble666 | https://freesound.org/people/ChristmasKrumble666/sounds/753583/ | CC0 |
 | `assets/audio/musique/jardin.ogg` | Dark Sad Mood Orchestra Synth Strings Drone Dramatic Thriller Cinematic Music Surround.wav | szegvari | https://freesound.org/people/szegvari/sounds/610534/ | CC0 |
 | `assets/audio/musique/fin.ogg` | Stardust, Minimalist Piano Background Music That Evokes Emotion | kjartan_abel | https://freesound.org/people/kjartan_abel/sounds/546087/ | CC-BY 4.0 |
+| `assets/audio/effets/elan.wav` | Jacket/Cloth Rustle 1 | brandondelehoy | https://freesound.org/people/brandondelehoy/sounds/494791/ | CC0 |
+| `assets/audio/effets/saut_humain.wav` | Clothes Shaking Movement 4_13 | Joao_Janz | https://freesound.org/people/Joao_Janz/sounds/493424/ | CC0 |
+| `assets/audio/effets/action_cle.ogg` | Soft Cinematic Impact | Rizzard | https://freesound.org/people/Rizzard/sounds/560156/ | CC0 |
+| `assets/audio/effets/tonnerre_loin.ogg` | Distant Thunder 3 | Fission9 | https://freesound.org/people/Fission9/sounds/581124/ | CC0 |
+| `assets/audio/effets/separation.ogg` | Blackhole Inhale | zenosounds | https://freesound.org/people/zenosounds/sounds/877689/ | CC-BY 4.0 |
+| `assets/audio/ambiance/robinet_coule.ogg` | Kitchen Faucet / Water Tap / Running Water Sound | olehenriksen | https://freesound.org/people/olehenriksen/sounds/771248/ | CC0 |
 
 ## Polices
 

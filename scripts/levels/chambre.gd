@@ -330,10 +330,10 @@ func _renverser_pile(ombre_qui_pousse: ShadowController = null) -> void:
 			Son.jouer(&"elan", ombre_qui_pousse.global_position, -6.0)
 			if mise_en_scene:
 				cin = _ouvrir_cinematique_poussee(ombre_qui_pousse)
-				# Calé sur le contact : souffle qui monte, coup, notes.
-				Son.jouer(&"action_cle", null, -3.0, 0.0)
 		await get_tree().create_timer(contact_poussee, true, true).timeout
 	if cin:
+		# Le coup part au contact, avant le ralenti (qui le rendrait plus grave).
+		Son.jouer(&"action_cle", null, -3.0, 0.0)
 		cin.impact(0.08, 0.3, 0.5)
 	Son.jouer(&"livres_glissent", _base_pile + Vector3.UP * 0.1)
 	_faire_basculer_pile()

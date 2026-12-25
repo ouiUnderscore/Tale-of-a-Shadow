@@ -24,6 +24,9 @@ CIBLE = {COUP: -16.0, PAS: -16.0, BOUCLE: -22.0, FOND: -24.0, MUSIQUE: -20.0}
 #   duree   : on ne garde que le début (la porte du placard se refermait ensuite)
 #   coupe   : s ôtées à la fin (un bruit de main sur le micro)
 #   serre   : les silences au milieu sont ôtés (la boucle s'entend tant qu'on pousse)
+#   debut   : où commence le passage entendu sur la page (sinon, retrouvé tout seul)
+#   fondu   : s de fondu à la fin d'un coup
+#   large   : gardé en stéréo et compressé (un son qui n'est pas placé dans la pièce)
 SONS = {
     "effets/pas": (514146, PAS), "effets/atterrissage_humain": (422857, COUP),
     "effets/saut_flaque": (751342, COUP), "effets/atterrissage_flaque": (167075, COUP),
@@ -41,6 +44,12 @@ SONS = {
     "effets/balancoire": (60610, BOUCLE), "effets/menu_choix": (476840, COUP), "effets/menu_valide": (166322, COUP),
     "musique/maison": (369405, MUSIQUE, {"silence": 5.0}), "musique/cave": (753583, MUSIQUE, {"silence": 3.0}),
     "musique/jardin": (610534, MUSIQUE, {"silence": 1.0}), "musique/fin": (546087, MUSIQUE, {"silence": 2.0}),
+    # Deuxième page : les derniers sons fabriqués, et l'eau du robinet.
+    "effets/elan": (494791, COUP, {"debut": 0.14, "duree": 0.43}), "effets/saut_humain": (493424, COUP, {"debut": 0.27, "duree": 0.32}),
+    "effets/action_cle": (560156, COUP, {"debut": 0.0, "duree": 3.95, "fondu": 1.2, "large": True}),
+    "effets/tonnerre_loin": (581124, COUP, {"debut": 0.46, "duree": 6.86, "fondu": 2.5, "large": True}),
+    "effets/separation": (877689, COUP, {"debut": 0.0, "duree": 2.05, "fondu": 0.8, "large": True}),
+    "ambiance/robinet_coule": (771248, FOND, {"debut": 2.47, "duree": 16.5}),
 }
 H = 1024
 
@@ -177,7 +186,7 @@ def main():
         reglages = reste[0] if reste else {}
         son, f = fiche(ident)
         y, sr = sf.read(son, always_2d=True, dtype="float64")
-        if genre in (COUP, BOUCLE, PAS):
+        if genre in (COUP, BOUCLE, PAS) and not reglages.get("large"):
             y = y.mean(1, keepdims=True)        # placé dans la pièce : une seule voie
         if genre == PAS:
             for k, z in enumerate(decouper_les_pas(y, sr), 1):
@@ -186,26 +195,28 @@ def main():
                 print(f"{nom}_{k}.wav {len(z) / sr:.2f} s, {niveau(z):.0f} dB")
         else:
             i0, i1 = passage(y.mean(1), sr, genre)
+            if "debut" in reglages:
+                i0, i1 = int(reglages["debut"] * sr), len(y)
             i1 = min(i1 - int(reglages.get("coupe", 0.0) * sr), i0 + int(reglages.get("duree", 1e4) * sr))
             z = y[i0:i1].copy()
             if reglages.get("serre"):
                 z = sans_silences(z, sr)
             z = au_volume(z, CIBLE[genre])
             if genre == COUP:
-                z = bords(z, sr, 0.003, 0.06)
+                z = bords(z, sr, 0.003, reglages.get("fondu", 0.06))
             elif genre == MUSIQUE:
                 silence = reglages.get("silence", 0.0)
                 z = bords(z, sr, 0.01, 1.5 if silence else 0.01)
                 z = np.concatenate([z, np.zeros((int(silence * sr), z.shape[1]))])
             else:
                 z = boucler(z, sr, 1.5 if genre == FOND else 0.25)
-            cible = nom + (".wav" if genre == COUP else ".ogg")
+            cible = nom + (".wav" if genre == COUP and not reglages.get("large") else ".ogg")
             ecrire(cible, z, sr)
             parts = enveloppe(z.mean(1))
             s = [round(float(np.max(parts[int(k * sr / H):int((k + 1) * sr / H) + 1]))) for k in range(0, int(len(z) / sr), max(1, int(len(z) / sr / 16)))]
             print(f"{cible} {len(z) / sr:.1f} s, {niveau(z):.0f} dB", s if genre != MUSIQUE else "")
         lic = "CC0" if "zero" in f["license"] else "CC-BY " + ("4.0" if "4.0" in f["license"] else "3.0")
-        ext = "_1.wav` à `_6.wav" if genre == PAS else (".wav" if genre == COUP else ".ogg")
+        ext = "_1.wav` à `_6.wav" if genre == PAS else (".wav" if genre == COUP and not reglages.get("large") else ".ogg")
         lignes.append(f"| `assets/audio/{nom}{ext}` | {f['name']} | {f['username']} | {f['url']} | {lic} |")
     print("\n".join(lignes))
 

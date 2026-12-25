@@ -40,6 +40,11 @@ const BUS_EFFETS := &"Effets"
 const REGLAGES := {
 	"effets/glisse_flaque": {"gain": 20.0, "boucle": [0.0, 29.9], "coup": 0.9},
 	"effets/brulure": {"gain": 12.0, "boucle": [0.0, 29.9]},
+	# Les livres et la lampe de la chambre : les sons d'origine, trouvés à la main
+	# et repris le 25/12/2026 avec leurs réglages. Deux chutes dans le même fichier.
+	"effets/livre_choc": {"gain": 5.0, "decoupes": [[0.47, 0.45], [2.62, 0.45]]},
+	"effets/lampe_choc": {"gain": 2.0, "debut": 0.2},
+	"effets/lampe_gresille": {"gain": 6.0, "duree": 0.8},
 	"ambiance/chambre_nuit": {"gain": 26.0},
 	"musique/chambre": {"gain": 16.0},
 	# Freesound, CC0 (16/12/2026), niveaux mesurés : orage -29 dB, frigo
@@ -55,6 +60,8 @@ const REGLAGES := {
 	# Choisis à l'écoute le 25/12/2026. Les fonds sont à -24 dB, les musiques à
 	# -20 dB (et leur bus à -6) : on les entend à peine sous les gestes.
 	"effets/frigo": {"gain": 2.0},
+	"effets/saut_humain": {"gain": 2.0},
+	"effets/action_cle": {"gain": -5.0},   # il s'ajoute au choc des livres
 	"effets/projecteur": {"gain": 3.0},
 	"ambiance/maison_nuit": {"gain": -9.0},
 	"ambiance/cave": {"gain": -7.0},

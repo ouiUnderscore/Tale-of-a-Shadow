@@ -11,6 +11,8 @@ const BRAS := preload("res://scripts/pieces/bras_robinet.gd")
 
 ## Avant que le bras sorte : le blanc du tuyau se lève.
 @export var delai := 0.5
+## dB, l'eau qui coule, tant que le robinet est ouvert.
+@export var volume_eau := -2.0
 
 ## L'ombre est dans le bac, la caméra revient au joueur.
 signal chassee
@@ -20,6 +22,7 @@ var eau: GPUParticles3D
 var _bec: Vector3
 var _bonde: Vector3
 var _poignee: Node3D
+var _coule: BoucleSon
 
 
 func poser(bec: Node3D, poignee: Node3D, bonde: MeshInstance3D) -> void:
@@ -27,6 +30,9 @@ func poser(bec: Node3D, poignee: Node3D, bonde: MeshInstance3D) -> void:
 	_poignee = poignee
 	_bonde = Piece.centre(bonde)
 	_preparer_eau(_bec.y - _bonde.y)
+	_coule = BoucleSon.creer("ambiance/robinet_coule", self, volume_eau, 2.0)   # s'efface loin de l'évier
+	_coule.global_position = _bec
+	_coule.monte = 0.6                 # sous le bruit de la poignée, puis à sa place
 
 
 ## Déjà ouvert, sans le montrer (la pièce recommencée).
@@ -34,6 +40,7 @@ func ouvrir() -> void:
 	ouvert = true
 	_poignee.rotation.y += PI / 2.0
 	eau.emitting = true
+	_coule.cible = 1.0
 
 
 func jaillir(ombre: ShadowController) -> void:
@@ -63,6 +70,7 @@ func jaillir(ombre: ShadowController) -> void:
 		cin.plan(_bonde + Vector3(-0.36, 0.6, 0.7), _bonde + Vector3(0.0, 0.24, 0.0), 0.6, 50.0)
 	await bras.jaillit
 	eau.emitting = true
+	_coule.cible = 1.0
 	_gicler()
 	ombre.placer(_bec + Vector3.DOWN * 0.03, _bec + Vector3.BACK)
 	ombre.velocity = Vector3(0.0, -0.6, 0.0)
