@@ -185,7 +185,7 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
 - [x] Le menu du début (25/12, `scripts/ui/menu_titre.gd`) : sur la vraie chambre, l'ombre du titre est vivante et s'enfuit par la fenêtre quand on lance la partie. Continuer, Nouvelle partie, Choisir une pièce (seulement celles déjà atteintes, `scripts/monde/voyage.gd`), Réglages, Crédits. Réglages refaits (`menu_reglages.gd`, le même panneau dans la pause) : Son, Image, Touches. À essayer. Reste : les noms à mettre dans les crédits (`scripts/ui/credits.gd`).
 - [x] Les sons (25/12) : 39 sons et musiques choisis à l'écoute sur Freesound, un par usage (`tools/audio/sons_choisis.py` les télécharge, les coupe et les met à niveau). Une musique par lieu (maison, cave, jardin, fin), un son par chaîne de la télé, les gestes, les objets qu'on pousse, les portes, le fusible. L'oreille est près de l'ombre, pas à la caméra (`scripts/audio/oreille.gd`). Vérifié par `test_sons` : chaque son demandé a son fichier, chaque fichier a sa ligne dans `CREDITS.md`.
 - [x] Les derniers sons fabriqués (25/12, deuxième page d'écoute) : `elan`, `action_cle`, `tonnerre_loin`, `separation` et `saut_humain` choisis ; pour les livres et la lampe, retour aux sons d'origine, trouvés à la main le 10/12 (`livre_choc`, `lampe_choc`, `lampe_gresille`).
-- [ ] `livres_glissent` est le dernier son synthétisé : à choisir.
+- [x] `livres_glissent` choisi (25/12) : un livre qu'on traîne sur du bois. Plus aucun son du jeu n'est fabriqué par l'ordinateur.
 - [ ] Retrouver d'où viennent les sept sons « origine inconnue » de `CREDITS.md`, avant de publier le jeu.
 
 ## Mémo technique

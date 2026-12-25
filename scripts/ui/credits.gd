@@ -17,7 +17,7 @@ const PARTIES: Array[Array] = [
 			"Syndicate12", "Vrymaa", "Rudmer_Rotteveel", "bangcorrupt", "dkudos", "dotY21",
 			"RandomRecord19", "Beetlemuse", "BlondPanda", "Les Blachut", "wlabarron", "melle_teich",
 			"colinpoh", "Shamewap", "EricsSoundschmiede", "crashoverride6", "Breviceps", "jackyyang09",
-			"deleted_user_2104797", "Flying_Deer_Fx", "ChristmasKrumble666", "brandondelehoy", "Joao_Janz", "Rizzard", "Fission9", "olehenriksen"]],
+			"deleted_user_2104797", "Flying_Deer_Fx", "ChristmasKrumble666", "brandondelehoy", "Joao_Janz", "Rizzard", "Fission9", "olehenriksen", "SholeColtis"]],
 	["", "Freesound, sous licence CC-BY : découpés et mis en boucle pour le jeu", ["Slime Land, par DrMinky (CC-BY 4.0)",
 			"Custom_inque_morphing_burst_sound_01, par Artninja (CC-BY 4.0)",
 			"Looped Rubber-y Stretch, par walllable (CC-BY 4.0)",

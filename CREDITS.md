@@ -5,13 +5,6 @@ Projet scolaire : tout asset gratuit est accepté, avec sa licence exacte notée
 
 ## Sons
 
-### Synthétisés par le projet
-Générés par `tools/audio/generer_sons.py`, sans échantillon externe : aucune licence tierce.
-
-| Fichier |
-|---|
-| `assets/audio/effets/livres_glissent.wav` |
-
 ### À remplacer : origine inconnue
 Ces fichiers ont été ajoutés sans trace de leur source, et sans métadonnées. Leur licence est donc inconnue : ils ne doivent pas rester dans une version publiée. À remplacer par des sons CC0 ou CC-BY (Freesound) ou par des sons synthétisés, sous le même nom. Le générateur sait déjà produire une version de chacun : il suffit de retirer le `.mp3`.
 
@@ -81,6 +74,7 @@ Choisis à l'écoute le 25/12/2026, trois propositions par son (licence vérifi�
 | `assets/audio/musique/jardin.ogg` | Dark Sad Mood Orchestra Synth Strings Drone Dramatic Thriller Cinematic Music Surround.wav | szegvari | https://freesound.org/people/szegvari/sounds/610534/ | CC0 |
 | `assets/audio/musique/fin.ogg` | Stardust, Minimalist Piano Background Music That Evokes Emotion | kjartan_abel | https://freesound.org/people/kjartan_abel/sounds/546087/ | CC-BY 4.0 |
 | `assets/audio/effets/elan.wav` | Jacket/Cloth Rustle 1 | brandondelehoy | https://freesound.org/people/brandondelehoy/sounds/494791/ | CC0 |
+| `assets/audio/effets/livres_glissent.wav` | Drag_Book_Wood_1N.wav | SholeColtis | https://freesound.org/people/SholeColtis/sounds/683411/ | CC0 |
 | `assets/audio/effets/saut_humain.wav` | Clothes Shaking Movement 4_13 | Joao_Janz | https://freesound.org/people/Joao_Janz/sounds/493424/ | CC0 |
 | `assets/audio/effets/action_cle.ogg` | Soft Cinematic Impact | Rizzard | https://freesound.org/people/Rizzard/sounds/560156/ | CC0 |
 | `assets/audio/effets/tonnerre_loin.ogg` | Distant Thunder 3 | Fission9 | https://freesound.org/people/Fission9/sounds/581124/ | CC0 |

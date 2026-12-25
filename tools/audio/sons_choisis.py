@@ -50,6 +50,8 @@ SONS = {
     "effets/tonnerre_loin": (581124, COUP, {"debut": 0.46, "duree": 6.86, "fondu": 2.5, "large": True}),
     "effets/separation": (877689, COUP, {"debut": 0.0, "duree": 2.05, "fondu": 0.8, "large": True}),
     "ambiance/robinet_coule": (771248, FOND, {"debut": 2.47, "duree": 16.5}),
+    # Sans son début presque muet : il part au contact, au ralenti.
+    "effets/livres_glissent": (683411, COUP, {"debut": 0.18}),
 }
 H = 1024
 
