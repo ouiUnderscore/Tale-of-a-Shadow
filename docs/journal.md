@@ -1348,3 +1348,6 @@ fait, et la correction.
 **Ce que l'IA a mal fait.**
 - La gruge annonçait « aucun raccourci » alors que ses gestes n'atteignaient ni l'antenne ni la sortie : elle joue maintenant la vraie solution d'abord, pour prouver qu'elle sait faire.
 - L'insomnie a crié à la fuite de mémoire : c'était elle qui oubliait de fermer une pièce.
+- La belle-mère photographiait la salle de bain en pleine cinématique et prenait l'ondulation de la flaque pour un changement. Douze photos de référence maintenant (`tools/tests/photos/`), et elle voit bien un pouf effacé.
+
+**À surveiller.** Moufles meurt 5 fois en 6 parties, toujours sur le trajet vers le portemanteau, télé sur la neige.

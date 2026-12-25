@@ -50,19 +50,25 @@ func _run() -> void:
 			break
 		await _images(1)
 	ombre.invincible = true
-	for n in niveau.find_children("*", "CanvasLayer", true, false):
-		n.visible = false
 	for vue in VUES[nom]:
 		var p: Variant = VUES[nom][vue]
 		ombre.global_position = p if p is Vector3 else piece.to_global(piece._m(p.x, p.y))
 		ombre.velocity = Vector3.ZERO
 		await _images(60)
+		if ombre.is_in_action():        # le plan d'arrivée d'une pièce : après lui
+			for i in 1200:
+				if not ombre.is_in_action():
+					break
+				await _images(1)
+			await _images(60)
 		if nom == "maison":
 			piece._temps = piece.film_noir + 0.1
 			await _images(2)
 		# Les gouttes et la poussière tombent au hasard : pas de photo d'elles.
 		for g in niveau.find_children("*", "GPUParticles3D", true, false) + niveau.find_children("*", "CPUParticles3D", true, false):
 			g.visible = false
+		for n in root.find_children("*", "CanvasLayer", true, false):
+			n.visible = false
 		Engine.time_scale = 0.0
 		await process_frame
 		await RenderingServer.frame_post_draw

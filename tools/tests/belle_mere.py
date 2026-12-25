@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
 
-SEUIL = 10.0      # écart moyen d'un carré de 16 pixels (sur 255), après un léger flou
+SEUIL = 14.0      # écart moyen d'un carré de 16 pixels (sur 255), après un léger flou ; la flaque qui ondule fait jusqu'à 11
 
 neuves, refs, piece = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
 refs.mkdir(parents=True, exist_ok=True)
