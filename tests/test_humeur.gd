@@ -17,8 +17,9 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-func _run() -> void:
-	Monde.chemin = "user://test_humeur.cfg"
+## Le hall, dans le noir, sans ses mises en scène.
+func _ouvrir(sauvegarde: String) -> void:
+	Monde.chemin = sauvegarde
 	PenseeAVenir.actives = false
 	Monde.reinitialiser()
 	var niveau: Node = (load(SCENE) as PackedScene).instantiate()
@@ -31,6 +32,10 @@ func _run() -> void:
 	_piece._plan_perron_vu = true
 	_piece.fuite_venue = true
 	await _attendre(0.5)
+
+
+func _run() -> void:
+	await _ouvrir("user://test_humeur.cfg")
 
 	print("— Calme, dans le noir : la tête sort de la flaque")
 	var noir := _chercher(func(v: float) -> bool: return v < 0.01)
@@ -79,7 +84,7 @@ func _run() -> void:
 
 	print("— Un objet utile")
 	var objet: Interactable = null
-	for a in niveau.find_children("*", "Area3D", true, false):
+	for a in current_scene.find_children("*", "Area3D", true, false):
 		if a is Interactable and a.monitorable and a.global_position.y > -0.2 and a.global_position.y < 1.2:
 			var p := _pres_de(a.global_position)
 			if p == Vector3.INF:

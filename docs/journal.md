@@ -1488,3 +1488,17 @@ Planche : `docs/screens/2026-12-25_ombre_humeurs.jpg`.
 - Au salon, l'ombre du portemanteau passait dès que l'antenne touchait le sol : on ne la voyait pas réagir. Les deux plans se suivent dans la même scène.
 
 Planche : `docs/screens/2026-12-25_ombre_cinematiques.jpg`.
+
+## 25/12 : ses petites manies
+
+**La demande.** Troisième et dernière étape de l'ombre expressive : ce qu'elle fait quand on ne touche à rien.
+
+**Ce qui est fait.** Debout, elle joue avec la pointe de sa capuche, puis s'assoit et remue les pieds. En flaque, elle fait des ronds du bout du doigt. La moindre touche l'arrête.
+
+**Ce que l'IA avait mal fait en route.**
+- La capuche passait derrière la tête : on croyait qu'elle se bouchait l'oreille. Elle la tire maintenant sur le côté, et les angles du bras sont calculés pour que la main soit sur la pointe.
+- Sa main dans le dos dépassait entre ses jambes. Le bras pend, tout simplement.
+- Quand une pièce changeait sa forme sans qu'on touche à rien, elle restait « assise » en flaque. Un test le vérifie maintenant.
+- Les gestes avaient été réglés en gros plan. Avec la vraie caméra du jeu, elle est toute petite : on les devine à peine. La question de la caméra est posée, avec une maquette filmée.
+
+Planche : `docs/screens/2026-12-25_ombre_manies.jpg`.

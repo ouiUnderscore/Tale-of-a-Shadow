@@ -11,7 +11,7 @@ extends Node
 ## - curieuse : un objet utile est à portée ; elle le regarde, puis nous regarde ;
 ## - contente, fière : une pièce le demande (`montrer`) quand une énigme avance ou
 ##   après un gros effort ;
-## - calme : le reste du temps.
+## - calme : le reste du temps ; et si l'on ne touche à rien, ses petites manies (Manies).
 ##
 ## Le corps debout est posé par spirit_animator.gd, la tête de la flaque par
 ## TeteFlaque ; les deux lisent ici.
@@ -113,6 +113,7 @@ const DE_FACE := 1.3
 const DE_FACE_DEBOUT := 0.5      # la capuche cache ses yeux de profil
 
 var ombre: ShadowController
+var manies := Manies.new()
 var nom: StringName = &"calme"
 ## Direction où elle regarde (monde, normalisée).
 var vers := Vector3.FORWARD
@@ -164,6 +165,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	manies.ombre = ombre
+	add_child(manies)
 	# Une ombre étirée jusqu'au bout, c'est un effort ; un refus, une petite peine.
 	ombre.etirement_fini.connect(func(passe: bool):
 		if passe:
@@ -188,6 +191,8 @@ func viser(cible: Vector3) -> void:
 
 ## L'humeur ou la mimique du moment.
 func _forme() -> Dictionary:
+	if Manies.FORMES.has(nom):
+		return manies.forme()
 	return MIMIQUES[nom] if MIMIQUES.has(nom) else HUMEURS[nom]
 
 
@@ -211,8 +216,11 @@ func _process(delta: float) -> void:
 		_brulure = ombre.global_position
 	_guetter_la_lumiere(delta)
 	var voulue := _voulue()
-	# Une pièce qui demande est servie tout de suite.
-	if voulue != nom and (_depuis > MIN_HUMEUR or voulue == &"peur" or (_demande > 0.0 and voulue == _demandee)):
+	manies.suivre(delta, voulue == &"calme")
+	if voulue == &"calme":
+		voulue = manies.nom()
+	# Une pièce qui demande est servie tout de suite ; une manie s'arrête de même.
+	if voulue != nom and (_depuis > MIN_HUMEUR or voulue == &"peur" or Manies.FORMES.has(nom) or (_demande > 0.0 and voulue == _demandee)):
 		nom = voulue
 		_depuis = 0.0
 		_coup_d_oeil = 0.0
@@ -291,6 +299,9 @@ func _regarder(delta: float) -> void:
 	_coup_d_oeil -= delta
 	var nouveau := _coup_d_oeil <= 0.0
 	var cible := Vector3.INF
+	if Manies.FORMES.has(nom) and manies.regard() != Vector3.ZERO:
+		vers = manies.regard()
+		return
 	if _demande > 0.0 and nom == _demandee and _demande_vers.is_finite():
 		cible = _demande_vers
 	elif nom == &"curieuse":
@@ -312,7 +323,7 @@ func _regarder(delta: float) -> void:
 	elif nouveau:
 		# Autour d'elle, et souvent vers nous.
 		_coup_d_oeil = randf_range(1.3, 3.2)
-		_ecart = 0.0 if randf() < 0.45 or nom != &"calme" else randf_range(-1.3, 1.3)
+		_ecart = 0.0 if randf() < 0.45 or not (nom == &"calme" or nom == &"assise") else randf_range(-1.3, 1.3)
 		_hausse = 0.0 if _ecart == 0.0 else randf_range(-0.2, 0.3)
 	if cible.is_finite():
 		vers = (cible - _tete()).normalized() if _dos and nom == _demandee else _de_face(cible - _tete())
@@ -321,7 +332,7 @@ func _regarder(delta: float) -> void:
 	if cam == null:
 		return
 	var d := (cam.global_position - _tete()).normalized()
-	if nom == &"calme":
+	if nom == &"calme" or nom == &"assise":
 		d = (d.rotated(Vector3.UP, _ecart) + Vector3.UP * _hausse).normalized()
 	elif nom == &"triste":
 		d = (d.rotated(Vector3.UP, 0.15) * Vector3(1, 0, 1) - Vector3.UP * 0.3).normalized()
@@ -343,6 +354,12 @@ func _de_face(d: Vector3) -> Vector3:
 
 func _tete() -> Vector3:
 	return ombre.global_position + Vector3.UP * ombre.echelle * lerpf(0.3, 1.2, ombre.morph)
+
+
+## Vers où son corps est tourné, debout à l'arrêt : là où elle regarde, sauf quand une
+## manie l'installe.
+func cap() -> float:
+	return manies.cap() if Manies.FORMES.has(nom) else lacet()
 
 
 ## Le lacet (repère du monde) et le tangage de son regard.
@@ -385,6 +402,8 @@ func regler(yeux: Array, plus := 1.0) -> void:
 
 ## La pose debout de l'instant.
 func corps() -> Dictionary:
+	if Manies.FORMES.has(nom):
+		return manies.corps()
 	if nom == &"contente" and _bond_impair():
 		return _miroir
 	return _forme()["corps"]

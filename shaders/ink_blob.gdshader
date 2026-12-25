@@ -17,6 +17,11 @@ uniform float gather : hint_range(0.0, 1.0) = 0.0;
 uniform float splat : hint_range(0.0, 1.0) = 0.0;
 uniform float wobble = 0.05;
 uniform float blob_radius = 0.5;
+// Les ronds qu'elle fait du doigt à sa surface (Manies) : où (x, z), âge de 0 à 1, force.
+uniform vec4 ronds[4];
+uniform float trait_rond = 0.015;
+
+varying vec2 surface;
 
 float edge_noise(float a, float t) {
 	return sin(a * 5.0 + t * 2.1) * 0.5
@@ -25,6 +30,7 @@ float edge_noise(float a, float t) {
 }
 
 void vertex() {
+	surface = VERTEX.xz;
 	float r = length(VERTEX.xz);
 	float a = atan(VERTEX.z, VERTEX.x);
 	float t = TIME * (1.0 + agitation * 1.2);
@@ -59,4 +65,10 @@ void fragment() {
 	// Liseré plus clair en incidence rasante : on lit la tache comme un liquide.
 	RIM = 0.25;
 	RIM_TINT = 0.2;
+	float onde = 0.0;
+	for (int i = 0; i < 4; i++) {
+		float d = length(surface - ronds[i].xy) - ronds[i].z * 0.42;
+		onde += ronds[i].w * exp(-d * d / (trait_rond * trait_rond)) * (1.0 - ronds[i].z) * smoothstep(0.0, 0.12, ronds[i].z);
+	}
+	EMISSION = vec3(0.32, 0.38, 0.7) * min(onde, 1.0) * 0.9;
 }

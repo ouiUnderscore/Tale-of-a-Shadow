@@ -17,7 +17,7 @@ extends Node3D
 ##
 ## Humeur (Humeur, 25/12) : à l'arrêt, elle se tient selon ce qu'elle ressent, et se
 ## tourne vers ce qu'elle regarde ; en marche, il n'en reste que les yeux et un peu de
-## la tête.
+## la tête. Une manie (Manies) peut aussi lui tirer la capuche.
 ##
 ## Conventions (repère du modèle, avant = -Z) : un angle positif autour de X
 ## envoie un membre vers l'avant ; autour de Z, vers +X.
@@ -58,6 +58,9 @@ var _penche_humeur: float = 0.0
 var _bas_humeur: float = 0.0
 var _tour: float = 0.0            # le corps tourné vers ce qu'elle regarde, à l'arrêt
 var _bond_avant: float = 0.0
+var _seul: float = 0.0            # ce que la pose retire de l'animation de repos
+var _capuche_tenue: float = 0.0   # 1 : une main tient la capuche, le ressort attend
+var _capuche: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _vitesse_y_avant: float = 0.0
 
 @onready var _body: CharacterBody3D = get_parent() as CharacterBody3D
@@ -396,10 +399,25 @@ func _process(delta: float) -> void:
 	_hood_speed += (cible - _hood) * hood_stiffness * delta
 	_hood_speed *= exp(-hood_damping * delta)
 	_hood += _hood_speed * delta
-	_pose("Hood_1", Vector3(_hood.x * 0.6, 0, _hood.y * 0.6), 1.0)
-	_pose("Hood_2", Vector3(_hood.x, 0, _hood.y), 1.0)
+	_tenir_la_capuche(delta, k)
 
 	_update_blink(delta)
+
+
+## Sa capuche : le ressort, sauf quand sa main la tient (Manies) ; lâchée, elle rebondit.
+func _tenir_la_capuche(delta: float, k: float) -> void:
+	var tenue := _pose_humeur.has("Hood_1")
+	if tenue:
+		_capuche = [_pose_humeur["Hood_1"], _pose_humeur["Hood_2"]]
+		_capuche_tenue = _poids
+		_hood = Vector2.ZERO
+		_hood_speed = Vector2(-9.0, 5.0)
+	else:
+		_capuche_tenue = move_toward(_capuche_tenue, 0.0, delta * 9.0)
+	# Tenue, elle suit au rythme du bras : la main reste sur la pointe.
+	var kc := k if tenue else 1.0
+	_pose("Hood_1", Vector3(_hood.x * 0.6, 0, _hood.y * 0.6).lerp(_capuche[0], _capuche_tenue), kc)
+	_pose("Hood_2", Vector3(_hood.x, 0, _hood.y).lerp(_capuche[1], _capuche_tenue), kc)
 
 
 ## L'humeur prend le corps à l'arrêt : elle se tourne, se penche, sautille ou se tasse.
@@ -407,13 +425,14 @@ func _ressentir(h: Humeur, delta: float, on_floor: bool) -> void:
 	var libre := h != null and on_floor and _tient < 0.01
 	var calme := h == null or h.nom == &"calme"
 	_pose_humeur = h.corps() if h else {}
+	_seul = float(_pose_humeur.get("seul", 0.0)) * _poids
 	_poids = move_toward(_poids, 0.0 if calme or not libre else 1.0 - _bouge, delta * 7.0)
 	# Avec une humeur, elle se tourne vraiment ; calme, elle jette un œil par-dessus
 	# l'épaule.
 	var tour := 0.0
 	if libre and _bouge < 0.01:
 		var limite := 1.1 if calme else PI
-		tour = clampf(angle_difference(global_rotation.y, h.lacet()), -limite, limite)
+		tour = clampf(angle_difference(global_rotation.y, h.cap()), -limite, limite)
 	_tour = lerp_angle(_tour, tour, 1.0 - exp(-(4.5 if _bouge < 0.01 else 16.0) * delta))
 	var k := 1.0 - exp(-10.0 * delta)
 	_penche_humeur = lerpf(_penche_humeur, float(_pose_humeur.get("lean", 0.0)) * _poids, k)
@@ -504,7 +523,7 @@ func _pose(nom: String, cible: Vector3, k: float) -> void:
 		var part := _poids
 		if nom == "Head":
 			part = maxf(part, 0.35 * (1.0 - _air) * (1.0 - _tient))
-		cible = cible * (1.0 if nom == "Head" else 1.0 - 0.65 * _poids) + _valeur(_pose_humeur, nom) * part
+		cible = cible * (1.0 - _seul if nom == "Head" else 1.0 - maxf(0.65 * _poids, _seul)) + _valeur(_pose_humeur, nom) * part
 	var a: Vector3 = (_angles[nom] as Vector3).lerp(cible, k)
 	_angles[nom] = a
 	var axes: Array = _axes[nom]

@@ -305,7 +305,23 @@ Chaque scène garde ce qu'elle montrait. On y ajoute un moment où l'on voit ce 
 
 Le code : `Cinematique.sur_elle` (le gros plan, qui tourne autour d'elle si un meuble la cache), `scripts/ombre/bras_encre.gd` (son petit bras), les mimiques de `humeur.gd` (sursaut, éblouie, un œil, élan, tendre), `shaders/sourire_buee.gdshader` (le sourire).
 
-Ensuite : ses petites manies quand on ne touche à rien.
+### Ses petites manies (25/12, à essayer)
+
+Quand on ne touche à rien et que rien ne la préoccupe, elle s'occupe toute seule.
+
+| Forme | Quand | Ce qu'elle fait |
+|---|---|---|
+| Debout | après 7 s | elle tire la pointe de sa capuche sur le côté, la fait tourner entre ses doigts, la lâche : la capuche rebondit, elle rit |
+| Debout | 6 s plus tard | elle s'assoit par terre, les jambes devant elle, et remue les pieds ; elle y reste, et rejoue parfois avec sa capuche |
+| En flaque | après 7 s, puis toutes les 6 s | elle fait des ronds du bout du doigt à la surface de sa flaque, puis nous regarde |
+
+- **La moindre touche l'arrête tout de suite** : elle ne ralentit jamais le joueur.
+- **C'est la dernière des humeurs** : la peur, un objet utile à portée, une énigme, un dessin ou une cinématique passent avant. Près d'un objet utile, elle continue donc de le regarder.
+- **Ce n'est qu'une image** : même lumière reçue, mêmes collisions, même vitesse.
+- **Elle ne s'assoit pas dans un mur** : elle se tourne là où ses jambes ont la place ; sinon elle reste debout.
+- **À décider : la caméra.** Avec la caméra du jeu, à quatre ou cinq mètres, elle est trop petite pour qu'on lise bien ces gestes. Une maquette filmée hors du jeu montre la caméra qui s'approche lentement pendant la manie et repart à la première touche. Rien n'est changé dans le jeu.
+
+Le code : `scripts/ombre/manies.gd`, les ronds dans `shaders/ink_blob.gdshader`. Test : `tests/test_manies.gd`. Planche : `docs/screens/2026-12-25_ombre_manies.jpg`.
 
 ## La salle de bain refaite (23/12)
 Même scène (touche 3) : on part maintenant de l'étage, devant la chambre. Décor : `tools/blender/bain_refonte.py` ; jeu : `scripts/prototypes/bain_refonte.gd` ; vérifié par `tests/test_bain_refonte.gd`.
