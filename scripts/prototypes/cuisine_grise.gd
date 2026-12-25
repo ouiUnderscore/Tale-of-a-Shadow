@@ -42,6 +42,10 @@ const ABRI := Vector2(8.92, 4.54)
 ## pour les mains : on ne l'atteint qu'étiré, par son ombre.
 const SEAU := Vector2(7.95, 5.62)
 const SEAU_DEHORS := Vector2(8.4, 5.1)
+## Dehors, il ne glisse que droit vers la lumière, de tant (m) : tiré à fond, son
+## ombre atteint la porte de la cave, et on ne peut pas le perdre. Plus loin
+## (0,34), elle se détache du trait du balai : la main n'y passe plus.
+const COURSE_SEAU := 0.28
 const SEAU_RAYON := 0.11
 const SEAU_HAUTEUR := 0.3
 
@@ -278,9 +282,17 @@ func _pousser_le_seau() -> void:
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await t.finished
 	retenir_depart(seau)
+	_guider_le_seau()
 	if cin:
 		await get_tree().create_timer(1.0).timeout
 		await cin.terminer(0.8)
+
+
+func _guider_le_seau() -> void:
+	var prise := seau.get_node("Prise") as Grabbable
+	prise.origine = to_global(_m(SEAU_DEHORS.x, SEAU_DEHORS.y))
+	prise.axe = global_basis * Vector3(0, 0, 1)
+	prise.course = COURSE_SEAU
 
 
 func _morceau() -> void:

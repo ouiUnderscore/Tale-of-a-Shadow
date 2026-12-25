@@ -7,7 +7,7 @@ extends "res://tools/tests/cuisine_joue.gd"
 const CAS := [
 	"rien touché", "banc contre la porte de la cave", "banc derrière la porte du frigo, à la poignée",
 	"banc à l'abri du balai, frigo ouvert", "banc sur le trait du balai, frigo ouvert",
-	"banc devant le placard, frigo ouvert", "seau lâché loin en pleine lumière", "morceau déjà pris, pièce neuve",
+	"banc devant le placard, frigo ouvert", "seau tiré à moitié, son ombre trop courte", "morceau déjà pris, pièce neuve",
 	"tout ouvert, on revient de mourir",
 	"banc à l'abri du balai, frigo à ouvrir", "banc sur le trait du balai, frigo à ouvrir",
 	"banc devant le placard, frigo à ouvrir", "banc où tourne la porte du frigo",
@@ -55,7 +55,7 @@ func _installer(k: int) -> String:
 			_frigo_ouvert()
 			_placard_ouvert()
 			if k == 6:
-				_placer(_piece.seau, Vector2(7.6, 4.2))
+				_placer(_piece.seau, Vector2(8.4, 4.95))
 			else:
 				_poser(8.4, 3.75)
 				await _frames(200)
@@ -73,7 +73,7 @@ func _installer(k: int) -> String:
 		if fait > 2:
 			_placard_ouvert()
 			if alea.randf() < 0.6:      # lâché où la main a pu l'emmener
-				_placer(_piece.seau, _piece.SEAU_DEHORS + Vector2(alea.randf_range(-0.5, 0.3), alea.randf_range(-0.6, 0.1)))
+				_placer(_piece.seau, _piece.SEAU_DEHORS - Vector2(0, alea.randf() * _piece.COURSE_SEAU))
 	await _frames(20)
 	await _libre()
 	return (CAS[k] if k < CAS.size() else "au hasard") + " (" + _etat() + ")"

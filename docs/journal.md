@@ -1362,4 +1362,4 @@ fait, et la correction.
 
 Elle a aussi annoncé un piège avec le banc près du balai : c'était encore ce défaut de la main, et il a disparu avec lui.
 
-**À décider.** Le seau tiré au hasard, puis lâché : dans les cinq essais mesurés, le robot n'a pas pu le reprendre et a dû recommencer (R).
+**Le seau.** Tiré au hasard puis lâché, on ne pouvait plus le reprendre : cinq essais sur cinq finissaient par R. Il ne glisse plus que droit vers la lumière, comme le fauteuil du salon. L'IA lui avait d'abord donné 40 cm de course : l'ombre touchait la porte, mais la main ne passait plus. À 28 cm, tiré à fond, il est toujours bien placé.

@@ -232,6 +232,7 @@ func _placard_ouvert() -> void:
 	_piece._porte_placard.rotation.y = deg_to_rad(176.0)
 	_placer(_piece.seau, _piece.SEAU_DEHORS)
 	_piece.retenir_depart(_piece.seau)
+	_piece._guider_le_seau()
 
 
 func _placer(o: Node3D, p: Vector2) -> void:

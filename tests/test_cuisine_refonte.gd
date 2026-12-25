@@ -286,12 +286,16 @@ func _run() -> void:
 	Input.action_press(&"etirer")
 	await _tendre_vers(8.36, 4.92, 150)
 	await _appui(&"grab")
-	for i in 200:
-		if _carte(_piece.seau).y < 4.82:
-			break
+	for cote: Vector3 in [Vector3(1, 0, 0), Vector3(-1, 0, 0)]:
+		for i in 60:
+			_diriger(cote)
+			await physics_frame
+	_check(absf(_carte(_piece.seau).x - _piece.SEAU_DEHORS.x) < 0.01, "tiré de côté, il reste sur sa ligne (%s)" % _carte(_piece.seau))
+	for i in 300:                       # à fond : la course l'arrête au bon endroit
 		_diriger(Vector3(0, 0, 1))
 		await physics_frame
 	_diriger(Vector3.ZERO)
+	_check(absf(_carte(_piece.seau).y - (_piece.SEAU_DEHORS.y - _piece.COURSE_SEAU)) < 0.01, "tiré à fond, il s'arrête au bout de sa course")
 	_check(_ombre.etiree and _carte(_piece.seau).y < 4.83, "tenu, il copie nos gestes (y %.2f)" % _carte(_piece.seau).y)
 	_check(_ombre.ink > 0.6 and _ombre.light_level < 0.1, "la main reste dans son ombre (lumière %.3f)" % _ombre.light_level)
 	await _appui(&"grab")

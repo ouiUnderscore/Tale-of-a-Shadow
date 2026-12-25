@@ -183,7 +183,7 @@ Même scène que le salon (touche 2). Décor : `tools/blender/hall_refonte.py`.
 
    **Saisir par l'ombre** (à essayer). La main posée dans l'ombre d'un objet qui se pousse, ou contre lui, l'entoure de bleu et montre A. Une fois saisi, il copie nos gestes, et la main reste dans son ombre. A le repose, C lâché ramène tout. Le fil doit rester à l'abri.
    - Capture : `docs/screens/2026-12-24_cuisine_prise.png`.
-4. **Le vrai passage** (24/12, le seau remplace le tonneau, à essayer). Le seau de zinc est rangé dans ce placard. On ouvre du dedans, et l'ombre le pousse dehors, à côté du trait du balai. De l'abri, on s'étire, on le saisit, on le tire en travers de la pièce : son ombre atteint la porte de la cave, et l'on s'y étire. Sans le placard, pas de seau : on apprend à s'étirer avant d'apprendre à saisir. Capture : `docs/screens/2026-12-24_cuisine_seau.png`.
+4. **Le vrai passage** (24/12, le seau remplace le tonneau, à essayer). Le seau de zinc est rangé dans ce placard. On ouvre du dedans, et l'ombre le pousse dehors, à côté du trait du balai. De l'abri, on s'étire, on le saisit, on le tire droit vers la lumière (depuis le 25/12, il ne glisse que sur cette ligne, 28 cm : on ne peut plus le perdre) : son ombre atteint la porte de la cave, et l'on s'y étire. Sans le placard, pas de seau : on apprend à s'étirer avant d'apprendre à saisir. Capture : `docs/screens/2026-12-24_cuisine_seau.png`.
 
 Le banc a des pieds fins et ne fait pas d'ombre : il ne remplace pas le seau. La porte du placard se rabat contre le meuble voisin, sinon elle couperait l'ombre. (`scripts/ombre/pensee_dessin.gd`, `morceau_pose.gd`.)
 
