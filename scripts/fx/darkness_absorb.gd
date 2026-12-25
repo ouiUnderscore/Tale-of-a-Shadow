@@ -89,6 +89,9 @@ func _ready() -> void:
 	_light = OmniLight3D.new()
 	_light.name = "Darkening"
 	_light.light_negative = true
+	# Pas de reflet : sur l'encre brillante, il passait sous zéro et ressortait en
+	# taches blanches. Le noir au sol n'en vient pas.
+	_light.light_specular = 0.0
 	_light.light_color = Color(1, 1, 1)
 	_light.omni_range = radius * 0.7
 	_light.omni_attenuation = 2.0

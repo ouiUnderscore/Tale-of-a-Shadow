@@ -112,7 +112,6 @@ var _dessin: Effort
 var _depuis := Vector3.ZERO
 var _envol := Vector3.ZERO
 var _faits := {}
-var _reflet := 0.5
 
 
 func _ready() -> void:
@@ -281,18 +280,11 @@ func _moments() -> void:
 		_dessin.gicler(4, Vector2(-1.0, -0.4).normalized())
 
 
-## De si près, le noir qu'elle fait autour d'elle (darkness_absorb.gd) gêne : ses
-## volutes flottent devant l'image, et le reflet de sa lampe négative, sur l'encre
-## brillante, passe sous zéro et ressort en taches blanches.
+## De si près, les volutes qu'elle boit (darkness_absorb.gd) flottent devant l'image.
 func _de_pres(oui: bool) -> void:
 	var volutes := piece.ombre.get_node_or_null(^"Absorb/Wisps") as Node3D
 	if volutes:
 		volutes.visible = not oui
-	var noir := piece.ombre.get_node_or_null(^"Absorb/Darkening") as Light3D
-	if noir:
-		if oui:
-			_reflet = noir.light_specular
-		noir.light_specular = 0.0 if oui else _reflet
 
 
 ## Un plan coupé qui la garde au milieu.
