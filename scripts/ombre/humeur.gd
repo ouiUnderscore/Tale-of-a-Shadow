@@ -53,11 +53,50 @@ const HUMEURS := {
 			"Thigh_": Vector3(0.15, 0, 0), "Shin_": Vector3(-0.25, 0, 0)},
 		"tete": Vector3(0.74, 1.08, -0.12)},
 	&"fiere": {
-		"yeux": [{"haut": 0.06, "bas": 0.45, "pente": 0.0, "rond": 0.5}, {"haut": 0.06, "bas": 0.45, "pente": 0.0, "rond": 0.5}],
+		"yeux": [{"haut": 0.1, "bas": 0.42, "pente": -0.2, "rond": 0.5}, {"haut": 0.1, "bas": 0.42, "pente": -0.2, "rond": 0.5}],
 		"corps": {"lean": 0.12, "Spine": Vector3(0.12, 0, 0), "Head": Vector3(0.22, 0.2, -0.1),
 			"UpperArm_": Vector3(-0.25, 0, 0.75), "Forearm_": Vector3(0.9, 0, -1.3), "Hand_": Vector3(0.2, 0, 0),
 			"Thigh_L": Vector3(0.2, 0, 0), "Shin_L": Vector3(-0.1, 0, 0)},
 		"tete": Vector3(1.2, 1.06, 0.0)},
+}
+
+## Ses mimiques (25/12), en plus des humeurs : les cinématiques les demandent, le jeu
+## jamais. `montrer` les prend de la même façon.
+const MIMIQUES := {
+	# Elle sursaute : tout ronds, et la tête qui jaillit.
+	&"sursaut": {
+		"yeux": [{"haut": 1.0, "bas": 0.95, "large": 0.82, "rond": 0.5, "pente": 0.0}, {"haut": 1.0, "bas": 0.95, "large": 0.82, "rond": 0.5, "pente": 0.0}],
+		"corps": {"lean": 0.2, "bas": 0.05, "Head": Vector3(0.12, 0, 0),
+			"UpperArm_": Vector3(0.9, 0, 0.9), "Forearm_": Vector3(1.1, 0, 0), "Hand_": Vector3(-0.7, 0, 0),
+			"Thigh_": Vector3(0.2, 0, 0.12), "Shin_": Vector3(-0.35, 0, 0)},
+		"tete": Vector3(1.42, 0.84, 0.0)},
+	# Éblouie : les paupières serrées, tassée.
+	&"eblouie": {
+		"yeux": [{"haut": 0.07, "bas": 0.09, "large": 0.8, "courbe": -0.12, "pente": -0.32}, {"haut": 0.07, "bas": 0.09, "large": 0.8, "courbe": -0.12, "pente": -0.32}],
+		"corps": {"lean": 0.22, "bas": -0.06, "Head": Vector3(-0.3, 0.2, 0),
+			"UpperArm_": Vector3(1.35, 0, 0.25), "Forearm_": Vector3(2.0, 0, 0), "Hand_": Vector3(0.4, 0, 0),
+			"Thigh_": Vector3(0.45, 0, 0), "Shin_": Vector3(-0.8, 0, 0)},
+		"tete": Vector3(0.5, 1.2, 0.16)},
+	# Elle rouvre un œil, l'autre encore serré.
+	&"un_oeil": {
+		"yeux": [{"haut": 0.07, "bas": 0.09, "large": 0.8, "courbe": -0.12, "pente": -0.32}, {"haut": 0.6, "bas": 0.42, "rond": 0.55}],
+		"corps": {"lean": 0.14, "bas": -0.04, "Head": Vector3(-0.1, 0, 0.18),
+			"UpperArm_L": Vector3(1.35, 0, -0.25), "Forearm_L": Vector3(2.0, 0, 0),
+			"UpperArm_R": Vector3(0.9, 0, 0.2), "Forearm_R": Vector3(1.5, 0, 0),
+			"Thigh_": Vector3(0.35, 0, 0), "Shin_": Vector3(-0.6, 0, 0)},
+		"tete": Vector3(0.78, 1.1, 0.24)},
+	# Attendrie : les yeux fermés, la tête posée contre ce qu'elle serre.
+	&"tendre": {
+		"yeux": [{"courbe": 0.55, "haut": 0.13, "bas": 0.1, "rond": 0.4, "pente": -0.08}, {"courbe": 0.55, "haut": 0.13, "bas": 0.1, "rond": 0.4, "pente": -0.08}],
+		"corps": {},
+		"tete": Vector3(1.05, 1.0, 0.42)},
+	# Tendue de tout son corps vers ce qu'elle voudrait toucher.
+	&"elan": {
+		"yeux": [{"haut": 0.8, "bas": 0.55, "rond": 0.55, "pente": -0.12}, {"haut": 0.8, "bas": 0.55, "rond": 0.55, "pente": -0.12}],
+		"corps": {"lean": -0.22, "Head": Vector3(0.2, 0, 0),
+			"UpperArm_": Vector3(1.9, 0, 0.05), "Forearm_": Vector3(0.15, 0, 0), "Hand_": Vector3(-0.4, 0, 0),
+			"Foot_": Vector3(-0.35, 0, 0)},
+		"tete": Vector3(1.4, 0.88, 0.0)},
 }
 
 ## Combien de temps durent celles qui passent (s).
@@ -81,10 +120,13 @@ var vers := Vector3.FORWARD
 var ouvert := 1.0
 ## La forme de sa tête hors de la flaque, lissée.
 var tete := Vector3(0.85, 1.0, 0.0)
+## Attendrie, de quel côté elle penche la tête (1 : à sa droite, -1 : à sa gauche).
+var sens := 1.0
 
 var _demandee: StringName = &""
 var _demande := 0.0
 var _demande_vers := Vector3.INF
+var _dos := false
 var _triste := 0.0
 var _peur := 0.0
 var _bord := 0.0
@@ -131,11 +173,22 @@ func _ready() -> void:
 
 
 ## Une pièce lui fait ressentir `quoi` pendant `duree` secondes ; elle regarde
-## `cible` (rien : elle nous regarde).
-func montrer(quoi: StringName, duree := 3.0, cible := Vector3.INF) -> void:
+## `cible` (rien : elle nous regarde), et peut alors nous tourner le dos (`de_dos`).
+func montrer(quoi: StringName, duree := 3.0, cible := Vector3.INF, de_dos := false) -> void:
 	_demandee = quoi
 	_demande = duree
 	_demande_vers = cible
+	_dos = de_dos
+
+
+## Ce qu'elle regarde bouge.
+func viser(cible: Vector3) -> void:
+	_demande_vers = cible
+
+
+## L'humeur ou la mimique du moment.
+func _forme() -> Dictionary:
+	return MIMIQUES[nom] if MIMIQUES.has(nom) else HUMEURS[nom]
 
 
 # --- Ce qu'elle ressent -------------------------------------------------------------
@@ -158,7 +211,8 @@ func _process(delta: float) -> void:
 		_brulure = ombre.global_position
 	_guetter_la_lumiere(delta)
 	var voulue := _voulue()
-	if voulue != nom and (_depuis > MIN_HUMEUR or voulue == &"peur"):
+	# Une pièce qui demande est servie tout de suite.
+	if voulue != nom and (_depuis > MIN_HUMEUR or voulue == &"peur" or (_demande > 0.0 and voulue == _demandee)):
 		nom = voulue
 		_depuis = 0.0
 		_coup_d_oeil = 0.0
@@ -261,7 +315,7 @@ func _regarder(delta: float) -> void:
 		_ecart = 0.0 if randf() < 0.45 or nom != &"calme" else randf_range(-1.3, 1.3)
 		_hausse = 0.0 if _ecart == 0.0 else randf_range(-0.2, 0.3)
 	if cible.is_finite():
-		vers = _de_face(cible - _tete())
+		vers = (cible - _tete()).normalized() if _dos and nom == _demandee else _de_face(cible - _tete())
 		return
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
@@ -304,12 +358,15 @@ func tangage() -> float:
 
 func _former(delta: float) -> void:
 	var k := 1.0 - exp(-16.0 * delta)
-	var h: Dictionary = HUMEURS[nom]
+	var h := _forme()
 	for i in 2:
 		var o: Dictionary = h["yeux"][i]
 		for j in YEUX.size():
 			_yeux[i][j] = lerpf(_yeux[i][j], o.get(YEUX[j], OEIL[YEUX[j]]), k)
-	tete = tete.lerp(h["tete"], 1.0 - exp(-9.0 * delta))
+	var forme: Vector3 = h["tete"]
+	if nom == &"tendre":
+		forme.z *= sens
+	tete = tete.lerp(forme, 1.0 - exp(-9.0 * delta))
 	_prochain_clin -= delta
 	if _prochain_clin <= 0.0:
 		_clin = 0.14
@@ -330,7 +387,7 @@ func regler(yeux: Array, plus := 1.0) -> void:
 func corps() -> Dictionary:
 	if nom == &"contente" and _bond_impair():
 		return _miroir
-	return HUMEURS[nom]["corps"]
+	return _forme()["corps"]
 
 
 ## Ses petits bonds, contente : 0 au sol, 1 en haut.
@@ -344,7 +401,7 @@ func _bond_impair() -> bool:
 
 ## Elle tremble : un écart qui va très vite, de -1 à 1.
 func tremblement() -> float:
-	return sin(_vie * 57.0) * (0.6 + 0.4 * sin(_vie * 7.0)) if nom == &"peur" else 0.0
+	return sin(_vie * 57.0) * (0.6 + 0.4 * sin(_vie * 7.0)) if nom == &"peur" or nom == &"eblouie" else 0.0
 
 
 ## Son souffle : lent et lourd quand elle est triste, gonflé quand elle est fière.
@@ -352,7 +409,7 @@ func souffle() -> float:
 	match nom:
 		&"triste": return sin(_vie * 1.3)
 		&"fiere": return sin(_vie * 1.8)
-		&"peur": return sin(_vie * 6.0)
+		&"peur", &"sursaut", &"eblouie": return sin(_vie * 6.0)
 	return sin(_vie * 2.2)
 
 

@@ -189,8 +189,27 @@ func _recuperer(joueur: ShadowController) -> void:
 		absorption.ombre = joueur
 		absorption.capacite = capacite
 		absorption.pensee = pensee
+		absorption.morceau = self
 		niveau.add_child(absorption)
-		absorption.jouer()
+		absorption.jouer()      # elle la serre contre elle, puis la boit
+	else:
+		se_laisser_boire()
+
+
+## Tournée vers `sens` (monde, à plat).
+func regarder(sens: Vector3) -> void:
+	_cap = sens
+	_visuel.rotation.y = atan2(-sens.x, -sens.z)
+
+
+## Dans ses bras, il ne brille plus d'inquiétude.
+func se_calmer() -> void:
+	var mat := _goutte.material_override as ShaderMaterial
+	create_tween().tween_property(mat, "shader_parameter/rim_strength", 0.55, 0.4)
+
+
+func se_laisser_boire() -> void:
+	_depart = global_position
 	var t := create_tween()
 	t.tween_method(_aspirer, 0.0, 1.0, 0.7)
 	t.tween_callback(_fondre_dans_l_ombre)

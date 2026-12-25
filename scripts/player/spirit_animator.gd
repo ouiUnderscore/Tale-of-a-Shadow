@@ -181,6 +181,7 @@ var _action: Dictionary = {}
 var _action_t: float = 0.0
 var _secousse_faite := false
 var _ferme := 0.0                 # les yeux : 0 ouverts, 1 fermés par l'effort
+var _ferme_un := Vector2.ZERO     # de même pour un seul : le gauche, le droit
 
 ## Pose courante en angles par os : {nom: Vector3(tangage X, lacet Y, roulis Z)}.
 var _angles: Dictionary = {}
@@ -232,7 +233,7 @@ func jouer_action(nom: StringName) -> float:
 
 ## De même, avec des poses écrites ailleurs (une cinématique). Leurs clés peuvent
 ## aussi porter : « tremble » et « patine » (les jambes glissent sur place), « ferme »
-## (les yeux), de 0 à 1 ; « bas » (m) : tout le corps descend, les genoux pliés.
+## (les yeux ; « ferme_L », « ferme_R » : un seul), de 0 à 1 ; « bas » (m) : tout le corps descend, les genoux pliés.
 func jouer_poses(poses: Dictionary) -> float:
 	if _skel == null:
 		return 0.0
@@ -266,6 +267,7 @@ func _process(delta: float) -> void:
 		_jouer(delta)
 		return
 	_ferme = 0.0
+	_ferme_un = Vector2.ZERO
 	var v := _body.velocity
 	var speed := Vector2(v.x, v.z).length()
 	# Un corps mené par script (cinématique) peut se dire au sol par une méta.
@@ -449,6 +451,7 @@ func _jouer(delta: float) -> void:
 	var tremble: float = entre.call("tremble")
 	var patine: float = entre.call("patine")
 	_ferme = entre.call("ferme")
+	_ferme_un = Vector2(entre.call("ferme_L"), entre.call("ferme_R"))
 	_model.rotation.x = lerpf(_model.rotation.x, entre.call("lean") + 0.05 * tremble * sin(_action_t * 63.0), k)
 	_model.position.y = lerpf(_model.position.y, entre.call("bas"), k)
 	_model.position.x = 0.0
@@ -520,5 +523,5 @@ func _update_blink(delta: float) -> void:
 	var humeur := _body.get(&"humeur") as Humeur
 	if humeur:
 		ouvert = minf(humeur.ouvert, 1.0 - 0.9 * _ferme)
-	for eye in _eyes:
-		eye.scale.y = ouvert
+	for i in _eyes.size():
+		_eyes[i].scale.y = minf(ouvert, 1.0 - 0.9 * _ferme_un[mini(i, 1)])

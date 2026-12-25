@@ -1472,3 +1472,19 @@ Captures : `docs/screens/2026-12-25_hall_avant_apres.jpg`, `docs/screens/2026-12
 - Elle était contente d'avoir retrouvé son morceau pendant que la bulle le lui expliquait, donc personne ne le voyait. La joie attend maintenant la fin de la bulle.
 
 Planche : `docs/screens/2026-12-25_ombre_humeurs.jpg`.
+
+## 25/12 : ce que les cinématiques lui font
+
+**La demande.** Deuxième étape de l'ombre expressive : une réaction dans les huit grandes cinématiques, choisies et validées avant de coder.
+
+**Ce qui est fait.** Elle se cache les yeux quand la lampe tombe, tend la main vers son corps derrière la vitre, suit l'eau comme un petit chat, dessine un sourire dans la buée, serre son morceau dans ses bras, rouvre un œil quand la cave s'allume, fait la fière devant l'antenne, et tend les bras trop tard à la fin.
+
+**Ce que l'IA avait mal fait en route.**
+- Dans la chambre, les mains étaient à côté de la tête, pas sur les yeux. La bonne pose a été calculée : on cherche les angles du bras qui amènent la paume devant l'œil.
+- Le bras tendu vers la vitre se courbait comme un serpent ; à la fin de la démo, les deux bras ressemblaient à des antennes d'escargot. Droits, la main ouverte vers ce qu'elle veut toucher, ils se lisent comme des bras.
+- Le sourire était dessiné au dos du miroir : le verre regarde la pièce, pas la baignoire. Elle grimpe donc sur le rebord, à côté du miroir, et on la voit dessiner.
+- Son morceau passait devant son visage, puis dans une pile d'assiettes. Maintenant il ne bouge pas, c'est elle qui vient contre lui et la caméra qui tourne.
+- Fière ou éblouie, vue de face et de près, elle avait l'air fâchée : la forme de ses yeux a été corrigée.
+- Au salon, l'ombre du portemanteau passait dès que l'antenne touchait le sol : on ne la voyait pas réagir. Les deux plans se suivent dans la même scène.
+
+Planche : `docs/screens/2026-12-25_ombre_cinematiques.jpg`.

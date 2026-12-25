@@ -209,6 +209,9 @@ func _run() -> void:
 		idee = bain.get_node_or_null("Pensee") as PenseeDessin
 		if idee:
 			break
+	_check(bain.has_node("Sourire") and bain.get_node("Sourire").material_override.get_shader_parameter(&"avance") == 1.0,
+			"dans la buée du petit miroir, elle a dessiné un sourire")
+	_check(_ombre.is_physics_processing() and _ombre.get_node("Halo").layers == 1, "elle est redescendue du rebord")
 	_check(idee != null and idee._dessin == &"bonde", "puis la flaque se dessine dans le tuyau, jusqu'au robinet")
 
 	await _attendre_la_main()

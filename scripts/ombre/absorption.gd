@@ -2,6 +2,7 @@ class_name Absorption
 extends Node
 ## Retour d'un morceau de soi, pour tous les morceaux du jeu : une courte
 ## cinématique (même style que la lampe et le robinet), sans un mot.
+##   0. Elle reconnaît la goutte et la serre contre elle (25/12).
 ##   1. La caméra se rapproche de l'ombre pendant que la goutte est aspirée.
 ##   2. Arrêt sur image ; la flaque bat trois fois, l'obscurité autour d'elle
 ##      est aspirée à chaque battement.
@@ -19,19 +20,40 @@ signal fini
 
 ## Durée de l'aspiration de la goutte (Morceau), avant l'arrêt sur image.
 const ASPIRATION := 0.7
+## Debout, elle la prend dans ses bras et la berce (spirit_animator.gd).
+const SERRE := {
+	"duree": 2.6,
+	"cles": [
+		{"t": 0.0, "lean": -0.3, "bas": -0.05, "Spine": Vector3(0.25, 0, 0), "Head": Vector3(-0.2, 0, 0.12), "UpperArm_": Vector3(0.7, 0, 0.1), "Forearm_": Vector3(0.5, 0, -0.2),
+			"Thigh_": Vector3(0.5, 0, 0), "Shin_": Vector3(-0.8, 0, 0), "Foot_": Vector3(0.3, 0, 0)},
+		{"t": 0.55, "lean": -0.12, "Spine": Vector3(0.1, 0, 0), "Head": Vector3(-0.25, 0, 0.2), "UpperArm_": Vector3(0.35, 0, -0.05), "Forearm_": Vector3(1.4, 0, -0.35)},
+		{"t": 0.9, "lean": 0.05, "bas": 0.02, "Spine": Vector3(-0.05, 0, 0.08), "Head": Vector3(-0.12, 0, 0.32), "UpperArm_": Vector3(0.1, 0, -0.18), "Forearm_": Vector3(1.75, 0, -0.55)},
+		{"t": 1.5, "lean": 0.05, "Spine": Vector3(-0.05, 0, -0.08), "Head": Vector3(-0.12, 0, 0.18), "UpperArm_": Vector3(0.05, 0, -0.2), "Forearm_": Vector3(1.85, 0, -0.6)},
+		{"t": 2.1, "lean": 0.05, "bas": 0.02, "Spine": Vector3(-0.05, 0, 0.08), "Head": Vector3(-0.12, 0, 0.34), "UpperArm_": Vector3(0.1, 0, -0.18), "Forearm_": Vector3(1.75, 0, -0.55)},
+		{"t": 2.6, "lean": 0.0, "UpperArm_": Vector3(0.2, 0, 0.1), "Forearm_": Vector3(0.4, 0, 0)},
+	],
+}
 
 var ombre: ShadowController
 var capacite: StringName = &""
+## La goutte, tant qu'elle n'est pas bue.
+var morceau: Morceau
 ## Un dessin d'enfant dans une bulle, à la place de la démonstration (étape 3).
 var pensee: StringName = &""
+var _oeil_jeu := Vector3.ZERO
 
 
 func jouer() -> void:
 	if ombre == null:
 		_finir()
 		return
-	ombre.bloquer_commandes(12.0 if pensee == &"" else 20.0)
+	ombre.bloquer_commandes(15.0 if pensee == &"" else 23.0)
 	var cin := _cinematique()
+	if cin and is_instance_valid(morceau):
+		await _serrer_contre_elle(cin)
+		_plonger(cin)
+	if is_instance_valid(morceau):
+		morceau.se_laisser_boire()
 	await _attendre(ASPIRATION)
 	Son.jouer(&"morceau", ombre.global_position, -4.0, 0.0)
 	if cin:
@@ -69,14 +91,76 @@ func _cinematique() -> Cinematique:
 	cin.name = "CinematiqueMorceau"
 	get_parent().add_child(cin)
 	cin.demarrer(cam)
+	_oeil_jeu = cam.global_position
+	if morceau == null:
+		_plonger(cin)
+	return cin
+
+
+func _plonger(cin: Cinematique) -> void:
 	var centre := ombre.global_position + Vector3.UP * 0.03
-	var vers_cam := cam.global_position - centre
+	var vers_cam := _oeil_jeu - centre
 	vers_cam.y = 0.0
 	vers_cam = vers_cam.normalized()
 	var suivre := func(): return ombre.global_position + Vector3.UP * 0.03 if is_instance_valid(ombre) else centre
 	cin.couper(centre + vers_cam * 0.5 + Vector3.UP * 0.6, suivre)
 	cin.plan(centre + vers_cam * 0.28 + Vector3.UP * 0.42, suivre, 2.0, 40.0)
-	return cin
+
+
+## Un morceau d'elle : elle le regarde, le reconnaît, le prend dans ses bras. Il
+## arrête de trembler.
+func _serrer_contre_elle(cin: Cinematique) -> void:
+	# On arrive souvent d'un saut : qu'elle se pose d'abord.
+	var chute := 0.0
+	while not ombre.is_on_floor() and chute < 0.8:
+		await get_tree().physics_frame
+		chute += get_physics_process_delta_time()
+	if not is_instance_valid(ombre) or not is_instance_valid(morceau):
+		return
+	# La goutte ne bouge pas (sa place est libre), elle vient tout contre ; la caméra
+	# se met de côté : on voit ses yeux, la goutte et ses bras.
+	var debout := ombre.form == ShadowController.Form.HUMAN
+	var e := ombre.echelle
+	var goutte := morceau.global_position
+	var vers := (goutte - ombre.global_position) * Vector3(1, 0, 1)
+	vers = vers.normalized() if vers.length() > 0.01 else Vector3.LEFT
+	var jeu := ((_oeil_jeu - goutte) * Vector3(1, 0, 1)).normalized()
+	var devant := vers.cross(Vector3.UP)
+	if devant.dot(jeu) < 0.0:
+		devant = -devant
+	if debout:
+		devant = (devant + vers * 0.75).normalized()
+	var ici := goutte - vers * (0.38 if debout else 0.42) * e
+	ici.y = ombre.global_position.y
+	var contre := goutte + Vector3.UP * 0.74 * e if debout else goutte
+	ombre.placer(ici, goutte if debout else ici + devant)
+	ombre.humeur.sens = signf(devant.cross(Vector3.UP).dot(vers))
+	morceau.regarder((devant - vers).normalized())
+	ombre.ressentir(&"curieuse", 1.2, goutte + Vector3.UP * 0.03)
+	if debout:
+		ombre.get_node(^"Spirit").jouer_poses(SERRE)
+	cin.sur_elle(ombre, 0.62 if debout else 0.44, 0.02 if debout else 0.12, jeu.signed_angle_to(devant, Vector3.UP), 36.0)
+	await _attendre(0.7 if debout else 0.95)      # à plat, le temps de lever la tête
+	if not is_instance_valid(morceau) or not is_instance_valid(ombre):
+		return
+	ombre.ressentir(&"tendre", 2.6, ici + devant + vers * 0.4)
+	morceau.se_calmer()
+	var t := create_tween()
+	t.tween_property(morceau, "global_position", contre, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var bras: Array[BrasEncre] = []
+	if not debout:
+		# Un bras par-devant, l'autre par-derrière.
+		for ou: Array in [[-1.0, devant * 0.18 + Vector3.UP * 0.17, devant * 0.9], [1.0, vers * 0.17 + Vector3.UP * 0.22, Vector3.UP * 0.9 - devant * 0.5]]:
+			var b := BrasEncre.tendre(self, ombre, ou[0] * ombre.humeur.sens, contre + ou[1] * e)
+			b.arrivee = ou[2]
+			b.agite = 0.05
+			b.paume = 0.5
+			b.serre = 0.4
+			b.aller(1.0, 0.35)
+			bras.append(b)
+	await _attendre(1.45)
+	for b in bras:
+		b.rentrer(0.25)
 
 
 ## Le double glisse le long de l'ombre portée que prendrait un étirement

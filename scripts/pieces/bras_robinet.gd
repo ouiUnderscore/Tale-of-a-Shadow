@@ -274,6 +274,36 @@ static func _bezier(a: Vector3, b: Vector3, c: Vector3, d: Vector3, s: float) ->
 	return a * v * v * v + b * 3.0 * v * v * s + c * 3.0 * v * s * s + d * s * s * s
 
 
+## Un bras de `a` à `b`, plus fin au bout ; `main` : avec sa main. Il arrive en `b`
+## depuis `arrivee`, et quitte `a` vers `part_vers`.
+func _bras(a: Vector3, b: Vector3, agite: float, r0: float, r1: float, main: bool, serre: float,
+		taille := 1.5, arrivee := Vector3(0.0, -0.12, 0.25), part_vers := Vector3.UP) -> void:
+	var longueur := a.distance_to(b)
+	if main:
+		_main.visible = longueur > 0.03
+	if longueur < 0.03:
+		return
+	var c1 := a + part_vers * longueur * 0.45
+	var c2 := b + arrivee * longueur * 0.5
+	var points: Array[Vector3] = []
+	var rayons: Array[float] = []
+	for i in ANNEAUX + 1:
+		var s := float(i) / ANNEAUX
+		var amp := (0.003 + 0.018 * agite) * sin(s * PI) * minf(longueur * 2.0, 1.0)
+		points.append(_bezier(a, c1, c2, b, s) + Vector3.RIGHT * sin(_t * 13.0 - s * 7.0) * amp)
+		rayons.append(lerpf(r0, r1, sqrt(s)))
+	_tracer(points, rayons)
+	if not main:
+		return
+	var y := (points[ANNEAUX] - points[ANNEAUX - 1]).normalized()
+	var x := (Vector3.RIGHT - y * y.x).normalized()
+	if absf(y.x) > 0.95:
+		x = (Vector3.UP - y * y.y).normalized()
+	_main.global_transform = Transform3D(Basis(x, y, x.cross(y)).scaled(Vector3.ONE * taille), b - y * 0.0133 * taille)
+	for i in 3:
+		_doigts[i].rotation = Vector3(lerpf(-0.5, 1.9, serre), 0.0, (1 - i) * lerpf(0.5, 0.15, serre))
+
+
 ## Le tube autour de la courbe, repère transporté le long d'elle (pas de vrille).
 func _tracer(points: Array[Vector3], rayons: Array[float]) -> void:
 	var n := points.size()

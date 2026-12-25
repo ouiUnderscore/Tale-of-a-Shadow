@@ -45,6 +45,8 @@ var _secousse: Tween
 ## Les zones de caméra du niveau, coupées pendant la cinématique (sinon elles
 ## rendent la main à leur caméra à l'image suivante).
 var _zones: Array[Node] = []
+## Celle que l'on regarde de près (`sur_elle`).
+var _elle: ShadowController
 
 
 func demarrer(camera_jeu: Camera3D) -> void:
@@ -102,6 +104,43 @@ func plan(position: Vector3, cible: Variant, duree: float, ouverture: float = -1
 	_fov1 = fov if ouverture < 0.0 else ouverture
 	_duree = maxf(duree, 0.001)
 	_t = 0.0
+
+
+## Un gros plan sur elle, du côté d'où le jeu la voit, tourné de `tour` (rad) : `recul`
+## et `haut` (m) autour de son visage. Un meuble devant : on tourne jusqu'à la voir.
+func sur_elle(ombre: ShadowController, recul := 0.5, haut := 0.16, tour := 0.0, ouverture := 34.0) -> void:
+	_elle = ombre
+	_reperes(false)
+	var visage := func() -> Vector3:
+		if not is_instance_valid(ombre):
+			return _c_courante
+		return ombre.global_position + Vector3.UP * ombre.echelle * lerpf(0.28, 0.95, ombre.morph)
+	var vise: Vector3 = visage.call()
+	var vers := (_jeu.global_position - vise) * Vector3(1, 0, 1)
+	vers = vers.normalized().rotated(Vector3.UP, tour) if vers.length() > 0.01 else Vector3.BACK
+	var espace := ombre.get_world_3d().direct_space_state
+	var ou := vise + vers * recul + Vector3.UP * haut
+	for i in 13:
+		var a := ceilf(i * 0.5) * 0.5 * (1.0 if i % 2 == 0 else -1.0)
+		var p := vise + vers.rotated(Vector3.UP, a) * recul + Vector3.UP * haut
+		var q := PhysicsRayQueryParameters3D.create(vise, p + (p - vise).normalized() * 0.06, 0x7FFFFFFF, [ombre.get_rid()])
+		if espace.intersect_ray(q).is_empty():
+			ou = p
+			break
+	var avant := fov
+	fov = ouverture
+	couper(ou, visage)
+	fov = avant
+	# La caméra respire : elle s'approche à peine.
+	plan(ou.lerp(vise, 0.1), visage, 2.5, ouverture)
+
+
+## De près, le halo et la silhouette du joueur dessineraient une assiette.
+func _reperes(montrer: bool) -> void:
+	if not is_instance_valid(_elle):
+		return
+	for nom in ["Halo", "Silhouette"]:
+		(_elle.get_node(nom) as VisualInstance3D).layers = 1 if montrer else 0
 
 
 ## La maison tremble : l'image bouge de `force` mètres, et se calme.
@@ -169,6 +208,7 @@ func terminer(duree: float) -> void:
 
 
 func _exit_tree() -> void:
+	_reperes(true)
 	Engine.time_scale = 1.0
 
 

@@ -43,7 +43,7 @@ const INVITE_PILE := "Renverser la pile"
 ## Distance entre le centre de l'esprit et le flanc de la pile quand il pousse.
 @export var recul_poussee := 0.1
 ## Commandes bloquées pendant la mise en scène, en secondes de jeu.
-@export var duree_cinematique := 4.5
+@export var duree_cinematique := 7.8
 
 @export_group("Intro")
 ## Vol de caméra d'ouverture (IntroCamera). Coupé par les tests.
@@ -83,6 +83,38 @@ const PHYS_LIVRE_EN_CHUTE := 32
 var _lampe: RigidBody3D
 var _spot: SpotLight3D
 var _cable: Node3D
+## Elle se cache les yeux, écarte une main, puis saute deux fois (spirit_animator.gd).
+const SE_CACHE := {
+	"duree": 2.95,
+	"cles": [
+		{"t": 0.0, "lean": 0.1, "bas": -0.06, "tremble": 0.5, "ferme": 1.0, "Spine": Vector3(-0.12, 0, 0), "Head": Vector3(-0.22, 0, 0),
+			"UpperArm_": Vector3(1.05, 0, 0.08), "Forearm_": Vector3(1.6, 0, -0.8), "Hand_": Vector3(0.15, 0, 0),
+			"Thigh_": Vector3(0.45, 0, -0.06), "Shin_": Vector3(-0.8, 0, 0), "Foot_": Vector3(0.3, 0, 0)},
+		{"t": 1, "lean": 0.1, "bas": -0.06, "tremble": 0.4, "ferme": 1.0, "Spine": Vector3(-0.12, 0, 0), "Head": Vector3(-0.22, 0, 0),
+			"UpperArm_": Vector3(1.05, 0, 0.08), "Forearm_": Vector3(1.6, 0, -0.8), "Hand_": Vector3(0.15, 0, 0),
+			"Thigh_": Vector3(0.45, 0, -0.06), "Shin_": Vector3(-0.8, 0, 0), "Foot_": Vector3(0.3, 0, 0)},
+		# Un œil, entre les doigts.
+		{"t": 1.2, "lean": 0.02, "bas": -0.05, "ferme_L": 1.0, "Spine": Vector3(-0.05, 0, 0), "Head": Vector3(-0.05, 0.1, 0.24),
+			"UpperArm_L": Vector3(1.1, 0, -0.08), "Forearm_L": Vector3(1.6, 0, 0.8), "UpperArm_R": Vector3(0.75, 0, 0.12), "Forearm_R": Vector3(1.5, 0, -0.5),
+			"Thigh_": Vector3(0.4, 0, -0.06), "Shin_": Vector3(-0.7, 0, 0), "Foot_": Vector3(0.25, 0, 0)},
+		{"t": 1.65, "lean": -0.04, "bas": -0.05, "Spine": Vector3(-0.02, 0, 0), "Head": Vector3(0.0, 0.1, 0.24),
+			"UpperArm_L": Vector3(0.7, 0, -0.1), "Forearm_L": Vector3(1.5, 0, 0.45), "UpperArm_R": Vector3(0.65, 0, 0.12), "Forearm_R": Vector3(1.45, 0, -0.4),
+			"Thigh_": Vector3(0.4, 0, -0.06), "Shin_": Vector3(-0.7, 0, 0), "Foot_": Vector3(0.25, 0, 0)},
+		# Elle se ramasse, saute, retombe, saute encore.
+		{"t": 1.85, "lean": -0.12, "bas": -0.11, "Spine": Vector3(0.1, 0, 0), "UpperArm_": Vector3(-0.5, 0, 0.3), "Forearm_": Vector3(0.6, 0, 0),
+			"Thigh_": Vector3(0.75, 0, 0), "Shin_": Vector3(-1.4, 0, 0), "Foot_": Vector3(0.5, 0, 0)},
+		{"t": 2.03, "lean": 0.08, "bas": 0.3, "Head": Vector3(0.2, 0, 0.1), "UpperArm_": Vector3(2.8, 0, 0.5), "Forearm_": Vector3(0.2, 0, 0),
+			"Thigh_L": Vector3(0.9, 0, 0), "Shin_L": Vector3(-1.4, 0, 0), "Thigh_R": Vector3(-0.2, 0, 0), "Shin_R": Vector3(-0.5, 0, 0)},
+		{"t": 2.27, "lean": -0.06, "bas": -0.09, "UpperArm_": Vector3(1.6, 0, 0.7), "Forearm_": Vector3(0.7, 0, 0),
+			"Thigh_": Vector3(0.65, 0, 0), "Shin_": Vector3(-1.2, 0, 0), "Foot_": Vector3(0.4, 0, 0)},
+		{"t": 2.45, "lean": 0.08, "bas": 0.24, "Head": Vector3(0.2, 0, -0.1), "UpperArm_": Vector3(2.8, 0, 0.5), "Forearm_": Vector3(0.2, 0, 0),
+			"Thigh_R": Vector3(0.9, 0, 0), "Shin_R": Vector3(-1.4, 0, 0), "Thigh_L": Vector3(-0.2, 0, 0), "Shin_L": Vector3(-0.5, 0, 0)},
+		{"t": 2.69, "lean": -0.04, "bas": -0.06, "UpperArm_": Vector3(1.9, 0, 0.6), "Forearm_": Vector3(0.6, 0, 0),
+			"Thigh_": Vector3(0.45, 0, 0), "Shin_": Vector3(-0.85, 0, 0), "Foot_": Vector3(0.3, 0, 0)},
+		{"t": 2.95, "lean": 0.06, "UpperArm_": Vector3(2.6, 0, 0.55), "Forearm_": Vector3(0.35, 0, 0)},
+	],
+}
+
 var _pose_lampe: Transform3D
 var _lampe_tombee := false
 var _fini := false
@@ -414,8 +446,30 @@ func _suite_cinematique_poussee(cin: Cinematique) -> void:
 	await minuterie.call(0.25)
 	cin.plan(pose_finale_position + Vector3(-0.25, 0.62, 1.15), func() -> Vector3:
 		return _lampe.global_position + Vector3.UP * 0.05, 1.1, 46.0)
-	await minuterie.call(2.0)
+	await minuterie.call(1.6)
+	await _se_rassurer(cin)
 	await cin.terminer(1.0)
+
+
+## Et elle, sur le bureau : elle s'était caché les yeux. Un œil entre les doigts, plus
+## de lumière… elle saute de joie.
+func _se_rassurer(cin: Cinematique) -> void:
+	var ombre := get_tree().get_first_node_in_group(&"shadow_player") as ShadowController
+	if ombre == null or ombre.form != ShadowController.Form.HUMAN or ombre.is_dead:
+		return
+	var dir := _direction_chute()
+	var cote := dir.cross(Vector3.UP)
+	if cote.z < 0.0:
+		cote = -cote
+	var ici := ombre.global_position
+	ombre.placer(ici, ici + cote + dir * 0.35)
+	ombre.get_node(^"Spirit").jouer_poses(SE_CACHE)
+	ombre.ressentir(&"peur", 1.8)
+	await get_tree().create_timer(0.35).timeout
+	cin.sur_elle(ombre, 0.72, 0.08, 0.25, 38.0)
+	await get_tree().create_timer(1.45).timeout
+	ombre.ressentir(&"contente", 4.0)
+	await get_tree().create_timer(1.15).timeout
 
 
 func _faire_basculer_pile() -> void:

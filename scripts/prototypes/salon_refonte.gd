@@ -763,14 +763,31 @@ func _plan_fuite() -> void:
 	cin.plan(_m(4.5, -0.5, 1.0), _m(6.2, 1.5, 0.25), 1.3, 46.0)
 	create_tween().tween_method(_poser_fuite, pied - 0.3, pied + 2.4, 2.0)
 	await get_tree().create_timer(2.2).timeout
-	cin.couper(_m(4.35, 3.9, 0.55), _m(5.35, 5.2, 0.05))
-	var bout := _fuites[0].bout
-	create_tween().tween_method(_poser_fuite, bout - 2.4, bout + 0.2, 2.6)
-	cin.plan(_m(4.45, 4.3, 0.42), _m(5.4, 5.45, 0.03), 2.6, 42.0)
-	await get_tree().create_timer(3.2).timeout
+	await _suivre_l_eau(cin)
 	_poser_fuite(Fuite.PLEINE)
 	await cin.terminer(1.0)
 	ombre.debloquer_commandes()
+
+
+## L'eau arrive dans le hall, tout près d'elle : elle sursaute, puis la suit de la tête,
+## comme un petit chat, jusqu'à la porte de la cave.
+func _suivre_l_eau(cin: Cinematique) -> void:
+	var bout := _fuites[0].bout
+	var couler := func(front: float) -> void:
+		_poser_fuite(front)
+		ombre.humeur.viser(_m(5.3, remap(front, 9.0, 13.2, 1.0, 5.25), 0.0))
+	ombre.ressentir(&"sursaut", 0.8)
+	couler.call(bout - 3.2)
+	cin.sur_elle(ombre, 0.62, 0.2, 0.2, 40.0)
+	await get_tree().create_timer(0.7).timeout
+	ombre.ressentir(&"curieuse", 6.0)
+	create_tween().tween_method(couler, bout - 3.2, bout - 2.1, 0.8)
+	await get_tree().create_timer(0.8).timeout
+	cin.fov = 44.0
+	cin.couper(_m(4.35, 3.9, 0.55), _m(5.3, 5.2, 0.05))
+	create_tween().tween_method(couler, bout - 2.1, bout + 0.2, 2.1)
+	cin.plan(_m(4.45, 4.3, 0.42), _m(5.3, 5.42, 0.03), 2.6, 40.0)
+	await get_tree().create_timer(2.7).timeout
 
 
 func _ou(p: Vector3) -> StringName:
@@ -967,15 +984,16 @@ func _guetter_l_ombre_pale() -> void:
 
 ## Porte ouverte et télé sur la neige : un seul plan, le pied du portemanteau et le
 ## début de son ombre. Où elle mène, c'est au joueur de le voir.
-func _plan_ombre() -> void:
+func _plan_ombre(cin: Cinematique = null) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
 	ombre.bloquer_commandes(20.0)
-	var cin := Cinematique.new()
-	cin.name = "CinematiqueOmbre"
-	niveau.add_child(cin)
-	cin.demarrer(cam)
+	if cin == null:
+		cin = Cinematique.new()
+		cin.name = "CinematiqueOmbre"
+		niveau.add_child(cin)
+		cin.demarrer(cam)
 	_oeil_hall = true
 	var seau := _m(2.25, 5.3, 0.4)
 	if lieu == &"salon":
@@ -1124,9 +1142,33 @@ func _tomber_antenne() -> void:
 	t.parallel().tween_property(_antenne, "rotation", Vector3(1.75, 0.5, 0.0), 0.55)
 	t.tween_callback(func() -> void:
 		Son.jouer(&"chute_metal", sol, -4.0, 0.05)
-		ombre.ressentir(&"fiere", 5.0)
 		chaine = &"neige"
-		appliquer())
+		appliquer()
+		_fiere_de_l_antenne(sol))
+
+
+## Le bruit la fait sursauter ; puis elle voit ce qu'elle a fait, et fait la fière.
+## Ensuite seulement, si la porte est ouverte, l'ombre du portemanteau.
+func _fiere_de_l_antenne(sol: Vector3) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or lieu != &"salon" or ombre.is_dead:
+		return
+	ombre.bloquer_commandes(20.0)
+	var cin := Cinematique.new()
+	cin.name = "CinematiqueAntenne"
+	niveau.add_child(cin)
+	cin.demarrer(cam)
+	ombre.ressentir(&"sursaut", 0.85, sol)
+	cin.sur_elle(ombre, 0.6, 0.18, 0.0, 38.0)
+	await get_tree().create_timer(0.85).timeout
+	ombre.ressentir(&"fiere", 4.0)
+	await get_tree().create_timer(1.4).timeout
+	if porte_ouverte and _tele.visible and not _plan_vu:
+		_plan_vu = true
+		_plan_ombre(cin)
+		return
+	await cin.terminer(0.9)
+	ombre.debloquer_commandes()
 
 
 ## Le soleil de la météo : un disque qui brille, devant l'écran.
@@ -1354,8 +1396,18 @@ func _plan_ampoule() -> void:
 	await get_tree().create_timer(0.5).timeout
 	cin.demarrer(cam)
 	_montrer_lieu(&"plan")
-	cin.plan(lampe + Vector3(0.7, 0.9, -1.4), lampe, 1.2, 45.0)     # par-dessus la grande caisse
-	await get_tree().create_timer(1.6).timeout
+	# Elle d'abord : éblouie, elle se tasse, puis rouvre un œil.
+	ombre.ressentir(&"eblouie", 0.95)
+	cin.sur_elle(ombre, 0.55, 0.2, 0.0, 38.0)
+	await get_tree().create_timer(0.95).timeout
+	ombre.ressentir(&"un_oeil", 0.6)
+	await get_tree().create_timer(0.6).timeout
+	ombre.ressentir(&"curieuse", 6.0, lampe)
+	await get_tree().create_timer(0.5).timeout
+	cin.fov = 47.0
+	cin.couper(lampe + Vector3(0.78, 0.98, -1.55), lampe)     # par-dessus la grande caisse
+	cin.plan(lampe + Vector3(0.7, 0.9, -1.4), lampe, 1.2, 45.0)
+	await get_tree().create_timer(1.5).timeout
 	var vise := Marker3D.new()
 	add_child(vise)
 	vise.global_position = haut + Vector3(0.0, -0.75, 0.0)

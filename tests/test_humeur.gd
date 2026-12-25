@@ -157,6 +157,9 @@ func _run() -> void:
 		await _attendre(0.5)
 	_check(_ombre.humeur.nom in [&"triste", &"peur"], "elle revient triste (%s)" % _ombre.humeur.nom)
 
+	print("— Dans une cinématique")
+	await _dans_une_cinematique(noir)
+
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
 	quit(_failures)
 
@@ -243,6 +246,48 @@ func _sous_un_meuble() -> Vector3:
 			if _libre(p, 0.02) and _capteur.measure_at(p) < 0.02:
 				return p
 	return Vector3.INF
+
+
+## Le gros plan, les mimiques et le bras d'encre qu'elles partagent.
+func _dans_une_cinematique(noir: Vector3) -> void:
+	_ombre.set_form(ShadowController.Form.FLAT, true)
+	_poser(noir)
+	await _attendre(1.2)
+	var jeu := root.get_camera_3d()
+	var cin := Cinematique.new()
+	current_scene.add_child(cin)
+	_ombre.bloquer_commandes(20.0)
+	cin.demarrer(jeu)
+	cin.sur_elle(_ombre)
+	await _attendre(0.1)
+	var cam := root.get_camera_3d()
+	var visage := _ombre.global_position + Vector3.UP * 0.06
+	_check(cam != jeu and cam.global_position.distance_to(visage) < 0.7 and cam.is_position_in_frustum(visage), "un gros plan sur elle")
+	var rayon := PhysicsRayQueryParameters3D.create(visage, cam.global_position, 1, [_ombre.get_rid()])
+	_check(root.world_3d.direct_space_state.intersect_ray(rayon).is_empty(), "rien ne la cache")
+	_check(_ombre.get_node("Halo").layers == 0, "sans le halo du joueur")
+	_ombre.ressentir(&"calme", 1.0)
+	await _attendre(0.1)
+	_ombre.ressentir(&"un_oeil", 1.0)
+	await _attendre(0.05)
+	_check(_ombre.humeur.nom == &"un_oeil", "la scène est servie tout de suite (%s)" % _ombre.humeur.nom)
+	await _attendre(0.5)
+	var y := _ombre.humeur._yeux
+	_check(y[0][1] < 0.15 and y[1][1] > 0.5, "un œil serré, l'autre ouvert (%.2f, %.2f)" % [y[0][1], y[1][1]])
+	var but := visage + Vector3(0.0, 0.2, 0.15)
+	var bras := BrasEncre.tendre(current_scene, _ombre, 1.0, but)
+	await _attendre(0.05)
+	_check(not bras._main.visible, "le bras commence rentré")
+	bras.aller(1.0, 0.3)
+	await _attendre(0.4)
+	_check(bras._main.visible and bras._main.global_position.distance_to(but) < 0.03 and bras.depart().distance_to(visage) < 0.1, "il part d'elle, sa main touche ce qu'elle vise")
+	bras.rentrer(0.2)
+	await _attendre(0.35)
+	_check(not is_instance_valid(bras), "et il rentre")
+	await cin.terminer(0.2)
+	await _attendre(0.1)
+	_check(root.get_camera_3d() == jeu and _ombre.get_node("Halo").layers == 1, "la caméra du jeu revient, le halo aussi")
+	_ombre.debloquer_commandes()
 
 
 func _check(ok: bool, quoi: String) -> void:

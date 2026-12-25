@@ -336,7 +336,15 @@ func _run() -> void:
 		await physics_frame
 		if _ombre.is_in_action():
 			break
-	_check(_ombre.is_in_action(), "un plan court montre l'ombre du portemanteau")
+	_check(_ombre.is_in_action() and _niveau.has_node("CinematiqueAntenne") and not _piece._plan_vu, "d'abord elle, de près : le bruit la fait sursauter")
+	var vues := {}
+	for i in 240:
+		await physics_frame
+		vues[_ombre.humeur.nom] = true
+		if _piece._plan_vu:
+			break
+	_check(vues.has(&"fiere"), "puis elle fait la fière (%s)" % str(vues.keys()))
+	_check(_piece._plan_vu and _ombre.is_in_action(), "ensuite, un plan court montre l'ombre du portemanteau")
 	await _frames(10)
 	var oeil := root.get_viewport().get_camera_3d().global_position
 	_check(oeil.x > _piece._m(-1.0, 0.0).x, "sans passer d'abord par la télé : on est déjà à la porte du hall (x %.2f)" % oeil.x)

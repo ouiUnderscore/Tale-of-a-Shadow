@@ -125,31 +125,3 @@ func _maj(t: float) -> void:
 	else:
 		_main.visible = false
 	_tube.visible = _im.get_surface_count() > 0
-
-
-## Un bras de `a` à `b`, plus fin au bout ; `main` : avec sa main.
-func _bras(a: Vector3, b: Vector3, agite: float, r0: float, r1: float, main: bool, serre: float) -> void:
-	var longueur := a.distance_to(b)
-	if main:
-		_main.visible = longueur > 0.03
-	if longueur < 0.03:
-		return
-	var c1 := a + Vector3.UP * longueur * 0.45
-	var c2 := b + Vector3(0.0, -0.12, 0.25) * longueur * 0.5
-	var points: Array[Vector3] = []
-	var rayons: Array[float] = []
-	for i in ANNEAUX + 1:
-		var s := float(i) / ANNEAUX
-		var amp := (0.003 + 0.018 * agite) * sin(s * PI) * minf(longueur * 2.0, 1.0)
-		points.append(_bezier(a, c1, c2, b, s) + Vector3.RIGHT * sin(_t * 13.0 - s * 7.0) * amp)
-		rayons.append(lerpf(r0, r1, sqrt(s)))
-	_tracer(points, rayons)
-	if not main:
-		return
-	var y := (points[ANNEAUX] - points[ANNEAUX - 1]).normalized()
-	var x := (Vector3.RIGHT - y * y.x).normalized()
-	if absf(y.x) > 0.95:
-		x = (Vector3.UP - y * y.y).normalized()
-	_main.global_transform = Transform3D(Basis(x, y, x.cross(y)).scaled(Vector3.ONE * 1.5), b - y * 0.02)
-	for i in 3:
-		_doigts[i].rotation = Vector3(lerpf(-0.5, 1.9, serre), 0.0, (1 - i) * lerpf(0.5, 0.15, serre))

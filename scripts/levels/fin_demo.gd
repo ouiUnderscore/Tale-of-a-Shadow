@@ -16,11 +16,11 @@ extends Node
 signal fini
 
 ## Plan 1 : le corps tient debout, puis il file jusqu'à l'œil.
-@export var duree_corps := 3.4
-@export var duree_vol := 3.6
+@export var duree_corps := 4.6
+@export var duree_vol := 4.3
 ## Où la caméra se pose, depuis la flaque : bas, juste derrière elle.
-@export var recul_corps := 1.2
-@export var hauteur_corps := 0.45
+@export var recul_corps := 0.95
+@export var hauteur_corps := 0.34
 ## Dans le noir, la flaque se retrouve à cette distance du corps, côté portillon :
 ## la même image, où que le joueur soit sorti.
 @export var face_au_corps := Vector3(-0.65, 0.02, 1.8)
@@ -60,6 +60,7 @@ var _oeil: Vector3
 var _ombre: Node3D
 var _silhouette: Array[GPUParticles3D] = []
 var _trainee: GPUParticles3D
+var _bras: Array[BrasEncre] = []
 var _fov_depart: float
 
 
@@ -149,6 +150,49 @@ func _poser_corps() -> void:
 	_fov_depart = 50.0
 	camera.near = 0.02
 	_suivre(0.0)
+	_tendre_les_bras()
+
+
+## Il est là, à trois pas : elle lève la tête et tend les deux bras.
+func _tendre_les_bras() -> void:
+	var elle := _ombre as ShadowController
+	if elle == null:
+		return
+	var ici := elle.global_position
+	for nom in ["Halo", "Silhouette"]:      # de près, une assiette
+		(elle.get_node(nom) as VisualInstance3D).layers = 0
+	var poitrine := corps + Vector3.UP * 0.7
+	elle.humeur.montrer(&"elan", 60.0, poitrine, true)
+	await get_tree().create_timer(1.6).timeout
+	var vers := ((corps - ici) * Vector3(1, 0, 1)).normalized()
+	var cote := vers.cross(Vector3.UP)
+	for c: float in [-1.0, 1.0]:
+		var b := BrasEncre.tendre(self, elle, c, ici + vers * 0.3 + cote * c * 0.115 + Vector3.UP * 0.2)
+		b.gros = Vector2(0.017, 0.009)
+		b.paume = 1.0
+		# Bien droits, à peine un coude.
+		var droit := (b.cible - b.depart()).normalized()
+		b.part_vers = droit * 0.6 + cote * c * 0.12 - Vector3.UP * 0.06
+		b.arrivee = -droit * 0.8
+		b.aller(1.0, 1.0 + 0.15 * c)
+		_bras.append(b)
+
+
+## Il s'en va : les mains le suivent un instant, trop tard, puis retombent.
+func _baisser_les_bras() -> void:
+	var elle := _ombre as ShadowController
+	if elle == null:
+		return
+	var ici := elle.global_position
+	var vers := ((corps - ici) * Vector3(1, 0, 1)).normalized()
+	var cote := vers.cross(Vector3.UP)
+	for b in _bras:
+		var t := b.create_tween()
+		t.tween_property(b, "cible", b.cible + vers * 0.14 + Vector3.UP * 0.12 - cote * b.cote * 0.05, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		t.tween_interval(0.2)
+		t.tween_property(b, "cible", ici + vers * 0.2 + cote * b.cote * 0.12, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await get_tree().create_timer(0.5).timeout
+	elle.humeur.montrer(&"triste", 60.0, _oeil, true)
 
 
 ## Les grains naissent dans la forme d'un enfant debout, les bras le long du
@@ -201,6 +245,7 @@ func _defaire() -> void:
 	_trainee.global_position = corps + Vector3.UP * 0.8
 	_trainee.emitting = true
 	Son.jouer(&"disparition", corps, -8.0, 0.0)
+	_baisser_les_bras()
 
 
 ## Le vol (0 : le corps, 1 : dans l'œil) ; le regard suit.
@@ -217,9 +262,10 @@ func _suivre(k: float) -> void:
 		var m := _trainee.process_material as ParticleProcessMaterial
 		m.scale_min = lerpf(0.6, 3.0, e)
 		m.scale_max = lerpf(1.8, 7.0, e)
-	var regard := smoothstep(0.0, 1.0, k)
+	# Il est parti : on reste un instant avec elle, puis on le suit.
+	var regard := smoothstep(0.2, 1.0, k)
 	camera.global_position = _pos_depart.lerp(_pos_fin, regard)
-	camera.look_at(_vise_depart.lerp(ou if k < 1.0 else _oeil, smoothstep(0.0, 0.5, k)), Vector3.UP)
+	camera.look_at(_vise_depart.lerp(ou if k < 1.0 else _oeil, smoothstep(0.24, 0.62, k)), Vector3.UP)
 	camera.fov = _fov_depart
 	_exalter(smoothstep(0.6, 1.0, k))
 

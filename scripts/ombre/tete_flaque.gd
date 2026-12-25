@@ -40,6 +40,7 @@ var _yeux: Array[MeshInstance3D] = []
 var _mats: Array = []
 var _forme := CapsuleShape3D.new()
 var _gros := 1.0
+var _nom: StringName = &"calme"
 
 
 func _init() -> void:
@@ -82,6 +83,10 @@ func visuel(delta: float, couches: Array) -> void:
 	else:
 		_arret += delta
 	_avant = ombre.global_position
+	if ombre.humeur.nom != _nom:
+		_nom = ombre.humeur.nom
+		if _nom == &"sursaut":
+			_elan += 7.0      # elle jaillit
 	_grossir(delta)
 	_verif -= delta
 	if _arret > ATTENTE * 0.5 and _verif <= 0.0:
@@ -101,6 +106,15 @@ func visuel(delta: float, couches: Array) -> void:
 		_poser(delta, couches)
 	else:
 		_lacet = (ombre.get_node(^"Visual") as Node3D).rotation.y
+
+
+## Où commence un bras (monde) : `cote` -1 à gauche, 1 à droite, un peu en avant.
+func epaule(cote: float) -> Vector3:
+	var e := ombre.echelle * ombre.get_blob_scale() * _gros
+	var az := 1.05 * cote
+	var r := RAYON * 0.86 * ombre.humeur.tete.y
+	return ombre.global_position + Basis(Vector3.UP, _lacet) \
+			* Vector3(sin(az) * r, HAUTEUR * 0.42 * ombre.humeur.tete.x * clampf(sortie, 0.15, 1.2), -cos(az) * r) * e
 
 
 ## De combien grossir pour cette caméra ; un plan coupé change d'un coup.

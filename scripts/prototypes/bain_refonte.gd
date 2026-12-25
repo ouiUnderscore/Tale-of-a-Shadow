@@ -37,6 +37,25 @@ var _bouffee: GPUParticles3D
 var _reflet_petit: Light3D
 var _petit_net := 1.3
 var _petit_verre: StandardMaterial3D
+
+const RAYON_PETIT := 0.13
+## Le rebord de la baignoire, à côté du petit miroir (depuis le milieu du verre).
+const REBORD_MIROIR := Vector3(-0.225, -0.25, -0.065)
+## En équilibre, une main vers le verre, l'autre pour se tenir (spirit_animator.gd).
+const DESSINE := {
+	"duree": 4.0,
+	"cles": [
+		{"t": 0.0, "lean": 0.05, "Spine": Vector3(0, 0, 0.12), "Head": Vector3(0.05, 0.45, 0.15), "UpperArm_L": Vector3(1.2, 0, -0.1), "Forearm_L": Vector3(0.7, 0, 0),
+			"UpperArm_R": Vector3(0.3, 0, 1.3), "Forearm_R": Vector3(0.3, 0, 0), "Thigh_L": Vector3(0.25, 0, 0), "Shin_L": Vector3(-0.5, 0, 0)},
+		{"t": 0.6, "lean": -0.04, "Spine": Vector3(0, 0, -0.1), "Head": Vector3(0.1, 0.5, 0.1), "UpperArm_L": Vector3(1.6, 0, -0.12), "Forearm_L": Vector3(0.1, 0, 0),
+			"UpperArm_R": Vector3(0.2, 0, 1.1), "Forearm_R": Vector3(0.3, 0, 0), "Thigh_R": Vector3(0.15, 0, 0), "Shin_R": Vector3(-0.3, 0, 0)},
+		{"t": 1.5, "lean": 0.03, "Spine": Vector3(0, 0, 0.06), "Head": Vector3(0.05, 0.5, 0.25), "UpperArm_L": Vector3(1.55, 0, -0.12), "Forearm_L": Vector3(0.15, 0, 0),
+			"UpperArm_R": Vector3(0.3, 0, 1.35), "Forearm_R": Vector3(0.4, 0, 0), "Foot_": Vector3(-0.3, 0, 0)},
+		{"t": 2.5, "lean": -0.03, "Spine": Vector3(0, 0, -0.08), "Head": Vector3(0.0, 0.5, 0.05), "UpperArm_L": Vector3(1.4, 0, -0.12), "Forearm_L": Vector3(0.2, 0, 0),
+			"UpperArm_R": Vector3(0.3, 0, 1.1), "Forearm_R": Vector3(0.4, 0, 0), "Foot_": Vector3(-0.3, 0, 0)},
+		{"t": 4.0, "lean": 0.0},
+	],
+}
 ## Le voile du petit miroir, de 0 (net) à 1.
 var petit_voile := 0.0
 var _cycle := 0.0
@@ -232,6 +251,9 @@ func _plan_buee() -> void:
 	cin.couper(ici * OEIL_REFLET, ici * CIBLE_REFLET)
 	cin.plan(ici * (OEIL_REFLET + Vector3(0.35, -0.05, -0.1)), ici * CIBLE_REFLET, 4.8, FOV_REFLET)
 	await _attendre(5.0)
+	await _dessiner_un_sourire(cin)
+	cin.fov = 46.0
+	cin.couper(ici * Vector3(3.9, 1.46, -1.5), ici * Vector3(4.98, 0.8, -1.85))
 	cin.plan(ici * Vector3(4.2, 1.42, -1.6), ici * Vector3(4.98, 0.8, -1.85), 1.9, 46.0)
 	await _attendre(3.0)
 	await cin.terminer(1.2)
@@ -241,6 +263,87 @@ func _plan_buee() -> void:
 		await _penser(&"bonde")
 	else:
 		ombre.debloquer_commandes()
+
+
+## Le petit miroir, au bord de la baignoire, est tout blanc de buée. Elle monte sur le
+## rebord, en équilibre, à la hauteur du verre, et du bout du doigt y dessine un
+## sourire. Il y reste.
+func _dessiner_un_sourire(cin: Cinematique) -> void:
+	if ombre.is_dead or ombre.form != ShadowController.Form.HUMAN:
+		return
+	var sourire := _poser_sourire()
+	var ou := sourire.global_position
+	var d_ou := ombre.global_position
+	# Le temps d'un plan, elle n'est plus posée par la physique : le rebord est étroit.
+	ombre.set_physics_process(false)
+	var ici := ou + REBORD_MIROIR
+	ombre.placer(ici, ici + Vector3(0.45, 0.0, 1.0))
+	ombre.get_node(^"Spirit").jouer_poses(DESSINE)
+	ombre.ressentir(&"curieuse", 5.0, ou)
+	cin.sur_elle(ombre)
+	cin.fov = 38.0
+	cin.couper(ou + Vector3(-0.06, 0.05, 0.66), ou + Vector3(-0.09, -0.03, 0.0))
+	cin.plan(ou + Vector3(-0.07, 0.03, 0.58), ou + Vector3(-0.08, -0.03, 0.0), 3.6, 38.0)
+	var bras := BrasEncre.tendre(self, ombre, -1.0, sourire.global_transform * _doigt(0.0))
+	bras.index = 1.0
+	bras.agite = 0.05
+	bras.gros = Vector2(0.008, 0.005)
+	bras.paume = 0.45
+	bras.part_vers = Vector3(0.7, 0.1, 0.35)
+	bras.arrivee = Vector3(-0.5, -0.2, 0.6)
+	await _attendre(0.25)
+	bras.aller(1.0, 0.4)
+	await _attendre(0.4)
+	create_tween().tween_method(func(x: float) -> void:
+		(sourire.material_override as ShaderMaterial).set_shader_parameter(&"avance", x)
+		if is_instance_valid(bras):
+			bras.cible = sourire.global_transform * _doigt(x), 0.0, 1.0, 1.7)
+	await _attendre(1.75)
+	bras.rentrer(0.25)
+	# Et elle, contente d'elle.
+	ombre.get_node(^"Spirit").arreter_action()
+	ombre.ressentir(&"contente", 2.5)
+	await _attendre(1.1)
+	if is_instance_valid(ombre):
+		ombre.placer(d_ou, ou)
+		ombre.set_physics_process(true)
+
+
+## Le dessin, sur le verre (caché tant qu'elle ne l'a pas fait).
+func _poser_sourire(avance := 0.0) -> MeshInstance3D:
+	var miroir := find_child("OBJ_Petit_Miroir", true, false) as MeshInstance3D
+	var m := MeshInstance3D.new()
+	m.name = "Sourire"
+	var carre := QuadMesh.new()
+	carre.size = Vector2.ONE * RAYON_PETIT * 2.0
+	m.mesh = carre
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/sourire_buee.gdshader")
+	mat.set_shader_parameter(&"avance", avance)
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
+	# Le verre regarde la pièce (+Z).
+	m.global_transform = Transform3D(Basis.IDENTITY, centre(miroir) + Vector3(0.0, 0.0, 0.005))
+	return m
+
+
+## Où est le bout du doigt quand le dessin en est à `x` (sourire_buee.gdshader) : un
+## œil, l'autre, puis la bouche.
+func _doigt(x: float) -> Vector3:
+	var oeil_g := Vector2(-0.3, 0.3)
+	var oeil_d := Vector2(0.3, 0.3)
+	var coin := Vector2(0.0, 0.12) + 0.58 * Vector2.from_angle(3.5)
+	var p := oeil_g
+	if x > 0.4:
+		p = Vector2(0.0, 0.12) + 0.58 * Vector2.from_angle(lerpf(3.5, 5.93, (x - 0.4) / 0.6))
+	elif x > 0.3:
+		p = oeil_d.lerp(coin, (x - 0.3) / 0.1)
+	elif x > 0.12:
+		p = oeil_g.lerp(oeil_d, clampf((x - 0.12) / 0.08, 0.0, 1.0))
+	# Entre deux traits, le doigt décolle du verre.
+	var leve := 0.012 * float((x > 0.12 and x < 0.2) or (x > 0.3 and x < 0.4))
+	return Vector3(p.x * RAYON_PETIT, p.y * RAYON_PETIT, 0.004 + leve)
 
 
 func _cinematique() -> Cinematique:

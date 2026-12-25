@@ -284,7 +284,28 @@ L'ombre est un petit enfant curieux, maladroit, un peu peureux, à qui son corps
 
 Le code : `scripts/ombre/humeur.gd` (l'humeur), `scripts/ombre/tete_flaque.gd` (la tête), `shaders/oeil.gdshader` (les yeux). Une pièce demande une humeur par `ombre.ressentir(&"contente")`. Test : `tests/test_humeur.gd`.
 
-Ensuite : une réaction dans les huit grandes cinématiques, puis ses petites manies quand on ne touche à rien.
+### Dans les huit grandes cinématiques (25/12, à essayer)
+
+Chaque scène garde ce qu'elle montrait. On y ajoute un moment où l'on voit ce que ça lui fait.
+
+| Scène | Ce qu'elle fait | En plus |
+|---|---|---|
+| Chambre, la lampe tombe | elle s'était caché les yeux ; elle regarde entre ses doigts, puis saute de joie | 2,5 s |
+| Hall, la porte d'entrée | toute petite au pied de la porte, elle tend la main vers son corps derrière la vitre ; il s'en va, la main retombe | 2,3 s |
+| Hall, l'eau descend | elle sursaute, puis suit l'eau de la tête jusqu'à la porte de la cave | 1 s |
+| Salle de bain, la buée | en équilibre sur le rebord de la baignoire, elle dessine un sourire dans la buée du petit miroir ; il y reste | 3,5 s |
+| Cuisine, le morceau | elle le regarde, le reconnaît, le serre contre elle les yeux fermés ; il se calme, puis elle le boit | 2,4 s |
+| Cave, la lampe s'allume | éblouie, elle se tasse, rouvre un œil, puis regarde la lampe | 2 s |
+| Salon, l'antenne tombe | le bruit la fait sursauter, puis elle fait la fière ; ensuite seulement, l'ombre du portemanteau | 2,2 s |
+| Jardin, la fin | elle tend les deux bras vers son corps ; il se défait, trop tard, ses bras retombent | 1,9 s |
+
+- **Les énigmes ne changent pas**, et aucun de ces moments ne donne une solution : le plan du portemanteau montre toujours la même chose.
+- **Le morceau** : la même étreinte sert à tous les morceaux du jeu, debout ou en flaque.
+- **La porte d'entrée** : le temps du plan, elle est replacée devant la porte, hors de la lumière du perron.
+
+Le code : `Cinematique.sur_elle` (le gros plan, qui tourne autour d'elle si un meuble la cache), `scripts/ombre/bras_encre.gd` (son petit bras), les mimiques de `humeur.gd` (sursaut, éblouie, un œil, élan, tendre), `shaders/sourire_buee.gdshader` (le sourire).
+
+Ensuite : ses petites manies quand on ne touche à rien.
 
 ## La salle de bain refaite (23/12)
 Même scène (touche 3) : on part maintenant de l'étage, devant la chambre. Décor : `tools/blender/bain_refonte.py` ; jeu : `scripts/prototypes/bain_refonte.gd` ; vérifié par `tests/test_bain_refonte.gd`.
