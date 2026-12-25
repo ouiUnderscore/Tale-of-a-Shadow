@@ -810,9 +810,7 @@ func _aller_une_fois(cible: Vector3, tolerance: float) -> bool:
 	if trace:
 		print("   ", " ".join(c.map(func(q): return "%s/%d/%.2f" % [q[0].snapped(Vector3.ONE * 0.01), q[1], q[2]])))
 	var ok := await suivre(c)
-	# Un temps d'arrêt à l'arrivée. (Enchaîner aussitôt une autre action fait
-	# parfois planter Godot, deux fois sur trois au salon près du canapé :
-	# bug noté dans A_FAIRE.)
+	# Un temps d'arrêt à l'arrivée, comme un joueur.
 	await _attendre(0.5)
 	if is_instance_valid(ombre):
 		_log("  arrivé à %s, encre %.2f" % [ombre.global_position.snapped(Vector3.ONE * 0.01), ombre.ink])
@@ -1053,9 +1051,13 @@ func _attendre(s: float) -> void:
 	await _frames(int(ceil(s * Engine.physics_ticks_per_second)))
 
 
+## S'arrête si la pièce a changé : appeler une fonction de l'ancienne ombre,
+## supprimée, peut faire tomber Godot (signal 11) au lieu d'une simple erreur.
 func _attendre_que(cond: Callable, max_s: float) -> bool:
 	var t := 0.0
 	while t < max_s:
+		if not is_instance_valid(ombre):
+			return false
 		if cond.call():
 			return true
 		await physics_frame

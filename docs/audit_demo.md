@@ -300,6 +300,7 @@ Le détail de chacun est en partie 1.2.
 - **Risque de correction :** élevé.
 
 ### Problème : un plantage de Godot [C]
+- **Trouvé le 25/12 :** il venait du pilote de la vidéo, pas du jeu (voir `docs/journal.md`).
 - **Catégorie :** Technique.
 - **Localisation :** sous le canapé du salon, ou en s'étirant juste après le tabouret.
 - **Timestamp :** absent de la vidéo.
