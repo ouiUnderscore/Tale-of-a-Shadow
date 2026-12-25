@@ -164,7 +164,7 @@ var _ampoule: OmniLight3D
 var _ecran: MeshInstance3D
 var _mat_ecran: StandardMaterial3D
 var _vue: ShaderMaterial
-var _mat_vitre: StandardMaterial3D
+var _mat_vitre: ShaderMaterial
 var _atlas: Array = []
 var _pivot: Node3D
 var _echarpe: Echarpe
@@ -371,7 +371,7 @@ func appliquer() -> void:
 	var entree := fusible == &"entree"
 	_terrasse.visible = vu and entree
 	_perron.visible = vu and entree
-	_mat_vitre.emission_enabled = entree
+	_mat_vitre.set_shader_parameter(&"lueur", lueur_vitre if entree else 0.0)
 	_vue.set_shader_parameter(&"proche", LANTERNE[entree])
 	_vue.set_shader_parameter(&"perron", 1.0 if entree else 0.0)
 	_allee.visible = vu and entree
@@ -1199,7 +1199,7 @@ func _plan_courant(suivant: StringName) -> void:
 	cin.couper(_m(3.7, 3.2, 1.7), _m(4.05, 6.0, 1.35))
 	await get_tree().create_timer(1.1).timeout
 	_perron.visible = false
-	_mat_vitre.emission_enabled = false
+	_mat_vitre.set_shader_parameter(&"lueur", 0.0)
 	Son.jouer(&"lampe_choc", _perron.global_position, -10.0, 0.1)
 	await get_tree().create_timer(1.1).timeout
 	cin.fov = 58.0
@@ -1272,14 +1272,15 @@ func _hall() -> void:
 	_lune.light_angular_distance = 0.0
 	_lune.shadow_bias = 0.03          # sinon elle perce la façade, en points blancs
 	_lune.shadow_normal_bias = 1.0
-	# La vitre givrée de l'entrée luit quand le perron est allumé : de tout le
+	# La vitre martelée de l'entrée luit quand le perron est allumé : de tout le
 	# hall, on lit s'il brûle encore.
 	var vitre := find_child("SET_Porte_Entree_Vitre", true, false) as MeshInstance3D
-	_mat_vitre = StandardMaterial3D.new()
-	_mat_vitre.albedo_color = Color(0.3, 0.33, 0.38)
-	_mat_vitre.roughness = 0.35
-	_mat_vitre.emission = Color(1.0, 0.72, 0.4)
-	_mat_vitre.emission_energy_multiplier = lueur_vitre
+	_mat_vitre = ShaderMaterial.new()
+	_mat_vitre.shader = preload("res://shaders/verre_martele.gdshader")
+	var carreau := vitre.get_aabb()
+	_mat_vitre.set_shader_parameter(&"coin", Vector2(carreau.position.x, carreau.position.y))
+	_mat_vitre.set_shader_parameter(&"taille", Vector2(carreau.size.x, carreau.size.y))
+	_mat_vitre.set_shader_parameter(&"lueur", lueur_vitre)
 	vitre.material_override = _mat_vitre
 	var palier := find_child("SET_Fenetre_Palier_Vitre", true, false) as MeshInstance3D
 	var vue_palier := poser_vue(palier, _ciel_du_palier(), null, 0.6, JARDIN_PALIER)

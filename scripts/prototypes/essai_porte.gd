@@ -11,7 +11,7 @@ const VOILE := 0.12
 
 var ombre: ShadowController
 var perron: Light3D
-var vitre: StandardMaterial3D
+var vitre: ShaderMaterial
 var poignee: MeshInstance3D
 var volant: Node3D
 ## Le milieu de la vitre, dans le monde.
@@ -23,10 +23,10 @@ var _bras: Node3D
 
 func jouer(cin: Cinematique) -> void:
 	var perron0 := perron.light_energy
-	var vitre0 := vitre.emission_energy_multiplier
+	var vitre0: float = vitre.get_shader_parameter(&"lueur")
 	var voiler := func(v: float):
 		perron.light_energy = perron0 * v
-		vitre.emission_energy_multiplier = vitre0 * v
+		vitre.set_shader_parameter(&"lueur", vitre0 * v)
 	# Une tête, des épaules : c'est nous, en poussière.
 	for f in [[Vector3(0.0, 0.1, 0.0), Vector3(0.105, 0.125, 0.004), 420], [Vector3(0.0, -0.17, 0.0), Vector3(0.24, 0.13, 0.004), 620]]:
 		var p := poussiere(f[1], f[2])
