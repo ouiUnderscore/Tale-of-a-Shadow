@@ -1411,3 +1411,15 @@ Elle a aussi annoncé un piège avec le banc près du balai : c'était encore ce
 **La deuxième page : les derniers sons fabriqués.** Dix cartes. Six sons choisis ; pour les livres et la lampe, aucun ne convenait : « j'avais fait une première version avec des sons que j'avais choisis à la main, reprends-les ». Ils étaient dans l'historique du dépôt, retirés le 11/12.
 
 **Ce que l'IA avait mal fait.** Le 11/12, elle avait remplacé ces sons par des sons synthétisés parce que leur origine n'était pas notée, au lieu de demander d'où ils venaient. Ils sont revenus avec leurs réglages d'alors, notés « origine inconnue » dans les crédits. Et le nouveau coup de la poussée, qui frappe tout de suite, partait 0,4 s avant que les mains touchent les livres : il part maintenant au contact.
+
+## 25/12 : la vidéo complète et la bande-annonce
+
+**La demande.** « Filme avec le menu du début », et une vidéo montée « style bande-annonce ».
+
+**Ce que l'IA a fait.** Le pilote ouvre le jeu sur son menu, choisit « Jouer » et finit la démo sans mourir, nouveau jardin compris. La bande-annonce est montée par un script, à partir des mêmes images : la nuit d'orage et la boîte à musique, l'ombre qui reste, « Fuis la lumière », « Glisse-toi partout », « Étire-toi », « Relève-toi », puis le corps en poussière et le titre, dont l'ombre s'enfuit. Les cartons reprennent l'écriture du menu, avec leur ombre.
+
+**Ce que l'IA a mal fait.** Au premier montage, la pluie ne s'entendait presque pas, et les bandes noires coupaient la flaque devant le corps : l'image s'ouvre maintenant en grand à ce moment-là.
+
+**Deux retours.** « Ya pas de son » : le son y était, mais l'aperçu de VS Code ne lit pas l'AAC ; des copies `_vscode.mp4` ont un son en MP3. « Un peu molle à certains moments » : le jeu ne commençait qu'à 23 s, dix cartons arrêtaient l'image, un plan ne bougeait pas du tout. Deuxième montage, 48 s au lieu de 82 : les textes s'écrivent sur l'image, le jeu commence à 11 s, les coupes suivent un tempo régulier, sept plans courts s'enchaînent avant le silence du corps, et la musique revient d'un coup sur l'œil.
+
+**Troisième montage.** « Je préfère la première version, mais j'aime bien le côté plus dynamique », et il manquait les dessins. En ôtant les cartons, l'IA avait enlevé ce qui plaisait. Ils sont revenus, plus courts, avec le rythme du deuxième montage (1 min 10). Un carton de plus, « Réfléchis. » : l'ombre dessine ce qu'elle imagine, l'étoile de l'idée éclate, et le plan suivant montre qu'elle le fait (le frigo, la bonde, le seau, le portemanteau). Deux dessins viennent de la partie filmée, deux de la capture des douze dessins. À la fin, « Projet de M2 TILL-A », les trois noms et le logo de l'UBO ; la même chose en tête des crédits du jeu, visible dès l'ouverture.

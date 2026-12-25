@@ -44,6 +44,8 @@ func _jouer() -> void:
 		Monde.recuperer(&"etirer", &"etirer")
 	if depart.has("entree"):
 		Monde.passer("", depart.scene, depart.entree)
+	if depart.scene.ends_with("chambre.tscn"):
+		MenuTitre.demander()       # la vidéo s'ouvre sur le menu du début
 	change_scene_to_file(depart.scene)
 	var vue: Node = null
 	var pieces := 0
@@ -103,10 +105,37 @@ const MORCEAUX := {
 
 # --- Pièces ------------------------------------------------------------------
 
+## Le menu du début : le temps de voir l'ombre du titre, un tour des boutons, et
+## « Jouer ». Au clavier : les boutons n'écoutent que de vraies touches.
+func _menu() -> void:
+	var menu := niveau.get_node_or_null("MenuTitre")
+	if menu == null:
+		_log("PAS DE MENU")
+		return
+	await _attendre(6.0)
+	for touche: Key in [KEY_DOWN, KEY_DOWN, KEY_UP, KEY_UP]:
+		await _taper(touche)
+		await _attendre(0.55)
+	await _attendre(0.8)
+	_log("menu : %s" % root.gui_get_focus_owner().name)
+	await _taper(KEY_ENTER)
+
+
+func _taper(touche: Key) -> void:
+	for appuyee in [true, false]:
+		var e := InputEventKey.new()
+		e.physical_keycode = touche
+		e.keycode = touche
+		e.pressed = appuyee
+		Input.parse_input_event(e)
+		await _frames(4)
+
+
 ## La chambre : d'îlot en îlot jusque sous le bureau (noir total), forme
 ## humaine, sur le plateau par les tiroirs, renverser la pile sur la lampe ;
 ## la lampe tombée face au mur, en flaque jusque sous la porte.
 func _chambre() -> void:
+	await _menu()
 	await _attendre_que(_intro_finie, 120.0)
 	await _attendre(0.6)
 	var zone := AABB(Vector3(0.0, -0.05, -4.15), Vector3(5.1, 1.7, 4.15))
