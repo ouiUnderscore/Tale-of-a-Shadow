@@ -208,10 +208,15 @@ func _run() -> void:
 	_piece.appliquer()
 	await _frames(90)
 	creux = 1.0
+	# On note la mort quand elle arrive : l'ombre peut être déjà revenue à la fin.
+	var brulee := [false]
+	var noter := func(): brulee[0] = true
+	_ombre.died.connect(noter)
 	for but in [Vector2(-1.3, 4.3), Vector2(-0.5, 4.55), Vector2(0.4, 4.6)]:
 		await _aller(but.x, but.y, 400)
 		creux = minf(creux, _ombre.ink)
-	_check(_ombre.is_dead, "sur la neige, tout droit à découvert, on brûle (encre au plus bas %.2f)" % creux)
+	_ombre.died.disconnect(noter)
+	_check(brulee[0], "sur la neige, tout droit à découvert, on brûle (encre au plus bas %.2f)" % creux)
 	await _frames(150)
 	_piece._plan_vu = false
 	for c in [&"film", &"dessin", &"meteo"]:

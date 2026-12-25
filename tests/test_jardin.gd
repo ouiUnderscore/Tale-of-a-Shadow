@@ -80,8 +80,16 @@ func _run() -> void:
 	_check(absf(p.x - PORTE.x) < 0.4 and p.z > -0.8 and p.z < 0.1, "on arrive sous la porte d'entrée, sur le perron (%s)" % p.snapped(Vector3.ONE * 0.01))
 	_check(not _morte and _ombre.ink > 0.95, "on y arrive vivant (encre %.2f)" % _ombre.ink)
 	_check(is_equal_approx(_ombre.echelle, 0.2 * (1.0 + Monde.GAIN_PAR_MORCEAU)), "dehors, l'ombre a retrouvé la taille du morceau (échelle %.3f)" % _ombre.echelle)
-	_check(not _piece.projecteur_allume(_piece._t) and _piece.periode - _piece._t > 6.0,
+	_check(not _piece.projecteur_allume(_piece._t) and _piece.periode - _piece._t > 4.5,
 			"à l'arrivée, le projecteur vient de s'éteindre : le temps de gagner un abri")
+
+	# --- L'allure : plus vite à l'ombre, jamais là où l'on brûle ---
+	var lumiere_ici := _ombre.light_level
+	_ombre.light_level = 0.0
+	_check(is_equal_approx(_ombre.allure_ici(), _piece.allure) and _piece.allure > 1.2, "à l'ombre, on va plus vite (× %.2f)" % _ombre.allure_ici())
+	_ombre.light_level = _ombre.seuil_brulure
+	_check(is_equal_approx(_ombre.allure_ici(), 1.0), "à la lumière qui brûle, l'allure est celle de partout")
+	_ombre.light_level = lumiere_ici
 
 	# --- Le décor, la caméra ---
 	for nom in ["SET_Facade", "SET_Toit", "SET_Pelouse", "SET_Perron", "SET_Banc", "OBJ_Porte_Entree",

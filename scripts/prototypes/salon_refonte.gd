@@ -141,6 +141,8 @@ const RAYON_POUF := 0.25
 @export var soleil_tour: float = 8.0
 ## Au salon, une ombre large de deux fois ça se découpe encore (m).
 @export var demi_largeur_salon: float = 6.0
+## Au hall et au salon, à l'ombre, on va plus vite (ShadowController.allure).
+@export_range(1.0, 2.0) var allure_grande_piece: float = 1.4
 ## La lueur de la vitre d'entrée, perron allumé.
 @export var lueur_vitre: float = 0.8
 
@@ -718,6 +720,7 @@ func _changer_de_lieu(nouveau: StringName) -> void:
 	# Au salon, l'ombre grimpe aux murs, et celle du fauteuil y est très large.
 	ombre.etirer_murs = lieu == &"salon"
 	ombre.etirer_du_pied = lieu == &"palier"
+	ombre.allure = allure_grande_piece if lieu in [&"hall", &"salon"] else 1.0
 	ombre.etirer_demi_largeur = demi_largeur_salon if lieu == &"salon" else _demi_largeur
 	_en_haut = ombre.global_position.y > 2.4
 	var depart := ETAGE if _en_haut else _m(4.9, 5.2, 0.02)
@@ -859,8 +862,8 @@ func _guetter_les_butees(delta: float) -> void:
 		_main_haute = 0.0
 
 
-## Au retour dans le hall, porte ouverte et télé sur la neige : un plan court
-## suit l'ombre du portemanteau jusqu'à la porte d'entrée.
+## Porte ouverte et télé sur la neige : un seul plan, le pied du portemanteau et le
+## début de son ombre. Où elle mène, c'est au joueur de le voir.
 func _plan_ombre() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
@@ -875,9 +878,7 @@ func _plan_ombre() -> void:
 		cin.plan(_m(-4.7, 3.5, 1.5), _m(-6.6, 2.3, 0.85), 0.9, 50.0)
 		await get_tree().create_timer(1.7).timeout
 	_oeil_hall = true
-	cin.plan(_m(2.6, 3.4, 1.5), _m(2.1, 5.3, 0.5), 1.2, 52.0)
-	await get_tree().create_timer(1.7).timeout
-	cin.plan(_m(3.3, 3.7, 1.4), _m(4.05, 5.95, 0.15), 1.8, 50.0)
+	cin.plan(_m(2.6, 3.4, 1.5), _m(2.25, 5.3, 0.4), 1.2, 52.0)
 	await get_tree().create_timer(2.8).timeout
 	_oeil_hall = false
 	await cin.terminer(0.9)

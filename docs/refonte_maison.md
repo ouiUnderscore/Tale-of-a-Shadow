@@ -290,7 +290,7 @@ R recommence la cuisine depuis le bac, sans rejouer le robinet. La séquence ser
 ## Le jardin, repris (24/12, à essayer)
 Touche 9. Même décor (`scenes/levels/jardin.tscn`, `scripts/pieces/jardin.gd`), vérifié par `tests/test_jardin.gd`. Le joueur ne savait ni où aller, ni quoi faire.
 
-**Une règle.** Projecteur allumé (12 s), on s'étire dans les grandes ombres ; éteint (8 s), on marche jusqu'à l'abri suivant.
+**Une règle.** Projecteur allumé (12 s), on s'étire dans les grandes ombres ; éteint (5,4 s), on file jusqu'à l'abri suivant. Le jardin est grand : à l'ombre, on y va 1,4 fois plus vite (25/12), comme au hall et au salon. Là où l'on brûle, l'allure est celle de partout.
 
 **Le déroulé**
 1. **L'arrivée**, une seule fois : l'allée jusqu'au portillon, sous l'œil de la tempête ; la branche qui bat devant le projecteur ; il s'allume, les ombres s'allongent.
@@ -403,7 +403,7 @@ La neige n'est plus une chaîne. Une antenne est posée au bord de la bibliothè
 1. Du canapé, on gagne l'ombre de la malle, puis celle du fauteuil. Trois piles de livres tombés coupent ces traversées (24/12) : le film a ses noirs, mais les autres chaînes éclairent sans arrêt, et l'on fondait à mi-chemin.
 2. De derrière, on saisit le fauteuil par son ombre et on le pousse vers la télé. Il roule droit, 1,20 m au plus. Plus il est près de l'écran, plus son ombre est haute.
 3. La main monte dans cette ombre, le long des livres. Si l'ombre baisse, la main redescend avec elle.
-4. En haut, A : l'antenne tombe. Un plan montre la télé, puis l'ombre du portemanteau dans le hall.
+4. En haut, A : l'antenne tombe. Un plan montre la télé, puis le seau du portemanteau et le début de son ombre, pas où elle mène (25/12).
 
 - *Grimper* : pousser vers le mur monte, tirer redescend. La flaque ne passe pas au bout, la main ne fait que toucher. Au salon seulement (`ombre.etirer_murs`) ; à étendre si ça plaît.
 - *Une chaîne, un besoin (24/12).* On ne tient un objet par son ombre que si la lumière est calme : quand elle bouge, l'ombre se dérobe sous la main. Le soleil de la météo glisse ; au film, l'image se retourne à chaque plan et la lune change de côté. En 20 s d'acharnement on y gagne moins de 20 cm, contre 1,20 m d'un trait sur le dessin animé. À la main, dans le noir du film, le fauteuil est trop lourd.

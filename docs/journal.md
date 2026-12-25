@@ -1325,3 +1325,14 @@ fait, et la correction.
 - Le palier (même jour) : son image était trop petite pour la vitre, ses bords s'étiraient en bandes. On y voit maintenant la forêt et l'œil de la tempête, qui tourne : `docs/screens/2026-12-25_palier_fenetre.jpg`.
 - La porte d'entrée (même jour) : quatre carreaux jaunes unis, devenus un verre martelé. On devine la lampe du perron, la pluie coule derrière, on ne voit rien dehors : `docs/screens/2026-12-25_hall_vitre_porte.jpg`.
 - Le soupirail de la cave (même jour) : une forte lumière entrait d'un dehors tout noir. On y voit maintenant la lampe du perron, qui s'éteint avec son circuit : `docs/screens/2026-12-25_cave_soupirail.jpg`. La première était minuscule et semblait éteinte.
+
+## 25/12 : premier retour extérieur (Emilie)
+
+**La demande.** Trop lent dans les grandes pièces ; à la télé, la caméra montre le seau puis l'ombre, un seul plan suffirait ; il manque des indications à certains endroits, il y en a trop à d'autres.
+
+**Ce qui est fait.**
+- Au hall, au salon et au jardin, on va 1,4 fois plus vite à l'ombre. À la lumière qui brûle, rien ne change : les traversées dangereuses durent autant.
+- Au jardin, le noir passe de 8 à 5,4 s, pour ne pas ouvrir un raccourci.
+- Télé sur la neige : un seul plan dans le hall, le seau du portemanteau et le début de son ombre.
+
+**Ce que l'IA a mal fait.** À 1,5 au jardin, courir de la brouette à la niche laissait en vie : rejouer les raccourcis l'a montré.

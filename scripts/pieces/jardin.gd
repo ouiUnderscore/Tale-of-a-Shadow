@@ -37,13 +37,16 @@ const TEMPETE := preload("res://shaders/tempete_vitre.gdshader")
 @export_group("Rythme")
 @export var rythme_actif := true
 ## Durée d'un cycle : rafale, projecteur, noir (un éclair au loin).
-@export var periode := 20.0
+@export var periode := 17.4
 ## Le projecteur s'allume au début du cycle, quand la rafale rabat la branche.
 ## Assez pour s'étirer soi-même de la brouette au bout de la balançoire (6 m).
 @export var duree_projecteur := 12.0
 ## Où en est le cycle à l'arrivée et après une mort : le projecteur vient de
 ## s'éteindre, le temps de gagner la brouette.
 @export var depart_cycle := 12.0
+## Le jardin est grand : à l'ombre, on y va plus vite. Le noir (5,4 s) est court
+## d'autant : on ne doit pas pouvoir courir de la brouette à la niche.
+@export_range(1.0, 2.0) var allure := 1.4
 ## Début des éclairs dans le cycle, et leur suite (durée, niveau) : 0 noir,
 ## 1 lueur d'annonce, 2 éclat. Dans le ciel seulement.
 @export var debut_eclair := 14.0
@@ -89,6 +92,7 @@ var _portillon: Node3D
 
 func _preparer() -> void:
 	_poser_bords()
+	ombre.allure = allure
 	_env = (niveau.get_node("WorldEnvironment") as WorldEnvironment).environment
 	_portillon = find_child("OBJ_Portillon", true, false) as Node3D
 	_projecteur = find_child("LUM_Projecteur", true, false) as Light3D

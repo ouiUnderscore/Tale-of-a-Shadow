@@ -79,6 +79,10 @@ enum Form { FLAT, HUMAN }
 @export var flat_speed: float = 3.5
 ## Vitesse max au sol, en m/s, forme humaine.
 @export var human_speed: float = 2.8
+## Allure de la pièce : dans une grande pièce, à l'ombre, on va plus vite. Elle
+## retombe à 1 à mesure que la lumière approche du seuil où l'on brûle : une
+## traversée dangereuse dure autant partout.
+@export_range(1.0, 2.0) var allure: float = 1.0
 ## Accélération en m/s² (temps de montée ≈ vitesse / accélération).
 @export var acceleration: float = 18.0
 ## Décélération quand il n'y a plus d'entrée, en m/s².
@@ -510,6 +514,7 @@ func _physics_process(delta: float) -> void:
 	var target_speed := human_speed if form == Form.HUMAN else flat_speed
 	if is_sprinting:
 		target_speed = sprint_speed
+	target_speed *= allure_ici()
 	if held:
 		target_speed = grab_speed
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
@@ -665,6 +670,11 @@ func placer(position: Vector3, vers: Vector3) -> void:
 		_visual.rotation.y = atan2(-d.x, -d.z)
 		_spirit.rotation.y = _visual.rotation.y
 		_action_lacet = _visual.rotation.y
+
+
+## L'allure de la pièce, telle que la lumière reçue la laisse.
+func allure_ici() -> float:
+	return lerpf(allure, 1.0, smoothstep(seuil_brulure * 0.5, seuil_brulure, light_level))
 
 
 ## Mise en scène : la lumière lui prend un peu d'encre, sans la tuer.
