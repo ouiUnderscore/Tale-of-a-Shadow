@@ -11,6 +11,9 @@ extends Camera3D
 ## Quand l'ombre s'étire (`main_etiree`), le champ se resserre sur elle et sur
 ## sa main, puis se rouvre : de loin, un fil d'encre ne se voit pas.
 ##
+## Dans une grande pièce, `place_suit` la fait avancer avec l'ombre, en largeur
+## et en profondeur : la flaque garde sa taille à l'image.
+##
 ## `follow_on_rail` la fait en plus glisser sur son axe X local, comme une
 ## caméra de côté sur rail (façon Little Nightmares).
 
@@ -27,6 +30,14 @@ extends Camera3D
 @export var max_drift: float = 0.6
 ## Réactivité du suivi (plus grand = plus nerveux).
 @export var smoothing: float = 3.0
+
+@export_group("Suivi ample")
+## Part du déplacement de l'ombre, depuis `depart_suivi`, que reprend la caméra
+## (x : en largeur, y : en profondeur). Zéro : le suivi léger ci-dessus.
+@export var place_suit := Vector2.ZERO
+## De même pour le point visé.
+@export var regard_suit := Vector2.ZERO
+@export var depart_suivi := Vector3.ZERO
 
 @export_group("Rail")
 @export var follow_on_rail: bool = false
@@ -85,6 +96,10 @@ func _update(weight: float) -> void:
 	wanted_pos += drift.limit_length(max_drift)
 
 	var wanted_aim := base_aim.lerp(target_pos, look_follow)
+	if place_suit != Vector2.ZERO:
+		var ecart := target_pos - depart_suivi
+		wanted_pos = _origin + Vector3(ecart.x * place_suit.x, 0.0, ecart.z * place_suit.y)
+		wanted_aim = aim_point + Vector3(ecart.x * regard_suit.x, 0.0, ecart.z * regard_suit.y)
 
 	global_position = global_position.lerp(wanted_pos, weight)
 	_current_aim = _current_aim.lerp(wanted_aim, weight)

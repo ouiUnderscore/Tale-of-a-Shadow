@@ -99,6 +99,7 @@ def materiaux():
     M["echarpe"] = S["mat_texture"]("M_Echarpe", "wool_boucle")
     tex = next(n for n in M["echarpe"].node_tree.nodes if n.type == "TEX_IMAGE" and "_diff" in n.image.filepath)
     tex.image = S["image_teintee"](tex.image, "M_Echarpe_diff", (1.0, 0.24, 0.2))
+    M["boiserie"] = mat("M_Boiserie_Claire", (0.604, 0.604, 0.523), 0.55)
     M["terre"] = mat("M_Terre_Cuite", (0.42, 0.2, 0.12), 0.85)
     M["feuille"] = mat("M_Feuille", (0.07, 0.16, 0.07), 0.6)
     M["abat_jour"] = mat("M_Abat_Jour", (0.55, 0.48, 0.36), 0.9)
@@ -172,7 +173,8 @@ def porte(M):
         bm = bmesh.new()
         for (ya, yb, za, zb) in [(a - 0.06, a, 0, h + 0.06), (b, b + 0.06, 0, h + 0.06), (a - 0.06, b + 0.06, h, h + 0.06)]:
             boite(bm, V((x, (ya + yb) / 2, (za + zb) / 2)), (0.03, yb - ya, zb - za))
-        objet(f"SET_Chambranle_{nom}", bm, [M["M_Plinthe"]], sans_collision=1)
+        # Côté hall, la boiserie claire du hall (hall_refonte.py, repeindre).
+        objet(f"SET_Chambranle_{nom}", bm, [M["M_Plinthe"] if nom == "Salon" else M["boiserie"]], sans_collision=1)
 
 
 def pouf(M):

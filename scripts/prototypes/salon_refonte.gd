@@ -1490,10 +1490,13 @@ func _arrivee() -> void:
 
 func _cameras() -> void:
 	_camera("Salon", _m(-4.2, -1.75, 4.6), _m(-3.45, 3.3, 0.2), Vector3(-3.6, 1.2, -3.0), Vector3(6.9, 3.2, 6.0))
-	# Le hall est grand : la caméra se tient près et suit la flaque, sans jamais perdre
-	# la porte d'entrée.
-	_camera("Hall", _m(2.75, -0.95, 3.4), _m(2.85, 4.1, 0.65), Vector3(2.85, 0.3, -3.5), Vector3(5.2, 1.4, 9.0), 52.0, 1.1)
-	(get_node("CamHall") as FixedCamera).position_follow = 0.35
+	# Le hall est grand : la caméra avance avec la flaque, sans jamais perdre la
+	# vitre de la porte d'entrée (cadrages calculés pour tout le sol du hall).
+	_camera("Hall", _m(2.8, -2.4, 2.2), _m(2.85, 3.0, 0.4), Vector3(2.85, 0.3, -3.5), Vector3(5.2, 1.4, 9.0), 48.0)
+	var cam_hall := get_node("CamHall") as FixedCamera
+	cam_hall.place_suit = Vector2(0.5, 0.7)
+	cam_hall.regard_suit = Vector2(0.35, 0.4)
+	cam_hall.depart_suivi = _m(2.85, 0.35)
 	_camera("Etage", _m(3.2, -1.9, 4.9), _m(3.4, 4.6, 2.1), Vector3(3.365, 2.7, -3.5), Vector3(6.23, 3.4, 9.0))
 	_zone("Hall", "Pied_Escalier", Vector3(6.05, 0.3, -1.4), Vector3(1.2, 1.4, 4.8))
 	var b := bain.position

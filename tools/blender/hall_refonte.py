@@ -638,6 +638,15 @@ def lumieres():
              energie=5.0, portee=7.0, attenuation=1.0, brouillard=0.6)
 
 
+def repeindre():
+    """Les encadrements, les plinthes, la rive du palier et le bord des marches en clair :
+    dans le noir, ce sont eux qui dessinent les portes et l'escalier."""
+    clair = mat("M_Boiserie_Claire", (0.604, 0.604, 0.523), 0.55)
+    for o in bpy.data.objects:
+        if "Chambranle" in o.name or o.name in ("SET_Plinthes", "SET_Palier_Rive", "SET_Escalier_Nez"):
+            o.data.materials[0] = clair
+
+
 def construire():
     S["nouveau_fichier"]()
     M = materiaux()
@@ -663,6 +672,7 @@ def construire():
     banc(M)
     tapis(M)
     fuite(M)
+    repeindre()
     lumieres()
     bpy.ops.wm.save_as_mainfile(filepath=SORTIE)
     bpy.ops.file.make_paths_relative()
