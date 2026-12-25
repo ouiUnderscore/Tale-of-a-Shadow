@@ -150,6 +150,17 @@ func _run() -> void:
 	_check(_haut_pouf() < 0.001 and _piece._tele.visible, "entre deux scènes, le salon est dans le noir total, télé allumée")
 	_check(await _debout(-0.35, 4.2), "au pied de la porte, on se redresse")
 	_check(_ombre.focus_activate == null, "du sol, l'écharpe est trop haute")
+	Input.action_press(&"jump")
+	for i in 50:
+		if i % 4 == 0:
+			Input.action_press(&"interact")
+		elif i % 4 == 2:
+			Input.action_release(&"interact")
+		await physics_frame
+	Input.action_release(&"jump")
+	Input.action_release(&"interact")
+	await _frames(60)
+	_check(not _piece.deverrouillee, "ni en sautant du sol")
 	await _forme_plate()
 	_poser(-0.2, 4.6)
 	await _noir_du_film()

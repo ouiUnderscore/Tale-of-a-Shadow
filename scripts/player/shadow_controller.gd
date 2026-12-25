@@ -523,6 +523,7 @@ func _physics_process(delta: float) -> void:
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 
+	var tenu := held.get_body().global_position if held else Vector3.ZERO
 	_move_held(delta)
 	var fall_speed := -velocity.y
 	var was_on_floor := is_on_floor()
@@ -542,6 +543,8 @@ func _physics_process(delta: float) -> void:
 			global_position = d_ou
 			velocity = Vector3.ZERO
 			_prise_depuis = DELAI_PRISE
+	if held:
+		_retenir_tenu(tenu, d_ou)
 	_se_degager(d_ou, wanted, delta)
 	var marche := global_position
 	if was_on_floor and is_on_wall() and wanted.length_squared() > 1e-6:
@@ -835,6 +838,17 @@ func _move_held(delta: float) -> void:
 		var done := body.global_position - avant
 		velocity.x = done.x / delta
 		velocity.z = done.z / delta
+
+
+## Et dans l'autre sens : si elle bute dans son dos en tirant, l'objet s'arrête
+## avec elle. Sinon il lui rentre dedans et la coince.
+func _retenir_tenu(tenu: Vector3, d_ou: Vector3) -> void:
+	var body := held.get_body()
+	var trop := (body.global_position - tenu) - (global_position - d_ou)
+	trop.y = 0.0
+	if trop.length() > 0.0005:
+		body.move_and_collide(-trop)
+		body.global_position = held.borner(body.global_position)
 
 
 # --- Formes -----------------------------------------------------------------

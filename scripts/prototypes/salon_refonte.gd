@@ -26,7 +26,8 @@ extends PieceGrise
 ## La poignée est trop haute : on tire l'écharpe, et seulement depuis le pouf.
 class Echarpe extends Interactable:
 	func can_interact(shadow: ShadowController) -> bool:
-		return super(shadow) and shadow.global_position.y > 0.3
+		# Les pieds sur quelque chose : en sautant du sol, on l'attraperait sans le pouf.
+		return super(shadow) and shadow.global_position.y > 0.3 and shadow.is_on_floor()
 
 
 ## L'ordre du tableau, de gauche à droite comme sur l'étiquette. Chaque place

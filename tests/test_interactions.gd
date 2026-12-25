@@ -123,6 +123,18 @@ func _run() -> void:
 	_check(_shadow.global_position.x > crate.global_position.x - 0.1, "l'ombre ne traverse pas la caisse")
 	_shadow.release()
 
+	# --- Tirée vers soi, dos au mur : elle ne coince pas l'ombre ---
+	crate.global_position = Vector3(-6.2, 0, -2.5)
+	await _place(Vector3(-7.45, 0.05, -2.5), 5)
+	await _action(&"grab")
+	_check(_shadow.held != null, "entre le mur et la caisse : saisie")
+	var ecart: float = crate.global_position.x - _shadow.global_position.x
+	for i in 90:
+		_shadow.velocity.x = -2.0
+		await physics_frame
+	_check(crate.global_position.x - _shadow.global_position.x > ecart - 0.03, "dos au mur, la caisse s'arrête avec l'ombre (écart %.2f, puis %.2f)" % [ecart, crate.global_position.x - _shadow.global_position.x])
+	_shadow.release()
+
 	# --- Volet : la lumière du jour rend la forme flaque ---
 	var sun_spot := Vector3(3, 0.05, -0.65)
 	await _place(Vector3(3, 0.05, -3.6), 5)
