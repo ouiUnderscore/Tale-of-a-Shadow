@@ -1378,3 +1378,14 @@ Elle a aussi annoncé un piège avec le banc près du balai : c'était encore ce
 **Les raccourcis fermés.** L'arbre est contre la palissade, près de la façade ; les sièges de la balançoire pendent à une seule corde, de chant ; ses tubes sont plus fins ; le ballon est plus loin de la brouette. En rejouant, la gruge a trouvé pire : la main étirée passait entre les piquets de la clôture, et on sortait sans le chariot. Une planche pleine court maintenant au pied, sauf au portillon. Il ne reste que l'ombre d'un tube, où il faudrait s'arrêter au centimètre près.
 
 **L'insomnie, une heure.** 500 tours des cinq scènes, soit 2 500 chargements, en appuyant sur tout : aucun plantage, aucune erreur de script, aucun nœud oublié. La mémoire passe de 241 à 257 Mo, environ 0,03 Mo par tour : rien de gênant pour une partie.
+
+## 25/12 : le menu du début et les réglages
+
+**La demande.** Un menu de début avec une police sympa, en commençant par des questions, puis le menu des réglages. Choisis ensemble : la chambre la nuit en décor, une écriture d'enfant, un titre dont l'ombre est vivante. Quatre polices comparées sur une planche (`docs/screens/2026-12-25_menu_polices.jpg`).
+
+**Ce que l'IA a fait.** Le menu est posé sur la vraie chambre, pas sur une image : « Jouer » enchaîne sur le prologue sans coupure. L'ombre du titre se penche, s'étire, puis se ramasse en flaque et file par la fenêtre. Les réglages ont enfin l'onglet Son, et servent aussi dans la pause. Le jeu reste sans texte : seuls les menus en ont.
+
+**Ce que l'IA a mal fait.**
+- Elle avait annoncé une veilleuse dans la chambre, sans vérifier : la lumière vient de la lampe du bureau et de la lune.
+- À la première photo, les boutons cachaient l'enfant qui dort. La caméra a reculé : l'armoire fait un fond sombre aux boutons, et l'enfant est à côté.
+- « Netteté » avait l'air barré, les deux « t » se rejoignant dans cette police : c'est devenu « Finesse ».

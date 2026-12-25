@@ -50,6 +50,15 @@ Choisis à l'écoute le 16/12/2026 parmi des candidats Freesound (licence vérif
 | `assets/audio/ambiance/douche.ogg` | shower.wav | simosco | https://freesound.org/people/simosco/sounds/235574/ | CC0 |
 | `assets/audio/effets/robinet.wav` | bath tap on.wav | Walter_Odington | https://freesound.org/people/Walter_Odington/sounds/26767/ | CC0 |
 
+## Polices
+
+| Fichier | Police | Auteur | Lien | Licence |
+|---|---|---|---|---|
+| `assets/polices/LoveYaLikeASister.ttf` (les titres des menus) | Love Ya Like A Sister | Kimberly Geswein | https://fonts.google.com/specimen/Love+Ya+Like+A+Sister | SIL OFL 1.1 (`LoveYaLikeASister_OFL.txt`) |
+| `assets/polices/Schoolbell-Regular.ttf` (les boutons et les réglages) | Schoolbell | Font Diner | https://fonts.google.com/specimen/Schoolbell | Apache 2.0 (`Schoolbell_LICENSE.txt`) |
+
+Les dessins de `assets/ui/` (goutte, cases) sont créés pour le jeu ; les images de `assets/ui/pieces/` sont des captures du jeu.
+
 ## Modèles
 Aucun modèle externe : les modèles sont construits par les scripts de `tools/blender/` et `blender/`.
 

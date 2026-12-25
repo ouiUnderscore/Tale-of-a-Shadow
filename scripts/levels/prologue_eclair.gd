@@ -52,6 +52,18 @@ signal skipped
 @export var volume_musique := -2.0
 @export var bandes := 0.11
 
+@export_group("Menu du début")
+## Vrai : la scène est prête (l'enfant dort, il pleut, la tempête dort encore) mais
+## attend `demarrer`, appelé par le menu.
+@export var attend := false
+## Derrière le mur avant, comme la caméra du jeu : l'armoire fait un fond sombre
+## aux boutons, l'enfant dort juste à côté, la lampe est à l'autre bout.
+@export var attente_place := Vector3(2.3, 1.35, 0.55)
+@export var attente_vise := Vector3(1.16, 1.08, -3.6)
+@export var attente_champ := 51.0
+## Le temps d'aller du menu à la fenêtre, pendant que la tempête se lève.
+@export var duree_lever := 3.6
+
 const MODELE_ESPRIT := preload("res://assets/models/shadow_spirit.glb")
 const ANIMATEUR_ESPRIT := preload("res://scripts/player/spirit_animator.gd")
 const ENCRE := preload("res://shaders/spirit_ink.gdshader")
@@ -173,23 +185,68 @@ func _ready() -> void:
 	if lune:
 		_lune_energie = lune.light_energy
 		_lune_brouillard = lune.light_volumetric_fog_energy
-		lune.light_energy = _lune_energie * 0.55
-		lune.light_volumetric_fog_energy = _lune_brouillard * 0.1
+		if not attend:
+			lune.light_energy = _lune_energie * 0.55
+			lune.light_volumetric_fog_energy = _lune_brouillard * 0.1
 	_preparer_vitre()
 	_preparer_mobile()
 	_preparer_enfant()
 	_creer_eclair()
 	_construire_calque()
+	if attend:
+		_patienter()
+		return
 	Son.ambiance(&"orage", -2.0, 1.5)
 	Son.musique(&"", 0.0, 1.0)
 	_derouler()
 
 
+## Derrière le menu : la nuit est calme, la lune claire, il pleut sur la vitre.
+func _patienter() -> void:
+	_couper(attente_place, attente_vise, attente_champ)
+	_voile.color.a = 0.0
+	_passer.visible = false
+	_vitesse_tourbillon = 0.06
+	_tempete.set_shader_parameter(&"calme", 1.0)
+	_tempete.set_shader_parameter(&"intensite", 0.4)
+	_tempete.set_shader_parameter(&"pluie", 0.7)
+
+
+## Du menu au prologue, sans coupure : la caméra va à la fenêtre, le ciel se couvre.
+func demarrer() -> void:
+	if not attend:
+		return
+	attend = false
+	_t = 0.0
+	Son.ambiance(&"orage", -2.0, duree_lever)
+	Son.musique(&"", 0.0, duree_lever)
+	_passer.visible = true
+	_couper(_cam.global_position, attente_vise, attente_champ)
+	_plan(Vector3(1.55, 1.4, -3.45), FENETRE + Vector3(0.05, 0.07, 0.0), duree_lever, 46.0)
+	_tween(self, "_vitesse_tourbillon", 0.35, duree_lever)
+	var t := _tw().set_parallel(true)
+	t.tween_method(func(x: float):
+		_tempete.set_shader_parameter(&"calme", 1.0 - x)
+		_tempete.set_shader_parameter(&"intensite", lerpf(0.4, 1.0, x)), 0.0, 1.0, duree_lever)
+	if lune:
+		t.tween_property(lune, "light_energy", _lune_energie * 0.55, duree_lever)
+		t.tween_property(lune, "light_volumetric_fog_energy", _lune_brouillard * 0.1, duree_lever)
+	if not await _attendre(duree_lever): return
+	_derouler(true)
+
+
+## La fenêtre à l'écran : c'est par là que l'ombre du titre s'enfuit.
+func fenetre_a_l_ecran() -> Vector2:
+	return _cam.unproject_position(FENETRE)
+
+
 # --- Déroulé ------------------------------------------------------------------
 
-func _derouler() -> void:
+## `enchaine` : la caméra est déjà à la fenêtre (elle vient du menu).
+func _derouler(enchaine := false) -> void:
 	# 1. La fenêtre : la tempête tourne autour de la lune.
-	_couper(Vector3(1.55, 1.4, -3.45), FENETRE + Vector3(0.05, 0.07, 0.0), 46.0)
+	if not enchaine:
+		_couper(Vector3(1.55, 1.4, -3.45), FENETRE + Vector3(0.05, 0.07, 0.0), 46.0)
 	_plan(Vector3(1.5, 1.44, -3.2), FENETRE + Vector3(0.04, 0.05, 0.0), 4.5, 50.0)
 	_tween(_voile, "color:a", 0.0, 2.5)
 	_vitesse_tourbillon = 0.35
@@ -389,7 +446,7 @@ func _terminer() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _fini or _t < 0.4:
+	if _fini or attend or _t < 0.4:
 		return
 	if event.is_action_pressed(&"jump") or event.is_action_pressed(&"interact") \
 			or event.is_action_pressed(&"ui_accept"):
@@ -1102,7 +1159,11 @@ func _process(delta: float) -> void:
 		_cam.look_at_from_position(_p0.lerp(_p1, e), _c0.lerp(_c1, e))
 		_cam.fov = lerpf(_fov0, _fov1, e)
 	# Bandes : entrent au début, sortent à la toute fin.
-	_ouverture_bandes = minf(_ouverture_bandes + reel / 0.8, 1.0)
+	if attend:
+		# La caméra respire.
+		_cam.global_position = attente_place + Vector3(0.05 * sin(_t * 0.21), 0.025 * sin(_t * 0.33), 0.0)
+	else:
+		_ouverture_bandes = minf(_ouverture_bandes + reel / 0.8, 1.0)
 	var h := get_viewport().get_visible_rect().size.y * bandes * _ouverture_bandes
 	_haut.size.y = h
 	_bas.offset_top = -h

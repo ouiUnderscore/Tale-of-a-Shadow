@@ -157,7 +157,16 @@ func _lancer_prologue() -> void:
 	prologue.cibles = intro_cibles.duplicate()
 	prologue.volume_ambiance = volume_ambiance
 	prologue.volume_musique = volume_musique
-	add_child(prologue)
+	if MenuTitre.a_montrer():
+		# Le menu du début : le prologue est prêt, il attend « Jouer ».
+		prologue.attend = true
+		add_child(prologue)
+		var menu := MenuTitre.new()
+		menu.fuite = prologue.fenetre_a_l_ecran
+		menu.jouer_demande.connect(prologue.demarrer)
+		add_child(menu)
+	else:
+		add_child(prologue)
 
 
 func _lancer_intro() -> void:

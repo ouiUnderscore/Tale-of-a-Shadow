@@ -171,7 +171,7 @@ Le principe validé : des énigmes **un peu plus dures à chaque pièce**, des *
   - les conventions de noms ;
   - `ZONE_Entree_Jardin` ;
   - la forêt sous l'œil calme de la tempête, sans pluie.
-- [ ] Le menu « Continuer » (la sauvegarde existe déjà : `Monde.reprendre()`).
+- [x] Le menu du début (25/12, `scripts/ui/menu_titre.gd`) : sur la vraie chambre, l'ombre du titre est vivante et s'enfuit par la fenêtre quand on lance la partie. Continuer, Nouvelle partie, Choisir une pièce (seulement celles déjà atteintes, `scripts/monde/voyage.gd`), Réglages, Crédits. Réglages refaits (`menu_reglages.gd`, le même panneau dans la pause) : Son, Image, Touches. À essayer. Reste : les noms à mettre dans les crédits (`scripts/ui/credits.gd`).
 
 ## Mémo technique
 - **Plan complet :** `C:\Users\cleme\.claude\plans\wise-stirring-kite.md`, section 6 pour la maison en L.

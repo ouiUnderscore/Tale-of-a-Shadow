@@ -164,7 +164,8 @@ func _preparer_bus() -> void:
 			reverb.wet = 0.12
 			reverb.dry = 1.0
 			AudioServer.add_bus_effect(i, reverb)
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS_MUSIQUE), -6.0)
+	# Le niveau de chaque bus, et le volume choisi par le joueur.
+	SonsConfig.appliquer()
 
 
 func _jouer(nom: StringName, ou: Variant, volume_db: float, variation: float) -> void:

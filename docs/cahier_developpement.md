@@ -96,7 +96,8 @@ Les énigmes sont **un peu plus dures à chaque pièce**, et chaque pièce appor
 - Au-dessus d'un objet qu'on peut utiliser : la **touche seule**, grisée si l'action n'est pas possible.
 - Une action refusée : touche grisée et **son de refus**.
 - Pas de barre de vie (la taille de la tache suffit), pas d'écran de game over, pas de mini-carte.
-- La liste des commandes est dans le menu pause.
+- **Seule exception : les menus** (début, pause, réglages, crédits), écrits à la craie dans une écriture d'enfant. Le menu du début est posé sur la vraie chambre, et l'ombre de son titre est vivante.
+- La liste des commandes est dans Réglages, onglet Touches, au menu du début comme dans la pause.
 - La jauge d'encre n'apparaît que pendant une possession.
 
 **L'aide au joueur (à faire) :** l'ombre sent la chose dont elle a besoin et se penche vers elle. Après un long moment sans progrès, elle tend un filament d'encre dans cette direction. Elle montre une direction, jamais le chemin.
@@ -115,7 +116,7 @@ Les énigmes sont **un peu plus dures à chaque pièce**, et chaque pièce appor
 | Recommencer la pièce | R | Select |
 | Menu pause | Échap | Start |
 
-Les touches se changent dans le menu Options.
+Les touches se changent dans Réglages, onglet Touches.
 
 ---
 

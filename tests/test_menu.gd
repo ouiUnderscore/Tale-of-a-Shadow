@@ -23,9 +23,9 @@ func _run() -> void:
 	await _key(KEY_ESCAPE)
 	_check(menu.is_open() and paused, "Échap : menu ouvert, jeu en pause")
 	var main: Node = menu.get_node("Root").find_child("Main", true, false)
-	_check(main.find_child("Charger", true, false).disabled, "Charger désactivé")
-	_check(main.find_child("Sauvegarder", true, false).disabled, "Sauvegarder désactivé")
-	_check(not main.find_child("Options", true, false).disabled and not main.find_child("Quitter", true, false).disabled, "Options et Quitter actifs")
+	for nom in ["Reprendre", "Reglages", "MenuPrincipal", "Quitter"]:
+		var b := main.find_child(nom, true, false) as Button
+		_check(b != null and not b.disabled, "bouton « %s » présent et actif" % nom)
 
 	# L'ombre ne bouge pas pendant la pause.
 	var sh: ShadowController = room.get_node("Shadow")
@@ -35,13 +35,28 @@ func _run() -> void:
 	Input.action_release(&"move_right")
 	_check(sh.global_position.distance_to(p0) < 0.01, "pause : l'ombre est figée")
 
-	menu.open_options()
+	(main.find_child("Reglages", true, false) as Button).pressed.emit()
 	await _frames(2)
 	_check(menu.is_options_open(), "Options ouvertes")
 	var tabs: TabContainer = menu.get_node("Root").find_child("Tabs", true, false)
-	_check(tabs.get_tab_title(0) == "Commandes" and not tabs.is_tab_disabled(0), "onglet Commandes actif")
-	_check(tabs.get_tab_title(1) == "Sons" and tabs.is_tab_disabled(1), "onglet Sons désactivé")
-	_check(tabs.get_tab_title(2) == "Graphisme" and not tabs.is_tab_disabled(2), "onglet Graphisme actif")
+	_check(tabs.get_tab_count() == 3 and tabs.get_tab_title(0) == "Son" and tabs.get_tab_title(1) == "Image"
+			and tabs.get_tab_title(2) == "Touches", "trois onglets : Son, Image, Touches")
+
+	# Le son : le curseur règle vraiment le bus, et « Par défaut » le remet.
+	Son.instance()
+	await _frames(2)
+	var musique := AudioServer.get_bus_index(&"Musique")
+	var prevu := AudioServer.get_bus_volume_db(musique)
+	var niveaux := SonsConfig.niveaux.duplicate()
+	(menu.get_node("Root").find_child("musique", true, false) as HSlider).value = 0.5
+	_check(AudioServer.get_bus_volume_db(musique) < prevu - 6.0, "Musique à 50 %% : plus bas (%.1f dB)" % AudioServer.get_bus_volume_db(musique))
+	(menu.get_node("Root").find_child("musique", true, false) as HSlider).value = 0.0
+	_check(AudioServer.is_bus_mute(musique), "Musique à 0 % : muette")
+	SonsConfig.niveaux = niveaux
+	SonsConfig.appliquer()
+	SonsConfig.sauver()
+	_check(not AudioServer.is_bus_mute(musique) and is_equal_approx(AudioServer.get_bus_volume_db(musique), prevu), "le volume d'avant est revenu")
+	menu.open_options(MenuReglages.TOUCHES)
 
 	# Réaffecter « Sauter » sur J.
 	menu.begin_rebind(&"jump")
@@ -83,7 +98,7 @@ func _run() -> void:
 
 	# Échap : Options → page principale → jeu.
 	await _key(KEY_ESCAPE)
-	_check(menu.is_open() and not menu.is_options_open(), "Échap depuis Options : retour à la page principale")
+	_check(menu.is_open() and not menu.is_options_open(), "Échap depuis les réglages : retour à la page principale")
 	await _key(KEY_ESCAPE)
 	_check(not menu.is_open() and not paused, "Échap : menu fermé, le jeu reprend")
 

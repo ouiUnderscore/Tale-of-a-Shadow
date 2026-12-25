@@ -169,6 +169,8 @@ static func preparer_arrivee(scene: String) -> void:
 
 func aller_a(scene: String) -> void:
 	preparer_arrivee(scene)
+	Voyage.ignorer_la_prochaine = true
+	MenuTitre.demander(false)
 	get_tree().change_scene_to_file(scene.get_slice("#", 0))
 
 
@@ -181,6 +183,7 @@ func _arriver() -> bool:
 	_shadow.peut_etirer = Monde.a(&"etirer")
 	var attendue := Monde.piece == scene_file_path
 	Monde.arriver(scene_file_path)
+	Voyage.noter(scene_file_path, Monde.entree if attendue else &"")
 	if not attendue or Monde.entree == &"":
 		return false
 	var repere := find_child(String(Monde.entree), true, false) as Node3D

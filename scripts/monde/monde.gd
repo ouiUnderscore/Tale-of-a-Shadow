@@ -5,8 +5,8 @@ extends RefCounted
 ##
 ## Même principe que GraphicsConfig : des variables statiques, enregistrées
 ## dans user://monde.cfg à chaque passage de pièce. Chaque lancement repart
-## d'une partie neuve : la sauvegarde n'est relue que par reprendre() (pour un
-## futur « Continuer » du menu).
+## d'une partie neuve : la sauvegarde n'est relue que par reprendre()
+## (« Continuer », dans MenuTitre).
 ##
 ## Les morceaux de soi : au prologue, chaque filament qui casse arrache une
 ## goutte de l'ombre. La récupérer rend un pouvoir naturel d'ombre (monter
@@ -82,6 +82,20 @@ static func charger() -> void:
 	piece = cfg.get_value(SECTION, "piece", "")
 	entree = StringName(cfg.get_value(SECTION, "entree", ""))
 	etat = cfg.get_value(SECTION, "etat", {})
+
+
+## Vrai s'il y a une partie enregistrée, plus loin que la chambre.
+static func partie_en_cours() -> bool:
+	var ou := lieu_enregistre().get_slice("#", 0)
+	return ou != "" and ou != PIECES[0] and ResourceLoader.exists(ou)
+
+
+## Où en est la partie enregistrée (« scène#Entrée »), sans la charger.
+static func lieu_enregistre() -> String:
+	var cfg := ConfigFile.new()
+	if cfg.load(chemin) != OK:
+		return ""
+	return "%s#%s" % [cfg.get_value(SECTION, "piece", ""), cfg.get_value(SECTION, "entree", "")]
 
 
 static func sauvegarder() -> void:

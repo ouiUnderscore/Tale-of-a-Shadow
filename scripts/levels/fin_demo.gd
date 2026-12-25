@@ -264,6 +264,7 @@ func _terminer() -> void:
 	fini.emit()
 	if scene_retour == "":
 		return
-	# La démo repart de zéro : la chambre, son intro, aucun pouvoir.
+	# La démo repart de zéro : la chambre, le menu, aucun pouvoir.
 	Monde.reinitialiser()
+	MenuTitre.demander()
 	get_tree().change_scene_to_file(scene_retour)
