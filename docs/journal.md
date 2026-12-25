@@ -1336,3 +1336,15 @@ fait, et la correction.
 - Télé sur la neige : un seul plan dans le hall, le seau du portemanteau et le début de son ombre.
 
 **Ce que l'IA a mal fait.** À 1,5 au jardin, courir de la brouette à la niche laissait en vie : rejouer les raccourcis l'a montré.
+
+## 25/12 : une équipe pour casser le jeu
+
+**La demande.** Après le singe, d'autres robots du même genre, avec des noms drôles : la gruge (triche), le relou (peut-on toujours finir ?), moufles (maladroit), l'insomnie (tourne en boucle), la belle-mère (compare les images). Mode d'emploi : `tools/tests/LISEZMOI.md`.
+
+**Ce qu'ils ont trouvé au salon.**
+- Le relou : en tirant le pouf vers soi, le dos contre un meuble, le pouf rentrait dans l'ombre et la coinçait pour de bon. Ce qu'on tire s'arrête maintenant avec elle, dans toutes les pièces.
+- La gruge : en sautant du sol, on attrapait l'écharpe sans le pouf. Il faut maintenant avoir les pieds posés en hauteur.
+
+**Ce que l'IA a mal fait.**
+- La gruge annonçait « aucun raccourci » alors que ses gestes n'atteignaient ni l'antenne ni la sortie : elle joue maintenant la vraie solution d'abord, pour prouver qu'elle sait faire.
+- L'insomnie a crié à la fuite de mémoire : c'était elle qui oubliait de fermer une pièce.

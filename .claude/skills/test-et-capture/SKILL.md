@@ -24,6 +24,10 @@ bash tools/tests/lancer_tests.sh cave etirer   # seulement test_cave.gd et test_
 - Pendant le travail, lancer seulement la suite de la pièce touchée ; avant de dire que c'est fini, lancer tout (règle de `CLAUDE.md`).
 - Ne jamais dire qu'un changement est fini si le bilan n'est pas « toutes OK » ; rapporter les suites en échec telles quelles.
 
+## Essayer de casser le jeu
+
+Le singe, la gruge, le relou, moufles, l'insomnie et la belle-mère : voir `tools/tests/LISEZMOI.md`. À lancer après un changement de pièce ou de déplacement, un à la fois. Demander avant l'insomnie (longue) et la belle-mère (elle ouvre une fenêtre).
+
 ## Faire une capture
 
 **Une seule prise de vue à la fois, jamais en même temps que des tests**, avec `--max-fps 30` et un `timeout` : sans limite, le rendu pousse la carte graphique à fond. Demander avant, tant que la cause du plantage du 23/12 n'est pas trouvée.
