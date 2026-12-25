@@ -481,24 +481,56 @@ func noir_du_film() -> void:
 	await _attendre(0.15)
 
 
-## Le jardin, au rythme de l'orage : dans le noir jusque sous la brouette ; au
-## projecteur, on s'étire le long de la balançoire ; dans le noir, la niche ;
-## au projecteur, on s'étire sous le portillon : la fin.
+## Le jardin, au rythme de l'orage (l'énigme du 24/12, comme `test_jardin`) :
+## la brouette, la balançoire, la niche, le chariot, puis sous le portillon.
 func _jardin() -> void:
 	await _attendre_controle()
-	await droit(Vector3(6.75, 0.0, -3.1), 0.05, 10.0)
-	await droit(Vector3(7.2, 0.0, -3.1), 0.04, 3.0)
+	# 1. Dans le noir, de la porte jusque derrière la brouette ; debout, on y
+	# attend le projecteur, puis on la tire à soi, à l'abri dans son ombre.
+	await droit(Vector3(6.6, 0.0, -2.9), 0.05, 8.0)
+	await droit(Vector3(7.12, 0.0, -3.18), 0.04, 4.0)
+	await se_transformer(ShadowController.Form.HUMAN)
 	await _attendre_cycle(piece, 0.4)
+	await _attendre(0.5)
+	await _tourner_vers(piece.brouette)
+	await appui(&"grab")
+	await _rouler(piece.brouette, piece.brouette_but, Vector3(7.12, 0.0, -4.2))
+	await appui(&"grab")
+	await se_transformer(ShadowController.Form.FLAT)
+	# 2. On s'étire le long de la balançoire ; projecteur éteint, la niche.
 	await etirer_a_gauche()
 	await _attendre_cycle(piece, piece.duree_projecteur + 0.1)
-	await droit(Vector3(3.67, 0.0, -10.6), 0.05, 10.0)
+	await droit(Vector3(4.83, 0.0, -8.12), 0.05, 5.0)
+	# 3. De la niche, la main attrape le chariot et le roule devant le portillon.
 	await _attendre_cycle(piece, 0.4)
-	await etirer_a_gauche()
-	if piece_active():
-		await droit(Vector3(3.0, 0.0, -11.75), 0.05, 2.0)
-		await droit(Vector3(3.0, 0.0, -12.8), 0.05, 4.0)
-	# La fin de la démo : la caméra lève les yeux vers l'œil, le noir.
-	await _attendre(25.0)
+	await tenir_etirer()
+	await main_vers(Vector3(3.95, 0.0, -9.6), 5.0)
+	await appui(&"grab")
+	await _rouler(piece.chariot, piece.chariot_but, Vector3(4.1, 0.0, -10.9))
+	await appui(&"grab")
+	await lacher_etirer()
+	# 4. Au cycle suivant, son ombre mène sous le portillon.
+	await _attendre_cycle(piece, 0.5)
+	await tenir_etirer()
+	await main_vers(Vector3(3.75, 0.0, -10.4), 5.0)
+	await main_vers(Vector3(3.0, 0.0, -12.5), 7.0)
+	await lacher_etirer()
+	# La fin de la démo : la caméra lève les yeux vers l'œil, le noir, le menu.
+	if niveau.has_node("FinDemo"):
+		_log("sous le portillon : la fin")
+		await _attendre_que(func(): return not is_instance_valid(niveau) or current_scene != niveau, 60.0)
+
+
+## Roule ce qu'on tient (à pied ou de la main étirée) en allant vers `cap`,
+## jusqu'à ce qu'il soit à sa place.
+func _rouler(o: Node3D, but: Vector3, cap: Vector3) -> void:
+	var t := 0.0
+	while t < 6.0 and is_instance_valid(ombre) and not ombre.is_dead and o.position.distance_to(but) > 0.02:
+		_pousser_vers(cap - ombre.global_position)
+		await physics_frame
+		t += get_physics_frame_time()
+	_relacher()
+	_log("  %s à %.2f m de sa place, %s, encre %.2f, cycle %.1f s" % [o.name, o.position.distance_to(but), _ou(), ombre.ink, piece._t])
 
 
 func piece_active() -> bool:

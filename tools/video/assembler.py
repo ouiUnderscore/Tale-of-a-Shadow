@@ -3,22 +3,31 @@
     python tools/video/assembler.py docs/video/ma_video.mp4
 """
 import os
+import re
 import subprocess
 import sys
 
 import imageio_ffmpeg
 
 MORCEAUX = ["chambre", "etage", "cuisine", "cave", "jardin"]
-# Après le noir de la fin, le jeu repart de la chambre : on coupe avant (s).
-FIN = {"jardin": 57.0}
 DOSSIER = os.path.join("docs", "video", "morceaux")
+
+
+def fin_du_jardin():
+    """Après le noir de la fin, le jeu repart de la chambre : on coupe juste avant (s)."""
+    with open(os.path.join(DOSSIER, "jardin.log"), encoding="utf-8", errors="replace") as f:
+        m = re.search(r"\[\s*([\d.]+)\] arrivée : chambre#", f.read())
+    if not m:
+        sys.exit("jardin.log : le pilote n'est pas allé jusqu'à la fin")
+    return float(m.group(1)) - 0.3
+
 
 entrees = []
 for m in MORCEAUX:
     f = os.path.join(DOSSIER, m + ".ogv")
     if not os.path.exists(f):
         sys.exit("il manque " + f)
-    entrees += (["-t", str(FIN[m])] if m in FIN else []) + ["-i", f]
+    entrees += (["-t", "%.1f" % fin_du_jardin()] if m == "jardin" else []) + ["-i", f]
 n = len(MORCEAUX)
 filtre = "".join("[%d:v:0]fps=30,setsar=1[v%d];[%d:a:0]aresample=48000[a%d];" % (i, i, i, i) for i in range(n))
 filtre += "".join("[v%d][a%d]" % (i, i) for i in range(n)) + "concat=n=%d:v=1:a=1[v][a]" % n
