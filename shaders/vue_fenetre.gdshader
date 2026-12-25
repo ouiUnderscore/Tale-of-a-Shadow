@@ -56,6 +56,8 @@ uniform float profondeur_milieu = 6.0;
 uniform float etendue_milieu = 3.2;
 // Étendue du plan proche (0 : celle du décor).
 uniform float etendue_proche = 0.0;
+// Éclat du plan proche (une lampe allumée brille plus que le décor).
+uniform float eclat_proche = 1.0;
 
 varying vec3 pos_monde;
 
@@ -126,7 +128,7 @@ void fragment() {
 		uvp.x -= (sin(TIME * 1.3 + uvp.x * 5.0) * 0.6 + sin(TIME * 2.9 + uvp.x * 11.0) * 0.4)
 				* balancement * clamp((pied_proche - uvp.y) * 2.0, 0.0, 1.0);
 		vec4 pr = texture(proche, clamp(uvp, vec2(0.001), vec2(0.999)));
-		col = mix(col, pr.rgb, pr.a);
+		col = mix(col, pr.rgb * eclat_proche, pr.a);
 	}
 	// Ce qui éclaire la pluie : la lueur du décor (chaude près du perron).
 	vec3 lumiere_loin = decor(derriere(m, vers_oeil, pc, profondeur * 0.5));

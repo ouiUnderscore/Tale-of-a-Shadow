@@ -45,6 +45,11 @@ const PAS_EMPLACEMENT := 0.35 / 3.0
 const ETAGE := Vector3(0.6, 2.82, -5.4)
 const PALIER_CAVE := Vector3(6.12, 0.02, -5.6)
 const FOND_SOUPIRAIL := preload("res://assets/levels/cave/cave_vue_soupirail_fond_diff_1k.jpg")
+## La lampe du perron, dehors : d'où vient la lumière qui entre dans la cave.
+const LAMPE_SOUPIRAIL := {
+	true: preload("res://assets/levels/cave_refonte/vue_lampe_soupirail_allumee_1k.png"),
+	false: preload("res://assets/levels/cave_refonte/vue_lampe_soupirail_eteinte_1k.png"),
+}
 const FOND_SOUPIRAIL_NUIT := preload("res://assets/levels/cave/cave_vue_soupirail_fond_nuit_diff_1k.jpg")
 ## La caméra du palier est au-dessus de l'escalier, face à la façade : elle voit
 ## ses deux portes, celle de la cuisine d'où l'on vient et celle du hall. (Avant,
@@ -377,6 +382,8 @@ func appliquer() -> void:
 	_allee.visible = vu and entree
 	_renvoi.visible = vu and entree
 	_vue_soupirail.set_shader_parameter(&"perron", 1.0 if entree else 0.0)
+	_vue_soupirail.set_shader_parameter(&"proche", LAMPE_SOUPIRAIL[entree])
+	_vue_soupirail.set_shader_parameter(&"eclat_proche", 3.0 if entree else 1.0)
 	_ampoule.visible = vu and fusible == &"cave"
 	_verre_ampoule.set_surface_override_material(0, _verres[0 if _ampoule.visible else 1])
 	for c in VOYANTS:
@@ -1069,8 +1076,11 @@ func _cave() -> void:
 	_renvoi = find_child("LUM_Renvoi_Piece", true, false) as OmniLight3D
 	_ampoule = find_child("LUM_Ampoule_Cave", true, false) as OmniLight3D
 	separer_fantomes([_renvoi])
-	_vue_soupirail = poser_vue(find_child("SET_Soupirail_Vitre", true, false) as MeshInstance3D, FOND_SOUPIRAIL, FOND_SOUPIRAIL_NUIT, 0.3)
+	_vue_soupirail = poser_vue(find_child("SET_Soupirail_Vitre", true, false) as MeshInstance3D, FOND_SOUPIRAIL, FOND_SOUPIRAIL_NUIT, 0.4, LAMPE_SOUPIRAIL[true])
 	_vue_soupirail.set_shader_parameter(&"profondeur", 1.0)
+	_vue_soupirail.set_shader_parameter(&"profondeur_proche", 0.8)
+	_vue_soupirail.set_shader_parameter(&"etendue_proche", 1.6)
+	_vue_soupirail.set_shader_parameter(&"balancement", 0.003)
 	_verre_ampoule = find_child("OBJ_Ampoule_Cave", true, false) as MeshInstance3D
 	var chaud := _verre_ampoule.mesh.surface_get_material(0) as StandardMaterial3D
 	var froid := chaud.duplicate() as StandardMaterial3D

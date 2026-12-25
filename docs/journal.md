@@ -1324,3 +1324,4 @@ fait, et la correction.
 - Première version : un ciel noir, puis une clôture bordée de blanc.
 - Le palier (même jour) : son image était trop petite pour la vitre, ses bords s'étiraient en bandes. On y voit maintenant la forêt et l'œil de la tempête, qui tourne : `docs/screens/2026-12-25_palier_fenetre.jpg`.
 - La porte d'entrée (même jour) : quatre carreaux jaunes unis, devenus un verre martelé. On devine la lampe du perron, la pluie coule derrière, on ne voit rien dehors : `docs/screens/2026-12-25_hall_vitre_porte.jpg`.
+- Le soupirail de la cave (même jour) : une forte lumière entrait d'un dehors tout noir. On y voit maintenant la lampe du perron, qui s'éteint avec son circuit : `docs/screens/2026-12-25_cave_soupirail.jpg`. La première était minuscule et semblait éteinte.
