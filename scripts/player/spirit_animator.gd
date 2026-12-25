@@ -15,6 +15,10 @@ extends Node3D
 ## Actions (`jouer_action`) : poses clés jouées par-dessus l'animation de base,
 ## ex. « pousser » (élan, poussée bras tendus, regard qui suit la chute).
 ##
+## Humeur (Humeur, 25/12) : à l'arrêt, elle se tient selon ce qu'elle ressent, et se
+## tourne vers ce qu'elle regarde ; en marche, il n'en reste que les yeux et un peu de
+## la tête.
+##
 ## Conventions (repère du modèle, avant = -Z) : un angle positif autour de X
 ## envoie un membre vers l'avant ; autour de Z, vers +X.
 
@@ -48,6 +52,12 @@ var _regard := Vector2.ZERO       # où regarde la tête au repos (lacet, tangag
 var _regard_cible := Vector2.ZERO
 var _regard_dans: float = 1.5
 var _roulis: float = 0.0
+var _pose_humeur: Dictionary = {}
+var _poids: float = 0.0           # ce que l'humeur prend du corps (0 à 1)
+var _penche_humeur: float = 0.0
+var _bas_humeur: float = 0.0
+var _tour: float = 0.0            # le corps tourné vers ce qu'elle regarde, à l'arrêt
+var _bond_avant: float = 0.0
 var _vitesse_y_avant: float = 0.0
 
 @onready var _body: CharacterBody3D = get_parent() as CharacterBody3D
@@ -178,6 +188,11 @@ var _bones: Dictionary = {}       # nom -> index
 var _rest: Dictionary = {}        # nom -> Quaternion de repos
 var _axes: Dictionary = {}        # nom -> [axe X, axe Y, axe Z] du modèle, en local de l'os
 var _eyes: Array[Node3D] = []
+var _mats_yeux: Array = []
+## La demi-largeur d'un œil, et de combien il dépasse de la capuche (repère de l'os).
+const DEMI_OEIL := 0.036 * 1.35
+const DEVANT_OEIL := 0.011
+const ECART_OEIL := 1.25           # plus écartés que dans le modèle : ils ne se touchent pas
 
 
 func _ready() -> void:
@@ -187,10 +202,14 @@ func _ready() -> void:
 	ink.shader = preload("res://shaders/spirit_ink.gdshader")
 	for mesh in _model.find_children("*", "MeshInstance3D", true, false):
 		if String(mesh.name).contains("Eye"):
-			(mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_eyes.append(mesh as Node3D)
 		else:
 			(mesh as MeshInstance3D).material_override = ink
+	# Ses yeux changent de forme avec l'humeur : le gauche d'abord.
+	_eyes.sort_custom(func(a: Node, b: Node) -> bool: return String(a.name) < String(b.name))
+	for i in _eyes.size():
+		_eyes[i].position.x *= ECART_OEIL
+		_mats_yeux.append(Humeur.oeil(_eyes[i] as MeshInstance3D, DEMI_OEIL, DEVANT_OEIL, -1.0 if i == 0 else 1.0))
 	if _skel == null:
 		push_warning("SpiritAnimator : pas de Skeleton3D dans le modèle.")
 		set_process(false)
@@ -235,9 +254,15 @@ func arreter_action() -> void:
 
 func _process(delta: float) -> void:
 	if not visible or _body == null:
+		_poids = 0.0
+		_tour = 0.0
 		return
 	_time += delta
+	var humeur := _body.get(&"humeur") as Humeur
+	if humeur:
+		humeur.regler(_mats_yeux)
 	if not _action.is_empty():
+		_poids = 0.0
 		_jouer(delta)
 		return
 	_ferme = 0.0
@@ -287,13 +312,15 @@ func _process(delta: float) -> void:
 	var penche_corps := -0.35 * gait - 0.08 * moving
 	penche_corps = lerpf(penche_corps, lerpf(-0.14 - 0.3 * moving * (1.0 - 0.6 * absf(_cote)), -0.05 + 0.3 * moving, _tire), effort)
 	_lean = lerpf(_lean, penche_corps, k)
-	_model.rotation.x = _lean
+	_ressentir(humeur, delta, on_floor)
+	_model.rotation.x = _lean + _penche_humeur
+	_model.rotation.y = _tour
 	# Respiration, rebond à chaque pas, transfert de poids au repos.
 	var calme := 1.0 - gait
 	var souffle := sin(_time * 2.2)
 	var appui := sin(_time * 0.7) * (1.0 - moving)          # balance d'un pied sur l'autre
 	var bob := souffle * 0.015 * calme * (1.0 - moving) + absf(sin(_phase)) * lerpf(0.025, 0.05, gait) * moving
-	_model.position.y = (bob - rec * 0.07) * (1.0 - _air)
+	_model.position.y = (bob - rec * 0.07) * (1.0 - _air) + _bas_humeur
 	# Roulis : le corps se penche dans les virages, et d'un pied sur l'autre.
 	var yaw_now := global_rotation.y
 	var vr := angle_difference(_last_yaw, yaw_now) / maxf(delta, 1e-4)
@@ -348,7 +375,11 @@ func _process(delta: float) -> void:
 	if _regard_dans <= 0.0:
 		_regard_dans = randf_range(1.2, 3.5)
 		_regard_cible = Vector2(randf_range(-0.6, 0.6), randf_range(-0.15, 0.25)) if randf() < 0.75 else Vector2.ZERO
-	_regard = _regard.lerp(_regard_cible * (1.0 - moving), 1.0 - exp(-3.0 * delta))
+	if humeur:
+		# Ce que le corps, tourné, ne regarde pas encore ; en marche, un coup d'œil.
+		_regard_cible = Vector2(clampf(angle_difference(global_rotation.y + _tour, humeur.lacet()), -0.8, 0.8),
+				clampf(humeur.tangage() * 0.6, -0.35, 0.35))
+	_regard = _regard.lerp(_regard_cible * (1.0 - moving), 1.0 - exp(-(5.0 if humeur else 3.0) * delta))
 	var penche := sin(_time * 0.45) * 0.16 * calme * (1.0 - moving)
 	_pose("Head", Vector3(-_lean * 0.5 + falling * 0.2 + _regard.y - rec * 0.2,
 			_regard.x + swing * 0.15, penche - _roulis * 0.6), k)
@@ -367,6 +398,35 @@ func _process(delta: float) -> void:
 	_pose("Hood_2", Vector3(_hood.x, 0, _hood.y), 1.0)
 
 	_update_blink(delta)
+
+
+## L'humeur prend le corps à l'arrêt : elle se tourne, se penche, sautille ou se tasse.
+func _ressentir(h: Humeur, delta: float, on_floor: bool) -> void:
+	var libre := h != null and on_floor and _tient < 0.01
+	var calme := h == null or h.nom == &"calme"
+	_pose_humeur = h.corps() if h else {}
+	_poids = move_toward(_poids, 0.0 if calme or not libre else 1.0 - _bouge, delta * 7.0)
+	# Avec une humeur, elle se tourne vraiment ; calme, elle jette un œil par-dessus
+	# l'épaule.
+	var tour := 0.0
+	if libre and _bouge < 0.01:
+		var limite := 1.1 if calme else PI
+		tour = clampf(angle_difference(global_rotation.y, h.lacet()), -limite, limite)
+	_tour = lerp_angle(_tour, tour, 1.0 - exp(-(4.5 if _bouge < 0.01 else 16.0) * delta))
+	var k := 1.0 - exp(-10.0 * delta)
+	_penche_humeur = lerpf(_penche_humeur, float(_pose_humeur.get("lean", 0.0)) * _poids, k)
+	var bas := float(_pose_humeur.get("bas", 0.0))
+	if h:
+		var bond := h.bond()
+		bas += 0.17 * bond
+		if bond < _bond_avant - 0.02 and bond < 0.25 and _poids > 0.5:
+			_hood_speed.x += 14.0 * delta * 6.0      # la capuche retombe après elle
+		_bond_avant = bond
+	_bas_humeur = lerpf(_bas_humeur, bas * _poids, 1.0 - exp(-24.0 * delta))
+	if h and _poids > 0.0:
+		_model.position.x = 0.012 * h.tremblement() * _poids
+	else:
+		_model.position.x = 0.0
 
 
 ## Pose de l'action à l'instant courant : interpolation douce entre les clés.
@@ -391,6 +451,11 @@ func _jouer(delta: float) -> void:
 	_ferme = entre.call("ferme")
 	_model.rotation.x = lerpf(_model.rotation.x, entre.call("lean") + 0.05 * tremble * sin(_action_t * 63.0), k)
 	_model.position.y = lerpf(_model.position.y, entre.call("bas"), k)
+	_model.position.x = 0.0
+	_tour = lerp_angle(_tour, 0.0, k)
+	_model.rotation.y = _tour
+	_bas_humeur = 0.0
+	_penche_humeur = 0.0
 	for nom: String in _bones:
 		var cible := _valeur(a, nom).lerp(_valeur(b, nom), f)
 		if tremble > 0.0 and (nom == "Spine" or nom == "Head"):
@@ -431,6 +496,12 @@ func _valeur(cle: Dictionary, nom: String) -> Vector3:
 func _pose(nom: String, cible: Vector3, k: float) -> void:
 	if not _bones.has(nom):
 		return
+	# L'humeur par-dessus ; la tête garde aussi son regard, en marche il en reste un peu.
+	if not _pose_humeur.is_empty() and _action.is_empty() and not nom.begins_with("Hood"):
+		var part := _poids
+		if nom == "Head":
+			part = maxf(part, 0.35 * (1.0 - _air) * (1.0 - _tient))
+		cible = cible * (1.0 if nom == "Head" else 1.0 - 0.65 * _poids) + _valeur(_pose_humeur, nom) * part
 	var a: Vector3 = (_angles[nom] as Vector3).lerp(cible, k)
 	_angles[nom] = a
 	var axes: Array = _axes[nom]
@@ -446,5 +517,8 @@ func _update_blink(delta: float) -> void:
 		_blink_in = randf_range(2.0, 5.5)
 	_blink = maxf(_blink - delta, 0.0)
 	var ouvert := minf(1.0 - sin(clampf(_blink / 0.14, 0.0, 1.0) * PI) * 0.92, 1.0 - 0.9 * _ferme)
+	var humeur := _body.get(&"humeur") as Humeur
+	if humeur:
+		ouvert = minf(humeur.ouvert, 1.0 - 0.9 * _ferme)
 	for eye in _eyes:
 		eye.scale.y = ouvert

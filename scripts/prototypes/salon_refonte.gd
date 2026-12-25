@@ -580,6 +580,7 @@ func _sur_echarpe(_o: ShadowController) -> void:
 	deverrouillee = true
 	_echarpe.monitorable = false
 	Son.jouer(&"verrou", _echarpe.global_position, -8.0, 0.05)
+	ombre.ressentir(&"contente")
 	_en_geste = false
 
 
@@ -1123,6 +1124,7 @@ func _tomber_antenne() -> void:
 	t.parallel().tween_property(_antenne, "rotation", Vector3(1.75, 0.5, 0.0), 0.55)
 	t.tween_callback(func() -> void:
 		Son.jouer(&"chute_metal", sol, -4.0, 0.05)
+		ombre.ressentir(&"fiere", 5.0)
 		chaine = &"neige"
 		appliquer())
 
@@ -1293,6 +1295,7 @@ func _sur_verrou() -> void:
 	await t.finished
 	_grincer(_pivot_cave)
 	cave_ouverte = true
+	ombre.ressentir(&"contente")
 	_en_geste = false
 
 
@@ -1363,6 +1366,7 @@ func _plan_ampoule() -> void:
 	await get_tree().create_timer(3.6).timeout
 	vise.queue_free()
 	_montrer_lieu(lieu)
+	ombre.ressentir(&"contente", 4.0)
 	await cin.terminer(1.0)
 	ombre.debloquer_commandes()
 

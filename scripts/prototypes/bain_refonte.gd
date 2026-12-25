@@ -210,6 +210,8 @@ func ouvrir_douche() -> void:
 	create_tween().tween_method(poser_petit_voile, petit_voile, 1.0, 1.0)
 	(get_node("GouttesPommeau") as GPUParticles3D).emitting = false
 	super()
+	if ombre:
+		ombre.ressentir(&"contente")
 	_plan_buee()
 
 

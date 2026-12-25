@@ -264,6 +264,28 @@ Après le deuxième essai complet : les dessins au crayon étaient moches, et il
 - Fabrication : `tools/blender/pensees.py` rend la pièce, `tools/textures/pensees.py` l'encre dans `assets/pensees/`. Déplacer un meuble : relancer les deux. En jeu : `scripts/ombre/pensee_dessin.gd` (le dessin) et `pensee_a_venir.gd` (le moment).
 - Capture : `docs/screens/2026-12-24_pensees_douze_dessins.png`.
 
+## Ce qu'elle ressent (25/12, à essayer)
+
+L'ombre est un petit enfant curieux, maladroit, un peu peureux, à qui son corps manque. Elle le montre dans toutes les pièces, sous ses deux formes, par la forme de ses yeux et la tenue de son corps. Aucun texte, aucun son ajouté.
+
+| Humeur | Quand | Ce qu'on voit |
+|---|---|---|
+| Curieuse | un objet utile est à portée | un œil plus grand, penchée ; elle regarde l'objet, puis nous |
+| Peur | la lumière la brûle, vient de la brûler, ou commence à un pas | yeux ronds, tassée, elle tremble et regarde la lumière |
+| Contente | une énigme avance (verrou, lampe, placard, douche, morceau retrouvé, nouvel abri au jardin) | yeux qui rient, petits bonds |
+| Triste | elle revient après une mort ; un étirement refusé | yeux tombants, tête basse, elle se relève lentement |
+| Fière | après un effort : le frigo, l'antenne, un étirement réussi | yeux mi-clos, mains sur les hanches ou tête haute |
+| Calme | le reste du temps | elle respire et regarde autour d'elle, souvent vers nous |
+
+- **La flaque lève la tête** quand elle s'arrête un tiers de seconde. Au premier pas, elle se remet à plat. Sous un meuble ou une porte, elle ne se lève pas.
+- **Ce n'est qu'une image** : la lumière reçue, les collisions, la vitesse et les énigmes ne changent pas.
+- **De loin, la tête grossit** (jusqu'à 1,65 fois) pour qu'on lise ses yeux depuis la caméra du jeu.
+- **Au bord d'une lumière qui ne bouge pas, elle s'y fait** en quatre secondes : sinon elle aurait peur partout.
+
+Le code : `scripts/ombre/humeur.gd` (l'humeur), `scripts/ombre/tete_flaque.gd` (la tête), `shaders/oeil.gdshader` (les yeux). Une pièce demande une humeur par `ombre.ressentir(&"contente")`. Test : `tests/test_humeur.gd`.
+
+Ensuite : une réaction dans les huit grandes cinématiques, puis ses petites manies quand on ne touche à rien.
+
 ## La salle de bain refaite (23/12)
 Même scène (touche 3) : on part maintenant de l'étage, devant la chambre. Décor : `tools/blender/bain_refonte.py` ; jeu : `scripts/prototypes/bain_refonte.gd` ; vérifié par `tests/test_bain_refonte.gd`.
 

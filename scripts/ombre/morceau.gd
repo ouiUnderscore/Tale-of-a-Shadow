@@ -210,6 +210,7 @@ func _aspirer(x: float) -> void:
 func _fondre_dans_l_ombre() -> void:
 	if is_instance_valid(_aspire_par):
 		_aspire_par.grandir(_aspire_par.echelle * Monde.facteur_taille() / _facteur_avant)
+		_aspire_par.ressentir(&"contente", 5.0)
 	recupere.emit(self)
 	queue_free()
 

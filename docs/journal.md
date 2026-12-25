@@ -1457,3 +1457,18 @@ Captures : `docs/screens/2026-12-25_hall_avant_apres.jpg`, `docs/screens/2026-12
 **Le dernier son fabriqué.** La pile de livres qui glisse a son vrai son, choisi à l'écoute : un livre qu'on traîne sur du bois. Son début presque muet est coupé : au ralenti, il serait parti après la poussée.
 
 **Le plantage de Godot, trouvé.** Noté le 22/12, il fermait le jeu d'un coup quand le pilote de la vidéo enchaînait vite. L'IA accusait le canapé du salon, parce que c'était la dernière ligne écrite avant la chute, et l'avait contourné par une pause. En rejouant l'ancien salon en accéléré, il plante à chaque fois, et la trace montre le vrai coupable : le pilote lui-même. En passant sous la porte, on change de pièce, l'ancienne ombre est supprimée, et il continuait à lui parler. Le jeu, lui, ne semble pas faire cette erreur : 24 coupures au hasard, en pleine cinématique ou en plein étirement, n'ont rien fait tomber.
+
+## 25/12 : elle a des humeurs
+
+**La demande.** Travailler l'ombre, ses animations et les cinématiques, pour lui donner un côté plus expressif et attachant, partout. Une planche de six humeurs, debout et en flaque, a été montrée et validée avant de toucher au jeu : curieuse, peur, contente, triste, fière, calme.
+
+**Ce qui est fait.** Ses yeux changent de forme et son corps suit. En flaque, elle lève la tête quand elle s'arrête et se remet à plat au premier pas. L'humeur vient de ce qui se passe : la lumière mesurée à un pas d'elle, l'objet utile à portée, la mort, l'énigme qui avance, l'effort. Le jeu ne change pas : même lumière reçue, mêmes collisions, même vitesse.
+
+**Ce que l'IA avait mal fait en route.**
+- Sur la planche, prise de près, tout se lisait. À la distance de la caméra du jeu, la tête faisait une douzaine de pixels. Elle grossit donc quand la caméra est loin, comme dans un dessin animé.
+- Un trait pâle barrait son visage : le disque qui la montre à travers les meubles prenait sa propre tête pour un meuble.
+- Contente, elle s'étirait en colonne et ses deux yeux se touchaient. Au repos, ses yeux trop relevés lui donnaient l'air fâchée.
+- Curieuse d'un objet placé derrière elle, elle nous tournait le dos : on ne voyait plus d'yeux. Elle garde maintenant toujours un œil de notre côté.
+- Elle était contente d'avoir retrouvé son morceau pendant que la bulle le lui expliquait, donc personne ne le voyait. La joie attend maintenant la fin de la bulle.
+
+Planche : `docs/screens/2026-12-25_ombre_humeurs.jpg`.

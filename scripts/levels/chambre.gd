@@ -518,6 +518,9 @@ func _sur_chute_lampe() -> void:
 
 ## Au sol, l'ampoule grésille puis se stabilise.
 func _gresiller_lampe() -> void:
+	var ombre := get_tree().get_first_node_in_group(&"shadow_player") as ShadowController
+	if ombre:
+		ombre.ressentir(&"contente", 5.0)
 	var energie := _spot.light_energy
 	Son.jouer(&"lampe_gresille", _lampe.global_position, -8.0, 0.02)
 	var t := create_tween()

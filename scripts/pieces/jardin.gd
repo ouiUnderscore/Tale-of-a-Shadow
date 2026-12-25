@@ -90,6 +90,8 @@ var _env: Environment
 var _portillon: Node3D
 var _vent: Array[BoucleSon] = []
 var _rafale := false
+## Où elle s'est mise à l'abri la dernière fois.
+var _abri := Vector3.INF
 
 
 func _preparer() -> void:
@@ -210,6 +212,9 @@ func _noter_abri() -> void:
 	if not is_instance_valid(ombre) or ombre.is_dead or ombre.is_in_action() or ombre.etiree or not ombre.is_on_floor():
 		return
 	if _projecteur and _projecteur.visible and ombre.light_level < ombre.seuil_ombre_totale:
+		if ombre.global_position.distance_to(_abri) > 0.6:
+			ombre.ressentir(&"contente", 2.0)       # ouf, un nouvel abri
+		_abri = ombre.global_position
 		ombre.noter_depart(ombre.global_transform)
 		# Ce qu'on a déplacé y reste aussi.
 		for corps in [brouette, chariot]:

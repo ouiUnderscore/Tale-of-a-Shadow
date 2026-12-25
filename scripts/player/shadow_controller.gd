@@ -335,6 +335,13 @@ var reflechit := false
 var _eyes: Node3D
 var _eyes_rest: Transform3D
 var _eyes_fear: float = 0.0
+## Ses deux yeux à plat, leur matière (Humeur.oeil) et leur demi-largeur.
+var _yeux_plats: Array[MeshInstance3D] = []
+var _mats_yeux: Array = []
+var _demi_oeil := 0.046
+## Ce qu'elle ressent, et sa tête quand elle sort de la flaque.
+var humeur: Humeur
+var _tete: TeteFlaque
 
 
 func _ready() -> void:
@@ -372,6 +379,12 @@ func _ready() -> void:
 	_halo_base_position = _halo.position
 	_silhouette_base_position = _silhouette.position
 	_setup_ink_material()
+	humeur = Humeur.new()
+	humeur.ombre = self
+	add_child(humeur)
+	_tete = TeteFlaque.new()
+	_tete.ombre = self
+	add_child(_tete)
 	_halo.visible = show_halo
 	_apply_morph(0.0)
 	var sons := SonsOmbre.new()
@@ -736,6 +749,26 @@ func noter_depart(t: Transform3D) -> void:
 	_spawn_transform = t
 
 
+## Une pièce lui fait ressentir quelque chose (Humeur) : `quoi` parmi curieuse, peur,
+## contente, triste, fiere, calme ; elle regarde `cible`, ou nous.
+func ressentir(quoi: StringName, duree := 3.0, cible := Vector3.INF) -> void:
+	humeur.montrer(quoi, duree, cible)
+
+
+## La demi-largeur d'un œil de la flaque, à l'échelle 1 (m).
+func demi_oeil() -> float:
+	return _demi_oeil
+
+
+## La flaque peut-elle lever la tête ? Posée, au sol, libre, et rien d'autre ne la
+## dessine (le tuyau, la bulle où elle réfléchit, un geste).
+func peut_lever_la_tete() -> bool:
+	return form == Form.FLAT and morph < 0.01 and is_on_floor() and _gather < 0.05 \
+			and not (is_dead or etiree or _recherche or sur_mur or under_cover or yeux_caches or reflechit) \
+			and possessed == null and _tuyau == null and _etirement.is_equal_approx(Vector2.ONE) \
+			and get_floor_normal().y > 0.96
+
+
 ## Taille de la tache selon l'encre restante.
 func get_blob_scale() -> float:
 	return lerpf(min_scale, 1.0, ink)
@@ -1030,6 +1063,14 @@ func _setup_eyes() -> void:
 		t = (node as Node3D).transform * t
 		node = node.get_parent()
 	_eyes_rest = t
+	# Des yeux qui changent de forme (Humeur), à la place des amandes du modèle.
+	for cote in ["L", "R"]:
+		var oeil := _eyes.find_child("ShadowEye_" + cote, true, false) as MeshInstance3D
+		if oeil == null:
+			continue
+		_demi_oeil = oeil.get_aabb().size.x * 0.5
+		_mats_yeux.append(Humeur.oeil(oeil, _demi_oeil, 0.01, signf(oeil.position.x)))
+		_yeux_plats.append(oeil)
 
 
 ## Les yeux suivent la flaque sans être écrasés par son échelle non uniforme
@@ -1046,6 +1087,7 @@ func _update_eyes(delta: float) -> void:
 	_eyes.visible = vis > 0.01
 	if not _eyes.visible:
 		return
+	humeur.regler(_mats_yeux, TeteFlaque.PLUS_OUVERTS)
 	# Peur : dans la lumière, les yeux s'écarquillent.
 	_eyes_fear = lerpf(_eyes_fear, _agitation, 1.0 - exp(-6.0 * delta))
 	var s := get_blob_scale() * lerpf(1.0, 0.45, morph) * echelle
@@ -1066,6 +1108,7 @@ func _process(delta: float) -> void:
 		_visual.visible = false
 		_air_drop.visible = false
 		_haze.visible = false
+		_tete.effacer()
 		return
 	# Coulée : étirement selon la vitesse ; agitation et mirage selon la lumière.
 	var speed := Vector2(velocity.x, velocity.z).length()
@@ -1088,6 +1131,9 @@ func _process(delta: float) -> void:
 	_ink_material.set_shader_parameter(&"splat", _splat)
 	_update_air_drop(delta)
 	_update_eyes(delta)
+	_tete.visuel(delta, _yeux_plats)
+	if _tete.visible and _eyes:
+		_eyes.visible = false       # sa tête les porte
 	var haze_mat := _haze.material_override as ShaderMaterial
 	if haze_mat:
 		haze_mat.set_shader_parameter(&"strength", _agitation)
@@ -1118,6 +1164,8 @@ func _update_silhouette() -> void:
 	var marge := lerpf(0.25 * echelle, human_height * 0.9, morph)
 	# La goutte est devant son centre d'au plus sa longueur : on l'ignore.
 	marge = maxf(marge, _gather * 0.6 * get_blob_scale() * echelle * (1.0 + _drop_elongation))
+	# Sa tête levée est devant le disque : elle ne la cache pas.
+	marge = maxf(marge, 1.3 * echelle * _tete.sortie)
 	mat.set_shader_parameter(&"marge", marge)
 	mat.set_shader_parameter(&"face_camera", smoothstep(0.0, 1.0, _gather))
 

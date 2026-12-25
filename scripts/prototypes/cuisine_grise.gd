@@ -154,6 +154,7 @@ func _ouvrir_frigo(_o: ShadowController) -> void:
 	add_child(effort)
 	await effort.fini
 	effort.queue_free()
+	ombre.ressentir(&"fiere", 5.0)
 	_corps_battant.collision_layer = PHYS_MONDE | PHYS_OCCULTEUR
 	if cam:
 		# Toute la pièce est en lumière.
@@ -254,6 +255,7 @@ func _ouvrir_placard(_o: ShadowController) -> void:
 	t.tween_property(_porte_placard, "rotation:y", deg_to_rad(176.0), 1.1).set_trans(Tween.TRANS_SINE)
 	await t.finished
 	await _pousser_le_seau()
+	ombre.ressentir(&"contente")
 	ombre.debloquer_commandes()
 
 
