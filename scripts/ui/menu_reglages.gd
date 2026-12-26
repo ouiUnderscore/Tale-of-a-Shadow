@@ -17,6 +17,7 @@ var _onglets: TabContainer
 var _bas: Label
 var _curseurs := {}                 # volume → HSlider
 var _pourcents := {}
+var _auto: Button
 var _qualites: Array[Button] = []
 var _rendu: HSlider
 var _rendu_texte: Label
@@ -65,7 +66,7 @@ func ouvrir(onglet := SON) -> void:
 	_dire_l_aide()
 	match onglet:
 		SON: (_curseurs[&"general"] as Control).grab_focus()
-		IMAGE: _qualites[GraphicsConfig.qualite].grab_focus()
+		IMAGE: (_auto if GraphicsConfig.auto else _qualites[GraphicsConfig.qualite]).grab_focus()
 		TOUCHES: (_touches[ControlsConfig.ACTIONS[0][0]] as Control).grab_focus()
 
 
@@ -128,7 +129,7 @@ func _par_defaut() -> void:
 				SonsConfig.regler(quoi, 1.0)
 			SonsConfig.sauver()
 		IMAGE:
-			GraphicsConfig.choisir_qualite(GraphicsConfig.Qualite.HAUT)
+			GraphicsConfig.choisir_auto()
 			_image_changee()
 		TOUCHES:
 			ControlsConfig.reset_defaults()
@@ -139,8 +140,9 @@ func _par_defaut() -> void:
 func _dire_l_aide() -> void:
 	match _onglets.current_tab:
 		SON: _bas.text = ""
-		IMAGE: _bas.text = ["Pour les petits PC : sans brume ni halo, ombres plus simples.",
-				"Brume et ombres allégées.", "Le rendu prévu."][GraphicsConfig.qualite] + " Seule l'image change, pas le jeu."
+		IMAGE: _bas.text = ("S'adapte à ton PC. En ce moment : %s." % GraphicsConfig.NOMS_QUALITE[GraphicsConfig.qualite]
+				if GraphicsConfig.auto else ["Pour les petits PC : sans brume ni halo, ombres plus simples.",
+				"Brume et ombres allégées.", "Le rendu prévu."][GraphicsConfig.qualite]) + " Seule l'image change, pas le jeu."
 		TOUCHES: _bas.text = "Clique sur une touche pour la changer. Les flèches et la manette marchent toujours."
 
 
@@ -183,16 +185,11 @@ func _onglet_image() -> Control:
 	rang.name = "Qualite"
 	rang.add_theme_constant_override(&"separation", 12)
 	var groupe := ButtonGroup.new()
+	_auto = _choix("Auto", groupe, GraphicsConfig.choisir_auto)
+	rang.add_child(_auto)
 	for i in GraphicsConfig.NOMS_QUALITE.size():
-		var b := Button.new()
-		b.text = GraphicsConfig.NOMS_QUALITE[i]
-		b.name = b.text
-		b.toggle_mode = true
-		b.button_group = groupe
-		b.custom_minimum_size = Vector2(112, 44)
-		b.pressed.connect(func():
-			GraphicsConfig.choisir_qualite(i as GraphicsConfig.Qualite)
-			_image_changee())
+		var b := _choix(GraphicsConfig.NOMS_QUALITE[i], groupe,
+				GraphicsConfig.choisir_qualite.bind(i as GraphicsConfig.Qualite))
 		_qualites.append(b)
 		rang.add_child(b)
 	grille.add_child(rang)
@@ -202,6 +199,7 @@ func _onglet_image() -> Control:
 	_rendu = _curseur(0.4, 1.0)
 	_rendu.name = "Rendu"
 	_rendu.value_changed.connect(func(v: float):
+		GraphicsConfig.auto = false
 		GraphicsConfig.rendu = v
 		_image_changee())
 	grille.add_child(_rendu)
@@ -221,6 +219,19 @@ func _onglet_image() -> Control:
 			_plein_ecran.add_theme_icon_override(&"checked", load("res://assets/ui/case_cochee%s.svg" % etat[1])))
 	grille.add_child(_plein_ecran)
 	return grille
+
+
+func _choix(texte: String, groupe: ButtonGroup, choisir: Callable) -> Button:
+	var b := Button.new()
+	b.text = texte
+	b.name = texte
+	b.toggle_mode = true
+	b.button_group = groupe
+	b.custom_minimum_size = Vector2(94, 44)
+	b.pressed.connect(func():
+		choisir.call()
+		_image_changee())
+	return b
 
 
 func _onglet_touches() -> Control:
@@ -294,8 +305,9 @@ func _rafraichir() -> void:
 	for quoi: StringName in _curseurs:
 		(_curseurs[quoi] as HSlider).set_value_no_signal(SonsConfig.niveaux[quoi])
 		(_pourcents[quoi] as Label).text = "%d %%" % roundi(SonsConfig.niveaux[quoi] * 100.0)
+	_auto.set_pressed_no_signal(GraphicsConfig.auto)
 	for i in _qualites.size():
-		_qualites[i].set_pressed_no_signal(i == GraphicsConfig.qualite)
+		_qualites[i].set_pressed_no_signal(not GraphicsConfig.auto and i == GraphicsConfig.qualite)
 	_rendu.set_value_no_signal(GraphicsConfig.rendu)
 	_rendu_texte.text = "%d %%" % roundi(GraphicsConfig.rendu * 100.0)
 	_plein_ecran.set_pressed_no_signal(GraphicsConfig.plein_ecran)

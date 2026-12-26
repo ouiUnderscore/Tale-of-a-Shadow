@@ -98,6 +98,7 @@ Les énigmes sont **un peu plus dures à chaque pièce**, et chaque pièce appor
 - Pas de barre de vie (la taille de la tache suffit), pas d'écran de game over, pas de mini-carte.
 - **Seule exception : les menus** (début, pause, réglages, crédits), écrits à la craie dans une écriture d'enfant. Le menu du début est posé sur la vraie chambre, et l'ombre de son titre est vivante.
 - La liste des commandes est dans Réglages, onglet Touches, au menu du début comme dans la pause.
+- La qualité de l'image s'adapte toute seule au PC du joueur (Réglages, onglet Image, « Auto »). Seule l'image change, jamais la lumière qui la brûle.
 - La jauge d'encre n'apparaît que pendant une possession.
 
 **L'aide au joueur (à faire) :** l'ombre sent la chose dont elle a besoin et se penche vers elle. Après un long moment sans progrès, elle tend un filament d'encre dans cette direction. Elle montre une direction, jamais le chemin.

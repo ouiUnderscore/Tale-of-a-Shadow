@@ -1623,3 +1623,15 @@ Ce que les images ont fait corriger à l'IA :
 **Pas vérifié.** Les sons, qui sont ceux d'avant recalés sur les nouveaux gestes, n'ont pas été réécoutés.
 
 Planches : `docs/screens/2026-12-26_chambre_separation.jpg`, `docs/screens/2026-12-26_chambre_brulure.jpg`, `docs/screens/2026-12-26_chambre_fenetre_ouverte.jpg`, `docs/screens/2026-12-26_chambre_bras_tranches.jpg`. Captures : `docs/screens/2026-12-26_chambre_enfant.jpg`, `docs/screens/2026-12-26_chambre_fenetre.jpg`.
+
+## 26/12 : le jeu s'adapte au PC
+
+**La demande.** « Mon PC freeze beaucoup quand j'essaie de lancer le jeu », puis, quand l'IA a proposé une qualité plus basse pour toutes les puces intégrées : « Tu peux pas régler en fonction de la config du joueur ? »
+
+**Ce que les journaux montrent.** Trois gels complets dans la journée, tous sur batterie, peu après avoir débranché le chargeur ; au moins une fois avec l'éditeur ouvert à côté. La cause n'est pas prouvée. Le jeu démarrait en « Haut » sur tous les PC, même avec une puce intégrée.
+
+**Ce qui a été fait.** Une qualité « Auto », par défaut. La carte graphique donne le départ, puis le jeu mesure sa vraie vitesse, dès le menu, et baisse d'un cran si ça rame. Si le joueur choisit lui-même, plus rien ne bouge. Essai dans le vrai jeu, sur la carte logicielle de Windows, en partant exprès de « Haut » : « Moyen » au bout de 11 s, « Bas » au bout de 20 s.
+
+**Ce que l'IA avait mal fait.** Le jeu avait trois qualités depuis longtemps, mais rien ne choisissait la bonne : il fallait savoir que le réglage existait.
+
+**Au premier essai.** « Ça marche bien. » Sur la puce Intel, « Auto » est descendu jusqu'à « Bas ».

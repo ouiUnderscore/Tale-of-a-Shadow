@@ -104,6 +104,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	GraphicsConfig.appliquer(get_tree(), self)
+	if JaugeImages.utile():
+		add_child(JaugeImages.new())
 	if monde_continu and _arriver():
 		_fondu_arrivee()
 	_base_ambient_energy = _env.ambient_light_energy
