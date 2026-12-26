@@ -232,6 +232,9 @@ const FESSES := [["Hips", Vector3(0, 0.4, 0.03), 0.095]]
 
 func _ready() -> void:
 	_model.scale = Vector3.ONE * model_scale
+	# Animé à chaque image, il suit son parent (lissé) sans l'être une deuxième fois : il
+	# s'affichait en retard, et l'encre le coupait au-dessus de la flaque.
+	_model.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	# Encre avec liseré (les yeux gardent leur matériau lumineux).
 	var ink := ShaderMaterial.new()
 	ink.shader = preload("res://shaders/spirit_ink.gdshader")

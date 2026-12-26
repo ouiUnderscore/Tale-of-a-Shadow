@@ -107,6 +107,10 @@ func _run() -> void:
 		t += 1
 	_check(t < 32, "debout en %.2f s" % (t / 60.0))
 
+	# Lissé une deuxième fois, il s'affichait en retard sur l'encre, qui le coupait trop
+	# haut. Le retard ne se voit qu'au rendu : on vérifie le réglage.
+	_check(_esprit.is_physics_interpolated() and not _esprit._model.is_physics_interpolated(), "son corps suit l'ombre sans être lissé deux fois")
+
 	print("— Elle change d'avis en route")
 	saut = 0.0
 	avant = _p.fond

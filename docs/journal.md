@@ -1546,6 +1546,7 @@ Planches : `docs/screens/2026-12-26_ombre_creature_essai.jpg`, `docs/screens/202
 - Avec ces vrais bras, la main se déformait un peu plus à chaque image, jusqu'à partir en pointe vers le plafond. Une photo l'a montré ; un test le vérifie maintenant.
 - Le noir au sol pendant la transformation, là depuis longtemps, cachait la flaque et les mains.
 - Le buste dessiné qui réfléchit gardait l'ancienne tête ronde. Ses oreilles, au premier essai, ressemblaient à un cornet.
-- La vidéo de l'étape n'est pas faite : après plusieurs essais de rendu à la suite, le processeur tournait au ralenti. L'IA a arrêté, et montre une planche de photos à la place.
+- La vidéo de l'étape a dû attendre : après plusieurs essais de rendu à la suite, le processeur tournait au ralenti. L'IA a arrêté ; le PC redémarré, elle s'est faite en quelques minutes.
+- Cette vidéo a montré un défaut que ni les photos ni les tests ne voyaient : quand elle replongeait en marchant, son corps était coupé quelques centimètres au-dessus de la flaque. Il s'affichait avec un léger retard. Corrigé, puis refilmé.
 
 Planche : `docs/screens/2026-12-26_ombre_sortie_flaque.jpg`.
