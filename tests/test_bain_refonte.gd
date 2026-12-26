@@ -47,16 +47,16 @@ func _run() -> void:
 	_ombre.set_form(ShadowController.Form.HUMAN, true)
 	await _frames(20)
 	_check(_piece.fuite_venue and _niveau.find_child("CinematiqueFuite", true, false) != null, "près de la porte d'entrée, un plan")
+	_check(_ombre.form == ShadowController.Form.FLAT, "debout, elle se remet en flaque pour y aller")
 	var perron: float = _piece._perron.light_energy
 	await _frames(170)
 	_check(_piece._perron.light_energy < 0.3 * perron, "la poussière du corps voile le perron")
 	var volant: Node3D = _piece.find_child("OBJ_Vanne", true, false)
-	_check(_ombre.form == ShadowController.Form.FLAT, "debout, elle se remet en flaque pour grimper")
 	var grimpe := false
 	for i in 900:
 		if bain._force_jet == 1.0:
 			break
-		if not _ombre.visible and not grimpe:
+		if _ombre.global_position.y > 0.25 and not grimpe:
 			grimpe = true
 			_check(absf(volant.rotation.z) < 0.3, "elle se hisse à la vanne, encore fermée")
 		await physics_frame

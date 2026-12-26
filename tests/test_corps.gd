@@ -78,13 +78,17 @@ func _run() -> void:
 		await _attendre(1.0)
 
 	print("— L'écharpe, dans tous les sens")
-	seed(3)
+	# Son propre hasard : celui du jeu est partagé, les touches changeaient à chaque fois.
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = 3
 	var faux := 0
 	var loin := 0.0
+	var grosse := 0.0
 	for i in 700:
 		if i % 25 == 0:
 			for a in [&"move_left", &"move_right", &"move_back", &"move_forward", &"sprint", &"jump"]:
-				if randf() < 0.35:
+				# Immobile dans sa première flaque : sa tête en sort, plus grosse.
+				if hasard.randf() < 0.35 and not (i >= 200 and i < 260):
 					Input.action_press(a)
 				else:
 					Input.action_release(a)
@@ -95,11 +99,15 @@ func _run() -> void:
 		if i == 350:
 			_ombre.global_position = Vector3(9, 0.05, 4)
 		await physics_frame
+		# Vue plus grosse, son écharpe s'allonge d'autant : ce n'est pas un étirement.
+		var part: float = _esprit._echarpe._part
+		grosse = maxf(grosse, part)
 		for p: PackedVector3Array in _esprit._echarpe._pos:
 			for j in p.size():
 				faux += 0 if p[j].is_finite() else 1
-				loin = maxf(loin, p[j].distance_to(p[0]))
+				loin = maxf(loin, p[j].distance_to(p[0]) / part)
 	_check(faux == 0, "aucun point perdu")
+	_check(grosse > 1.4, "sa tête sort de la flaque, plus grosse (%.2f)" % grosse)
 	_check(loin < 1.3, "elle ne s'étire pas (%.2f m pour 1,05)" % loin)
 
 	print("\nRESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "FAILED", _failures])
