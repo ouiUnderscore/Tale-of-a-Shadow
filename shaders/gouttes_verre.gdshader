@@ -26,7 +26,8 @@ void fragment() {
 	vec2 id = floor(c);
 	vec2 f = fract(c) - 0.5;
 	vec2 o = (vec2(hash(id + 3.1), hash(id + 7.7)) - 0.5) * 0.5;
-	float rg = mix(0.1, 0.3, hash(id)) * step(0.72, hash(id + 1.3));
+	// Jamais zéro : sans goutte, smoothstep diviserait par zéro (voir tempete_vitre).
+	float rg = max(0.0001, mix(0.1, 0.3, hash(id)) * step(0.72, hash(id + 1.3)));
 	float d = length((f - o) * vec2(1.0, 0.85));
 	float perle = smoothstep(rg, rg * 0.55, d);
 	eau = max(eau, perle * 0.7);

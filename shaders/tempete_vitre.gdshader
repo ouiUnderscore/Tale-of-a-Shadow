@@ -129,7 +129,9 @@ void fragment() {
 		vec2 f = fract(c) - 0.5;
 		float h = hash(id);
 		vec2 o = (vec2(hash(id + 3.1), hash(id + 7.7)) - 0.5) * 0.6;
-		float rg = mix(0.12, 0.34, h * h) * step(1.0 - pluie * 0.75, hash(id + 1.3));
+		// Jamais zéro : sans goutte, smoothstep diviserait par zéro, et certaines cartes
+		// remplissent alors la case entière.
+		float rg = max(0.0001, mix(0.12, 0.34, h * h) * step(1.0 - pluie * 0.75, hash(id + 1.3)));
 		float d = length(f - o);
 		float g = smoothstep(rg, rg * 0.6, d);
 		eau = max(eau, g);
