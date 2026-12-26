@@ -89,7 +89,18 @@ const PLAN_FENETRE := -3.9
 ## du ciel : le premier passe à côté d'elle, le second tombe sur elle.
 const RAYON_MAIN := Vector2(0.68, -0.45)
 const RAYON_ELLE := Vector2(0.35, -0.45)
-const LAMPE_BASSE := 0.12
+## La fenêtre : l'angle de ses battants grands ouverts (rad), la largeur de l'un (m).
+const GRANDE_OUVERTE := 1.85
+const BATTANT := 0.62
+## Sa forme en poussière, qui passe la fenêtre : combien de grains de lumière.
+const DEPART := preload("res://shaders/depart_enfant.gdshader")
+const GRAINS := 3200
+## Ce que l'éclair lui prend : autant de gouttes que de pouvoirs à retrouver.
+const MORCEAUX := 4
+## Le plomb saute : plus de courant du tout. Quand il revient, la lampe repart de presque rien.
+const LAMPE_BASSE := 0.03
+## Le temps qu'elle met à revenir, avec le calme (s). La lueur de l'éclair s'éteint pendant ce temps.
+const LAMPE_REVIENT := 5.0
 const REMONTE := 0.045      # sa couverture, tirée vers sa tête (m)
 const MAILLE := 0.02        # la grille du tissu : son pas, son coin (z), sa taille
 const COIN_TISSU := -2.76
@@ -175,6 +186,9 @@ var _ouverture_bandes := 0.0
 # La vitre et sa tempête.
 var _vitre: MeshInstance3D
 var _vitre_avant: Material
+var _vitre_place: Transform3D
+var _battants: Array[Node3D] = []      # la fenêtre qui s'ouvre, le temps de la tempête
+var _ouverte := 0.0                    # 0 : fermée ; 1 : grande ouverte
 var _tempete: ShaderMaterial
 var _vitesse_tourbillon := 0.3
 var _phase := 0.0
@@ -246,7 +260,24 @@ var _tweens: Array[Tween] = []
 var _enfant: EnfantEndormi
 var _lampe: SpotLight3D         # c'est elle qui pose son ombre sur le mur
 var _lampe_angle := 0.0
+var _brume_memoire := 0.9
 var _lampe_energie := -1.0      # la sienne, notée quand elle baisse
+var _brillants: Array[Array] = []         # [objet, matière d'avant, la nôtre, sa force] : ampoule, abat-jour, dessous de porte
+# Ses bras, que l'éclair tranche.
+var _tranchee := false
+var _recul := 0.0               # 0 : la coupure est nette ; 1 : les bouts se sont rétractés
+var _filets := 0.0              # les fils d'encre entre les deux bouts : 1, ils ont lâché
+var _repousse := Vector2.ZERO   # ses mains, gauche et droite
+var _coupe_ici: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _coupe_axe: Array[Vector3] = [Vector3.LEFT, Vector3.LEFT]
+var _coupe_long := 0.3
+var _mains: Node3D             # ses mains tranchées
+var _mains_base := Transform3D.IDENTITY
+var _poignets: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _boule := 0.0               # ses mains tranchées se mettent en boule
+var _balaye := 0.0              # la tempête les emporte
+var _fuite := -1.0              # les gouttes filent sous la porte (s)
+var _morceaux: Array[Node3D] = []
 var _leve := 0.0                # 0 couché, 1 debout dans l'air
 var _tire := 0.0                # 1 : à plat, les pieds vers la fenêtre, la main vers elle
 var _loin := 0.0                # 1 : au plus loin d'elle
@@ -254,6 +285,10 @@ var _couverture: MeshInstance3D # celle du décor, à plat ; cachée tant qu'il 
 var _drap: MeshInstance3D       # la même, tendue sur lui (forme « Corps »)
 var _creux := 0.0               # la couverture : 0 pleine de lui, 1 à plat
 var _poussiere: GPUParticles3D
+var _depart: MeshInstance3D       # ses grains de lumière, qui passent la fenêtre
+var _lueur_depart: StandardMaterial3D
+var _part := 0.0                  # 0 : il est encore là ; 1 : la nuit l'a pris
+var _chemin := _tracer_le_chemin()
 
 # Mouvement de l'ombre, mené en continu : sur le mur, en l'air, au sol.
 enum Mouv { MUR, CHUTE, SOL }
@@ -299,6 +334,7 @@ func _ready() -> void:
 	_env = we.environment if we else null
 	if _env:
 		_exposition = _env.tonemap_exposure
+		_brume_memoire = _env.volumetric_fog_temporal_reprojection_amount
 	if ombre:
 		ombre.set_physics_process(false)
 		ombre.visible = false
@@ -404,7 +440,7 @@ func _derouler(enchaine := false) -> void:
 	Son.jouer(&"tonnerre_loin", null, -1.0, 0.05)
 	if not await _attendre(3.2): return
 
-	# 3. L'éclair : la tempête entre dans la pièce. Tout décolle, et lui avec, endormi.
+	# 3. L'éclair ouvre la fenêtre : la tempête entre dans la pièce.
 	_pulsation = 0.0
 	Son.jouer(&"tonnerre", null, 0.0, 0.0)
 	Son.jouer(&"rafale", null, -4.0, 0.0)
@@ -413,15 +449,23 @@ func _derouler(enchaine := false) -> void:
 	_foudre_vitre()
 	_eclair.light_energy = 7.0
 	_lacher_la_piece()
+	_ouvrir_la_fenetre()
+	_couper(Vector3(1.92, 1.42, -2.3), FENETRE + Vector3(0.05, -0.03, 0.0), 47.0)
+	_plan(Vector3(2.02, 1.4, -2.0), FENETRE + Vector3(0.05, -0.04, 0.0), 0.9, 50.0)
+	_secousse = 0.03
+	_vitesse_tourbillon = 5.0
+	_tempete.set_shader_parameter(&"intensite", 2.4)
+	_rester_eclaire(14.0)
+	var souffle := _tw()
+	souffle.tween_interval(0.2)
+	souffle.tween_property(self, "_vent", 1.0, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if not await _attendre(0.85): return
+	# Tout décolle, et lui avec, endormi.
 	_couper(Vector3(4.2, 1.6, -0.5), Vector3(1.35, 1.1, -2.8), 60.0)
 	_plan(Vector3(3.7, 1.4, -0.7), Vector3(1.05, 1.25, -2.6), 2.6, 55.0)
 	_secousse = 0.035
 	_tween(self, "_secousse", 0.01, 2.2)
-	_vitesse_tourbillon = 5.0
-	_tempete.set_shader_parameter(&"intensite", 2.4)
-	_rester_eclaire(12.0)
 	_tw().tween_property(self, "_envol", 1.0, 2.0)
-	_tw().tween_property(self, "_vent", 1.0, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_enfant.poser(&"souleve", 1.4)
 	_tween(_enfant, "flotte", 1.0, 1.2)
 	# Le temps de la scène, la lampe éclaire plus haut : son ombre a ses oreilles.
@@ -497,6 +541,18 @@ func _derouler(enchaine := false) -> void:
 	# L'éclair tranche le lien entre l'enfant et son ombre.
 	_trancher()
 	if not await _attendre(0.42): return
+	# Tout près : l'encre s'étire entre les deux bouts, comme du slime, et lâche.
+	var coupure := (_coupe_ici[0] + _coupe_ici[1]) * 0.5
+	var de_cote := _coupe_axe[0].cross(Vector3.UP).normalized() * -1.0
+	_couper(coupure + de_cote * 0.95 + Vector3(0.0, 0.1, 0.0), coupure, 36.0)
+	_plan(coupure + de_cote * 0.85 + Vector3(0.0, 0.08, 0.0), coupure, 0.75, 38.0)
+	_tw().tween_property(self, "_recul", 0.42, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	if not await _attendre(0.6): return
+	Son.jouer(&"separation", null, -3.0, 0.0)
+	_tw().tween_property(self, "_filets", 1.0, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if not await _attendre(0.14): return
+	_couper(_oeil_prevu, Vector3(1.0, 1.15, -2.5), 47.0)
+	_plan(Vector3(2.85, 1.02, -1.35), Vector3(1.05, 1.17, -2.5), 1.0, 48.0)
 	# Le temps repart d'un coup. Plus rien ne le retient : il se défait en poussière,
 	# des pieds jusqu'à la main qu'elle tient.
 	_figer(false)
@@ -507,20 +563,47 @@ func _derouler(enchaine := false) -> void:
 	_tween(self, "_secousse", 0.012, 0.9)
 	_tween(self, "_aspire", 1.0, 1.6)
 	_tw().tween_property(self, "_loin", 1.25, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# Ses bras ne tirent plus sur rien : les bouts claquent, elle part en arrière.
+	Son.jouer(&"etirer", null, -6.0, 0.0)
+	_tw().tween_property(self, "_recul", 1.0, 0.7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	_tw().tween_property(self, "_prise", 0.0, 0.25).set_delay(0.55)
+	_sauter(Vector3(0.45, dessus_lit, -1.68), 0.35)
+	_yeux(&"peur", 0.05)
 	_poussiere.emitting = true
 	_tw().tween_property(_enfant, "emporte", 0.55, 0.95)
 	if not await _attendre(0.95): return
-	# Tout près : sa main, la dernière, s'en va entre les siennes.
+	# Tout près : sa main, la dernière, s'en va. Celles de l'ombre, tranchées, la tiennent encore.
 	_tw().tween_property(_enfant, "emporte", 1.0, 1.5)
 	_couper(_main_tenue + Vector3(0.8, 0.2, 0.42), _main_tenue + Vector3(0.0, 0.03, 0.0), 36.0)
 	_plan(_main_tenue + Vector3(0.7, 0.17, 0.4), _main_tenue + Vector3(0.0, 0.02, 0.03), 1.5, 33.0)
-	if not await _attendre(1.3): return
-	# Il n'y a plus rien à tenir : ses bras claquent, des gouttes d'elle partent avec lui.
+	if not await _attendre(0.95): return
+	# Il n'y a plus rien à tenir : elles se mettent en boule. Ce sont les morceaux qu'on
+	# retrouvera dans la maison.
 	_poussiere.emitting = false
+	_creer_les_morceaux()
 	Son.jouer(&"separation", null, -6.0, 0.05)
-	_perdre_des_gouttes()
-	_tw().tween_property(self, "_prise", 0.0, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-	if not await _attendre(0.12): return
+	_perdre_des_gouttes(_main_tenue, 8)
+	_tw().tween_property(self, "_boule", 1.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if not await _attendre(0.6): return
+	# La tempête les balaie dans la pièce.
+	_tween(self, "_balaye", 1.0, 0.24)
+	if not await _attendre(0.24): return
+	_mains.visible = false
+	# Sa poussière garde un instant sa forme : il passe la fenêtre et s'en va dans la nuit.
+	# Elle claque derrière lui : le vent s'arrête net.
+	_poussiere.visible = false
+	_montrer_les_morceaux(false)
+	_couper(Vector3(1.72, 1.34, -1.7), FENETRE + Vector3(-0.02, -0.04, 0.0), 50.0)
+	_plan(Vector3(1.7, 1.38, -2.0), FENETRE + Vector3(0.0, 0.0, 0.0), 2.2, 46.0)
+	_tw().tween_property(self, "_part", 1.0, 1.55)
+	if not await _attendre(1.4): return
+	_tw().tween_property(self, "_ouverte", 0.0, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if not await _attendre(0.2): return
+	Son.jouer(&"placard", FENETRE, 2.0, 0.0)
+	_flash_vitre(0.5, 0.5)
+	_secousse = 0.03
+	_tween(self, "_vent", 0.0, 1.1)
+	if not await _attendre(0.5): return
 	# Elle tombe, et chaque chose retombe à sa place : il ne manque que lui.
 	_esprit.call(&"arreter_action")
 	_sauter(place_esprit, 0.6)
@@ -528,7 +611,6 @@ func _derouler(enchaine := false) -> void:
 	_plan(Vector3(3.8, 1.15, -0.65), Vector3(1.75, 0.68, -1.95), 1.5, 48.0)
 	_tween(self, "_vitesse_tourbillon", 0.5, 1.5)
 	_tween(self, "_mobile_couche", 0.0, 1.6)
-	_tween(self, "_vent", 0.0, 1.3)
 	_tween(self, "_secousse", 0.0, 0.6)
 	_tw().tween_property(self, "_envol", 0.0, 1.5)
 	_ombres_du_vent(true)
@@ -542,19 +624,37 @@ func _derouler(enchaine := false) -> void:
 	if not await _attendre(0.45): return
 	_ranger_la_piece()
 
-	# 6. Ses mains sont vides. La lampe a baissé : il fait presque noir.
+	# Ses morceaux ont peur : ils filent se cacher dans la maison, par-dessous la porte.
+	_montrer_les_morceaux(true)
+	_fuite = 0.0
+	Son.jouer(&"glisse_flaque", Vector3(2.55, 0.0, -3.7), -4.0, 0.0)
+	_couper(Vector3(2.8, 0.15, -3.3), Vector3(2.58, 0.035, -4.0), 40.0)
+	_plan(Vector3(2.76, 0.12, -3.38), Vector3(2.57, 0.04, -4.0), 1.7, 37.0)
+	if not await _attendre(1.7): return
+	_montrer_les_morceaux(false)
+	_fuite = -1.0
+
+	# 6. Elle n'a plus de mains : elles repoussent. Puis le plomb saute, et il fait noir.
 	if _tw_eclair and _tw_eclair.is_valid():
 		_tw_eclair.kill()
 	_tween(_eclair, "light_energy", 0.0, 0.4)
-	_baisser_la_lampe()
 	_yeux(&"triste", 0.4)
+	for q: Array in [["_repousse:x", 0.75], ["_repousse:y", 0.98]]:
+		var pousse := _tw()
+		pousse.tween_interval(q[1])
+		pousse.tween_callback(func() -> void: Son.jouer(&"accroche", null, -9.0, 0.1))
+		pousse.tween_property(self, q[0], 1.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_cible_base = _face_a(Vector3(1.95, 0.0, 0.15), _corps_esprit.global_position)
 	_esprit.call(&"jouer_poses", MAINS_VIDES)
 	# Toutes les vues sont prises du côté ouvert de la pièce : dans l'autre sens, on verrait
 	# le vide à la place du mur que le jeu ne montre pas.
 	_couper(Vector3(1.95, 0.62, 0.2), Vector3(2.1, 0.62, -1.5), 43.0)
-	_plan(Vector3(1.98, 0.6, 0.0), Vector3(2.12, 0.62, -1.5), 2.2, 41.0)
-	if not await _attendre(2.0): return
+	_plan(Vector3(1.98, 0.6, 0.0), Vector3(2.12, 0.62, -1.5), 3.0, 41.0)
+	if not await _attendre(1.6): return
+	_faire_sauter_le_plomb()
+	if not await _attendre(0.3): return
+	_yeux(&"peur", 0.08)
+	if not await _attendre(0.9): return
 
 	# 7. Un éclair, au loin : son rayon entre par la fenêtre et tombe à côté d'elle. C'est par
 	# là qu'il est parti : elle s'avance et tend la main.
@@ -622,13 +722,13 @@ func _derouler(enchaine := false) -> void:
 	_fondre(0.6)
 	if not await _attendre(0.7): return
 
-	# 8. La tempête se calme ; la lampe revient. La pièce, puis l'ombre et la caméra de jeu.
+	# 8. La tempête se calme ; le courant revient. La pièce, puis l'ombre et la caméra de jeu.
 	_rallumer_la_lampe()
 	Son.ambiance(&"chambre_nuit", volume_ambiance, 4.0)
 	Son.musique(&"chambre", volume_musique, 4.0)
 	if _tw_eclair and _tw_eclair.is_valid():
 		_tw_eclair.kill()
-	_tween(_eclair, "light_energy", 0.0, 3.0)
+	_tween(_eclair, "light_energy", 0.0, LAMPE_REVIENT * 0.8)
 	_tween(self, "_vitesse_tourbillon", 0.12, 5.0)
 	var calme := _tw().set_parallel(true)
 	calme.tween_method(func(x: float):
@@ -670,6 +770,7 @@ func _terminer() -> void:
 		_fils.visible = false
 	if _env:
 		_env.tonemap_exposure = _exposition
+	_lisser_la_brume(true)
 	if _vitre:
 		_vitre.material_override = _vitre_avant
 	if _enfant:
@@ -678,6 +779,9 @@ func _terminer() -> void:
 		_lampe.spot_angle = _lampe_angle
 		if _lampe_energie >= 0.0:
 			_lampe.light_energy = _lampe_energie
+	for q in _brillants:
+		(q[0] as MeshInstance3D).set_surface_override_material(0, q[1])
+	_brillants.clear()
 	if _rayon:
 		_rayon.visible = false
 	_chaise_dans_la_lampe(true)
@@ -723,6 +827,7 @@ func _exit_tree() -> void:
 	_figer(false)
 	if _env:
 		_env.tonemap_exposure = _exposition
+	_lisser_la_brume(true)
 
 
 ## Attend `s` secondes réelles ; faux si le prologue a été passé entre-temps.
@@ -740,7 +845,73 @@ func _preparer_vitre() -> void:
 	_vitre = get_parent().find_child("SET_Fenetre_Vitre", true, false) as MeshInstance3D
 	if _vitre:
 		_vitre_avant = _vitre.material_override
+		_vitre_place = _vitre.global_transform
 		_vitre.material_override = _tempete
+
+
+## Deux battants à la place de la croisée du décor : fermés, ils ont son allure. La nuit,
+## peinte sur la vitre, recule derrière eux ; il n'y a plus de verre, donc plus de gouttes.
+func _ouvrir_la_fenetre() -> void:
+	if _vitre == null or not _battants.is_empty():
+		return
+	var bois: Material
+	for nom: String in ["SET_Fenetre_Cadre_Montant", "SET_Fenetre_Cadre_Traverse"]:
+		var o := get_parent().find_child(nom, true, false) as MeshInstance3D
+		if o:
+			bois = o.get_active_material(0)
+			o.visible = false
+			_caches.append(o)
+	var verre := StandardMaterial3D.new()
+	verre.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	verre.albedo_color = Color(0.6, 0.68, 0.85, 0.1)
+	verre.roughness = 0.08
+	var haut := 1.14
+	for cote: float in [-1.0, 1.0]:
+		var gond := Node3D.new()
+		gond.name = "Battant"
+		add_child(gond)
+		gond.global_position = FENETRE + Vector3(BATTANT * cote, 0.0, 0.03)
+		# [largeur, hauteur, épaisseur, à quelle distance du gond, à quelle hauteur]
+		for b: Array in [[0.03, haut, 0.05, 0.015, 0.0], [0.03, haut, 0.06, BATTANT - 0.015, 0.0],
+				[BATTANT, 0.035, 0.05, BATTANT * 0.5, haut * 0.5 - 0.0175], [BATTANT, 0.035, 0.05, BATTANT * 0.5, 0.0175 - haut * 0.5],
+				[BATTANT, 0.04, 0.045, BATTANT * 0.5, 0.0], [BATTANT, haut, 0.004, BATTANT * 0.5, 0.0]]:
+			var m := MeshInstance3D.new()
+			var boite := BoxMesh.new()
+			boite.size = Vector3(b[0], b[1], b[2])
+			m.mesh = boite
+			m.position = Vector3(-cote * float(b[3]), b[4], 0.0)
+			m.layers = _vitre.layers
+			var est_verre: bool = b[2] < 0.01
+			m.material_override = verre if est_verre else bois
+			if est_verre:
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			gond.add_child(m)
+		_battants.append(gond)
+	_vitre.global_transform = Transform3D(_vitre_place.basis.scaled(Vector3(1.6, 1.6, 1.0)), _vitre_place.origin + Vector3(-0.15, 0.0, -0.35))
+	_tempete.set_shader_parameter(&"pluie", 0.0)
+	# Le blanc de l'éclair retombe un peu : on les voit claquer.
+	var t := _tw()
+	t.tween_interval(0.2)
+	t.tween_callback(func() -> void: Son.jouer(&"placard", FENETRE, 0.0, 0.0))
+	t.tween_property(self, "_ouverte", 1.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## De la pièce à la lune de la tempête, par le milieu de la fenêtre.
+func _tracer_le_chemin() -> Curve3D:
+	var c := Curve3D.new()
+	c.bake_interval = 0.02
+	c.add_point(Vector3(1.3, 1.2, -3.1), Vector3.ZERO, Vector3(0.12, 0.08, -0.3))
+	c.add_point(Vector3(1.57, 1.45, -4.02), Vector3(-0.05, -0.04, 0.25), Vector3(0.03, 0.05, -0.1))
+	c.add_point(Vector3(1.75, 1.75, -4.33), Vector3(-0.08, -0.12, 0.08))
+	return c
+
+
+## Le vent fait battre la fenêtre ouverte.
+func _battre() -> void:
+	for i in _battants.size():
+		var cote := -1.0 if i == 0 else 1.0
+		var bat := 0.07 * _vent * _ouverte * sin(_temps * 9.0 + 1.7 * i)
+		_battants[i].rotation.y = cote * (GRANDE_OUVERTE * _ouverte + bat)
 
 
 ## Le mobile au-dessus du lit : tourne autour de son fil (vent qui ne vient
@@ -909,10 +1080,18 @@ func _ranger_la_piece() -> void:
 		(q[0] as MeshInstance3D).set_surface_override_material(q[1], q[2])
 	_rideaux_avant.clear()
 	_rideaux.clear()
+	for b in _battants:
+		b.queue_free()
+	_battants.clear()
+	if _vitre:
+		_vitre.global_transform = _vitre_place
+		_tempete.set_shader_parameter(&"pluie", 0.7)
 
 
 ## Le tourbillon, à chaque image : chacun quitte sa place à son heure, tourne, et y retourne.
 func _faire_voler(delta: float) -> void:
+	_battre()
+	_partir()
 	for mat in _rideaux:
 		mat.set_shader_parameter(&"vent", _vent)
 		mat.set_shader_parameter(&"temps", _temps)
@@ -991,6 +1170,8 @@ func _tracer_les_fils() -> void:
 		var bouts := _bouts_du_lien()
 		for i in 2:
 			_fil(m, bouts[i * 2], bouts[i * 2 + 1], 0.05 * _lien, 0.017 * _lien, _lien_coupe, float(i) * 2.4)
+	if _tranchee and _boule < 1.0:
+		_tracer_les_mains(m)
 	if _mur_rompu < 1.0 and is_instance_valid(_corps_esprit):
 		for q in _attaches:
 			var os := _squelette.global_transform * _squelette.get_bone_global_pose(_squelette.find_bone(q[1])).origin
@@ -1083,7 +1264,15 @@ func _trancher() -> void:
 	var b := _cam.unproject_position((bouts[1] + bouts[3]) * 0.5)
 	var taille := get_viewport().get_visible_rect().size
 	var sens := (b - a).normalized().orthogonal().rotated(0.35)
-	_coupure.set_shader_parameter(&"milieu", (a + b) * 0.5 / taille)
+	var milieu := (a + b) * 0.5
+	# Le trait passe en travers de ses bras, tendus au-dessus du lien, et du lien ensuite.
+	_couper_les_bras()
+	var bras := _cam.unproject_position((_coupe_ici[0] + _coupe_ici[1]) * 0.5)
+	var le_long := _cam.unproject_position(_main_tenue) - bras
+	if le_long.length() > taille.y * 0.05:
+		sens = le_long.normalized().orthogonal().rotated(-0.28)
+		milieu = bras
+	_coupure.set_shader_parameter(&"milieu", milieu / taille)
 	_coupure.set_shader_parameter(&"sens", sens if sens.y > 0.0 else -sens)
 	_coupure.set_shader_parameter(&"rapport", taille.x / taille.y)
 	_coupure.set_shader_parameter(&"force", 1.0)
@@ -1100,6 +1289,214 @@ func _trancher() -> void:
 	t.tween_callback(func(): _ecran_coupe.visible = false)
 	_tw().tween_property(self, "_lien_coupe", 1.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN).set_delay(0.12)
 	_perdre_des_gouttes((bouts[0] + bouts[1] + bouts[2] + bouts[3]) * 0.25, 14)
+	_perdre_des_gouttes((_coupe_ici[0] + _coupe_ici[1]) * 0.5, 16, 1.7)
+
+
+## Ses bras sont tranchés au milieu, comme du slime : les mains restent sur celle de l'enfant.
+func _couper_les_bras() -> void:
+	for i in 2:
+		var epaule := _epaule("L" if i == 0 else "R")
+		_coupe_ici[i] = _main_tenue.lerp(epaule, 0.5)
+		_coupe_axe[i] = (epaule - _main_tenue).normalized()
+		_coupe_long = _main_tenue.distance_to(epaule) * 0.5
+	_detacher_les_mains()
+	_tranchee = true
+	_tween(self, "_recul", 0.12, 0.3)
+
+
+func _epaule(c: String) -> Vector3:
+	return _squelette.global_transform * _squelette.get_bone_global_pose(_squelette.find_bone("UpperArm_" + c)).origin
+
+
+## Ses deux moignons : ils se rétractent, puis suivent sa pose. Les mains repoussent (`_repousse`).
+func _tenir_les_moignons() -> void:
+	var vers_os := _squelette.global_transform.affine_inverse()
+	for i in 2:
+		var c := "L" if i == 0 else "R"
+		var s := -1.0 if i == 0 else 1.0
+		_squelette.set_bone_pose_scale(_squelette.find_bone("Hand_" + c), Vector3.ONE * lerpf(0.16, 1.0, _repousse[i]))
+		if _prise > 0.01:
+			var epaule := _epaule(c)
+			var but := _coupe_ici[i].lerp(epaule - _coupe_axe[i] * 0.13, _recul)
+			_esprit.call(&"mener_la_main", c, vers_os * but, vers_os.basis * (_corps_esprit.global_basis * Vector3(0.9 * s, -0.4, 0.2)), clampf(_prise, 0.0, 1.0))
+		elif _tenait:
+			_esprit.call(&"lacher_la_main", c)
+	_tenait = _prise > 0.01
+
+
+## Ses vraies mains restent serrées sur la sienne : le même modèle, réduit à elles.
+func _detacher_les_mains() -> void:
+	_mains = MODELE_ESPRIT.instantiate() as Node3D
+	_mains.name = "MainsTranchees"
+	add_child(_mains)
+	var modele := _esprit.get_node("Model") as Node3D
+	_mains.global_transform = modele.global_transform
+	for m: MeshInstance3D in _mains.find_children("*", "MeshInstance3D", true, false):
+		m.visible = m.name == &"Spirit_Body"
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if m.visible:
+			m.material_override = (modele.find_child("Spirit_Body", true, false) as MeshInstance3D).material_override
+	var os := _mains.find_children("*", "Skeleton3D", true, false).front() as Skeleton3D
+	var main := {}
+	for c: String in ["L", "R"]:
+		main[c] = _squelette.get_bone_global_pose(_squelette.find_bone("Hand_" + c))
+		_poignets["LR".find(c)] = _squelette.global_transform * (main[c] as Transform3D).origin - _main_tenue
+	# Tout le reste du corps tient dans un point, à l'intérieur du poignet.
+	for i in os.get_bone_count():
+		var nom := os.get_bone_name(i)
+		var c := "R" if nom.ends_with("_R") and nom.contains("arm") or nom == "UpperArm_R" else "L"
+		os.set_bone_global_pose(i, main[nom.right(1)] if nom.begins_with("Hand_") else Transform3D(Basis.from_scale(Vector3.ONE * 0.01), (main[c] as Transform3D).origin))
+	_mains_base = Transform3D(Basis(), -_main_tenue) * _mains.global_transform
+
+
+## Les mains suivent celle de l'enfant ; ce qui leur reste de bras se rétracte et goutte.
+func _tracer_les_mains(m: ImmediateMesh) -> void:
+	var fond := 1.0 - clampf(_boule, 0.0, 1.0)
+	var r := clampf(_recul, 0.0, 1.0)
+	_mains.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * maxf(fond, 0.001)), _main_tenue) * _mains_base
+	for i in 2:
+		var s := -1.0 if i == 0 else 1.0
+		var axe := _coupe_axe[i]
+		var cote := axe.cross(Vector3.UP).normalized()
+		var long := maxf(lerpf(_coupe_long * 0.97 - _poignets[i].length(), 0.15 + 0.05 * i, r), 0.05) * maxf(fond, 0.1)
+		var points := PackedVector3Array()
+		var rayons := PackedFloat32Array()
+		for k in 30:
+			var u := k / 29.0
+			var d := long * u
+			var mou := u * u * r
+			points.append(_main_tenue + _poignets[i] * fond + cote * mou * (0.03 * s + 0.025 * sin(_temps * 9.0 + u * 5.0 + s)) + axe * d * (1.0 - 0.45 * mou)
+					+ Vector3.DOWN * mou * (0.1 + 0.02 * sin(_temps * 7.0 + s * 2.0)))
+			# Net juste après la coupure, un bout rond ; puis une coulure et sa goutte.
+			var net := lerpf(0.026, 0.022, u) if d < long - 0.024 else 0.024 * sqrt(maxf(1.0 - pow((d - long + 0.024) / 0.024, 2.0), 0.0))
+			var coule := lerpf(0.024, 0.0035, pow(u, 0.6)) + 0.009 * exp(-pow((u - 0.9) / 0.055, 2.0))
+			rayons.append(lerpf(net, coule if k < 29 else 0.0, r) * fond)
+		if fond > 0.02:
+			_boudin(m, points, rayons)
+		if _filets < 1.0 and is_instance_valid(_corps_esprit):
+			var bout := _squelette.global_transform * _squelette.get_bone_global_pose(_squelette.find_bone("Hand_" + ("L" if i == 0 else "R"))).origin
+			_boule_d_encre(m, bout, 0.03, _coupe_axe[i])
+			for g in 2:
+				_filet(m, points[27] + Vector3.UP * (0.005 - 0.01 * g), bout + Vector3.UP * (0.005 - 0.01 * g), g + 2 * i)
+
+
+## Un fil gluant entre les deux bouts d'un bras : il pend, s'amincit en s'étirant, porte une
+## perle, et lâche en son milieu (`_filets`).
+func _filet(m: ImmediateMesh, a: Vector3, b: Vector3, graine: int) -> void:
+	var tendu := smoothstep(0.02, 0.5, a.distance_to(b))
+	var fin := lerpf(0.02, 0.0045 + 0.002 * (graine % 3), tendu)
+	var perle := 0.32 + 0.17 * (graine % 3)
+	var pend := (0.02 + 0.035 * (graine % 3)) * tendu
+	var reste := 0.42 * pow(1.0 - _filets, 2.0)
+	for bout: Array in ([[0.0, 1.0]] if _filets <= 0.0 else [[0.0, reste], [1.0, 1.0 - reste * 0.8]]):
+		var points := PackedVector3Array()
+		var rayons := PackedFloat32Array()
+		for k in 20:
+			var f := k / 19.0
+			var u := lerpf(bout[0], bout[1], f)
+			points.append(a.lerp(b, u) + Vector3.DOWN * pend * sin(PI * u) * (1.0 + 2.0 * _filets))
+			var r := lerpf(fin, 0.03, pow(absf(2.0 * u - 1.0), 3.5)) + 0.009 * tendu * exp(-pow((u - perle) / 0.05, 2.0))
+			if _filets > 0.0:
+				r = maxf(r * (1.0 - 0.5 * f), 0.011 * sqrt(maxf(1.0 - pow((f - 0.9) / 0.1, 2.0), 0.0)))
+			rayons.append(r)
+		if points[0].distance_to(points[19]) > 0.002:
+			_boudin(m, points, rayons)
+
+
+## Le bout d'un moignon : rond, pas une pointe.
+func _boule_d_encre(m: ImmediateMesh, ou: Vector3, rayon: float, axe: Vector3) -> void:
+	var points := PackedVector3Array()
+	var rayons := PackedFloat32Array()
+	for k in 18:
+		var x := cos(PI * k / 17.0)
+		points.append(ou - axe * rayon * x)
+		rayons.append(rayon * sqrt(maxf(1.0 - x * x, 0.0)))
+	_boudin(m, points, rayons)
+
+
+## Un tube d'encre qui suit `points` ; `rayons` lui donne sa forme.
+func _boudin(m: ImmediateMesh, points: PackedVector3Array, rayons: PackedFloat32Array) -> void:
+	var n := points.size()
+	var ronds: Array[Array] = []
+	for i in n:
+		var avant := maxi(i - 1, 0)
+		var apres := mini(i + 1, n - 1)
+		var axe := points[apres] - points[avant]
+		var pas := maxf(axe.length(), 1e-4)
+		axe /= pas
+		var x := axe.cross(Vector3.UP if absf(axe.y) < 0.9 else Vector3.RIGHT).normalized()
+		ronds.append([x, axe.cross(x), axe * clampf((rayons[apres] - rayons[avant]) / pas, -4.0, 4.0)])
+	m.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in n - 1:
+		for k in 17:
+			var t := TAU * k / 16.0
+			for j in 2:
+				var r := ronds[i + j]
+				var dehors: Vector3 = (r[0] as Vector3) * cos(t) + (r[1] as Vector3) * sin(t)
+				m.surface_set_normal((dehors - (r[2] as Vector3)).normalized())
+				m.surface_add_vertex(points[i + j] + dehors * rayons[i + j])
+	m.surface_end()
+
+
+# --- Ses morceaux -----------------------------------------------------------------------
+
+## Les mêmes gouttes que dans le jeu (Morceau), sans leur vie.
+func _creer_les_morceaux() -> void:
+	for i in MORCEAUX:
+		var g := Morceau.allure(0.035)
+		g.scale = Vector3.ONE * 0.001
+		# Encre mate, comme elle : sous l'éclair, celle du jeu fait bille de verre.
+		var encre := (g.get_child(0) as MeshInstance3D).material_override as ShaderMaterial
+		_matifier(encre)
+		encre.set_shader_parameter(&"rim_power", 4.0)
+		for oeil: Node3D in g.get_child(0).get_children():
+			oeil.scale = Vector3(1.7, 2.6, 1.0)
+		add_child(g)
+		_morceaux.append(g)
+
+
+func _montrer_les_morceaux(oui: bool) -> void:
+	for g in _morceaux:
+		g.visible = oui
+
+
+## D'abord autour de la main qu'ils ne tiennent plus ; ensuite, l'un après l'autre, sous la
+## porte. Le dernier se retourne.
+func _animer_les_morceaux() -> void:
+	for i in _morceaux.size():
+		var g := _morceaux[i]
+		var goutte := g.get_child(0) as Node3D
+		var souffle := 0.07 * sin(_temps * 8.0 + i * 1.9)
+		if _fuite < 0.0:
+			var place: Vector3 = [Vector3(0.0, 0.05, 0.09), Vector3(0.05, -0.045, 0.02), Vector3(-0.03, 0.03, -0.05), Vector3(0.0, -0.03, -0.13)][i]
+			g.global_position = _main_tenue + place * _boule + Vector3(0.0, 0.012 * sin(_temps * 5.0 + i * 2.0) - 0.035, 0.0) \
+					+ Vector3(0.35 + 0.1 * i, -0.25 + 0.12 * i, -0.75) * _balaye * _balaye
+			var oeil := _cam.global_position - g.global_position
+			g.rotation = Vector3(0.0, atan2(-oeil.x, -oeil.z) + 0.5 * sin(_temps * 3.0 + i * 2.4), 0.0)
+			g.scale = Vector3.ONE * maxf(_boule * (0.85 + 0.12 * i), 0.001)
+			goutte.scale = Vector3(1.0 + souffle, 1.0 - souffle, 1.0 + souffle)
+			continue
+		var x: float = [2.5, 2.74, 2.62, 2.57][i]
+		var part: float = [0.0, 0.14, 0.3, 0.42][i]
+		var u := clampf((_fuite - part) / 0.5, 0.0, 1.0)
+		var z := lerpf(-3.25, -4.25, u)
+		var tour := 0.25 * sin(_fuite * 9.0 + i)
+		var vite := 1.0 if u > 0.0 and u < 1.0 else 0.0
+		if i == MORCEAUX - 1:
+			# Elle s'arrête au seuil, regarde derrière elle, et file.
+			var va := smoothstep(0.0, 0.4, _fuite - part)
+			var part2 := smoothstep(0.0, 0.22, _fuite - 1.35)
+			z = lerpf(lerpf(-3.25, -3.8, va), -4.25, part2)
+			tour = -PI * 0.87 * smoothstep(0.42, 0.55, _fuite - part) * (1.0 - smoothstep(1.24, 1.36, _fuite))
+			vite = 1.0 if (va > 0.0 and va < 1.0) or part2 > 0.0 else 0.0
+		var bas := smoothstep(-3.86, -3.98, z)
+		g.global_position = Vector3(x + 0.02 * sin(_fuite * 14.0 + i * 2.0) * vite, 0.0, z)
+		g.rotation = Vector3(0.0, tour, 0.0)
+		g.scale = Vector3.ONE
+		goutte.scale = Vector3(1.0 + 0.45 * bas + souffle * 0.5, lerpf(0.78 - 0.15 * vite, 0.24, bas) - souffle * (1.0 - bas), 1.0 + 0.4 * vite)
+		goutte.position.y = 0.035 * goutte.scale.y
+	if _fuite >= 0.0:
+		_fuite += get_process_delta_time()
 
 
 # --- L'ombre qui se sépare -----------------------------------------------------
@@ -1302,25 +1699,80 @@ func _eclairer(energie: float, duree: float) -> void:
 		t.tween_property(_eclair, "light_energy", energie, 0.2)
 
 
-## La tempête fait baisser la lampe : seule la fenêtre éclaire encore.
-func _baisser_la_lampe() -> void:
+## Le plomb saute : la lampe grésille, brille trop fort, et plus rien, même sous la porte.
+## Seule la fenêtre éclaire encore. L'ampoule rougeoie un instant.
+func _faire_sauter_le_plomb() -> void:
 	if _lampe == null:
 		return
-	Son.jouer(&"lampe_gresille", _lampe.global_position, -10.0, 0.02)
+	Son.jouer(&"lampe_gresille", _lampe.global_position, -4.0, 0.02)
 	_lampe_energie = _lampe.light_energy
+	for nom: String in ["OBJ_Lampe_Ampoule", "OBJ_Lampe_Abatjour", "LUM_Fente_Couloir"]:
+		var o := get_parent().find_child(nom, true, false) as MeshInstance3D
+		var avant := o.get_active_material(0) as BaseMaterial3D if o else null
+		if avant:
+			var mat := avant.duplicate() as BaseMaterial3D
+			_brillants.append([o, o.get_surface_override_material(0), mat, avant.emission_energy_multiplier])
+			o.set_surface_override_material(0, mat)
 	var t := _tw()
-	for x: float in [0.25, 0.8, 0.15, 0.5, LAMPE_BASSE]:
-		t.tween_property(_lampe, "light_energy", _lampe_energie * x, 0.07)
+	for x: float in [0.55, 1.1, 0.4, 1.25]:
+		t.tween_method(_mettre_le_courant, x, x, 0.055)
+	t.tween_method(_mettre_le_courant, 1.6, 2.4, 0.06)
+	t.tween_callback(func() -> void: Son.jouer(&"fusible", null, 0.0, 0.0))
+	# La brume garde la lumière des images d'avant : sans cela, le noir met une demi-seconde.
+	t.tween_method(_mettre_le_courant, 0.0, 0.0, 0.02)
+	t.tween_callback(_oublier_la_brume)
+	t.tween_method(func(x: float) -> void: _faire_briller(0, x), 0.12, 0.0, 0.7).set_ease(Tween.EASE_OUT)
 
 
-## Elle revient, avec le calme.
+## Il revient : un déclic au loin, le dessous de la porte, puis la lampe. Elle hésite, tout bas,
+## et remonte lentement. L'énergie se multiplie au lieu de s'ajouter : à l'œil, la pièce se
+## réchauffe d'un pas égal, sans saut du bleu au jaune.
 func _rallumer_la_lampe() -> void:
 	if _lampe == null:
 		return
+	Son.jouer(&"fusible", null, -10.0, 0.0)
+	_tw().tween_method(func(x: float) -> void: _faire_briller(2, x), 0.0, 1.0, 0.5)
 	var t := _tw()
-	t.tween_interval(1.4)
-	for x: float in [0.6, 0.2, 0.9, 0.5, 1.0]:
-		t.tween_property(_lampe, "light_energy", _lampe_energie * x, 0.08)
+	t.tween_interval(0.35)
+	t.tween_callback(func() -> void: Son.jouer(&"lampe_gresille", _lampe.global_position, -12.0, 0.02))
+	for x: float in [0.05, 0.0, 0.08, 0.02]:
+		t.tween_method(_allumer, x, x, 0.07)
+	t.tween_method(func(x: float) -> void: _allumer(pow(LAMPE_BASSE, 1.0 - x)), 0.0, 1.0, LAMPE_REVIENT - 0.65) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## Trois images sans mémoire : comptées en images dessinées, pour que ce soit vrai aussi sur un
+## PC lent (une seconde au plus : sans fenêtre, rien n'est dessiné).
+func _oublier_la_brume() -> void:
+	_lisser_la_brume(false)
+	var dessinees := Engine.get_frames_drawn()
+	var fin := _t + 1.0
+	while Engine.get_frames_drawn() < dessinees + 3 and _t < fin:
+		await get_tree().process_frame
+	_lisser_la_brume(true)
+
+
+## La brume se souvient des images d'avant, ou les oublie.
+func _lisser_la_brume(oui: bool) -> void:
+	if _env:
+		_env.volumetric_fog_temporal_reprojection_amount = _brume_memoire if oui else 0.0
+
+
+## `x` : la part de courant, partout.
+func _mettre_le_courant(x: float) -> void:
+	_allumer(x)
+	_faire_briller(2, minf(x, 1.0))
+
+
+func _allumer(x: float) -> void:
+	_lampe.light_energy = _lampe_energie * x
+	_faire_briller(0, x)
+	_faire_briller(1, x)
+
+
+func _faire_briller(i: int, x: float) -> void:
+	if i < _brillants.size():
+		(_brillants[i][2] as BaseMaterial3D).emission_energy_multiplier = float(_brillants[i][3]) * x
 
 
 ## Combien le rayon éclaire ce point (0 : il est dans le noir). C'est tout ce qui la brûle.
@@ -1535,6 +1987,8 @@ func _preparer_enfant() -> void:
 		_lampe_angle = _lampe.spot_angle
 	_poussiere = _creer_poussiere()
 	add_child(_poussiere)
+	_depart = _creer_depart()
+	add_child(_depart)
 	_porter()
 	_couvrir()
 	# Le dossier de la chaise, entre la lampe et l'oreiller, coupait son visage en deux.
@@ -1795,11 +2249,85 @@ func _creer_poussiere() -> GPUParticles3D:
 	return p
 
 
+## Ce qui reste de lui : des grains de lumière posés sur son corps.
+func _creer_depart() -> MeshInstance3D:
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = 3
+	var triangles := PackedVector3Array()
+	for m: MeshInstance3D in _enfant.os.find_children("*", "MeshInstance3D", true, false):
+		triangles.append_array(m.mesh.get_faces())
+	var cumul := PackedFloat32Array()
+	var aire := 0.0
+	for i in range(0, triangles.size(), 3):
+		aire += (triangles[i + 1] - triangles[i]).cross(triangles[i + 2] - triangles[i]).length()
+		cumul.append(aire)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for g in GRAINS:
+		var i := mini(cumul.bsearch(hasard.randf() * aire), cumul.size() - 1) * 3
+		var u := hasard.randf()
+		var v := hasard.randf()
+		if u + v > 1.0:
+			u = 1.0 - u
+			v = 1.0 - v
+		var ou := triangles[i] + (triangles[i + 1] - triangles[i]) * u + (triangles[i + 2] - triangles[i]) * v
+		var sort := Color(hasard.randf(), hasard.randf(), hasard.randf())
+		for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			st.set_color(sort)
+			st.set_uv(c)
+			st.add_vertex(ou)
+	var n := MeshInstance3D.new()
+	n.name = "Depart"
+	n.mesh = st.commit()
+	n.custom_aabb = AABB(Vector3(-3, -3, -3), Vector3(6, 6, 6))
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.visible = false
+	var mat := ShaderMaterial.new()
+	mat.shader = DEPART
+	n.material_override = mat
+	# Une lueur pleine derrière les grains : on reconnaît ses oreilles et ses bras.
+	_lueur_depart = StandardMaterial3D.new()
+	_lueur_depart.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_lueur_depart.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_lueur_depart.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	for m: MeshInstance3D in _enfant.os.find_children("*", "MeshInstance3D", true, false):
+		var corps := MeshInstance3D.new()
+		corps.mesh = m.mesh
+		corps.material_override = _lueur_depart
+		corps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(corps)
+	return n
+
+
+## Il passe la fenêtre et rapetisse jusqu'à la lune (`_part`, de 0 à 1).
+func _partir() -> void:
+	_depart.visible = _part > 0.0 and _part < 1.0
+	if not _depart.visible:
+		return
+	var dehors := smoothstep(0.5, 1.0, _part)
+	var ici := _chemin.sample_baked(_part * _chemin.get_baked_length())
+	var avant := _chemin.sample_baked(maxf(_part - 0.3, 0.0) * _chemin.get_baked_length())
+	var e := EnfantEndormi.TAILLE * lerpf(1.0, 0.05, dehors)
+	var b := Basis(Vector3.UP, 0.25 * sin(_t * 1.6)) * Basis(Vector3.RIGHT, -0.2) * Basis(Vector3.BACK, 0.16 * sin(_t * 2.1))
+	_depart.global_transform = Transform3D(b.scaled(Vector3.ONE * e), ici - b * Vector3(0.0, 0.62, 0.0) * e)
+	var mat := _depart.material_override as ShaderMaterial
+	mat.set_shader_parameter(&"temps", _t)
+	var forme := smoothstep(0.0, 0.22, _part)
+	mat.set_shader_parameter(&"defait", 1.0 - forme)
+	mat.set_shader_parameter(&"traine", avant - ici - Vector3(0.12, 0.05, 0.0) * (1.0 - dehors))
+	var eclat := smoothstep(0.0, 0.08, _part) * (1.0 - smoothstep(0.9, 1.0, _part))
+	mat.set_shader_parameter(&"eclat", eclat)
+	_lueur_depart.albedo_color = Color(0.62, 0.55, 0.85, 0.42 * forme * eclat)
+
+
 # --- Ses mains sur la sienne, et ce qu'elle y laisse -----------------------------------
 
 ## Ses deux mains vont à celle de l'enfant ; trop loin, ses bras s'allongent.
 func _tenir() -> void:
 	if not is_instance_valid(_corps_esprit):
+		return
+	if _tranchee:
+		_tenir_les_moignons()
 		return
 	if _prise <= 0.01:
 		if _tenait:
@@ -1834,11 +2362,11 @@ func _tendre_la_main() -> void:
 
 
 ## La tempête lui arrache des gouttes d'encre, qui partent vers la fenêtre avec lui.
-func _perdre_des_gouttes(ou := Vector3.INF, combien := 16) -> void:
+func _perdre_des_gouttes(ou := Vector3.INF, combien := 16, gros := 1.0) -> void:
 	for k in combien:
 		var g := MeshInstance3D.new()
 		var sphere := SphereMesh.new()
-		var r := randf_range(0.007, 0.02)
+		var r := randf_range(0.007, 0.02) * gros
 		sphere.radius = r
 		sphere.height = r * 2.0
 		sphere.radial_segments = 12
@@ -1977,6 +2505,7 @@ func _process(delta: float) -> void:
 	_gouttes_tomber(delta)
 	_faire_voler(delta)
 	_tracer_les_fils()
+	_animer_les_morceaux()
 
 
 func _tween(objet: Object, propriete: String, valeur: Variant, duree: float) -> void:

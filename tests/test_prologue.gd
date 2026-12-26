@@ -12,6 +12,9 @@ var _niveau: Node
 var _p: PrologueEclair
 var _ombre: ShadowController
 var _energie := 0.0    # de la lampe
+var _vitre: Transform3D
+var _porte: Material      # le dessous de la porte, allumé
+var _brume := 0.0         # sa mémoire d'une image à l'autre
 var _vides: Array[float] = []      # quand un plan montre le côté ouvert de la pièce
 var _visibles := 0      # combien d'objets du décor se voient avant la tempête
 
@@ -29,6 +32,10 @@ func _run() -> void:
 	var couverture := _niveau.find_child("SET_Lit_Couverture", true, false) as MeshInstance3D
 	var lampe := _niveau.find_child("LUM_Lampe", true, false) as SpotLight3D
 	var angle := lampe.spot_angle
+	var vitre := _niveau.find_child("SET_Fenetre_Vitre", true, false) as MeshInstance3D
+	_vitre = vitre.global_transform
+	_brume = _air().volumetric_fog_temporal_reprojection_amount
+	_porte = (_niveau.find_child("LUM_Fente_Couloir", true, false) as MeshInstance3D).get_active_material(0)
 	await _images(3)      # le panneau de réglage arrondit la lampe
 	_energie = lampe.light_energy
 	process_frame.connect(_regarder)
@@ -53,6 +60,8 @@ func _run() -> void:
 
 	_check(_p._volants.size() >= 45, "la pièce décolle (%d objets)" % _p._volants.size())
 
+	_check(_p._battants.size() == 2 and _p._ouverte > 0.99 and absf(_p._battants[0].rotation.y) > PI / 2.0, "la fenêtre est grande ouverte")
+
 	# --- Elle lui tient la main ---
 	await _jusqu_a(func() -> bool: return _p._prise >= 0.999 and _p._corps_esprit.get_meta(&"au_sol", false))
 	await _images(6)
@@ -63,7 +72,7 @@ func _run() -> void:
 	var figees := 0
 	var bouge := 0.0
 	var avant := Vector3.INF
-	while _p._prise >= 0.999 and not _p._fini:
+	while not _p._tranchee and not _p._fini:
 		if _p._fige:
 			var livre := (_p._volants.back()["pieces"][0][0] as Node3D).global_position
 			if figees > 0:
@@ -78,16 +87,47 @@ func _run() -> void:
 	_check(long > repos * 1.4, "ses bras s'allongent (%.2f m, puis %.2f)" % [repos, long])
 	_check(haut < 0.02, "elle garde les pattes sur le lit")
 	_check(figees > 30 and bouge < 0.01, "le temps s'arrête : %d images, un livre bouge de %.4f m au plus" % [figees, bouge])
+	await _jusqu_a(func() -> bool: return _p._lien_coupe >= 1.0 and not _p._fige)
 	_check(_p._lien_coupe >= 1.0, "l'éclair a tranché le lien")
 	_check(Engine.time_scale == 1.0, "le temps est reparti")
 
+	# --- Le même éclair lui a tranché les bras : ses mains restent, puis deviennent des morceaux ---
+	await _jusqu_a(func() -> bool: return _p._filets >= 1.0)
+	_check(_ecart_des_mains() > 0.25 and _p._boule == 0.0, "ses bras sont tranchés, ses mains tiennent encore la sienne (%.2f m plus loin)" % _ecart_des_mains())
+	await _jusqu_a(func() -> bool: return _p._boule >= 1.0)
+	_check(_p._morceaux.size() == PrologueEclair.MORCEAUX and _p._morceaux[0].visible, "elles se mettent en boule : %d morceaux" % _p._morceaux.size())
+
+	# --- Il passe la fenêtre ouverte, qui claque derrière lui ---
+	await _jusqu_a(func() -> bool: return _p._part > 0.02)
+	_check(_p._gouttes.size() > 0, "la tempête a pris des gouttes à son ombre")
+	var ouverte := 1.0
+	var la := Vector3.ZERO
+	while _p._part < 0.9:
+		ouverte = minf(ouverte, _p._ouverte)
+		la = _p._depart.global_position
+		await process_frame
+	_check(not enfant.visible and ouverte > 0.99 and la.z < PrologueEclair.FENETRE.z, "il sort par la fenêtre, encore ouverte (z = %.2f)" % la.z)
+	await _jusqu_a(func() -> bool: return _p._ouverte <= 0.0)
+	await _images(2)
+	_check(not _p._depart.visible and absf(_p._battants[0].rotation.y) < 0.01, "elle claque quand il est dehors")
+
 	# --- Il n'est plus là ; elle regarde ses mains vides ---
-	await _jusqu_a(func() -> bool: return not enfant.visible and _p._mouv == PrologueEclair.Mouv.SOL)
+	await _jusqu_a(func() -> bool: return _p._mouv == PrologueEclair.Mouv.SOL and _p._corps_esprit.global_position.y < _p.dessus_lit - 0.2)
 	_check(_p._corps_esprit.global_position.distance_to(_p.place_esprit) < 0.1, "il a disparu, elle est tombée à côté du lit")
-	_check(_p._gouttes.size() > 0, "la tempête lui a pris des gouttes")
 	_check(drap.get_blend_shape_value(0) < 0.01, "la couverture est à plat")
 	await _jusqu_a(func() -> bool: return _p._volants.is_empty())
 	_check(_decor_visible() == _visibles, "chaque chose est revenue à sa place")
+	_check(_p._battants.is_empty() and vitre.global_transform.is_equal_approx(_vitre), "la fenêtre du jeu est revenue, fermée")
+
+	# --- Ses morceaux filent sous la porte ; ses mains repoussent ; le plomb saute ---
+	await _jusqu_a(func() -> bool: return _p._fuite > 1.62)
+	var dehors := _p._morceaux.filter(func(g: Node3D) -> bool: return g.global_position.z < -4.15)
+	_check(dehors.size() == PrologueEclair.MORCEAUX, "ils sont tous passés sous la porte (%d)" % dehors.size())
+	await _jusqu_a(func() -> bool: return lampe.light_energy == 0.0)
+	_check(_p._repousse == Vector2.ONE, "ses mains ont repoussé")
+	await _images(3)
+	var fente := (_niveau.find_child("LUM_Fente_Couloir", true, false) as MeshInstance3D).get_active_material(0) as BaseMaterial3D
+	_check(fente != _porte and fente.emission_energy_multiplier == 0.0, "le plomb a sauté : plus de lumière, même sous la porte")
 
 	# --- La lumière la brûle : sa main d'abord, elle toute ensuite, et seulement dans le rayon ---
 	await _jusqu_a(func() -> bool: return _p._brule_main > 0.5)
@@ -125,6 +165,10 @@ func _run() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Monde.chemin))
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
 	quit(_failures)
+
+
+func _air() -> Environment:
+	return (_niveau.find_child("WorldEnvironment", true, false) as WorldEnvironment).environment
 
 
 func _regarder() -> void:
@@ -174,7 +218,11 @@ func _rendue(quand: String, couverture: MeshInstance3D, lampe: SpotLight3D, angl
 	var muets := range(AudioServer.bus_count).filter(func(i: int) -> bool: return AudioServer.is_bus_mute(i))
 	_check(Engine.time_scale == 1.0 and muets.is_empty(), "%s : ni ralenti, ni son coupé" % quand)
 	_check(root.get_camera_3d().name == &"CAM_Chambre", "%s : la caméra du jeu" % quand)
-	var vitre := (_niveau.find_child("SET_Fenetre_Vitre", true, false) as MeshInstance3D).material_override as ShaderMaterial
+	_check((_niveau.find_child("LUM_Fente_Couloir", true, false) as MeshInstance3D).get_active_material(0) == _porte, "%s : le courant est revenu sous la porte" % quand)
+	_check(is_equal_approx(_air().volumetric_fog_temporal_reprojection_amount, _brume), "%s : la brume est comme avant" % quand)
+	var carreau := _niveau.find_child("SET_Fenetre_Vitre", true, false) as MeshInstance3D
+	_check(carreau.global_transform.is_equal_approx(_vitre), "%s : la vitre est à sa place" % quand)
+	var vitre := carreau.material_override as ShaderMaterial
 	_check(vitre != null and vitre.get_shader_parameter(&"calme") == 1.0 and vitre.get_shader_parameter(&"pluie") > 0.0, "%s : il pleut à la fenêtre, la lune est là" % quand)
 	for m: MeshInstance3D in _niveau.find_children("SET_Chaise_*", "MeshInstance3D", true, false):
 		if m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:

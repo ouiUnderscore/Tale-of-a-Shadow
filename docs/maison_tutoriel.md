@@ -213,7 +213,7 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
 **Décidé (17/12)**, après relecture d'un storyboard écrit avec ChatGPT. Pour chaque étape : ce que le joueur voit, ce qu'il comprend, ce qui le pousse à la suite. Le détail de chaque pièce est plus bas (« Pièce par pièce »).
 
 **0. Prologue : la séparation** *(refaite le 26/12, à essayer ; détail dans `docs/refonte_maison.md`)*
-- *Voit :* l'enfant dort, l'orage ; dans la tempête, une forme qui ressemble à un œil. Au mur, son ombre ouvre les yeux. La tempête entre dans la pièce, tout vole, l'enfant est soulevé ; l'ombre s'arrache du mur et lui prend la main. L'éclair tranche le lien entre eux : il part en poussière entre ses doigts, vers la fenêtre, et chaque chose retombe à sa place. Elle regarde ses mains vides ; un second éclair la brûle et la fait rétrécir ; elle se réfugie sous la chaise.
+- *Voit :* l'enfant dort, l'orage ; dans la tempête, une forme qui ressemble à un œil. Au mur, son ombre ouvre les yeux. Un éclair ouvre la fenêtre et la tempête entre dans la pièce : tout vole, l'enfant est soulevé ; l'ombre s'arrache du mur et lui prend la main. L'éclair tranche le lien entre eux, et les bras de l'ombre avec : il part en poussière et passe la fenêtre ouverte, vers la lune ; elle claque derrière lui, et chaque chose retombe à sa place. Les mains tranchées deviennent quatre petites gouttes, qui filent sous la porte : les morceaux de soi. Ses mains repoussent, le plomb saute ; dans le noir, un second éclair la brûle et la fait rétrécir ; elle se réfugie sous la chaise.
 - *Comprend :* elle a perdu son corps, parti là-bas, dehors. La lumière fait mal.
 - *Suite :* le contrôle lui est rendu, sous la chaise.
 

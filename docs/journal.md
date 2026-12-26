@@ -1604,6 +1604,22 @@ Ce que l'IA avait mal fait :
 
 La correction : la lampe baisse, un rayon entre par la fenêtre, sa main y brûle d'abord, elle toute ensuite, et elle cesse de brûler dès qu'elle en sort.
 
+**Quatrième passage, le même jour.** « La lumière revient, mais je trouve ça un peu sec. » Mesuré sur la vidéo : en 0,6 s, l'image passait du bleu sombre au jaune clair. L'IA avait fait revenir la lampe en cinq éclats très courts. Elle remonte maintenant en 5 s, pendant que la lueur de l'éclair s'éteint et que la caméra se tourne vers elle.
+
+**Cinquième passage, le même jour.** « C'est bizarre que la fenêtre reste fermée quand il est aspiré. » L'IA faisait partir l'enfant vers la fenêtre depuis le début, sans jamais se demander comment il la passait. Maintenant l'éclair l'ouvre, il sort, et elle claque derrière lui : c'est ce qui arrête le vent et fait tout retomber.
+
+Ce que les images ont fait corriger à l'IA :
+- Vue de loin, l'ouverture disparaissait dans le blanc de l'éclair : elle a maintenant son propre plan.
+- La première sortie n'était qu'un nuage de points, qui restait dans la pièce après le claquement. On reconnaît maintenant l'enfant et ses oreilles.
+
+**Sixième passage, le même jour.** « Quand ça coupe, ça pourrait couper les bras aussi, style on coupe du slime : ça explique les parties dispersées pour les pouvoirs. Et pour l'extinction de la lumière, un peu genre le plomb qui saute et qui revient. » L'éclair tranche maintenant ses bras. Ses mains restent sur celle de l'enfant, puis deviennent quatre gouttes qui filent sous la porte. La lampe saute avec le déclic du fusible, et le courant revient d'abord sous la porte.
+
+Ce que les images ont fait corriger à l'IA :
+- Le trait de foudre suivait les bras au lieu de les traverser, et les fils étaient fins comme des cheveux.
+- Les bras tranchés ressemblaient à des haltères. Ce sont maintenant ses vraies mains, doigts serrés.
+- La brume gardait la lumière orange une demi-seconde après le plomb : le noir n'était pas net.
+- L'IA a lancé deux vérifications sans fenêtre alors que l'éditeur Godot était ouvert, contre la règle « un seul à la fois ». Sa commande regardait, mais n'arrêtait pas. Elle s'arrête maintenant.
+
 **Pas vérifié.** Les sons, qui sont ceux d'avant recalés sur les nouveaux gestes, n'ont pas été réécoutés.
 
-Planches : `docs/screens/2026-12-26_chambre_separation.jpg`, `docs/screens/2026-12-26_chambre_brulure.jpg`. Captures : `docs/screens/2026-12-26_chambre_enfant.jpg`, `docs/screens/2026-12-26_chambre_fenetre.jpg`.
+Planches : `docs/screens/2026-12-26_chambre_separation.jpg`, `docs/screens/2026-12-26_chambre_brulure.jpg`, `docs/screens/2026-12-26_chambre_fenetre_ouverte.jpg`, `docs/screens/2026-12-26_chambre_bras_tranches.jpg`. Captures : `docs/screens/2026-12-26_chambre_enfant.jpg`, `docs/screens/2026-12-26_chambre_fenetre.jpg`.

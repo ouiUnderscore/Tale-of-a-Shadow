@@ -235,6 +235,14 @@ func _fondre_dans_l_ombre() -> void:
 
 
 func _creer_visuel() -> void:
+	_visuel = allure(rayon)
+	add_child(_visuel)
+	_goutte = _visuel.get_child(0)
+
+
+## Une goutte d'encre et ses deux yeux, posée au sol, tournée vers -Z. Le prologue montre les
+## mêmes, quand l'éclair les tranche.
+static func allure(rayon: float) -> Node3D:
 	var mat := ShaderMaterial.new()
 	mat.shader = ENCRE
 	mat.set_shader_parameter(&"rugosite", 0.3)
@@ -243,19 +251,18 @@ func _creer_visuel() -> void:
 	mat.set_shader_parameter(&"rim_strength", 1.5)
 	mat.set_shader_parameter(&"rim_power", 2.0)
 	mat.set_shader_parameter(&"ripple", 0.0)
-	_visuel = Node3D.new()
-	_visuel.name = "Visuel"
-	add_child(_visuel)
-	_goutte = MeshInstance3D.new()
+	var visuel := Node3D.new()
+	visuel.name = "Visuel"
+	var goutte := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
 	sphere.radius = rayon
 	sphere.height = rayon * 2.0
 	sphere.radial_segments = 16
 	sphere.rings = 8
-	_goutte.mesh = sphere
-	_goutte.material_override = mat
-	_goutte.position.y = rayon
-	_visuel.add_child(_goutte)
+	goutte.mesh = sphere
+	goutte.material_override = mat
+	goutte.position.y = rayon
+	visuel.add_child(goutte)
 	# Deux petits yeux pâles, comme ceux de la flaque.
 	var mat_oeil := StandardMaterial3D.new()
 	mat_oeil.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -268,7 +275,8 @@ func _creer_visuel() -> void:
 		oeil.mesh = s
 		oeil.material_override = mat_oeil
 		oeil.position = Vector3(cote * rayon * 0.35, rayon * 0.35, -rayon * 0.88)
-		_goutte.add_child(oeil)
+		goutte.add_child(oeil)
+	return visuel
 
 
 ## Goutte molle : elle s'écrase et s'étire avec la vitesse, ondule au repos,

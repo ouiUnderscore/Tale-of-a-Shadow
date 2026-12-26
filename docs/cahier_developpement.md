@@ -141,7 +141,7 @@ On repasse trois fois par le hall, et chaque fois il a changé. Le but naît de 
 
 ### 4.1 L'histoire
 
-Une nuit d'orage, un éclair réveille l'ombre d'un enfant endormi. La tempête le soulève ; l'ombre saute du mur et lui prend la main, mais l'éclair tranche le lien qui les unit : il se défait en poussière et part, par la fenêtre, vers la tempête, où luit une forme qui ressemble à un œil. L'ombre reste seule et doit traverser la maison endormie, puis la forêt, pour rejoindre son corps.
+Une nuit d'orage, un éclair réveille l'ombre d'un enfant endormi. La tempête le soulève ; l'ombre saute du mur et lui prend la main, mais l'éclair tranche le lien qui les unit : il se défait en poussière et part, par la fenêtre que l'orage a ouverte, vers la tempête, où luit une forme qui ressemble à un œil. L'ombre reste seule et doit traverser la maison endormie, puis la forêt, pour rejoindre son corps.
 
 **L'œil reste ambigu** : monstre ou phare ? On ne le dit jamais. Il se voit par les fenêtres et rappelle le but sans rien afficher ; un tableau de phare, au salon, nourrit le doute.
 
