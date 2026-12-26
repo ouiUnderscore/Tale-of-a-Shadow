@@ -1,17 +1,19 @@
 shader_type spatial;
-// L'enfant emporté par la tempête (prologue) : il se défait en grains de
-// lumière, d'abord par petites taches, avec un liseré lumineux au bord de ce
-// qui disparaît. Remplace ses matériaux pendant le prologue.
+// L'enfant (scripts/levels/enfant.gd) : ses couleurs sont dans les sommets. La tempête
+// l'emporte (prologue) : il se défait en grains de lumière, un liseré au bord de ce qui
+// disparaît, de ses pieds jusqu'à la main que son ombre tient (`garde`).
 
-uniform vec3 couleur : source_color = vec3(0.6, 0.5, 0.45);
-uniform float rugosite = 0.7;
+uniform float rugosite = 0.9;
+// Le duvet du pyjama : la lumière accroche ses bords.
+uniform float duvet = 0.0;
 // 0 = intact, 1 = disparu.
 uniform float progression = 0.0;
 uniform vec3 couleur_bord : source_color = vec3(0.75, 0.62, 1.0);
-// Peau : les joues roses sont dans les couleurs de sommet.
-uniform bool couleurs_sommet = false;
+// Ce qui disparaît en dernier (repère du modèle), et la distance où ça commence (m).
+uniform vec3 garde = vec3(0.0, 0.5, 0.0);
+uniform float portee = 1.1;
 
-varying vec3 monde;
+varying vec3 ici;
 
 float hash(vec3 p) {
 	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
@@ -28,21 +30,25 @@ float bruit(vec3 p) {
 }
 
 void vertex() {
-	monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	ici = VERTEX;
 }
 
 void fragment() {
-	float n = bruit(monde * 60.0) * 0.55 + bruit(monde * 16.0) * 0.45;
-	float seuil = progression * 1.2 - 0.1;
-	if (n < seuil) {
-		discard;
+	float bord = 0.0;
+	if (progression > 0.0) {
+		float grain = bruit(ici * 105.0) * 0.55 + bruit(ici * 24.0) * 0.45;
+		float pres = 1.0 - clamp(distance(ici, garde) / portee, 0.0, 1.0);
+		float n = mix(grain, pres, 0.62);
+		float seuil = progression * 1.2 - 0.1;
+		if (n < seuil) {
+			discard;
+		}
+		bord = 1.0 - smoothstep(0.0, 0.035, n - seuil);
 	}
-	float bord = (1.0 - smoothstep(0.0, 0.07, n - seuil)) * step(0.001, progression);
-	vec3 c = couleur;
-	if (couleurs_sommet) {
-		c *= COLOR.rgb;
-	}
-	ALBEDO = c;
+	ALBEDO = COLOR.rgb;
 	ROUGHNESS = rugosite;
+	SPECULAR = 0.3;
+	RIM = duvet;
+	RIM_TINT = 0.7;
 	EMISSION = couleur_bord * bord * 2.5;
 }
