@@ -223,18 +223,18 @@ func _lancer_intro() -> void:
 ## 100 % par le capteur : à 0,3, le sol à découvert est de la pénombre
 ## (≈ 0,07), sous le seuil de brûlure (0,1) ; noir total sous les meubles.
 @export var part_renvoi := 0.3
-## Éclat de la vitre éclairée par la lune (émission, en part de la lune).
-@export var eclat_vitre := 0.6
+## La nuit à la fenêtre, une fois la tempête retombée : la même que derrière le menu.
+@export var pluie_vitre := 0.7
+const NUIT := preload("res://shaders/tempete_vitre.gdshader")
 const COUCHE_FANTOMES := 4  # bit 3 de VisualInstance3D.layers
 const FANTOMES := ["SET_Plafond", "SET_Mur_Avant_Fantome"]
 
 var _lune: DirectionalLight3D
 var _renvoi: DirectionalLight3D
-var _vitre: StandardMaterial3D
 
 
 ## Lumières de la chambre (toutes expliquées) :
-##   LUM_Lune          clair de lune par la fenêtre (la vitre luit). Compte
+##   LUM_Lune          clair de lune par la fenêtre (on y voit la lune). Compte
 ##                     (brûle là où il tombe).
 ##   LUM_Lampe         lampe du bureau, 2700 K. Compte (brûle fort près d'elle).
 ##   LUM_Renvoi_Piece  la lumière que la pièce se renvoie : la tache de lune et
@@ -257,10 +257,13 @@ func _preparer_ambiance() -> void:
 	_lune = _decor.find_child("LUM_Lune", true, false) as DirectionalLight3D
 	_renvoi = get_node_or_null("Appoints/LUM_Renvoi_Piece") as DirectionalLight3D
 	var vitre := _decor.find_child("SET_Fenetre_Vitre", true, false) as MeshInstance3D
-	if vitre and vitre.get_active_material(0) is StandardMaterial3D:
-		_vitre = vitre.get_active_material(0).duplicate() as StandardMaterial3D
-		_vitre.emission_enabled = true
-		vitre.material_override = _vitre
+	if vitre:
+		var nuit := ShaderMaterial.new()
+		nuit.shader = NUIT
+		nuit.set_shader_parameter(&"calme", 1.0)
+		nuit.set_shader_parameter(&"intensite", 0.4)
+		nuit.set_shader_parameter(&"pluie", pluie_vitre)
+		vitre.material_override = nuit
 	var ignores: Array = []
 	for nom in FANTOMES:
 		var mur := _decor.find_child(nom, true, false) as VisualInstance3D
@@ -278,8 +281,7 @@ func _preparer_ambiance() -> void:
 		_spot.light_volumetric_fog_energy = voile_lampe
 
 
-## Le renvoi de la pièce et l'éclat de la vitre suivent la lune : couleur,
-## énergie, allumée ou non.
+## Le renvoi de la pièce suit la lune : couleur, énergie, allumée ou non.
 func _suivre_lune() -> void:
 	if _lune == null:
 		return
@@ -288,9 +290,6 @@ func _suivre_lune() -> void:
 		_renvoi.light_color = _lune.light_color
 		_renvoi.light_energy = _lune.light_energy * part_renvoi
 		_renvoi.visible = allumee
-	if _vitre:
-		_vitre.emission = _lune.light_color
-		_vitre.emission_energy_multiplier = _lune.light_energy * eclat_vitre if allumee else 0.0
 
 
 func _process(_delta: float) -> void:
