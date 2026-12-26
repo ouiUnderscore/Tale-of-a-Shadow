@@ -974,6 +974,11 @@ func set_form(new_form: Form, instant: bool = false) -> void:
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
+## Rayon de la flaque telle qu'elle touche le décor.
+func rayon_au_sol() -> float:
+	return _flat_radius
+
+
 ## Seule la forme humaine heurte les couches `human_only_layers`.
 func _apply_form_mask() -> void:
 	collision_mask &= ~human_only_layers

@@ -156,7 +156,7 @@ func _chambre() -> void:
 	await _attendre_que(func(): return not ombre.is_in_action() and niveau.find_child("Cinematique*", true, false) == null, 10.0)
 	await se_transformer(ShadowController.Form.FLAT)
 	_carte(zone)
-	await aller(Vector3(2.55, 0.0, -4.0))
+	await aller(Vector3(2.55, 0.0, -3.8))
 	await pousser(Vector3(0.0, 0.0, -1.0), 3.0)
 
 

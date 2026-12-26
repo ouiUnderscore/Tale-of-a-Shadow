@@ -146,7 +146,7 @@ func _run() -> void:
 	_check(air > _shadow.seuil_brulure and vu <= _shadow.seuil_brulure,
 		"saut devant les tiroirs : l'air est éclairé (%.3f), pas le sol sous l'ombre (%.3f)" % [air, vu])
 
-	# --- Chambre : zéro texte à la porte (refus au son, sortie au fondu) ---
+	# --- Chambre : zéro texte à la porte (refus au son, on passe dessous) ---
 	var message := _room.get_node_or_null(^"Recit/Message") as Label
 	_shadow.form = ShadowController.Form.HUMAN
 	_room._sur_zone_entree(_shadow, "ZONE_Sortie")
@@ -154,10 +154,33 @@ func _run() -> void:
 	_check(not _room._fini and (message == null or message.text == "" or message.modulate.a < 0.01),
 			"en forme humaine à la porte : refusée, sans texte")
 	_shadow.form = ShadowController.Form.FLAT
-	_room._sur_zone_entree(_shadow, "ZONE_Sortie")
+	_shadow.respawn()
+	_shadow.invincible = false
+	# La lampe est par terre, face au mur : sans ça, le devant de la porte brûle.
+	(_room._lampe as Node3D).global_transform = Transform3D(Basis.from_euler(
+			_room.pose_finale_rotation_deg * (PI / 180.0)), _room.pose_finale_position)
+	_shadow.global_position = Vector3(2.5, 0.02, -3.72)
 	await _frames(30)
-	_check(_room._fini and (message == null or message.text == "" or message.modulate.a < 0.01),
-			"en flaque à la porte : on sort, sans texte")
+	_check(not _room._fini, "en flaque devant la porte, sans la toucher : rien ne part")
+	Input.action_press(&"move_forward")
+	var expo := 0.0
+	var devant := 0.0      # le noir quand elle est encore devant la porte
+	var dessous := false   # le noir n'est pas encore tombé qu'elle est déjà dessous
+	for i in 90:
+		await physics_frame
+		expo = maxf(expo, _shadow.light_level)
+		var noir := _room.get_node_or_null(^"Passage")
+		var a := (noir.get_child(0) as ColorRect).color.a if noir else 0.0
+		if _shadow.global_position.z > -4.02:
+			devant = maxf(devant, a)
+		elif _shadow.global_position.z < -4.13 and a < 0.4:
+			dessous = true
+		if a > 0.6:
+			break
+	Input.action_release(&"move_forward")
+	_check(_room._fini and not _shadow.is_dead and expo <= _shadow.seuil_brulure, "elle passe sous la porte sans brûler (%.3f)" % expo)
+	_check(devant < 0.05 and dessous, "le noir ne vient qu'une fois qu'elle est dessous (%.2f devant)" % devant)
+	_check(message == null or message.text == "" or message.modulate.a < 0.01, "sans texte")
 
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
 	quit(1 if _failures else 0)

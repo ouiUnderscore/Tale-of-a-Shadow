@@ -11,7 +11,8 @@ extends "res://scripts/levels/test_level.gd"
 ## tiroirs, renverser la pile de livres sur la lampe. Lampe tombée face au
 ## mur, le chemin vers la porte est dans l'ombre.
 ## Zéro texte (docs/maison_tutoriel.md) : à la porte, la forme humaine
-## trop grande se lit au son du refus ; la sortie, au fondu.
+## trop grande se lit au son du refus ; la flaque passe dessous, et l'écran ne
+## s'éteint qu'une fois qu'elle a disparu, comme aux autres portes.
 
 ## Pièce suivante du voyage, et nœud où l'ombre y apparaît.
 const SUITE := "res://scenes/prototypes/salon_refonte.tscn"
@@ -118,6 +119,8 @@ const SE_CACHE := {
 var _pose_lampe: Transform3D
 var _lampe_tombee := false
 var _fini := false
+## La porte, en boîte : la flaque glisse dessous (voir `_guetter_la_porte`).
+var _porte := AABB()
 var _livres: Array[RigidBody3D] = []
 var _base_pile: Vector3          ## centre de la base de la pile
 var _pile_renversee := false
@@ -587,19 +590,39 @@ func _sur_zone_entree(corps: Node3D, nom_zone: String) -> void:
 		return
 	# ZONE_Transformation (export Blender) ne sert plus : la transformation
 	# dépend de la lumière reçue, plus d'une zone.
-	if nom_zone == "ZONE_Sortie":
-		if _shadow.form == ShadowController.Form.HUMAN:
-			Son.jouer(&"refus", _shadow.global_position, -6.0)
-		else:
-			_terminer()
+	if nom_zone == "ZONE_Sortie" and _shadow.form == ShadowController.Form.HUMAN:
+		Son.jouer(&"refus", _shadow.global_position, -6.0)
 
 
-func _terminer() -> void:
+func _physics_process(_delta: float) -> void:
+	_guetter_la_porte()
+
+
+## La flaque arrive contre la porte : elle passe dessous.
+func _guetter_la_porte() -> void:
+	if _fini or _shadow.is_dead or _shadow.possessed or _shadow.form != ShadowController.Form.FLAT:
+		return
+	if not _porte.has_volume():
+		var porte := _decor.find_child("SET_Porte", true, false) as MeshInstance3D
+		_porte = porte.global_transform * porte.get_aabb()
+	var p := _shadow.global_position
+	if p.y < 0.1 and p.x > _porte.position.x and p.x < _porte.end.x \
+			and p.z < _porte.end.z + _shadow.rayon_au_sol() + 0.02:
+		_passer_sous_la_porte()
+
+
+## Elle continue sur son élan jusque derrière la porte ; le noir ne vient que
+## lorsqu'elle est à moitié dessous.
+func _passer_sous_la_porte() -> void:
 	_fini = true
+	var r := _shadow.rayon_au_sol()
+	var elan := clampf(Vector2(_shadow.velocity.x, _shadow.velocity.z).length(), 0.3, 0.9)
 	_shadow.set_physics_process(false)
-	var t := create_tween()
-	t.tween_interval(1.0)
-	t.tween_property(_fondu, "color:a", 1.0, 2.5)
-	t.tween_callback(func(): Monde.passer(scene_file_path, SUITE, ENTREE_SUITE, get_tree()))
+	var ici := _shadow.global_position
+	var derriere := Vector3(clampf(ici.x, _porte.position.x + r, _porte.end.x - r), ici.y, _porte.position.z - 2.0 * r)
+	var duree := ici.distance_to(derriere) / elan
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	t.tween_property(_shadow, "global_position", derriere, duree)
+	t.parallel().tween_callback(passer.bind(SUITE, ENTREE_SUITE)).set_delay((ici.z - _porte.end.z) / elan)
 
 

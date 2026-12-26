@@ -25,7 +25,8 @@ func _run() -> void:
 	change_scene_to_file(CHAMBRE)
 	await _frames(20)
 	print("--- 1. De la chambre à l'étage")
-	current_scene._terminer()
+	# La flaque arrive contre la porte : la pièce la fait passer dessous.
+	(current_scene.get_node("Shadow") as Node3D).global_position = Vector3(2.55, 0.02, -3.94)
 	if not await _attendre(MAISON):
 		return _fin()
 	await _arrivee("Entree_Chambre", false)
