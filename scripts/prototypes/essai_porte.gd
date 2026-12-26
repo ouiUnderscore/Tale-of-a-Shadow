@@ -98,6 +98,7 @@ func _vers_lui(cin: Cinematique, voiler: Callable) -> void:
 	var but := ici.lerp(milieu, 0.38)
 	var bras := BrasEncre.tendre(self, ombre, 1.0, but)
 	bras.arrivee = (ici - milieu).normalized() * 0.9      # la paume vers lui
+	bras.part_vers = cote * 0.55 + Vector3.UP * 0.35      # à côté de sa tête, pas derrière
 	bras.gros = Vector2(0.012, 0.006)
 	bras.paume = 0.95
 	bras.aller(1.0, 0.8)

@@ -167,12 +167,12 @@ func _tendre_les_bras() -> void:
 	var vers := ((corps - ici) * Vector3(1, 0, 1)).normalized()
 	var cote := vers.cross(Vector3.UP)
 	for c: float in [-1.0, 1.0]:
-		var b := BrasEncre.tendre(self, elle, c, ici + vers * 0.3 + cote * c * 0.115 + Vector3.UP * 0.2)
+		var b := BrasEncre.tendre(self, elle, c, ici + vers * 0.3 + cote * (0.17 if c > 0.0 else -0.13) + Vector3.UP * 0.2)
 		b.gros = Vector2(0.017, 0.009)
 		b.paume = 1.0
-		# Bien droits, à peine un coude.
+		# Bien droits, écartés : on les voit des deux côtés de sa tête.
 		var droit := (b.cible - b.depart()).normalized()
-		b.part_vers = droit * 0.6 + cote * c * 0.12 - Vector3.UP * 0.06
+		b.part_vers = droit * 0.5 + cote * c * 0.4 - Vector3.UP * 0.04
 		b.arrivee = -droit * 0.8
 		b.aller(1.0, 1.0 + 0.15 * c)
 		_bras.append(b)

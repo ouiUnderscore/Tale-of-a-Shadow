@@ -1548,5 +1548,6 @@ Planches : `docs/screens/2026-12-26_ombre_creature_essai.jpg`, `docs/screens/202
 - Le buste dessiné qui réfléchit gardait l'ancienne tête ronde. Ses oreilles, au premier essai, ressemblaient à un cornet.
 - La vidéo de l'étape a dû attendre : après plusieurs essais de rendu à la suite, le processeur tournait au ralenti. L'IA a arrêté ; le PC redémarré, elle s'est faite en quelques minutes.
 - Cette vidéo a montré un défaut que ni les photos ni les tests ne voyaient : quand elle replongeait en marchant, son corps était coupé quelques centimètres au-dessus de la flaque. Il s'affichait avec un léger retard. Corrigé, puis refilmé.
+- À la porte d'entrée et à la fin du jardin, vus de dos, les longs bras semblaient sortir de ses oreilles, et sa vraie main faisait une boule en leur milieu. Ils partent maintenant de l'avant-bras, à côté de la tête. En fondant la main, l'IA avait d'abord laissé un trou au milieu du bras.
 
 Planche : `docs/screens/2026-12-26_ombre_sortie_flaque.jpg`.

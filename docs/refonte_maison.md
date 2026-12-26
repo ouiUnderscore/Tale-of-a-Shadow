@@ -350,7 +350,7 @@ Avant, son corps grandissait d'un coup au milieu de la flaque, et la tête qui e
 - **Elle se lève** (0,85 s ; 0,65 s si sa tête était déjà dehors) : les oreilles, la capuche, les yeux qui s'ouvrent ; ses deux mains se posent au bord, elle se hisse, sort un genou, se dresse et s'ébroue. Elle se tourne vers nous le temps de sortir.
 - **Elle replonge** (0,36 s) : elle se laisse glisser, les bras en l'air ; l'écharpe disparaît en dernier.
 - **En flaque, à l'arrêt**, c'est sa vraie tête qui dépasse, avec ses deux oreilles, son écharpe posée sur l'encre et les mains au bord. Se lever continue le mouvement.
-- **Ses vrais bras** font les ronds dans la flaque et serrent le morceau : le petit bras ajouté ne sert plus que pour ce qui est loin (la porte d'entrée, la fin).
+- **Ses vrais bras** font les ronds dans la flaque et serrent le morceau : le bras ajouté ne sert plus que pour ce qui est loin (la porte d'entrée, la fin). Il part de son avant-bras, à côté de sa tête, et sa main s'y fond. Planche : `docs/screens/2026-12-26_ombre_bras_porte_fin.jpg`.
 - **Le buste qui réfléchit** dans les dessins a les deux oreilles, lui aussi.
 - **Elle ne fait jamais attendre.** La taille, la vitesse, la lumière reçue et le moment où l'on peut agir sont ceux d'avant : seul le dessin a changé. Si l'on bouge ou si l'on agit, le mouvement va deux fois plus vite. Si l'on change d'avis en route, elle repart d'où elle en est.
 - **Le noir qui s'étalait au sol pendant la transformation est parti** : il cachait la flaque et ses mains. Les filaments restent, et le noir revient quand elle boit un morceau.

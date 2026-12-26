@@ -68,6 +68,19 @@ func _run() -> void:
 	_check(loin > 0.0 and loin < 0.2, "sa main suit le rond (%.2f)" % loin)
 	_check(pire < 0.02, "et garde sa forme (%.3f)" % pire)
 
+	print("— Un long bras, vers ce qui est loin")
+	var long := BrasEncre.tendre(root, _ombre, 1.0, _ombre.global_position + Vector3(0.1, 0.2, 0.5))
+	long.part = 1.0
+	await _images(4)
+	var main_d := _os.find_bone("Hand_R")
+	var coude := (_os.global_transform * _os.get_bone_global_pose(_os.find_bone("Forearm_R"))).origin
+	var poignet := (_os.global_transform * _os.get_bone_global_pose(main_d)).origin
+	_check(absf(long.depart().distance_to(coude) - long.depart().distance_to(poignet)) < 0.003, "il part du milieu de son avant-bras")
+	_check(_os.get_bone_pose_scale(main_d).x < 0.1, "sa main s'y fond : pas de boule au milieu")
+	long.rentrer(0.1)
+	await _images(12)
+	_check(not is_instance_valid(long) and _os.get_bone_pose_scale(main_d).is_equal_approx(Vector3.ONE), "rentré, elle retrouve sa main")
+
 	print("— Elle sort")
 	_ombre.set_form(ShadowController.Form.HUMAN)
 	var t := 0

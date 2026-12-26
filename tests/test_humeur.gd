@@ -285,7 +285,7 @@ func _dans_une_cinematique(noir: Vector3) -> void:
 	_check(not bras._main.visible, "le bras commence rentré")
 	bras.aller(1.0, 0.3)
 	await _attendre(0.4)
-	_check(bras._main.visible and bras._main.global_position.distance_to(but) < 0.03 and bras.depart().distance_to(visage) < 0.1, "il part d'elle, sa main touche ce qu'elle vise")
+	_check(bras._main.visible and bras._main.global_position.distance_to(but) < 0.03 and bras.depart().distance_to(_ombre.global_position) < 0.1, "il part d'elle, sa main touche ce qu'elle vise")
 	bras.rentrer(0.2)
 	await _attendre(0.35)
 	_check(not is_instance_valid(bras), "et il rentre")

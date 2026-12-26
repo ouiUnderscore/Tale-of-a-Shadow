@@ -75,8 +75,13 @@ func rentrer(duree := 0.35) -> void:
 	aller(0.0, duree).tween_callback(queue_free)
 
 
+## Debout, de sa main ; en flaque, du milieu de son avant-bras : la rallonge le recouvre.
 func depart() -> Vector3:
-	return _os.global_transform * _os.get_bone_global_pose(_os.find_bone("Hand_L" if cote < 0.0 else "Hand_R")).origin
+	var c := "L" if cote < 0.0 else "R"
+	var main := _os.get_bone_global_pose(_os.find_bone("Hand_" + c)).origin
+	if ombre.form == ShadowController.Form.FLAT:
+		main = main.lerp(_os.get_bone_global_pose(_os.find_bone("Forearm_" + c)).origin, 0.5)
+	return _os.global_transform * main
 
 
 func _process(delta: float) -> void:
@@ -87,14 +92,29 @@ func _process(delta: float) -> void:
 	_maj(_t)
 
 
+## Sa main à elle se fond dans le bras qui la prolonge : sinon, une boule en son milieu.
+func _fondre_la_main(reste: float) -> void:
+	if is_instance_valid(_os) and is_instance_valid(ombre) and not le_sien and (reste >= 1.0 or ombre.form == ShadowController.Form.FLAT):
+		_os.set_bone_pose_scale(_os.find_bone("Hand_L" if cote < 0.0 else "Hand_R"), Vector3.ONE * maxf(reste, 0.05))
+
+
+func _exit_tree() -> void:
+	_fondre_la_main(1.0)
+
+
 func _maj(_quand: float) -> void:
 	_im.clear_surfaces()
 	_masse.visible = false
 	_main.visible = false
+	_fondre_la_main(1.0 - clampf(part * 5.0, 0.0, 1.0))
 	if ombre == null or part <= 0.01 or le_sien:
 		return
 	var a := depart()
 	_bras(a, a.lerp(cible, part), agite, gros.x, gros.y, true, serre, paume, arrivee, part_vers)
+	if ombre.form == ShadowController.Form.FLAT:      # le raccord, arrondi
+		_masse.visible = true
+		_masse.global_position = a
+		_masse.scale = Vector3.ONE * gros.x * 0.88
 	if index > 0.0:
 		for i in [0, 2]:
 			_doigts[i].rotation.x = lerpf(_doigts[i].rotation.x, 2.1, index)
