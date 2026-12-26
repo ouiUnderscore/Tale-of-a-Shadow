@@ -10,6 +10,8 @@ extends Node
 ## C'est la dernière des humeurs : la peur, un objet utile, une pièce qui demande
 ## quelque chose passent avant. La moindre touche l'arrête tout de suite. Ce n'est
 ## qu'une image : ni la lumière reçue, ni les collisions, ni la vitesse ne changent.
+##
+## Si l'on ne touche toujours à rien, la caméra s'approche d'elle (Approche).
 
 ## Combien de temps sans rien toucher avant la première (s), puis entre deux.
 const ATTENTE := 7.0
@@ -37,7 +39,7 @@ const YEUX_RIEURS := [{"courbe": 0.75, "haut": 0.22, "bas": 0.14, "rond": 0.4, "
 const FORMES := {
 	&"capuche": {"yeux": [{"haut": 0.3, "bas": 0.3, "rond": 0.6}, {"haut": 0.55, "bas": 0.4, "rond": 0.6}], "tete": Vector3(0.85, 1.0, 0.0)},
 	&"assise": {"yeux": [{"haut": 0.3, "bas": 0.24}, {"haut": 0.3, "bas": 0.24}], "tete": Vector3(0.85, 1.0, 0.0)},
-	&"ronds": {"yeux": [{"haut": 0.24, "bas": 0.34, "rond": 0.6}, {"haut": 0.24, "bas": 0.34, "rond": 0.6}], "tete": Vector3(0.92, 0.84, 0.14)},
+	&"ronds": {"yeux": [{"haut": 0.3, "bas": 0.34, "rond": 0.6, "pente": -0.42}, {"haut": 0.3, "bas": 0.34, "rond": 0.6, "pente": -0.42}], "tete": Vector3(0.92, 0.84, 0.14)},
 }
 
 ## La capuche tirée sur l'épaule et le bras qui la tient : au milieu du petit cercle,
@@ -68,6 +70,7 @@ const ASSOIT := [
 ]
 
 var ombre: ShadowController
+var approche := Approche.new()
 
 ## Sans rien toucher depuis (s), et quand vient la prochaine.
 var _rien := 0.0
@@ -92,6 +95,8 @@ var _encres: Array[MeshInstance3D] = []
 
 func _init() -> void:
 	name = &"Manies"
+	approche.manies = self
+	add_child(approche)
 
 
 ## Ce qu'elle fait en ce moment (`calme` : rien de spécial).
@@ -99,6 +104,11 @@ func nom() -> StringName:
 	if _fait != &"":
 		return _fait
 	return &"assise" if _assise else &"calme"
+
+
+## Sans rien toucher, et rien ne la préoccupe, depuis (s).
+func sans_rien() -> float:
+	return _rien
 
 
 ## Appelé par Humeur à chaque image ; `calme` : rien ne la préoccupe.
@@ -357,7 +367,7 @@ func _vivre_ronds(delta: float) -> void:
 	var fin := TRAIT
 	if cam:
 		# Au moins un pixel et demi d'une image de 1080 lignes.
-		var loin := cam.global_position.distance_to(ombre.global_position)
+		var loin := approche.distance if approche.part > 0.0 else cam.global_position.distance_to(ombre.global_position)
 		fin = clampf(1.5 * 2.0 * loin * tan(deg_to_rad(cam.fov) * 0.5) / 1080.0 / _taille(), TRAIT, TRAIT_LOIN)
 	for m in _encres:
 		var liste := PackedVector4Array()

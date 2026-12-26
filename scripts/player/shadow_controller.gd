@@ -755,6 +755,11 @@ func ressentir(quoi: StringName, duree := 3.0, cible := Vector3.INF) -> void:
 	humeur.montrer(quoi, duree, cible)
 
 
+## La caméra est venue la voir de près (Approche) : 0 non, 1 tout près.
+func vue_de_pres() -> float:
+	return humeur.manies.approche.part if humeur else 0.0
+
+
 ## La demi-largeur d'un œil de la flaque, à l'échelle 1 (m).
 func demi_oeil() -> float:
 	return _demi_oeil
@@ -1197,7 +1202,8 @@ func _update_halo() -> void:
 	if mat:
 		mat.set_shader_parameter(&"zone", _zone_glow)
 		mat.set_shader_parameter(&"danger", _agitation)
-		mat.set_shader_parameter(&"intensite", 0.28 * lerpf(1.0, 0.45, morph))
+		# De près, on n'a plus besoin d'elle comme repère.
+		mat.set_shader_parameter(&"intensite", 0.28 * lerpf(1.0, 0.45, morph) * (1.0 - lerpf(0.5, 1.0, morph) * vue_de_pres()))
 		mat.set_shader_parameter(&"face_camera", smoothstep(0.0, 1.0, _gather))
 
 

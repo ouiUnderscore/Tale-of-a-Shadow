@@ -319,9 +319,12 @@ Quand on ne touche à rien et que rien ne la préoccupe, elle s'occupe toute seu
 - **C'est la dernière des humeurs** : la peur, un objet utile à portée, une énigme, un dessin ou une cinématique passent avant. Près d'un objet utile, elle continue donc de le regarder.
 - **Ce n'est qu'une image** : même lumière reçue, mêmes collisions, même vitesse.
 - **Elle ne s'assoit pas dans un mur** : elle se tourne là où ses jambes ont la place ; sinon elle reste debout.
-- **À décider : la caméra.** Avec la caméra du jeu, à quatre ou cinq mètres, elle est trop petite pour qu'on lise bien ces gestes. Une maquette filmée hors du jeu montre la caméra qui s'approche lentement pendant la manie et repart à la première touche. Rien n'est changé dans le jeu.
+- **La caméra s'approche (26/12, à essayer).** De loin, elle est trop petite pour qu'on lise ces gestes. Après 15 s sans rien toucher, la caméra de la pièce avance lentement vers elle (4 s). Une touche, un vrai mouvement de souris, la peur, une énigme ou une cinématique : la pièce entière revient en une demi-seconde.
+	- Ce n'est qu'une image : pour le jeu, la caméra ne bouge pas. « Droite » reste à droite, les pièces et les cinématiques ne voient que le plan normal.
+	- Si un meuble la cache, la caméra ne vient pas : elle le traverserait.
+	- De près, le halo et le rond noir à ses pieds s'effacent.
 
-Le code : `scripts/ombre/manies.gd`, les ronds dans `shaders/ink_blob.gdshader`. Test : `tests/test_manies.gd`. Planche : `docs/screens/2026-12-25_ombre_manies.jpg`.
+Le code : `scripts/ombre/manies.gd`, `scripts/camera/approche.gd` (la caméra), les ronds dans `shaders/ink_blob.gdshader`. Test : `tests/test_manies.gd`. Planches : `docs/screens/2026-12-25_ombre_manies.jpg`, `docs/screens/2026-12-26_ombre_manies_camera.jpg`.
 
 ## La salle de bain refaite (23/12)
 Même scène (touche 3) : on part maintenant de l'étage, devant la chambre. Décor : `tools/blender/bain_refonte.py` ; jeu : `scripts/prototypes/bain_refonte.gd` ; vérifié par `tests/test_bain_refonte.gd`.

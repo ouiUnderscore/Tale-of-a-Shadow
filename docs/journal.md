@@ -1502,3 +1502,14 @@ Planche : `docs/screens/2026-12-25_ombre_cinematiques.jpg`.
 - Les gestes avaient été réglés en gros plan. Avec la vraie caméra du jeu, elle est toute petite : on les devine à peine. La question de la caméra est posée, avec une maquette filmée.
 
 Planche : `docs/screens/2026-12-25_ombre_manies.jpg`.
+
+## 26/12 : la caméra s'approche d'elle
+
+**La demande.** Avec la caméra du jeu, on devinait à peine ses petites manies. Après avoir vu une maquette : la caméra s'approche au bout de 15 s sans rien toucher.
+
+**Ce que l'IA avait mal fait en route.**
+- Premier essai en resserrant le champ, comme un zoom : le brouillard de la pièce passait devant elle, son corps devenait brun et transparent. La caméra avance maintenant pour de vrai.
+- La caméra traversait l'escalier de la cave pour aller la chercher derrière. Elle ne vient plus si un meuble la cache. Les murs du côté de la caméra, eux, ne sont pas dessinés : ils ne comptent pas.
+- Dans une prise, la caméra n'est pas venue : la souris avait bougé. Une souris qui tremble toute seule sur la table aurait suffi à la bloquer chez un joueur. Il faut maintenant un vrai mouvement.
+
+Planche : `docs/screens/2026-12-26_ombre_manies_camera.jpg`.
