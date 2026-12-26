@@ -48,7 +48,8 @@ export OMBRE_CASES="${OMBRE_CASES:-40}"
 [ -n "$TEMPS_REEL" ] && temps=() && export OMBRE_CASES=0
 for suite in "${suites[@]}"; do
 	while [ "$(jobs -rp | wc -l)" -ge "${JOBS:-1}" ]; do sleep 0.2; done
-	"$GODOT" --headless "${temps[@]}" --audio-driver Dummy --path . -s "res://$suite" \
+	# Un test qui plante en route ne se ferme pas tout seul : au bout de 5 minutes, on l'arrête.
+	timeout -k 5 "${DELAI:-300}" "$GODOT" --headless "${temps[@]}" --audio-driver Dummy --path . -s "res://$suite" \
 		>"$journaux/$(basename "$suite" .gd).log" 2>&1 &
 done
 wait
