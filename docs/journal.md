@@ -1572,3 +1572,38 @@ Capture : `docs/screens/2026-12-26_jardin_fin_tete.jpg`.
 **Ses oreilles dans ses dessins.** Dans ses bulles, l'ombre debout gardait son ancienne silhouette. Elle a maintenant sa grosse tête, ses deux oreilles, qui se couchent quand elle a mal, et son écharpe. L'IA avait d'abord dessiné une écharpe si fine qu'on aurait dit des moustaches, et un contour de brûlure qui lui coupait le ventre. Le plan de la bande-annonce qui montre ce dessin est refilmé.
 
 Capture : `docs/screens/2026-12-26_ombre_dessin_oreilles.jpg`.
+
+## 26/12 : la chambre, l'enfant et la séparation
+
+**La demande.** « J'aimerais bien que tu refasses l'enfant aussi, avec son cou bizarre, et aussi refaire l'animation de séparation, je trouve moins bien maintenant. » Et, juste avant, retourner un petit coup sur la chambre, en commençant par la fenêtre. Deux choix faits sur propositions : l'enfant en « pyjama à oreilles », et la séparation « elle le retient ».
+
+**Ce qui est fait.**
+- **L'enfant** est refait à partir du corps de l'ombre : même taille, mêmes oreilles, pyjama de renard, écharpe rouge. Le cou est couvert.
+- **La séparation.** L'ombre au mur ouvre les yeux ; la tempête soulève l'enfant ; elle saute, lui prend la main, s'étire pour le garder ; il part en poussière et elle regarde ses mains vides. Avant, elle était arrachée de lui par des filaments et subissait la scène.
+- **La fenêtre** garde en jeu la nuit du menu, avec sa pluie et sa lune. Elle devenait un aplat bleu.
+
+**Ce que l'IA a mal fait en route.**
+- L'ombre au mur, qui devait dire « c'est la sienne », n'avait pas d'oreilles : la lampe était trop basse. Son cône est élargi pendant la scène.
+- Un œil de l'ombre s'ouvrait derrière un dessin encadré.
+- La couverture posée sur l'enfant était pleine de taches noires.
+- À la fin de la scène, une boule noire remplaçait la flaque. Ce défaut existait avant, personne ne l'avait signalé. La première correction de l'IA aurait empêché le joueur de bouger ; elle l'a vu en relisant, et un test le vérifie maintenant.
+
+**Deuxième passage, le même jour.** « Le bras qui dépasse de la couverture est un peu buggé, mais ça rend bien ; pour la séparation, j'aimerais un truc plus impressionnant. » Choix fait sur proposition : « la tempête, puis la coupure ». Toute la pièce décolle ; un lien d'encre relie ses pieds à ceux de son ombre ; le temps s'arrête, puis l'éclair tranche le lien, en noir et blanc. Ses deux mains dorment maintenant sous la couverture.
+
+Ce que les images ont fait corriger à l'IA :
+- Les livres restaient sur l'étagère, à cause d'une erreur que le test ne voyait pas. Il compte maintenant ce qui vole.
+- Les ombres des objets couvraient celle de l'enfant au moment où elle ouvre les yeux.
+- Des livres passaient devant son visage à l'instant de la coupure, et le noir et blanc était si clair que l'enfant se perdait dans le mur.
+
+**Troisième passage, le même jour.** « Ça déborde encore un peu au niveau de l'épaule ; quand elle commence à brûler, on voit le mur de derrière qui n'existe pas ; il faut qu'on comprenne plus que c'est la lumière qui la brûle. »
+
+Ce que l'IA avait mal fait :
+- À l'épaule, c'était le nœud de l'écharpe rouge qui traversait la couverture. Le test disait que rien ne dépassait, mais il ne regardait pas l'épaule. Il mesure maintenant tout le pyjama.
+- Elle brûlait dans le noir : le rayon de l'éclair tombait à 2,60 m d'elle. Personne ne pouvait comprendre, et l'IA ne l'avait jamais mesuré.
+- La caméra regardait du côté sans mur.
+
+La correction : la lampe baisse, un rayon entre par la fenêtre, sa main y brûle d'abord, elle toute ensuite, et elle cesse de brûler dès qu'elle en sort.
+
+**Pas vérifié.** Les sons, qui sont ceux d'avant recalés sur les nouveaux gestes, n'ont pas été réécoutés.
+
+Planches : `docs/screens/2026-12-26_chambre_separation.jpg`, `docs/screens/2026-12-26_chambre_brulure.jpg`. Captures : `docs/screens/2026-12-26_chambre_enfant.jpg`, `docs/screens/2026-12-26_chambre_fenetre.jpg`.

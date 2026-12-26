@@ -8,8 +8,8 @@ extends RefCounted
 ## d'une partie neuve : la sauvegarde n'est relue que par reprendre()
 ## (« Continuer », dans MenuTitre).
 ##
-## Les morceaux de soi : au prologue, chaque filament qui casse arrache une
-## goutte de l'ombre. La récupérer rend un pouvoir naturel d'ombre (monter
+## Les morceaux de soi : au prologue, quand l'enfant lui échappe, la tempête
+## arrache des gouttes de l'ombre. En récupérer une rend un pouvoir naturel d'ombre (monter
 ## sur les murs, s'étirer...) et un peu de la taille perdue (qui ne revient
 ## qu'une fois sortie de la maison : voir MAISON).
 

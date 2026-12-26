@@ -1,6 +1,6 @@
 # Où on en est, ce qui reste à faire
 
-Mis à jour le 23 décembre 2026, branche `feat-monde`.
+Mis à jour le 26 décembre 2026, branche `feat-monde`.
 
 ## Refonte du level design (23/12)
 Le parcours de la maison est repris de zéro (`docs/refonte_maison.md`), et **les nouvelles pièces sont dans le jeu** : chambre → maison refaite (étage, hall, salle de bain) → tuyau → cuisine → maison refaite (cave, salon, hall) → jardin. F5 joue ce parcours d'un bout à l'autre.
@@ -19,6 +19,7 @@ Le parcours de la maison est repris de zéro (`docs/refonte_maison.md`), et **le
 - [ ] Les robots qui cassent le jeu (`tools/tests/LISEZMOI.md`) : la gruge, le relou et moufles jouent le hall, le salon, la cuisine et le jardin. Les raccourcis du jardin sont fermés (à essayer). L'insomnie a tourné une heure sans rien casser.
 - [ ] Une ombre plus expressive (25/12), dans cet ordre : six humeurs dans toutes les pièces, avec la tête qui sort de la flaque (faites, à essayer) ; une réaction d'une à trois secondes et demie dans les huit grandes cinématiques (lampe, porte d'entrée, eau qui descend, buée, morceau, lampe de la cave, antenne, fin : faites, à essayer) ; ses petites manies quand on ne touche à rien (capuche, assise, ronds dans la flaque : faites, à essayer). La caméra s'approche après 15 s sans rien toucher (26/12, à essayer). Son nouveau corps, son écharpe et sa démarche (26/12, essayés). Elle sort de sa flaque en se hissant avec les mains, et sa tête de flaque est la même créature (26/12, à essayer). Détail dans `docs/refonte_maison.md`.
 - [ ] Retours de l'audit vidéo du 24/12, dans cet ordre : le hall plus lisible (fait, à essayer) ; un dessin de la flaque qui coule dans la bonde et ressort au robinet (fait, à essayer) ; moins de halo au frigo (fait, à essayer) ; faire jouer quelqu'un qui n'a jamais vu le jeu ; le jardin (énigme et décor faits, à essayer) ; la fin (le corps en poussière file vers l'œil : fait, à essayer) ; les fenêtres (toutes faites, à essayer ; salon : le vrai jardin en trois plans ; palier fait : la forêt et l'œil de la tempête ; porte d'entrée faite : un verre martelé ; fenêtre de toit vue, rien à faire ; soupirail : la lampe du perron s'y voit) ; la cave, le vélo.
+- [ ] La chambre (26/12) : la fenêtre garde sa nuit de pluie en jeu, l'enfant est refait en pyjama à oreilles, et la séparation aussi : toute la pièce vole, l'ombre lui prend la main, le temps s'arrête et l'éclair tranche le lien ; puis la lumière de la fenêtre brûle sa main, et elle toute (faits, à essayer, avec le son). Choisir à l'écoute un bruit pour la coupure (pour l'instant, le tonnerre et la séparation). Ensuite : refilmer les plans de la chambre dans la bande-annonce (le prologue dure environ 11 s de plus) ; proposer quelque chose pour le mur droit, vide et sombre, et pour mieux la voir sur le bureau ; peut-être donner des oreilles à l'enfant de poussière, à la fin du jardin.
 
 Tout ce qui suit décrit l'ancien parcours, sauf la chambre et le jardin.
 

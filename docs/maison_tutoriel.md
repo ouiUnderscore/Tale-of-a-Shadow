@@ -29,7 +29,7 @@ Chaque point est marqué **décidé** ou **à valider**.
 
 ### L'objectif principal : rejoindre son corps
 
-**Décidé.** Le prologue montre la tempête qui arrache l'ombre de l'enfant, puis réduit le corps en poussière aspirée par la fenêtre, vers la tempête : c'est ce qui donne le but. **L'œil de la tempête reste ambigu** (décidé le 17/12) : monstre, ou phare ? On ne le dit pas ; le tableau du phare, au salon, nourrit le doute. La cinématique, en sortant de la chambre, montre l'œil et la sortie, pas le corps.
+**Décidé.** Le prologue montre la tempête qui emporte l'enfant endormi ; son ombre lui saisit la main, mais l'éclair tranche le lien entre eux et il part en poussière par la fenêtre, vers la tempête : c'est ce qui donne le but. **L'œil de la tempête reste ambigu** (décidé le 17/12) : monstre, ou phare ? On ne le dit pas ; le tableau du phare, au salon, nourrit le doute. La cinématique, en sortant de la chambre, montre l'œil et la sortie, pas le corps.
 
 **La cinématique** (déroulé proposé) :
 1. L'ombre sort sur le palier. Une grande fenêtre donne sur le jardin et la forêt.
@@ -212,8 +212,8 @@ L'aller-retour est voulu : on revoit les pièces avec un nouvel œil, et la mais
 
 **Décidé (17/12)**, après relecture d'un storyboard écrit avec ChatGPT. Pour chaque étape : ce que le joueur voit, ce qu'il comprend, ce qui le pousse à la suite. Le détail de chaque pièce est plus bas (« Pièce par pièce »).
 
-**0. Prologue : la séparation** *(en pause)*
-- *Voit :* l'enfant dort, l'orage ; dans la tempête, une forme qui ressemble à un œil. Un éclair arrache l'ombre ; le corps se défait en poussière blanche, aspirée par la fenêtre vers la tempête. L'ombre, petite créature encapuchonnée aux yeux lumineux, trouve le lit vide ; un second éclair la brûle et la fait rétrécir ; elle se réfugie sous la chaise.
+**0. Prologue : la séparation** *(refaite le 26/12, à essayer ; détail dans `docs/refonte_maison.md`)*
+- *Voit :* l'enfant dort, l'orage ; dans la tempête, une forme qui ressemble à un œil. Au mur, son ombre ouvre les yeux. La tempête entre dans la pièce, tout vole, l'enfant est soulevé ; l'ombre s'arrache du mur et lui prend la main. L'éclair tranche le lien entre eux : il part en poussière entre ses doigts, vers la fenêtre, et chaque chose retombe à sa place. Elle regarde ses mains vides ; un second éclair la brûle et la fait rétrécir ; elle se réfugie sous la chaise.
 - *Comprend :* elle a perdu son corps, parti là-bas, dehors. La lumière fait mal.
 - *Suite :* le contrôle lui est rendu, sous la chaise.
 

@@ -357,6 +357,33 @@ Avant, son corps grandissait d'un coup au milieu de la flaque, et la tête qui e
 
 Le code : `scripts/ombre/plongee.gd` (la profondeur et les gestes), `shaders/surface_encre.gdshaderinc` (la surface de l'encre), `scripts/ombre/tete_flaque.gd` (quand la tête se lève), `scripts/player/spirit_animator.gd` (les mains). Test : `tests/test_plongee.gd`. Planche : `docs/screens/2026-12-26_ombre_sortie_flaque.jpg`.
 
+## L'enfant, la séparation et la fenêtre de la chambre (26/12, à essayer)
+
+**L'enfant.** Il dort dans un pyjama de renard, capuche sur la tête, une oreille pliée, une écharpe rouge au cou. Il a la taille et la silhouette de son ombre : on comprend d'un coup d'œil qu'elle est à lui. La capuche et l'écharpe couvrent le cou, qui se tordait.
+
+**La séparation : la tempête, puis la coupure.**
+1. Il dort, bordé. Un éclair : la tempête entre dans la pièce. Livres, jouets, cadres et oreiller décollent et tournent, les rideaux se gonflent, et lui s'élève, toujours endormi. Ses pieds restent reliés à son ombre par deux fils d'encre.
+2. Au mur, l'ombre ouvre les yeux.
+3. Il est emporté. Elle, collée au mur, s'étire comme un élastique, s'en arrache, saute et lui prend la main. Ses bras s'allongent, ses pieds glissent sur le lit, le lien se tend.
+4. Tout s'arrête une seconde : plus un bruit, les objets restent en l'air. Elle le regarde.
+5. L'éclair tranche le lien, en noir et blanc. C'est ce qui les sépare.
+6. Le temps repart : il part en poussière, la main en dernier. Des gouttes d'encre lui sont arrachées : ce sont les morceaux d'elle qu'on retrouve ensuite.
+7. Elle tombe, et chaque chose retombe à sa place : il ne manque que lui. Elle regarde ses mains vides, puis la fenêtre.
+8. **La lumière la brûle.** La lampe a baissé, il fait presque noir. Un éclair au loin : son rayon entre par la fenêtre et passe à côté d'elle. Elle tend la main vers la fenêtre, par où il est parti : sa main, dans le rayon, brûle ; elle la retire et la regarde fumer. Un second éclair la prend toute, en pleine figure. Elle rétrécit, court hors de la tache de lumière et ne brûle plus. Elle se fond en flaque sous la chaise.
+
+- **Ce qui vole, ce sont des copies** : les vrais objets sont cachés sur place, avec leurs collisions. La pièce rendue au joueur est exactement celle d'avant, même si l'on passe la scène en plein milieu.
+- **Rien ne passe devant eux** : le tourbillon s'ouvre autour de ce que la caméra regarde. Dans les plans rapprochés, les objets ne font pas d'ombre, pour qu'on lise la sienne sur le mur.
+- **Elle ne brûle que dans la lumière.** Avant, l'éclair tombait sous la fenêtre et elle brûlait à 2,60 m de là, dans le noir : on ne pouvait pas comprendre. Maintenant le rayon l'atteint pour de vrai, avec sa tache au sol, et la braise n'apparaît que sur ce qu'il touche (`_au_jour`). Rien n'est minuté. C'est la règle du jeu, montrée avant qu'on joue.
+- **La caméra reste du côté ouvert de la pièce.** Deux plans regardaient dans l'autre sens et montraient le vide à la place du mur que le jeu ne montre jamais. Le test vérifie tous les plans.
+- **Un seul éclat à la coupure**, sans clignotement.
+- **La couverture** épouse son corps, les deux mains dessous, remonte jusqu'à la capuche et retombe quand il s'envole. Couché, son écharpe est rentrée : son nœud traversait le tissu à l'épaule.
+- **Pendant la scène seulement**, le cône de la lampe de chevet est plus large et la chaise ne fait pas d'ombre : sans cela, l'ombre au mur n'aurait pas d'oreilles. Tout est remis avant qu'on joue.
+- **Environ 11 s de plus** que l'ancienne scène. On peut toujours la passer.
+
+**La fenêtre.** En jeu, elle devenait un aplat bleu. Elle garde maintenant la nuit du menu : la lune, les nuages, la pluie sur le verre. La lumière au sol n'a pas changé.
+
+Le code : `blender/build_enfant.py` (le modèle), `scripts/levels/enfant.gd` (ses poses), `scripts/levels/prologue_eclair.gd` (la scène), `shaders/dissolution_enfant.gdshader` (la poussière), `shaders/rideau_vent.gdshader` (les rideaux), `shaders/coupure.gdshader` (la coupure), `shaders/brulure.gdshader` (la braise), `shaders/rayon.gdshader` (le rayon dans l'air). Test : `tests/test_prologue.gd`. L'ancien enfant reste, caché, dans `chambre.glb`.
+
 ## La salle de bain refaite (23/12)
 Même scène (touche 3) : on part maintenant de l'étage, devant la chambre. Décor : `tools/blender/bain_refonte.py` ; jeu : `scripts/prototypes/bain_refonte.gd` ; vérifié par `tests/test_bain_refonte.gd`.
 
@@ -550,7 +577,7 @@ Dessinée et calculée par `tools/plans/carte_maison.py`, avec la formule du cap
 
 ## Le parcours
 
-1. **Prologue, chambre** : inchangés.
+1. **Prologue, chambre** : même jeu ; la séparation, l'enfant et la fenêtre sont refaits le 26/12 (voir plus haut).
 2. **Hall, premier passage** : la porte d'entrée et ses obstacles. Le câble du perron passe sous la porte de la cave, verrouillée de l'autre côté. Quand on a vu les deux portes, l'eau descend l'escalier et passe dessous.
 3. **Salle de bain** : on remonte la fuite jusqu'à elle. La douche, la buée, puis la bonde.
 4. **Tuyau puis robinet**, d'un seul tenant : on jaillit dans la cuisine.

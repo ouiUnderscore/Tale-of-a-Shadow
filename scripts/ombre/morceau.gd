@@ -1,7 +1,7 @@
 class_name Morceau
 extends CharacterBody3D
-## Morceau de soi : une goutte de l'ombre, arrachée au prologue quand un
-## filament a cassé. Elle vit, elle a peur, et elle ne sait pas qu'elle est à
+## Morceau de soi : une goutte de l'ombre, arrachée au prologue quand la
+## tempête lui a pris l'enfant. Elle vit, elle a peur, et elle ne sait pas qu'elle est à
 ## nous.
 ##
 ## - Piégée : dans la lumière, elle tremble sur place (elle ne brûle pas, mais

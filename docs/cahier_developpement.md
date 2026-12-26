@@ -124,7 +124,7 @@ Les touches se changent dans Réglages, onglet Touches.
 
 | Partie | Contenu | État |
 |---|---|---|
-| **Prologue** | l'orage, l'ombre arrachée, le lit vide | en pause |
+| **Prologue** | l'orage, l'ombre qui retient l'enfant, l'éclair qui les sépare | refait le 26/12, à essayer |
 | **Chapitre 1 : la maison** | sept pièces ; démo et tutoriel, environ 15 minutes (18 au plus) | pièces construites, pas encore jouable d'un bout à l'autre |
 | **Chapitre 2 : la forêt** | sous l'œil calme de la tempête ; l'ombre grandit, nouveaux pouvoirs | en conception (Émilie) |
 | **Ensuite** | vers l'œil de la tempête | à écrire |
@@ -141,11 +141,11 @@ On repasse trois fois par le hall, et chaque fois il a changé. Le but naît de 
 
 ### 4.1 L'histoire
 
-Une nuit d'orage, un éclair arrache l'ombre d'un enfant. Son corps se défait en poussière et part, par la fenêtre, vers la tempête, où luit une forme qui ressemble à un œil. L'ombre reste seule et doit traverser la maison endormie, puis la forêt, pour rejoindre son corps.
+Une nuit d'orage, un éclair réveille l'ombre d'un enfant endormi. La tempête le soulève ; l'ombre saute du mur et lui prend la main, mais l'éclair tranche le lien qui les unit : il se défait en poussière et part, par la fenêtre, vers la tempête, où luit une forme qui ressemble à un œil. L'ombre reste seule et doit traverser la maison endormie, puis la forêt, pour rejoindre son corps.
 
 **L'œil reste ambigu** : monstre ou phare ? On ne le dit jamais. Il se voit par les fenêtres et rappelle le but sans rien afficher ; un tableau de phare, au salon, nourrit le doute.
 
-Cette histoire explique pourquoi la lumière est à la fois l'ennemie et l'outil de l'ombre : c'est une lumière, l'éclair, qui l'a arrachée.
+Cette histoire explique pourquoi la lumière est à la fois l'ennemie et l'outil de l'ombre : c'est une lumière, l'éclair, qui l'a séparée de son corps.
 
 **Les pistes laissées de côté :** l'accident (explosion, machine) ; le corps endormi dans un château ; l'ombre oubliée par son corps. **Question de fond, ouverte :** à la fin, l'ombre veut-elle vraiment retrouver son corps ?
 

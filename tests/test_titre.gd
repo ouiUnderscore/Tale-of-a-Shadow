@@ -28,7 +28,7 @@ func _run() -> void:
 	_check((liste.get_child(0) as Button).has_focus(), "« Jouer » est choisi d'avance")
 	var prologue := _niveau.get_node("Prologue") as PrologueEclair
 	var ombre := _niveau.get_node("Shadow") as ShadowController
-	var enfant := _niveau.find_child("SET_Lit_Enfant", true, false) as Node3D
+	var enfant := prologue.get_node("Enfant") as Node3D
 	_check(prologue.attend and enfant.visible and not ombre.visible and not ombre.is_physics_processing(), "derrière : l'enfant dort, l'ombre n'est pas là")
 	_check(not (_niveau.get_node("Hud") as CanvasLayer).visible, "le HUD est caché")
 
