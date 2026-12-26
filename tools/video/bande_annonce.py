@@ -18,6 +18,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MORCEAUX = os.path.join(REPO, "docs", "video", "morceaux")
+PRISES = os.path.join(REPO, "docs", "video", "prises")
 SONS = os.path.join(REPO, "assets", "audio")
 POLICE = os.path.join(REPO, "assets", "polices", "LoveYaLikeASister.ttf")
 FF = imageio_ffmpeg.get_ffmpeg_exe()
@@ -94,7 +95,8 @@ def feuilles(nom):
 def dessin(nom, duree, fond, sortie, copies):
     """Un dessin de l'ombre, qui claque sur l'image floue de ce qui va suivre."""
     source, instant = fond
-    brut = subprocess.run([FF, "-v", "error", "-ss", str(instant), "-i", copies[source], "-frames:v", "1", "-vf", f"scale={L}:{H}",
+    ou = ["-i", os.path.join(PRISES, instant, "0000.jpg")] if source == "prise" else ["-ss", str(instant), "-i", copies[source]]
+    brut = subprocess.run([FF, "-v", "error", *ou, "-frames:v", "1", "-vf", f"scale={L}:{H}",
                            "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
     flou = Image.frombytes("RGB", (L, H), brut).filter(ImageFilter.GaussianBlur(14)).point(lambda v: int(v * 0.42))
     etats = feuilles(nom)
@@ -161,7 +163,10 @@ def fabriquer(k, plan, dossier, copies):
         dessin(debut, duree, o["fond"], sortie, copies)
         return None
     v = o.get("vite", 1.0)
-    ff("-ss", debut, "-t", duree * v + 0.2, "-i", copies[source], "-vf", f"setpts=(PTS-STARTPTS)/{v},fps={IPS}," + filtre(duree, o), *code)
+    if o.get("prise"):        # les JPG ont une autre échelle de noirs ; si le plan est plus long, la dernière image tient
+        ff("-framerate", IPS, "-i", os.path.join(PRISES, o["prise"], "%04d.jpg"), "-vf", "scale=in_range=full:out_range=limited,format=yuv420p,tpad=stop_mode=clone:stop=30," + filtre(duree, o), *code)
+    else:
+        ff("-ss", debut, "-t", duree * v + 0.2, "-i", copies[source], "-vf", f"setpts=(PTS-STARTPTS)/{v},fps={IPS}," + filtre(duree, o), *code)
     if o.get("son"):
         son = os.path.join(dossier, f"{k:03d}.wav")
         ff("-ss", debut, "-t", duree, "-i", copies[source], "-vn", "-ac", 2, "-ar", SR, son)

@@ -1551,3 +1551,20 @@ Planches : `docs/screens/2026-12-26_ombre_creature_essai.jpg`, `docs/screens/202
 - À la porte d'entrée et à la fin du jardin, vus de dos, les longs bras semblaient sortir de ses oreilles, et sa vraie main faisait une boule en leur milieu. Ils partent maintenant de l'avant-bras, à côté de la tête. En fondant la main, l'IA avait d'abord laissé un trou au milieu du bras.
 
 Planche : `docs/screens/2026-12-26_ombre_sortie_flaque.jpg`.
+
+## 26/12 : la bande-annonce avec la nouvelle ombre
+
+**La demande.** « Refilme les plans de la bande-annonce, un par un » : même montage, même musique, mêmes sons, mais avec son nouveau corps.
+
+**Ce qui est fait.** Seize plans refilmés. Le pilote rejoue la pièce, et seules les images du plan sont calculées, sur la carte logicielle de Windows, avec une pause entre deux prises. Les touches affichées à l'écran sont masquées. Quatre bruits sont recalés sur les nouveaux gestes (le frigo qui cède, le plongeon, la feuille qui change, le corps qui se défait).
+
+**Ce que le tournage a montré.**
+- À la toute fin, sa tête ne sortait pas de la flaque : on passe le portillon en s'étirant, et elle restait étirée pendant la scène. On ne voyait que deux yeux et deux bras. La photo de l'IA partait d'une flaque au repos, elle ne pouvait pas le voir. Corrigé, avec un test qui échoue sans la correction.
+- La fenêtre de la chambre devenait une mosaïque de carrés sur la carte logicielle. Une case sans goutte de pluie divisait par zéro, et chaque carte graphique répond à sa façon : un joueur aurait pu le voir. Corrigé dans les trois vitres, sans changer leur dessin.
+
+**Ce que l'IA avait mal fait en route.**
+- Sa première explication de la mosaïque était fausse. Une image refaite l'a montré, et ce changement a été retiré.
+- Depuis ce matin, elle filmait beaucoup trop lentement : Godot redessinait toute la pièce à chaque pas, même quand on lui demandait de ne pas dessiner. Un pas coûte maintenant 4 millisecondes au lieu de 760.
+- Au premier montage, les bandes noires viraient au gris après le premier plan refilmé.
+
+Capture : `docs/screens/2026-12-26_jardin_fin_tete.jpg`.

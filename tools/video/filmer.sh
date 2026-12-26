@@ -4,6 +4,7 @@
 # Morceaux, dans l'ordre : chambre, etage, cuisine, cave (jusqu'au jardin), jardin.
 # Puis : python tools/video/assembler.py docs/video/ma_video.mp4
 #    et : python tools/video/bande_annonce.py docs/video/ma_bande_annonce.mp4
+# Un seul plan, sans la vraie carte graphique : tools/video/prise.ps1.
 #
 # Un seul Godot à la fois, petite fenêtre hors de l'écran.
 set -u
