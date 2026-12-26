@@ -311,8 +311,8 @@ Quand on ne touche à rien et que rien ne la préoccupe, elle s'occupe toute seu
 
 | Forme | Quand | Ce qu'elle fait |
 |---|---|---|
-| Debout | après 7 s | elle tire la pointe de sa capuche sur le côté, la fait tourner entre ses doigts, la lâche : la capuche rebondit, elle rit |
-| Debout | 6 s plus tard | elle s'assoit par terre, les jambes devant elle, et remue les pieds ; elle y reste, et rejoue parfois avec sa capuche |
+| Debout | après 7 s | elle attrape la pointe pliée de son oreille, la fait tourner entre ses doigts, la lâche : l'oreille rebondit, elle rit |
+| Debout | 6 s plus tard | elle s'assoit par terre, les jambes devant elle, et remue les pieds ; elle y reste, et rejoue parfois avec son oreille |
 | En flaque | après 7 s, puis toutes les 6 s | elle fait des ronds du bout du doigt à la surface de sa flaque, puis nous regarde |
 
 - **La moindre touche l'arrête tout de suite** : elle ne ralentit jamais le joueur.
@@ -325,6 +325,25 @@ Quand on ne touche à rien et que rien ne la préoccupe, elle s'occupe toute seu
 	- De près, le halo et le rond noir à ses pieds s'effacent.
 
 Le code : `scripts/ombre/manies.gd`, `scripts/camera/approche.gd` (la caméra), les ronds dans `shaders/ink_blob.gdshader`. Test : `tests/test_manies.gd`. Planches : `docs/screens/2026-12-25_ombre_manies.jpg`, `docs/screens/2026-12-26_ombre_manies_camera.jpg`.
+
+### Son corps et sa démarche (26/12, à essayer)
+
+La forme debout paraissait en dessous du reste. Choix fait parmi trois créatures dessinées : « la capuche à oreilles », avec une écharpe en lambeaux couleur d'encre : une écharpe rouge lui ferait perdre son côté ombre.
+
+- **Le corps.** Une petite créature encapuchonnée : deux pointes d'oreilles, dont une pliée, de grands yeux ronds, des pattes à la place des pieds, trois doigts courts. Un peu animale, sans museau ni queue.
+- **L'écharpe.** Deux bandes d'encre déchirées, nouées au cou. Elles flottent au vent quand elle ne bouge pas, et volent derrière elle quand elle court. Elles restent assez sombres pour qu'elle soit toujours une ombre.
+- **La marche et la course.** La patte posée ne glisse plus sur le sol. Le pas s'allonge avec la vitesse, au lieu de s'accélérer. Elle se penche en courant, les bras en arrière ; elle dérape à l'arrêt.
+- **Le saut.** Elle s'étire en montant, bat des bras en retombant et s'écrase un peu en touchant le sol.
+- **Les oreilles** suivent le mouvement et disent l'humeur : couchées quand elle a peur, dressées quand elle est curieuse, tombantes quand elle est triste. De temps en temps, l'une tressaille.
+- **Ce n'est qu'une image.** Même taille, même vitesse, mêmes sauts, même lumière reçue, mêmes énigmes.
+- **Au frigo**, ses bras sont plus courts : elle tient la poignée 3 cm plus bas et s'en approche davantage. Pour s'éponger le front, son bras s'étire.
+- **Dans le prologue**, c'est le même corps : la tempête tire l'écharpe, et l'éclair la fait rougeoyer avec elle.
+
+Le code : `blender/build_shadow_creature.py` (le modèle), `scripts/player/spirit_animator.gd` (les gestes), `scripts/ombre/demarche.gd` (les pas), `scripts/ombre/echarpe_ombre.gd` et `shaders/echarpe.gdshader` (l'écharpe). Test : `tests/test_corps.gd`. Planches : `docs/screens/2026-12-26_ombre_creature_essai.jpg` (les trois pistes), `docs/screens/2026-12-26_ombre_creature.jpg`.
+
+L'ancien modèle (`shadow_spirit.glb`) est gardé, mais ne sert plus.
+
+Reste à faire : la sortie de la flaque (la capuche d'abord, puis elle se hisse avec les mains), et la même capuche à deux pointes pour la tête de la flaque.
 
 ## La salle de bain refaite (23/12)
 Même scène (touche 3) : on part maintenant de l'étage, devant la chambre. Décor : `tools/blender/bain_refonte.py` ; jeu : `scripts/prototypes/bain_refonte.gd` ; vérifié par `tests/test_bain_refonte.gd`.

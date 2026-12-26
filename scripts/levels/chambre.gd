@@ -87,10 +87,10 @@ var _cable: Node3D
 const SE_CACHE := {
 	"duree": 2.95,
 	"cles": [
-		{"t": 0.0, "lean": 0.1, "bas": -0.06, "tremble": 0.5, "ferme": 1.0, "Spine": Vector3(-0.12, 0, 0), "Head": Vector3(-0.22, 0, 0),
+		{"t": 0.0, "lean": 0.1, "bas": -0.06, "Ear_1_": Vector3(1.0, 0, -0.75), "tremble": 0.5, "ferme": 1.0, "Spine": Vector3(-0.12, 0, 0), "Head": Vector3(-0.22, 0, 0),
 			"UpperArm_": Vector3(1.05, 0, 0.08), "Forearm_": Vector3(1.6, 0, -0.8), "Hand_": Vector3(0.15, 0, 0),
 			"Thigh_": Vector3(0.45, 0, -0.06), "Shin_": Vector3(-0.8, 0, 0), "Foot_": Vector3(0.3, 0, 0)},
-		{"t": 1, "lean": 0.1, "bas": -0.06, "tremble": 0.4, "ferme": 1.0, "Spine": Vector3(-0.12, 0, 0), "Head": Vector3(-0.22, 0, 0),
+		{"t": 1, "lean": 0.1, "bas": -0.06, "Ear_1_": Vector3(1.0, 0, -0.75), "tremble": 0.4, "ferme": 1.0, "Spine": Vector3(-0.12, 0, 0), "Head": Vector3(-0.22, 0, 0),
 			"UpperArm_": Vector3(1.05, 0, 0.08), "Forearm_": Vector3(1.6, 0, -0.8), "Hand_": Vector3(0.15, 0, 0),
 			"Thigh_": Vector3(0.45, 0, -0.06), "Shin_": Vector3(-0.8, 0, 0), "Foot_": Vector3(0.3, 0, 0)},
 		# Un œil, entre les doigts.

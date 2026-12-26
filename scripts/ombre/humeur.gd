@@ -19,42 +19,44 @@ extends Node
 signal changee(nom: StringName)
 
 const YEUX := ["large", "haut", "bas", "courbe", "pente", "rond"]
-const OEIL := {"large": 1.0, "haut": 0.38, "bas": 0.2, "courbe": 0.0, "pente": 0.06, "rond": 0.68}
+## Au repos : deux grands ovales tranquilles.
+const OEIL := {"large": 0.72, "haut": 0.64, "bas": 0.62, "courbe": 0.0, "pente": 0.0, "rond": 0.5}
 
 ## yeux : [gauche, droit], ce qui change d'un œil au repos (OEIL).
-## corps : la pose debout, comme les clés de spirit_animator.gd.
+## corps : la pose debout, comme les clés de spirit_animator.gd (« Ear_ » : ses oreilles,
+## z < 0 vers le dehors, x > 0 vers l'arrière).
 ## tete : la tête hors de la flaque [hauteur, largeur, penchée].
 const HUMEURS := {
 	&"calme": {"yeux": [{}, {}], "corps": {}, "tete": Vector3(0.85, 1.0, 0.0)},
 	&"curieuse": {
-		"yeux": [{"haut": 0.85, "bas": 0.6, "rond": 0.6}, {"haut": 0.5, "bas": 0.3}],
-		"corps": {"lean": -0.16, "Head": Vector3(0.1, 0, 0.42),
+		"yeux": [{"haut": 0.9, "bas": 0.75, "large": 0.86}, {"haut": 0.6, "bas": 0.5}],
+		"corps": {"lean": -0.16, "Head": Vector3(0.1, 0, 0.42), "dresse": 1.0, "Ear_1_": Vector3(-0.35, 0, 0.18),
 			"UpperArm_R": Vector3(0.95, 0, -0.25), "Forearm_R": Vector3(1.9, 0, 0),
 			"UpperArm_L": Vector3(-0.2, 0, -0.15), "Forearm_L": Vector3(0.3, 0, 0),
 			"Thigh_L": Vector3(0.25, 0, 0), "Shin_L": Vector3(-0.3, 0, 0)},
 		"tete": Vector3(1.25, 0.9, 0.32)},
 	&"peur": {
 		"yeux": [{"haut": 0.9, "bas": 0.9, "large": 0.7, "rond": 0.5}, {"haut": 0.9, "bas": 0.9, "large": 0.7, "rond": 0.5}],
-		"corps": {"lean": 0.16, "bas": -0.07, "Spine": Vector3(-0.1, 0, 0),
+		"corps": {"lean": 0.16, "bas": -0.07, "Spine": Vector3(-0.1, 0, 0), "Ear_1_": Vector3(1.0, 0, -0.75), "Ear_2_": Vector3(0.5, 0, 0),
 			"UpperArm_": Vector3(1.2, 0, -0.2), "Forearm_": Vector3(2.1, 0, 0), "Hand_": Vector3(0.3, 0, 0),
 			"Thigh_": Vector3(0.5, 0, -0.08), "Shin_": Vector3(-0.9, 0, 0), "Foot_": Vector3(0.3, 0, 0)},
 		"tete": Vector3(0.62, 1.12, 0.0)},
 	&"contente": {
-		"yeux": [{"courbe": 0.75, "haut": 0.22, "bas": 0.14, "rond": 0.4, "pente": 0.0}, {"courbe": 0.75, "haut": 0.22, "bas": 0.14, "rond": 0.4, "pente": 0.0}],
-		"corps": {"lean": 0.06, "Head": Vector3(0.12, 0, 0.12),
+		"yeux": [{"large": 1.0, "courbe": 0.75, "haut": 0.22, "bas": 0.14, "rond": 0.4, "pente": 0.0}, {"large": 1.0, "courbe": 0.75, "haut": 0.22, "bas": 0.14, "rond": 0.4, "pente": 0.0}],
+		"corps": {"lean": 0.06, "Head": Vector3(0.12, 0, 0.12), "dresse": 0.6, "Ear_1_": Vector3(0.1, 0, -0.12),
 			"UpperArm_": Vector3(2.75, 0, 0.55), "Forearm_": Vector3(0.35, 0, 0),
 			"Thigh_L": Vector3(0.9, 0, 0), "Shin_L": Vector3(-1.3, 0, 0),
 			"Thigh_R": Vector3(-0.1, 0, 0), "Shin_R": Vector3(-0.35, 0, 0)},
 		"tete": Vector3(1.2, 0.94, 0.0)},
 	&"triste": {
-		"yeux": [{"haut": 0.3, "bas": 0.28, "pente": -0.5}, {"haut": 0.3, "bas": 0.28, "pente": -0.5}],
-		"corps": {"lean": -0.12, "bas": -0.03, "Spine": Vector3(-0.1, 0, 0), "Head": Vector3(0.02, 0.12, 0.22),
+		"yeux": [{"large": 0.95, "haut": 0.36, "bas": 0.34, "pente": -0.5, "rond": 0.6}, {"large": 0.95, "haut": 0.36, "bas": 0.34, "pente": -0.5, "rond": 0.6}],
+		"corps": {"lean": -0.12, "bas": -0.03, "Spine": Vector3(-0.1, 0, 0), "Head": Vector3(-0.1, 0.12, 0.22), "Ear_1_": Vector3(0.35, 0, -1.0), "Ear_2_": Vector3(0, 0, -0.75),
 			"UpperArm_": Vector3(0.35, 0, -0.02), "Forearm_": Vector3(0.05, 0, 0),
 			"Thigh_": Vector3(0.15, 0, 0), "Shin_": Vector3(-0.25, 0, 0)},
 		"tete": Vector3(0.74, 1.08, -0.12)},
 	&"fiere": {
-		"yeux": [{"haut": 0.1, "bas": 0.42, "pente": -0.2, "rond": 0.5}, {"haut": 0.1, "bas": 0.42, "pente": -0.2, "rond": 0.5}],
-		"corps": {"lean": 0.12, "Spine": Vector3(0.12, 0, 0), "Head": Vector3(0.22, 0.2, -0.1),
+		"yeux": [{"large": 0.92, "haut": 0.12, "bas": 0.46, "pente": -0.15, "rond": 0.5}, {"large": 0.92, "haut": 0.12, "bas": 0.46, "pente": -0.15, "rond": 0.5}],
+		"corps": {"lean": 0.12, "Spine": Vector3(0.12, 0, 0), "Head": Vector3(0.22, 0.2, -0.1), "dresse": 0.8, "Ear_1_": Vector3(0.3, 0, 0.12),
 			"UpperArm_": Vector3(-0.25, 0, 0.75), "Forearm_": Vector3(0.9, 0, -1.3), "Hand_": Vector3(0.2, 0, 0),
 			"Thigh_L": Vector3(0.2, 0, 0), "Shin_L": Vector3(-0.1, 0, 0)},
 		"tete": Vector3(1.2, 1.06, 0.0)},
@@ -66,34 +68,34 @@ const MIMIQUES := {
 	# Elle sursaute : tout ronds, et la tête qui jaillit.
 	&"sursaut": {
 		"yeux": [{"haut": 1.0, "bas": 0.95, "large": 0.82, "rond": 0.5, "pente": 0.0}, {"haut": 1.0, "bas": 0.95, "large": 0.82, "rond": 0.5, "pente": 0.0}],
-		"corps": {"lean": 0.2, "bas": 0.05, "Head": Vector3(0.12, 0, 0),
+		"corps": {"lean": 0.2, "bas": 0.05, "Head": Vector3(0.12, 0, 0), "dresse": 1.0, "Ear_1_": Vector3(-0.1, 0, 0.3), "Ear_2_": Vector3(-0.1, 0, 0.1),
 			"UpperArm_": Vector3(0.9, 0, 0.9), "Forearm_": Vector3(1.1, 0, 0), "Hand_": Vector3(-0.7, 0, 0),
 			"Thigh_": Vector3(0.2, 0, 0.12), "Shin_": Vector3(-0.35, 0, 0)},
 		"tete": Vector3(1.42, 0.84, 0.0)},
 	# Éblouie : les paupières serrées, tassée.
 	&"eblouie": {
 		"yeux": [{"haut": 0.07, "bas": 0.09, "large": 0.8, "courbe": -0.12, "pente": -0.32}, {"haut": 0.07, "bas": 0.09, "large": 0.8, "courbe": -0.12, "pente": -0.32}],
-		"corps": {"lean": 0.22, "bas": -0.06, "Head": Vector3(-0.3, 0.2, 0),
+		"corps": {"lean": 0.22, "bas": -0.06, "Head": Vector3(-0.3, 0.2, 0), "Ear_1_": Vector3(0.9, 0, -0.85), "Ear_2_": Vector3(0.4, 0, 0),
 			"UpperArm_": Vector3(1.35, 0, 0.25), "Forearm_": Vector3(2.0, 0, 0), "Hand_": Vector3(0.4, 0, 0),
 			"Thigh_": Vector3(0.45, 0, 0), "Shin_": Vector3(-0.8, 0, 0)},
 		"tete": Vector3(0.5, 1.2, 0.16)},
 	# Elle rouvre un œil, l'autre encore serré.
 	&"un_oeil": {
-		"yeux": [{"haut": 0.07, "bas": 0.09, "large": 0.8, "courbe": -0.12, "pente": -0.32}, {"haut": 0.6, "bas": 0.42, "rond": 0.55}],
-		"corps": {"lean": 0.14, "bas": -0.04, "Head": Vector3(-0.1, 0, 0.18),
+		"yeux": [{"haut": 0.07, "bas": 0.09, "large": 0.8, "courbe": -0.12, "pente": -0.32}, {"haut": 0.62, "bas": 0.5, "large": 0.8}],
+		"corps": {"lean": 0.14, "bas": -0.04, "Head": Vector3(-0.1, 0, 0.18), "dresse": 1.0, "Ear_1_L": Vector3(0.9, 0, 0.8), "Ear_1_R": Vector3(-0.2, 0, 0.1),
 			"UpperArm_L": Vector3(1.35, 0, -0.25), "Forearm_L": Vector3(2.0, 0, 0),
 			"UpperArm_R": Vector3(0.9, 0, 0.2), "Forearm_R": Vector3(1.5, 0, 0),
 			"Thigh_": Vector3(0.35, 0, 0), "Shin_": Vector3(-0.6, 0, 0)},
 		"tete": Vector3(0.78, 1.1, 0.24)},
 	# Attendrie : les yeux fermés, la tête posée contre ce qu'elle serre.
 	&"tendre": {
-		"yeux": [{"courbe": 0.55, "haut": 0.13, "bas": 0.1, "rond": 0.4, "pente": -0.08}, {"courbe": 0.55, "haut": 0.13, "bas": 0.1, "rond": 0.4, "pente": -0.08}],
+		"yeux": [{"large": 1.0, "courbe": 0.55, "haut": 0.13, "bas": 0.1, "rond": 0.4, "pente": -0.08}, {"large": 1.0, "courbe": 0.55, "haut": 0.13, "bas": 0.1, "rond": 0.4, "pente": -0.08}],
 		"corps": {},
 		"tete": Vector3(1.05, 1.0, 0.42)},
 	# Tendue de tout son corps vers ce qu'elle voudrait toucher.
 	&"elan": {
-		"yeux": [{"haut": 0.8, "bas": 0.55, "rond": 0.55, "pente": -0.12}, {"haut": 0.8, "bas": 0.55, "rond": 0.55, "pente": -0.12}],
-		"corps": {"lean": -0.22, "Head": Vector3(0.2, 0, 0),
+		"yeux": [{"large": 0.85, "haut": 0.8, "bas": 0.6, "pente": -0.12}, {"large": 0.85, "haut": 0.8, "bas": 0.6, "pente": -0.12}],
+		"corps": {"lean": -0.22, "Head": Vector3(0.2, 0, 0), "dresse": 1.0, "Ear_1_": Vector3(-0.3, 0, 0),
 			"UpperArm_": Vector3(1.9, 0, 0.05), "Forearm_": Vector3(0.15, 0, 0), "Hand_": Vector3(-0.4, 0, 0),
 			"Foot_": Vector3(-0.35, 0, 0)},
 		"tete": Vector3(1.4, 0.88, 0.0)},

@@ -34,22 +34,22 @@ const VIE_ROND := 1.9
 const TRAIT := 0.015
 const TRAIT_LOIN := 0.05
 
-const YEUX_RIEURS := [{"courbe": 0.75, "haut": 0.22, "bas": 0.14, "rond": 0.4, "pente": 0.0}, {"courbe": 0.75, "haut": 0.22, "bas": 0.14, "rond": 0.4, "pente": 0.0}]
+const YEUX_RIEURS := [{"large": 1.0, "courbe": 0.75, "haut": 0.22, "bas": 0.14, "rond": 0.4, "pente": 0.0}, {"large": 1.0, "courbe": 0.75, "haut": 0.22, "bas": 0.14, "rond": 0.4, "pente": 0.0}]
 ## Ses yeux et sa tête (comme Humeur.HUMEURS ; le corps vient de `corps`).
 const FORMES := {
-	&"capuche": {"yeux": [{"haut": 0.3, "bas": 0.3, "rond": 0.6}, {"haut": 0.55, "bas": 0.4, "rond": 0.6}], "tete": Vector3(0.85, 1.0, 0.0)},
-	&"assise": {"yeux": [{"haut": 0.3, "bas": 0.24}, {"haut": 0.3, "bas": 0.24}], "tete": Vector3(0.85, 1.0, 0.0)},
-	&"ronds": {"yeux": [{"haut": 0.3, "bas": 0.34, "rond": 0.6, "pente": -0.42}, {"haut": 0.3, "bas": 0.34, "rond": 0.6, "pente": -0.42}], "tete": Vector3(0.92, 0.84, 0.14)},
+	&"capuche": {"yeux": [{"haut": 0.42, "bas": 0.42}, {"haut": 0.6, "bas": 0.5}], "tete": Vector3(0.85, 1.0, 0.0)},
+	&"assise": {"yeux": [{"large": 0.8, "haut": 0.4, "bas": 0.44}, {"large": 0.8, "haut": 0.4, "bas": 0.44}], "tete": Vector3(0.85, 1.0, 0.0)},
+	&"ronds": {"yeux": [{"large": 0.95, "haut": 0.3, "bas": 0.34, "rond": 0.6, "pente": -0.42}, {"large": 0.95, "haut": 0.3, "bas": 0.34, "rond": 0.6, "pente": -0.42}], "tete": Vector3(0.92, 0.84, 0.14)},
 }
 
-## La capuche tirée sur l'épaule et le bras qui la tient : au milieu du petit cercle,
-## puis à ses quatre bords. Angles calculés pour que la main soit sur la pointe.
+## La pointe droite de sa capuche, son oreille pliée, et le bras qui la tient : au milieu
+## du petit cercle, puis à ses quatre bords. Angles calculés pour que la main soit dessus.
 const POINTE := {
-	"centre": {"Hood_1": Vector3(0.34, 1.18, 1.06), "Hood_2": Vector3(-0.67, 0.06, -0.04), "UpperArm_R": Vector3(1.8, 0.0, 0.51), "Forearm_R": Vector3(2.42, 0.0, 0.21)},
-	"haut": {"Hood_1": Vector3(0.21, 1.06, 1.41), "Hood_2": Vector3(-0.5, 0.07, -0.21), "UpperArm_R": Vector3(1.66, 0.0, 0.71), "Forearm_R": Vector3(2.26, 0.0, 0.2)},
-	"dehors": {"Hood_1": Vector3(0.28, 1.22, 0.96), "Hood_2": Vector3(-0.69, -0.04, 0.07), "UpperArm_R": Vector3(1.74, 0.0, 0.51), "Forearm_R": Vector3(2.41, 0.0, 0.24)},
-	"bas": {"Hood_1": Vector3(0.34, 1.27, 0.66), "Hood_2": Vector3(-0.65, 0.1, -0.08), "UpperArm_R": Vector3(1.92, 0.0, 0.51), "Forearm_R": Vector3(2.42, 0.0, 0.19)},
-	"dedans": {"Hood_1": Vector3(-0.26, 1.5, 1.09), "Hood_2": Vector3(-0.63, -0.54, -0.65), "UpperArm_R": Vector3(1.87, 0.0, 0.51), "Forearm_R": Vector3(2.42, 0.0, 0.02)},
+	"centre": {"Ear_1_R": Vector3(0.47, 0.26, -1.54), "Ear_2_R": Vector3(-1.05, 0.0, -0.64), "UpperArm_R": Vector3(2.18, 0.0, 0.52), "Forearm_R": Vector3(0.93, 0.0, -0.42)},
+	"haut": {"Ear_1_R": Vector3(0.49, 0.13, -1.75), "Ear_2_R": Vector3(-1.06, 0.0, -0.05), "UpperArm_R": Vector3(2.35, 0.0, 0.36), "Forearm_R": Vector3(0.7, 0.0, -0.3)},
+	"dehors": {"Ear_1_R": Vector3(0.99, 0.28, -1.72), "Ear_2_R": Vector3(-0.08, 0.0, -0.12), "UpperArm_R": Vector3(2.12, 0.0, 0.41), "Forearm_R": Vector3(0.97, 0.0, -0.2)},
+	"bas": {"Ear_1_R": Vector3(0.78, 0.05, -1.83), "Ear_2_R": Vector3(-0.67, 0.0, -0.63), "UpperArm_R": Vector3(2.0, 0.0, 0.77), "Forearm_R": Vector3(1.18, 0.0, -0.58)},
+	"dedans": {"Ear_1_R": Vector3(0.27, 0.33, -2.15), "Ear_2_R": Vector3(-1.06, 0.0, 0.7), "UpperArm_R": Vector3(2.15, 0.0, 0.61), "Forearm_R": Vector3(1.06, 0.0, -0.65)},
 }
 ## Sa tête penchée vers la pointe : les angles ci-dessus en dépendent.
 const TETE_CAPUCHE := Vector3(-0.12, -0.12, 0.26)
@@ -66,7 +66,7 @@ const ASSOIT := [
 		"Thigh_": Vector3(1.5, 0, 0.25), "Shin_": Vector3(-0.2, 0, 0), "Foot_": Vector3(0.2, 0, 0)},
 	{"t": 1.15, "bas": -0.52, "lean": 0.0, "Spine": Vector3(0.05, 0, 0), "Head": Vector3(0.05, 0, 0),
 		"UpperArm_": Vector3(0.5, 0, 0.02), "Forearm_": Vector3(0.45, 0, -0.25), "Hand_": Vector3(-0.2, 0, 0),
-		"Thigh_": Vector3(1.08, 0, 0.26), "Shin_": Vector3(0.72, 0, 0), "Foot_": Vector3(-0.15, 0, 0)},
+		"Thigh_": Vector3(0.95, 0, 0.26), "Shin_": Vector3(1.1, 0, 0), "Foot_": Vector3(-0.8, 0, 0)},
 ]
 
 var ombre: ShadowController
@@ -269,13 +269,14 @@ func _prendre_la_capuche(d: Dictionary) -> void:
 		var c: Vector3 = POINTE["centre"][os]
 		var p := c + ((POINTE["dehors" if x > 0.0 else "dedans"][os] as Vector3) - c) * absf(x) \
 				+ ((POINTE["haut" if y > 0.0 else "bas"][os] as Vector3) - c) * absf(y)
-		if os.begins_with("Hood"):
-			# D'un coup de tête, la capuche passe sur l'épaule ; lâchée, elle repart.
+		if os.begins_with("Ear"):
+			# L'oreille retombe d'elle-même vers la main ; lâchée, elle rebondit.
 			if _t < LACHE:
 				d[os] = p * smoothstep(0.2, PREND - 0.05, _t)
+				d["tient"] = 1.0
 		else:
 			d[os] = _un_cote(d, os).lerp(p, main)
-	d["Hand_R"] = _un_cote(d, "Hand_R").lerp(Vector3(-0.8, 0, 0), main)
+	d["Hand_R"] = _un_cote(d, "Hand_R").lerp(Vector3(-0.3, 0, 0), main)
 	if not _assise:
 		# L'autre bras pend, un genou plié.
 		d["UpperArm_L"] = Vector3(0.12, 0, -0.12) * main

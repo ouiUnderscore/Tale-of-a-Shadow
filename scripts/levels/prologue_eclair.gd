@@ -64,7 +64,7 @@ signal skipped
 ## Le temps d'aller du menu à la fenêtre, pendant que la tempête se lève.
 @export var duree_lever := 3.6
 
-const MODELE_ESPRIT := preload("res://assets/models/shadow_spirit.glb")
+const MODELE_ESPRIT := preload("res://assets/models/shadow_creature.glb")
 const ANIMATEUR_ESPRIT := preload("res://scripts/player/spirit_animator.gd")
 const ENCRE := preload("res://shaders/spirit_ink.gdshader")
 const TEMPETE := preload("res://shaders/tempete_vitre.gdshader")
@@ -341,7 +341,7 @@ func _derouler(enchaine := false) -> void:
 	_cible_base = _face_a(Vector3(0.6, 0.0, -2.75), ici)
 	if not await _attendre(1.6): return
 	# Elle se relève, s'approche du lit vide.
-	_plan(Vector3(2.45, 0.85, -0.85), place_esprit.lerp(corps, 0.4) + Vector3(0.0, 0.1, 0.0), 2.8, 44.0)
+	_plan(Vector3(2.45, 0.85, -0.85), place_esprit.lerp(corps, 0.4) + Vector3(0.0, 0.2, 0.0), 2.8, 44.0)
 	# Un pas le long du lit, sans y entrer (le bord du lit est vers x = 1,1).
 	_marcher(Vector3(maxf(place_esprit.x, 1.3), 0.0, place_esprit.z - 0.18), 0.35)
 	if not await _attendre(2.2): return
@@ -359,7 +359,7 @@ func _derouler(enchaine := false) -> void:
 	_bruler(true)
 	_esprit.call(&"jouer_action", &"brule")
 	_retrecir(ombre.echelle if ombre else 0.2, 1.7)
-	_plan(Vector3(2.2, 0.55, -1.15), _corps_esprit.global_position + Vector3(0.0, 0.2, 0.0), 1.8, 40.0)
+	_plan(Vector3(2.2, 0.55, -1.15), _corps_esprit.global_position + Vector3(0.0, 0.28, 0.0), 1.8, 40.0)
 	if not await _attendre(1.75): return
 	# Toute petite, elle court se cacher dans le noir.
 	var cachette := ombre.global_position if ombre else place_esprit + Vector3(0.2, 0, -0.5)
@@ -729,6 +729,7 @@ func _bruler(oui: bool) -> void:
 		for m in _encre:
 			m.set_shader_parameter(&"rim_color", Color(1.0, 0.55, 0.3))
 			m.set_shader_parameter(&"rim_strength", 0.95)
+			m.set_shader_parameter(&"clarte", 0.3)       # l'écharpe
 			m.set_shader_parameter(&"ripple", 0.02)
 		return
 	if _fumee:
@@ -739,6 +740,7 @@ func _bruler(oui: bool) -> void:
 		var t := _tw()
 		t.tween_method(func(x: float): m.set_shader_parameter(&"rim_strength", x), 0.95, 0.9, 0.6)
 		m.set_shader_parameter(&"rim_color", Color(0.32, 0.38, 0.7))
+		m.set_shader_parameter(&"clarte", 0.105)
 		m.set_shader_parameter(&"ripple", 0.006)
 
 

@@ -1,13 +1,16 @@
 extends Node3D
-## Animation procédurale de l'esprit d'encre (forme humanoïde).
+## Animation procédurale de l'ombre debout : une petite créature encapuchonnée.
 ##
-## Le modèle (shadow_spirit.glb, blender/build_shadow_spirit.py) est une seule
-## surface skinnée : on fait tourner les os du Skeleton3D selon la vitesse et
-## la phase de saut de l'ombre. Repos (respiration, tête qui penche, clignement),
-## marche, sprint (penché, grandes foulées), saut (jambes repliées à la montée,
-## bras écartés à la descente). Genoux et coudes plient ; la pointe de la
-## capuche suit avec un ressort (elle traîne derrière en course, se soulève
-## à la chute, balance quand l'ombre tourne).
+## Le modèle (shadow_creature.glb, blender/build_shadow_creature.py) est une seule
+## surface skinnée : on fait tourner les os du Skeleton3D selon la vitesse et la phase
+## de saut. Repos (respiration, tête qui penche, clignement, une oreille qui tressaille),
+## marche et course (Demarche : les pattes se posent sans patiner ; bras en arrière en
+## courant), dérapage à l'arrêt, saut (elle s'étire, bat des bras, s'écrase en bas). Les
+## deux pointes de sa capuche sont ses oreilles : elles suivent avec un ressort et
+## disent son humeur. Son écharpe flotte derrière elle (EcharpeOmbre).
+##
+## Au sol, le corps se pose tout seul sur ce qu'il a de plus bas (`_plus_bas`) : une
+## pose peut plier les jambes ou l'asseoir sans régler sa hauteur.
 ##
 ## Objet saisi (`held` de l'ombre) : mains à plat dessus, corps penché dans
 ## l'effort, en avant quand on pousse, en arrière quand on tire.
@@ -17,7 +20,7 @@ extends Node3D
 ##
 ## Humeur (Humeur, 25/12) : à l'arrêt, elle se tient selon ce qu'elle ressent, et se
 ## tourne vers ce qu'elle regarde ; en marche, il n'en reste que les yeux et un peu de
-## la tête. Une manie (Manies) peut aussi lui tirer la capuche.
+## la tête. Une manie (Manies) peut aussi lui tirer une oreille.
 ##
 ## Conventions (repère du modèle, avant = -Z) : un angle positif autour de X
 ## envoie un membre vers l'avant ; autour de Z, vers +X.
@@ -27,18 +30,25 @@ signal pas_pose(allure: float)
 
 ## Échelle du modèle (1,1 m dans Blender → ~1,5 m de haut).
 @export var model_scale: float = 1.4
-## Foulées par mètre parcouru.
-@export var stride_frequency: float = 1.5
-## Raideur et amortissement du ressort de la capuche.
-@export var hood_stiffness: float = 60.0
-@export var hood_damping: float = 7.0
+## Raideur et amortissement du ressort des oreilles.
+@export var hood_stiffness: float = 110.0
+@export var hood_damping: float = 7.5
 
-var _phase: float = 0.0
 var _lean: float = 0.0
+var _elan_lean: float = 0.0
 var _air: float = 0.0
 var _time: float = 0.0
-var _hood := Vector2.ZERO        # x : tangage, y : roulis
-var _hood_speed := Vector2.ZERO
+## Les oreilles (gauche, droite) : x vers l'arrière, y vers sa droite ; leur élan.
+var _oreilles: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
+var _elan_oreilles: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
+var _tic := 3.0                   # la prochaine oreille qui tressaille (s)
+var _allure := 0.0                # son allure d'il y a un instant : elle dérape à l'arrêt
+var _derape := 0.0
+var _haut_action := 0.0
+var _ressort := 0.0               # étirée (> 0) ou écrasée (< 0), comme un ressort
+var _elan_ressort := 0.0
+var _demarche := Demarche.new()
+var _echarpe := EcharpeOmbre.new()
 var _last_yaw: float = 0.0
 var _blink_in: float = 2.0
 var _blink: float = 0.0
@@ -53,14 +63,15 @@ var _regard_cible := Vector2.ZERO
 var _regard_dans: float = 1.5
 var _roulis: float = 0.0
 var _pose_humeur: Dictionary = {}
+var _oreilles_pose: Dictionary = {}
+var _dresse := 0.0
 var _poids: float = 0.0           # ce que l'humeur prend du corps (0 à 1)
 var _penche_humeur: float = 0.0
 var _bas_humeur: float = 0.0
 var _tour: float = 0.0            # le corps tourné vers ce qu'elle regarde, à l'arrêt
 var _bond_avant: float = 0.0
 var _seul: float = 0.0            # ce que la pose retire de l'animation de repos
-var _capuche_tenue: float = 0.0   # 1 : une main tient la capuche, le ressort attend
-var _capuche: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _capuche_tenue: float = 0.0   # 1 : une main tient l'oreille droite, le ressort attend
 var _vitesse_y_avant: float = 0.0
 
 @onready var _body: CharacterBody3D = get_parent() as CharacterBody3D
@@ -193,10 +204,16 @@ var _rest: Dictionary = {}        # nom -> Quaternion de repos
 var _axes: Dictionary = {}        # nom -> [axe X, axe Y, axe Z] du modèle, en local de l'os
 var _eyes: Array[Node3D] = []
 var _mats_yeux: Array = []
+var _appuis: Array = []           # [os, point dans l'os, rayon]
 ## La demi-largeur d'un œil, et de combien il dépasse de la capuche (repère de l'os).
-const DEMI_OEIL := 0.036 * 1.35
-const DEVANT_OEIL := 0.011
-const ECART_OEIL := 1.25           # plus écartés que dans le modèle : ils ne se touchent pas
+const DEMI_OEIL := 0.05
+const DEVANT_OEIL := 0.004
+## Sa pointe droite retombe un peu : elle se redresse quand quelque chose l'intéresse.
+const PLIEE := Vector3(0.1, 0, -0.75)
+## Ce qui peut toucher le sol : [os, point du modèle au repos, rayon].
+const APPUIS := [["Foot_", Vector3(0.092, 0.032, -0.035), 0.032], ["Foot_", Vector3(0.1, 0.026, -0.1), 0.017],
+		["Shin_", Vector3(0.082, 0.135, 0.05), 0.03], ["Thigh_", Vector3(0.085, 0.245, -0.078), 0.05]]
+const FESSES := [["Hips", Vector3(0, 0.4, 0.03), 0.095]]
 
 
 func _ready() -> void:
@@ -207,12 +224,19 @@ func _ready() -> void:
 	for mesh in _model.find_children("*", "MeshInstance3D", true, false):
 		if String(mesh.name).contains("Eye"):
 			_eyes.append(mesh as Node3D)
+		elif String(mesh.name).contains("Face"):
+			# Sous la capuche : du noir, rien d'autre.
+			var noir := StandardMaterial3D.new()
+			noir.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			noir.albedo_color = Color.BLACK
+			(mesh as MeshInstance3D).material_override = noir
+		elif String(mesh.name).contains("Scarf"):
+			(mesh as MeshInstance3D).material_override = EcharpeOmbre.matiere()
 		else:
 			(mesh as MeshInstance3D).material_override = ink
 	# Ses yeux changent de forme avec l'humeur : le gauche d'abord.
 	_eyes.sort_custom(func(a: Node, b: Node) -> bool: return String(a.name) < String(b.name))
 	for i in _eyes.size():
-		_eyes[i].position.x *= ECART_OEIL
 		_mats_yeux.append(Humeur.oeil(_eyes[i] as MeshInstance3D, DEMI_OEIL, DEVANT_OEIL, -1.0 if i == 0 else 1.0))
 	if _skel == null:
 		push_warning("SpiritAnimator : pas de Skeleton3D dans le modèle.")
@@ -227,6 +251,21 @@ func _ready() -> void:
 				(inv * Vector3.BACK).normalized()]
 		_angles[nom] = Vector3.ZERO
 	_last_yaw = global_rotation.y
+	_demarche.mesurer(_skel, model_scale)
+	for a: Array in APPUIS + FESSES:
+		for c: String in (["L", "R"] if String(a[0]).ends_with("_") else [""]):
+			var p: Vector3 = a[1]
+			var os: int = _bones[a[0] + c]
+			_appuis.append([os, _skel.get_bone_global_rest(os).affine_inverse() * Vector3(p.x * (-1.0 if c == "L" else 1.0), p.y, p.z), a[2]])
+	_echarpe.os = _skel
+	_echarpe.taille = model_scale
+	_echarpe.echelle = _taille()
+	add_child(_echarpe)
+
+
+## Sa taille dans la pièce (1 : environ 1,6 m).
+func _taille() -> float:
+	return _body.get(&"echelle") if _body and _body.get(&"echelle") != null else 1.0
 
 
 ## Lance une action (voir ACTIONS) ; renvoie sa durée (0 si inconnue).
@@ -264,7 +303,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	var humeur := _body.get(&"humeur") as Humeur
 	if humeur:
-		humeur.regler(_mats_yeux)
+		humeur.regler(_mats_yeux, TeteFlaque.PLUS_OUVERTS)
 	if not _action.is_empty():
 		_poids = 0.0
 		_jouer(delta)
@@ -279,7 +318,8 @@ func _process(delta: float) -> void:
 
 	# Marche / sprint : la phase avance avec la distance parcourue.
 	# Taille du personnage : vitesses en √echelle, foulées en echelle.
-	var e: float = _body.get(&"echelle") if _body.get(&"echelle") != null else 1.0
+	var e := _taille()
+	_echarpe.echelle = e
 	var gait := clampf(speed / (5.5 * sqrt(e)), 0.0, 1.0)   # 0 = arrêt, 1 = sprint
 	var tient: bool = _body.get(&"held") != null
 	var devant := v.dot(-global_basis.z.normalized())
@@ -291,89 +331,106 @@ func _process(delta: float) -> void:
 	var cote_voulu := lateral / speed if tient and speed > 0.05 else 0.0
 	_cote = move_toward(_cote, cote_voulu, delta * 5.0)
 	var effort := _tient * _tient * (3.0 - 2.0 * _tient)
-	if on_floor:
-		var avant := _phase
-		# À reculons, les jambes repassent la foulée à l'envers.
-		var sens := -1.0 if recule else 1.0
-		_phase = fposmod(_phase + sens * speed / e * stride_frequency * TAU * delta / 2.0, TAU)
-		# Un pied se pose à chaque demi-tour de phase (0 et PI).
-		if speed > 0.05 and floori(avant / PI) != floori(_phase / PI):
-			pas_pose.emit(gait)
+	# À reculons, les jambes repassent la foulée à l'envers.
+	if on_floor and _demarche.avancer(delta, speed / e, gait, recule):
+		pas_pose.emit(gait)
 	_bouge = move_toward(_bouge, 1.0 if speed > 0.05 else 0.0, delta * 4.0)
 	var moving := _bouge
-	# Même lent, le pas est franc : amplitude minimale à la marche.
-	var ampleur := lerpf(0.42, 0.95, gait) * moving
-	var swing := sin(_phase) * ampleur
+	var course := _demarche.course * moving
+	var swing := _demarche.balancier() * moving
 	_air = lerpf(_air, 0.0 if on_floor else 1.0, k)
-	# Réception : à l'atterrissage, il s'écrase un instant (genoux, buste).
+	# Réception : à l'atterrissage, elle s'écrase un instant, les oreilles retombent.
 	if on_floor and not _au_sol_avant:
-		_reception = clampf(_reception + 0.5 + 0.5 * clampf(-_vitesse_y_avant / (3.0 * sqrt(e)), 0.0, 1.0), 0.0, 1.0)
+		var choc := 0.5 + 0.5 * clampf(-_vitesse_y_avant / (3.0 * sqrt(e)), 0.0, 1.0)
+		_reception = clampf(_reception + choc, 0.0, 1.0)
+		_elan_ressort -= 3.4 * choc
+		_pousser_les_oreilles(Vector2(-9.0 * choc, 0))
+	elif not on_floor and _au_sol_avant and v.y > 0.5 * sqrt(e):
+		_elan_ressort += 3.0
 	_au_sol_avant = on_floor
 	_vitesse_y_avant = v.y
 	_reception = move_toward(_reception, 0.0, delta * 3.5)
 	var rec := _reception * _reception * (3.0 - 2.0 * _reception)
+	_rebondir(delta)
+	# Lancée puis arrêtée net, elle dérape, les bras en avant.
+	_allure = lerpf(_allure, gait, 1.0 - exp(-(5.0 if gait < _allure else 12.0) * delta))
+	_derape = lerpf(_derape, smoothstep(0.18, 0.6, _allure - gait) * (1.0 - _air) * (1.0 - _tient), 1.0 - exp(-16.0 * delta))
 
-	# Penché en avant en courant (vers -Z, l'avant du modèle).
-	var penche_corps := -0.35 * gait - 0.08 * moving
+	# Penchée en avant en courant (vers -Z, l'avant du modèle) : elle part et s'arrête
+	# un peu trop, comme sur un ressort.
+	var penche_corps := -0.13 * moving - 0.36 * course + 0.34 * _derape
 	penche_corps = lerpf(penche_corps, lerpf(-0.14 - 0.3 * moving * (1.0 - 0.6 * absf(_cote)), -0.05 + 0.3 * moving, _tire), effort)
-	_lean = lerpf(_lean, penche_corps, k)
+	_elan_lean += ((penche_corps - _lean) * 130.0 - _elan_lean * lerpf(13.0, 22.0, effort)) * minf(delta, 0.03)
+	_lean += _elan_lean * minf(delta, 0.03)
 	_ressentir(humeur, delta, on_floor)
 	_model.rotation.x = _lean + _penche_humeur
 	_model.rotation.y = _tour
-	# Respiration, rebond à chaque pas, transfert de poids au repos.
+	# Respiration, transfert de poids au repos.
 	var calme := 1.0 - gait
 	var souffle := sin(_time * 2.2)
 	var appui := sin(_time * 0.7) * (1.0 - moving)          # balance d'un pied sur l'autre
-	var bob := souffle * 0.015 * calme * (1.0 - moving) + absf(sin(_phase)) * lerpf(0.025, 0.05, gait) * moving
-	_model.position.y = (bob - rec * 0.07) * (1.0 - _air) + _bas_humeur
-	# Roulis : le corps se penche dans les virages, et d'un pied sur l'autre.
+	# Roulis : le corps se penche dans les virages, et se dandine d'une patte sur l'autre.
 	var yaw_now := global_rotation.y
 	var vr := angle_difference(_last_yaw, yaw_now) / maxf(delta, 1e-4)
-	_roulis = lerpf(_roulis, clampf(-vr * 0.05 * moving, -0.2, 0.2) + appui * 0.035
-			+ sin(_phase) * 0.04 * moving, 1.0 - exp(-6.0 * delta))
+	_roulis = lerpf(_roulis, clampf(-vr * 0.05 * moving, -0.28, 0.28) + appui * 0.035, 1.0 - exp(-6.0 * delta))
 	# De côté, il pèse de l'épaule dans le sens où il va.
-	_model.rotation.z = _roulis - 0.2 * _cote * moving * effort
+	_model.rotation.z = _roulis - 0.2 * _cote * moving * effort \
+			+ 0.075 * sin(TAU * _demarche.phase) * moving * (1.0 - 0.5 * course) * (1.0 - effort)
 
-	# Saut : montée = jambes repliées, bras levés ; descente = bras écartés.
+	# Saut : montée = un genou levé, l'autre patte traîne ; descente = elle cherche le
+	# sol des pattes et bat des bras.
 	var rising := clampf(v.y / (4.0 * sqrt(e)), 0.0, 1.0) * _air
 	var falling := clampf(-v.y / (4.0 * sqrt(e)), 0.0, 1.0) * _air
-	var tuck := rising * 0.9
+	var plane := maxf(_air - rising - falling, 0.0)
+	var bat := sin(_time * 24.0) * falling
 
-	# Jambes : la cuisse balance, le genou plie quand la jambe revient vers
-	# l'avant ; le pied compense ; au repos, une jambe porte plus que l'autre.
+	# Jambes : au repos, une porte plus que l'autre ; en marche, Demarche.
+	var pas := moving * (1.0 - _air)
+	var vers := Vector2(devant, lateral) / speed if speed > 0.05 else Vector2(1, 0)
+	if recule:
+		vers = -vers
+	elif not tient:
+		vers = Vector2(1, 0)
+	var haut := _demarche.hauteur()
 	for c in ["L", "R"]:
-		var sgn := 1.0 if c == "L" else -1.0
-		var repos := maxf(0.0, appui * sgn) * 0.12
-		var cuisse := swing * sgn + tuck * (1.0 if c == "L" else 0.6) + rec * 0.55 + repos
-		var genou := -ampleur * (0.2 + 0.85 * maxf(0.0, cos(_phase + (0.0 if c == "L" else PI))))
-		genou -= tuck * 1.4 + 0.1 * calme * (1.0 - moving) + rec * 1.0 + repos * 1.6
-		# De côté, les jambes s'écartent et se rejoignent au lieu de croiser.
-		var ouvert := (0.16 + 0.22 * sin(_phase)) * absf(_cote) * moving * effort
-		cuisse = lerpf(cuisse, 0.2, absf(_cote) * moving * effort)
-		_pose("Thigh_" + c, Vector3(cuisse, 0, -ouvert * sgn), k)
-		_pose("Shin_" + c, Vector3(genou, 0, 0), k)
-		_pose("Foot_" + c, Vector3(-(cuisse + genou) * 0.5, 0, 0), k)
+		var gauche: bool = c == "L"
+		var sgn := 1.0 if gauche else -1.0
+		var repos := maxf(0.0, appui * sgn) * 0.12 + 0.02 * souffle * (1.0 - moving)
+		var cuisse := repos + rec * 0.6 + rising * (0.95 if gauche else -0.25) + plane * 0.6 + falling * (0.45 if gauche else 0.2)
+		var genou := -repos * 1.8 - rec * 0.95 - rising * (1.0 if gauche else 0.55) - plane * 0.75 - falling * 0.25
+		var pied := repos * 0.8 + rec * 0.35 - 0.35 * (rising + falling)
+		cuisse += _derape * (0.62 if gauche else 0.3)
+		genou += _derape * (0.1 if gauche else -0.25)
+		pied += _derape * 0.35
+		var os := ["Thigh_" + c, "Shin_" + c, "Foot_" + c]
+		var but: Array[Vector3] = [Vector3(cuisse, 0, 0.05 * sgn * -1.0 * plane), Vector3(genou, 0, 0), Vector3(pied, 0, 0)]
+		var allant := _demarche.jambe(gauche, _model.rotation.x, haut, vers)
+		for i in 3:
+			_pose(os[i], but[i].lerp(allant[i], pas), lerpf(k, 1.0, pas))
 
-		# Bras : balancier opposé aux jambes, coude plié, écartés en chute et à
-		# la réception ; au repos, ils pendent et oscillent (bras trop longs).
-		var bras := -swing * sgn * 0.85 + rising * 1.2 + sin(_time * 1.3 + sgn) * 0.06 * calme * (1.0 - moving)
-		bras += rec * 0.35
-		var ecart := (falling * 0.9 + rec * 0.5 + 0.1 + 0.03 * souffle * (1.0 - moving)) * (-1.0 if c == "L" else 1.0)
-		var coude := 0.2 + 0.35 * moving + 0.45 * gait + rising * 0.5 + maxf(0.0, -swing * sgn) * 0.4
-		var main := 0.2 * gait - 0.1 * falling + 0.15 * sin(_time * 0.9 + sgn) * (1.0 - moving)
+		# Bras : petit balancier, écartés pour l'équilibre ; en courant, ils traînent
+		# derrière elle ; au repos, ils pendent et oscillent.
+		var bras := -swing * sgn * 0.6 * (1.0 - course) - course * (1.05 + 0.13 * sin(TAU * 2.0 * _demarche.phase + sgn)) \
+				+ sin(_time * 1.3 + sgn) * 0.06 * calme * (1.0 - moving)
+		bras += rec * 0.35 + rising * 2.3 + plane * 1.2 + falling * 0.4 + _derape * 1.1
+		var ecart := 0.1 + 0.03 * souffle * (1.0 - moving) + 0.24 * moving + 0.12 * course + rec * 0.6 \
+				+ rising * 0.45 + plane * 0.9 + falling * 1.25 + bat * 0.35 + _derape * 0.7
+		var coude := 0.2 + 0.5 * moving * (1.0 - course) + rising * 0.2 + falling * 0.2 + maxf(0.0, -swing * sgn) * 0.35 * (1.0 - course)
+		var main := -0.35 * course - 0.1 * falling + 0.15 * sin(_time * 0.9 + sgn) * (1.0 - moving) - 0.5 * _derape
+		ecart *= -sgn
 		# Mains sur l'objet : bras à l'horizontale quel que soit le penché du
 		# corps, tendus par l'effort, avec un à-coup à chaque pas.
 		bras = lerpf(bras, 1.5 - _lean + 0.05 * swing * sgn, effort)
-		ecart = lerpf(ecart, 0.1 * (-1.0 if c == "L" else 1.0), effort)
-		coude = lerpf(coude, lerpf(0.45, 0.12, moving) + 0.12 * absf(sin(_phase)) * moving, effort)
+		ecart = lerpf(ecart, -0.1 * sgn, effort)
+		coude = lerpf(coude, lerpf(0.45, 0.12, moving) + 0.12 * absf(sin(TAU * _demarche.phase)) * moving, effort)
 		main = lerpf(main, -1.0, effort)
-		_pose("UpperArm_" + c, Vector3(bras, 0, ecart), k)
+		_pose("UpperArm_" + c, Vector3(bras, 0, ecart), lerpf(k, 1.0 - exp(-22.0 * delta), maxf(moving, _air)))
 		_pose("Forearm_" + c, Vector3(coude, 0, 0), k)
 		_pose("Hand_" + c, Vector3(main, 0, 0), k)
 
 	# Tronc : respiration, torsion contraire aux hanches en marchant, buste qui
 	# se ramasse à la réception.
-	_pose("Spine", Vector3(souffle * 0.035 * calme + rec * 0.35, -swing * 0.22, sin(_phase) * 0.06 * gait - appui * 0.04), k)
+	_pose("Spine", Vector3(souffle * 0.035 * calme + rec * 0.3 - 0.1 * course, swing * 0.24 * (1.0 - 0.4 * course), -appui * 0.04), lerpf(k, 1.0, pas * 0.6))
 	# Tête : au repos, elle regarde autour d'elle (créature curieuse), penche ;
 	# en marche, elle compense la torsion et regarde devant.
 	_regard_dans -= delta
@@ -386,38 +443,83 @@ func _process(delta: float) -> void:
 				clampf(humeur.tangage() * 0.6, -0.35, 0.35))
 	_regard = _regard.lerp(_regard_cible * (1.0 - moving), 1.0 - exp(-(5.0 if humeur else 3.0) * delta))
 	var penche := sin(_time * 0.45) * 0.16 * calme * (1.0 - moving)
-	_pose("Head", Vector3(-_lean * 0.5 + falling * 0.2 + _regard.y - rec * 0.2,
-			_regard.x + swing * 0.15, penche - _roulis * 0.6), k)
+	_pose("Head", Vector3(-_lean * 0.7 - 0.2 * falling + 0.15 * rising + _regard.y - rec * 0.2,
+			_regard.x - swing * 0.16, penche - _roulis * 0.6 - 0.05 * sin(TAU * _demarche.phase) * moving), k)
 
-	# Capuche : ressort. Traîne derrière en course, se soulève en chute,
-	# balance quand l'ombre tourne.
-	var yaw := global_rotation.y
-	var vitesse_rot := angle_difference(_last_yaw, yaw) / maxf(delta, 1e-4)
-	_last_yaw = yaw
-	var cible := Vector2(-0.55 * gait - 0.5 * falling + 0.35 * rising + souffle * 0.04 * calme,
-			clampf(vitesse_rot * 0.12, -0.6, 0.6))
-	_hood_speed += (cible - _hood) * hood_stiffness * delta
-	_hood_speed *= exp(-hood_damping * delta)
-	_hood += _hood_speed * delta
-	_tenir_la_capuche(delta, k)
+	# Le corps se pose sur ce qu'il a de plus bas ; en marche, la foulée décide.
+	_model.position.y = 0.0
+	_model.position.y = lerpf(lerpf(-_plus_bas() + maxf(_bas_humeur, 0.0), haut, pas), 0.0, _air)
+
+	# Oreilles : couchées par la course, plaquées quand elle monte, dressées quand elle
+	# tombe ; elles balancent quand elle tourne. À l'arrêt, l'une ou l'autre tressaille.
+	_last_yaw = yaw_now
+	_tic -= delta
+	if _tic <= 0.0:
+		_tic = randf_range(1.6, 5.5)
+		if moving < 0.1 and _capuche_tenue < 0.01:
+			_elan_oreilles[randi() % 2] += Vector2(randf_range(5.0, 9.0), randf_range(-5.0, 5.0))
+	_oreiller(delta, Vector2(0.45 * moving + 0.55 * course + 0.5 * rising - 0.3 * falling + souffle * 0.03 * calme,
+			clampf(vr * 0.1, -0.5, 0.5)))
+	_poser_les_oreilles(_pose_humeur, _poids, delta)
 
 	_update_blink(delta)
 
 
-## Sa capuche : le ressort, sauf quand sa main la tient (Manies) ; lâchée, elle rebondit.
-func _tenir_la_capuche(delta: float, k: float) -> void:
-	var tenue := _pose_humeur.has("Hood_1")
-	if tenue:
-		_capuche = [_pose_humeur["Hood_1"], _pose_humeur["Hood_2"]]
-		_capuche_tenue = _poids
-		_hood = Vector2.ZERO
-		_hood_speed = Vector2(-9.0, 5.0)
+func _pousser_les_oreilles(v: Vector2) -> void:
+	for i in 2:
+		_elan_oreilles[i] += v * (1.0 if i == 0 else 0.8)
+
+
+## Les ressorts des deux oreilles, attirés par `but`.
+func _oreiller(delta: float, but: Vector2) -> void:
+	var d := minf(delta, 0.03)
+	for i in 2:
+		_elan_oreilles[i] += (but - _oreilles[i]) * hood_stiffness * (1.0 if i == 0 else 0.8) * d
+		_elan_oreilles[i] *= exp(-hood_damping * d)
+		_oreilles[i] += _elan_oreilles[i] * d
+
+
+## Pose ses oreilles : le ressort, plus ce que dit la pose (« Ear_1_ », « Ear_2_ » ;
+## « dresse », de 0 à 1 : la pointe droite se redresse ; « tient » : sa main la tient).
+func _poser_les_oreilles(pose: Dictionary, part: float, delta: float) -> void:
+	var tient_la: bool = pose.has("tient")
+	if tient_la:
+		_capuche_tenue = part
+		_oreilles[1] = Vector2.ZERO
+		_elan_oreilles[1] = Vector2(9.0, -6.0)       # lâchée, elle rebondit
 	else:
 		_capuche_tenue = move_toward(_capuche_tenue, 0.0, delta * 9.0)
-	# Tenue, elle suit au rythme du bras : la main reste sur la pointe.
-	var kc := k if tenue else 1.0
-	_pose("Hood_1", Vector3(_hood.x * 0.6, 0, _hood.y * 0.6).lerp(_capuche[0], _capuche_tenue), kc)
-	_pose("Hood_2", Vector3(_hood.x, 0, _hood.y).lerp(_capuche[1], _capuche_tenue), kc)
+	var k := 1.0 - exp(-12.0 * delta)
+	var vite := clampf(_oreilles[1].x, 0.0, 1.0)
+	_dresse = lerpf(_dresse, maxf(float(pose.get("dresse", 0.0)) * part, vite), k)
+	for i in 2:
+		var c := "L" if i == 0 else "R"
+		for n in 2:
+			var nom := "Ear_%d_%s" % [n + 1, c]
+			var but := _valeur(pose, nom) * part
+			if i == 1 and n == 1:
+				but += PLIEE * (1.0 - _dresse) * (1.0 - _capuche_tenue)
+			_oreilles_pose[nom] = (_oreilles_pose.get(nom, Vector3.ZERO) as Vector3).lerp(but, k)
+			var o := _oreilles[i] * (0.6 if n == 0 else 0.8) * (1.0 - (_capuche_tenue if i == 1 else 0.0))
+			_tourner(nom, (_oreilles_pose[nom] as Vector3) + Vector3(o.x, 0, o.y))
+
+
+## Étirée au départ d'un saut, écrasée à l'arrivée : elle garde son volume.
+func _rebondir(delta: float) -> void:
+	var d := minf(delta, 0.03)
+	_elan_ressort += (-_ressort * 260.0 - _elan_ressort * 15.0) * d
+	_ressort = clampf(_ressort + _elan_ressort * d, -0.28, 0.3)
+	var h := 1.0 + _ressort
+	_model.scale = Vector3(1.0 / sqrt(h), h, 1.0 / sqrt(h)) * model_scale
+
+
+## Le point le plus bas du corps (pattes, genoux, fesses), dans le repère de l'ombre.
+func _plus_bas() -> float:
+	var bas := INF
+	for a: Array in _appuis:
+		var p := _model.transform * (_skel.get_bone_global_pose(a[0]) * (a[1] as Vector3))
+		bas = minf(bas, p.y - float(a[2]) * model_scale)
+	return bas
 
 
 ## L'humeur prend le corps à l'arrêt : elle se tourne, se penche, sautille ou se tasse.
@@ -441,7 +543,7 @@ func _ressentir(h: Humeur, delta: float, on_floor: bool) -> void:
 		var bond := h.bond()
 		bas += 0.17 * bond
 		if bond < _bond_avant - 0.02 and bond < 0.25 and _poids > 0.5:
-			_hood_speed.x += 14.0 * delta * 6.0      # la capuche retombe après elle
+			_pousser_les_oreilles(Vector2(80.0 * delta, 0))      # ses oreilles retombent après elle
 		_bond_avant = bond
 	_bas_humeur = lerpf(_bas_humeur, bas * _poids, 1.0 - exp(-24.0 * delta))
 	if h and _poids > 0.0:
@@ -472,13 +574,15 @@ func _jouer(delta: float) -> void:
 	_ferme = entre.call("ferme")
 	_ferme_un = Vector2(entre.call("ferme_L"), entre.call("ferme_R"))
 	_model.rotation.x = lerpf(_model.rotation.x, entre.call("lean") + 0.05 * tremble * sin(_action_t * 63.0), k)
-	_model.position.y = lerpf(_model.position.y, entre.call("bas"), k)
+	_rebondir(delta)
 	_model.position.x = 0.0
 	_tour = lerp_angle(_tour, 0.0, k)
 	_model.rotation.y = _tour
 	_bas_humeur = 0.0
 	_penche_humeur = 0.0
 	for nom: String in _bones:
+		if nom.begins_with("Ear"):
+			continue
 		var cible := _valeur(a, nom).lerp(_valeur(b, nom), f)
 		if tremble > 0.0 and (nom == "Spine" or nom == "Head"):
 			cible.z += 0.12 * tremble * sin(_action_t * 57.0 + (1.0 if nom == "Head" else 0.0))
@@ -487,22 +591,26 @@ func _jouer(delta: float) -> void:
 			cible.x += patine * (0.6 * sin(phase) if nom.begins_with("Thigh") else -0.7 * maxf(cos(phase), 0.0))
 		_pose(nom, cible, k)
 	_lean = _model.rotation.x
+	_elan_lean = 0.0
+	# Portée par une cinématique, en l'air, elle ne cherche pas le sol.
+	var au_sol := _body.is_on_floor() or bool(_body.get_meta(&"au_sol", false))
+	_model.position.y = 0.0
+	_haut_action = lerpf(_haut_action, maxf(entre.call("bas"), 0.0), k)
+	_model.position.y = _haut_action - (_plus_bas() if au_sol else 0.0)
 	if not _secousse_faite and _action_t >= float(_action.get("secousse", INF)):
 		_secousse_faite = true
-		_hood_speed.x -= 9.0
-	# La capuche garde son ressort pendant l'action.
-	_hood_speed += (Vector2.ZERO - _hood) * hood_stiffness * delta
-	_hood_speed *= exp(-hood_damping * delta)
-	_hood += _hood_speed * delta
-	_pose("Hood_1", Vector3(_hood.x * 0.6, 0, _hood.y * 0.6), 1.0)
-	_pose("Hood_2", Vector3(_hood.x, 0, _hood.y), 1.0)
+		_pousser_les_oreilles(Vector2(9.0, 0))
+	# Ses oreilles gardent leur ressort pendant l'action.
+	_oreiller(delta, Vector2.ZERO)
+	var pose := {"dresse": entre.call("dresse")}
+	for nom in ["Ear_1_L", "Ear_1_R", "Ear_2_L", "Ear_2_R"]:
+		pose[nom] = _valeur(a, nom).lerp(_valeur(b, nom), f)
+	_poser_les_oreilles(pose, 1.0, delta)
 	_update_blink(delta)
 
 
 ## Angle d'un os dans une clé (« _ » = les deux côtés, écart Z en miroir).
 func _valeur(cle: Dictionary, nom: String) -> Vector3:
-	if nom.begins_with("Hood"):
-		return _angles[nom]
 	if cle.has(nom):
 		return cle[nom]
 	if nom.ends_with("_L") or nom.ends_with("_R"):
@@ -519,13 +627,19 @@ func _pose(nom: String, cible: Vector3, k: float) -> void:
 	if not _bones.has(nom):
 		return
 	# L'humeur par-dessus ; la tête garde aussi son regard, en marche il en reste un peu.
-	if not _pose_humeur.is_empty() and _action.is_empty() and not nom.begins_with("Hood"):
+	if not _pose_humeur.is_empty() and _action.is_empty():
 		var part := _poids
 		if nom == "Head":
 			part = maxf(part, 0.35 * (1.0 - _air) * (1.0 - _tient))
 		cible = cible * (1.0 - _seul if nom == "Head" else 1.0 - maxf(0.65 * _poids, _seul)) + _valeur(_pose_humeur, nom) * part
 	var a: Vector3 = (_angles[nom] as Vector3).lerp(cible, k)
 	_angles[nom] = a
+	_tourner(nom, a)
+
+
+func _tourner(nom: String, a: Vector3) -> void:
+	if not _bones.has(nom):
+		return
 	var axes: Array = _axes[nom]
 	var q := Quaternion(axes[1], a.y) * Quaternion(axes[0], a.x) * Quaternion(axes[2], a.z)
 	_skel.set_bone_pose_rotation(_bones[nom], (_rest[nom] as Quaternion) * q)

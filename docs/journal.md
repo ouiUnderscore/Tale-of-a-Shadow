@@ -1513,3 +1513,20 @@ Planche : `docs/screens/2026-12-25_ombre_manies.jpg`.
 - Dans une prise, la caméra n'est pas venue : la souris avait bougé. Une souris qui tremble toute seule sur la table aurait suffi à la bloquer chez un joueur. Il faut maintenant un vrai mouvement.
 
 Planche : `docs/screens/2026-12-26_ombre_manies_camera.jpg`.
+
+## 26/12 : son nouveau corps, son écharpe et sa démarche
+
+**La demande.** « Travailler les mouvements de l'ombre et son design, un peu en dessous du reste. » Puis : une créature un peu animale, mais pas trop, et une écharpe en lambeaux au vent. Trois créatures dessinées ; choix de « la capuche à oreilles », avec une écharpe couleur d'encre : « rouge, on perd le côté ombre ».
+
+**Ce qui est fait.** Un nouveau modèle (deux fois moins de triangles que l'ancien), des pattes qui ne glissent plus, une course penchée, un dérapage à l'arrêt, un saut qui s'étire et s'écrase, des oreilles qui disent l'humeur, une écharpe simulée. Taille, vitesse, sauts, lumière et énigmes sont inchangés.
+
+**Ce que l'IA avait mal fait en route.**
+- Les bras étaient modelés le long du corps : ils se soudaient aux hanches, comme des ailes. Ils sont maintenant modelés écartés, puis repliés.
+- Le script de l'écharpe portait le même nom que l'écharpe du portemanteau : la pièce du salon ne se chargeait plus.
+- Pendant un essai filmé, la carte graphique a décroché et Godot s'est fermé. La première version de l'écharpe demandait beaucoup de calcul par pixel, mais la cause n'est pas prouvée. Elle a été allégée, et les prises de vue passent depuis par la carte logicielle de Windows, qui ne peut pas bloquer l'écran.
+- L'écharpe s'étirait sur près de quatre mètres quand l'ombre passait de la flaque à la forme debout. Sa longueur est maintenant fixe.
+- Au frigo, ses bras plus courts lâchaient la poignée de 8 cm : un test l'a vu. Quand elle s'éponge le front, sa main finissait dans sa tête : aucun test ne le voyait, une photo si.
+- Dans le prologue, la lumière la brûlait, mais l'écharpe restait bleue. Elle rougeoie maintenant avec elle.
+- Une prise de vue de la chambre a occupé le processeur dix minutes et ralenti tout l'ordinateur : la limite de temps ne l'avait pas arrêtée. Les prises tournent maintenant à priorité basse, sur la moitié des cœurs, et sont coupées à l'heure dite.
+
+Planches : `docs/screens/2026-12-26_ombre_creature_essai.jpg`, `docs/screens/2026-12-26_ombre_creature.jpg`.

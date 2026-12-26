@@ -55,10 +55,10 @@ func _run() -> void:
 	_check(h.nom == &"capuche", "elle joue avec sa capuche (%s)" % h.nom)
 	await _attendre(2.0)
 	var sq: Skeleton3D = esprit._skel
-	var pointe: Vector3 = sq.global_transform * (sq.get_bone_global_pose(sq.find_bone("Hood_2")) * Vector3(0, 0.2, 0))
-	var main: Vector3 = sq.global_transform * (sq.get_bone_global_pose(sq.find_bone("Hand_R")) * Vector3(0, 0.05, 0))
+	var pointe: Vector3 = sq.global_transform * (sq.get_bone_global_pose(sq.find_bone("Ear_2_R")) * Vector3(0, 0.1, 0))
+	var main: Vector3 = sq.global_transform * (sq.get_bone_global_pose(sq.find_bone("Hand_R")) * Vector3(0, 0.07, 0))
 	var haut := 1.5 * _ombre.echelle
-	_check(pointe.distance_to(main) < 0.1 * haut, "sa main est sur la pointe (%.3f m)" % pointe.distance_to(main))
+	_check(pointe.distance_to(main) < 0.1 * haut, "sa main est sur sa pointe pliée (%.3f m)" % pointe.distance_to(main))
 	await _attendre(5.0)
 	_check(esprit._capuche_tenue == 0.0, "puis elle la lâche")
 
