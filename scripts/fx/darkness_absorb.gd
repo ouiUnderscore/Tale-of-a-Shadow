@@ -25,6 +25,8 @@ var _particles: GPUParticles3D
 var _light: OmniLight3D
 var _last_morph: float = 0.0
 var _burst: float = 0.0
+## La part du pic demandée par `impulsion` : elle seule noircit le sol d'un coup.
+var _force: float = 0.0
 
 @onready var _body: Node = get_parent()
 
@@ -108,12 +110,14 @@ func _process(delta: float) -> void:
 	var rate := absf(m - _last_morph) / maxf(delta, 0.0001)
 	_last_morph = m
 	_burst = maxf(_burst - delta * 2.5, clampf(rate * 0.6, 0.0, 1.0))
+	_force = minf(_force, _burst)
 	var strength := clampf(maxf(_burst, m * idle_ratio), 0.0, 1.0)
 	_particles.emitting = strength > 0.01
 	_particles.amount_ratio = maxf(strength, 0.01)
 	# De près (Approche), ce noir ferait un disque dur à ses pieds.
 	var pres: float = _body.vue_de_pres() if _body.has_method(&"vue_de_pres") else 0.0
-	_light.light_energy = idle_darkening * m * (1.0 - pres) + burst_darkening * _burst
+	# Quand elle sort de sa flaque ou y rentre, pas de pic : il cachait la flaque et ses mains.
+	_light.light_energy = idle_darkening * m * (1.0 - pres) + burst_darkening * _force
 	_light.visible = darkening_light and _light.light_energy > 0.01
 
 
@@ -121,6 +125,7 @@ func _process(delta: float) -> void:
 ## à rappeler chaque image tant que dure l'effet, il retombe ensuite seul.
 func impulsion(force: float = 1.0) -> void:
 	_burst = maxf(_burst, clampf(force, 0.0, 1.0))
+	_force = maxf(_force, clampf(force, 0.0, 1.0))
 
 
 ## Intensité actuelle de l'effet (0..1), pour les tests.

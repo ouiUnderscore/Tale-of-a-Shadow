@@ -5,6 +5,8 @@ render_mode cull_disabled;
 // une grille posée le long des points calculés par le script ; une petite image, faite
 // une fois pour toutes, en mange les bords : lambeaux, trous, bouts effilochés.
 
+#include "res://shaders/surface_encre.gdshaderinc"
+
 const int N = 9;
 uniform bool pan = false;
 uniform vec3 points[N];
@@ -13,6 +15,8 @@ uniform float largeur = 0.1;
 uniform sampler2D lambeaux : filter_linear, repeat_disable;   // ce qui reste du tissu
 uniform vec3 rim_color : source_color = vec3(0.34, 0.39, 0.72);   // le même nom que l'encre du corps : elles rougeoient ensemble
 uniform float clarte = 0.105;
+
+varying float hors;
 
 vec3 courbe(vec3 a, vec3 b, vec3 c, vec3 d, float t) {
 	return 0.5 * (2.0 * b + (c - a) * t + (2.0 * a - 5.0 * b + 4.0 * c - d) * t * t + (3.0 * b - a - 3.0 * c + d) * t * t * t);
@@ -30,6 +34,8 @@ void vertex() {
 		VERTEX = p + w * (UV.y * 2.0 - 1.0) * largeur * mix(0.55, 1.0, smoothstep(0.0, 0.3, UV.x)) * (1.0 + 0.12 * UV.x);
 		NORMAL = normalize(cross(t_, w) + vec3(1e-5));
 	}
+	hors = smoothstep(-0.01, 0.02, hauteur_encre(VERTEX));
+	VERTEX = emerger(VERTEX, NORMAL, 0.0);
 }
 
 void fragment() {
@@ -44,5 +50,5 @@ void fragment() {
 	SPECULAR = 0.0;
 	float face = abs(dot(NORMAL, normalize(vec3(-0.45, 0.8, 0.3))));
 	float bordure = 1.0 - abs(dot(NORMAL, VIEW));
-	EMISSION = rim_color * clarte * (0.35 + 0.8 * face + 0.7 * bordure * bordure);
+	EMISSION = rim_color * clarte * hors * (0.35 + 0.8 * face + 0.7 * bordure * bordure);
 }

@@ -1530,3 +1530,22 @@ Planche : `docs/screens/2026-12-26_ombre_manies_camera.jpg`.
 - Une prise de vue de la chambre a occupé le processeur dix minutes et ralenti tout l'ordinateur : la limite de temps ne l'avait pas arrêtée. Les prises tournent maintenant à priorité basse, sur la moitié des cœurs, et sont coupées à l'heure dite.
 
 Planches : `docs/screens/2026-12-26_ombre_creature_essai.jpg`, `docs/screens/2026-12-26_ombre_creature.jpg`.
+
+## 26/12 : elle sort de sa flaque
+
+**La demande.** La suite prévue après l'essai du nouveau corps : la capuche d'abord, puis elle se hisse avec les mains ; et la même capuche pour la tête de la flaque.
+
+**Ce qui est fait.** Le corps ne grandit plus d'un coup : la créature est sous la surface de l'encre et en sort, oreilles, tête, mains au bord, genou. En flaque, c'est elle aussi qui sort la tête. Taille, vitesse, lumière et énigmes sont inchangées ; en marchant, le mouvement va deux fois plus vite.
+
+**Ce que l'IA avait mal fait en route.**
+- Elle sortait en nous tournant le dos : on ne voyait pas ses yeux s'ouvrir.
+- Une bande grise barrait son visage : le jeu prenait sa tête pour un meuble qui la cachait.
+- L'écharpe s'étirait sur plus de deux mètres quand son cou était sous l'encre. Un test l'a vu.
+- Effrayée ou triste, elle s'enfonçait trop : ses yeux restaient sous la surface.
+- Pour les ronds, l'ancien petit bras sortait du bord de son visage et cachait un œil. L'IA l'avait d'abord pris pour sa vraie main ; elle se sert maintenant de ses vrais bras.
+- Avec ces vrais bras, la main se déformait un peu plus à chaque image, jusqu'à partir en pointe vers le plafond. Une photo l'a montré ; un test le vérifie maintenant.
+- Le noir au sol pendant la transformation, là depuis longtemps, cachait la flaque et les mains.
+- Le buste dessiné qui réfléchit gardait l'ancienne tête ronde. Ses oreilles, au premier essai, ressemblaient à un cornet.
+- La vidéo de l'étape n'est pas faite : après plusieurs essais de rendu à la suite, le processeur tournait au ralenti. L'IA a arrêté, et montre une planche de photos à la place.
+
+Planche : `docs/screens/2026-12-26_ombre_sortie_flaque.jpg`.

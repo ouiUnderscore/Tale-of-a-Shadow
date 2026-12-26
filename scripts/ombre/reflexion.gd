@@ -15,6 +15,9 @@ enum Phase { BUTE, PENSE, REGARDE, FIN }
 const PAPIER := PenseeDessin.PAPIER
 const ENCRE := PenseeDessin.ENCRE
 const ETOILE := Color(1.0, 0.8, 0.3)
+## Les deux pointes de sa capuche, en rayons de flaque depuis son pied.
+const PLIEE: PackedVector2Array = [Vector2(-0.08, -1.35), Vector2(-0.3, -1.9), Vector2(-0.68, -2.1), Vector2(-1.02, -1.86), Vector2(-1.3, -1.32), Vector2(-0.94, -1.6), Vector2(-0.74, -1.5), Vector2(-0.72, -0.9)]
+const DROITE: PackedVector2Array = [Vector2(0.72, -0.9), Vector2(0.86, -1.6), Vector2(0.92, -2.3), Vector2(0.44, -1.9), Vector2(0.08, -1.35)]
 const DUREE_BUTE := 1.25
 const DUREE_PENSE := 1.6
 const DUREE_FIN := 1.5
@@ -111,7 +114,7 @@ func _situer() -> void:
 
 ## Le milieu du gribouillis : la feuille en sort, et y rentre.
 func nuage() -> Vector2:
-	return _pied + Vector2(_r * 0.25, -_r * (1.3 if _debout() else 2.65))
+	return _pied + Vector2(_r * 0.25, -_r * (1.3 if _debout() else 2.85))
 
 
 func _u(a: float, b: float) -> float:
@@ -183,6 +186,10 @@ func _buste(p: Vector2, haut: float, large: float, regard: Vector2, yeux: float,
 		var y := -pow(monte, 0.8) * 1.55 * haut if a < PI else -sin(a) * 0.3
 		var onde := 1.0 + 0.02 * sin(a * 5.0 + _vie * 3.0) + 0.012 * sin(a * 9.0 - _vie * 4.0)
 		pts.append(p + Vector2(x, y) * _r * onde)
+	for s: float in [-1.0, 1.0]:
+		var un := Geometry2D.merge_polygons(pts, _oreille(p, haut, large, s, regard))
+		if un.size() == 1:
+			pts = un[0]
 	_tache(pts)
 	# Le visage suit le regard : c'est lui qui se tourne.
 	var tete := p + Vector2(regard.x * 0.2, -1.05 * haut + regard.y * 0.12 * haut) * _r
@@ -203,6 +210,24 @@ func _buste(p: Vector2, haut: float, large: float, regard: Vector2, yeux: float,
 			draw_circle(o + bord, _r * 0.085, ENCRE)
 	if main > 0.05:
 		_main(p, haut, main)
+
+
+## Une pointe de sa capuche (`s` : -1, celle qui est pliée ; 1, la droite). Elles
+## s'écrasent avec elle, et traînent un peu derrière son regard.
+func _oreille(p: Vector2, haut: float, large: float, s: float, regard: Vector2) -> PackedVector2Array:
+	var traine := 0.04 * sin(_vie * 2.3 + s) - 0.12 * regard.x
+	var ecart := 1.0 + 0.3 * clampf((0.8 - haut) / 0.4, 0.0, 1.0)
+	var gros: PackedVector2Array = PLIEE if s < 0.0 else DROITE
+	var pts := PackedVector2Array()
+	for i in gros.size():       # les coins coupés : une ligne souple
+		var a := gros[i]
+		var b := gros[(i + 1) % gros.size()]
+		pts.append_array([a.lerp(b, 0.22), a.lerp(b, 0.78)])
+	for i in pts.size():
+		var q := pts[i]
+		q.x = q.x * large * ecart + traine * maxf(-q.y - 1.4, 0.0) * 1.6
+		pts[i] = p + Vector2(q.x, q.y * haut) * _r
+	return pts
 
 
 ## Sa petite main, sous le menton ; un doigt tapote.

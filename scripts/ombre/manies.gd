@@ -329,18 +329,13 @@ func _doigt() -> Vector3:
 
 func _faire_des_ronds() -> void:
 	if _bras == null and _t < RENTRE:
-		_bras = BrasEncre.tendre(self, ombre, _cote, _doigt())
-		var s := _taille() / 0.2
-		_bras.gros = Vector2(0.0085, 0.005) * s
-		_bras.paume = 0.42 * s
-		_bras.index = 1.0
-		_bras.agite = 0.1
-		_bras.arrivee = Vector3(0.0, 0.5, 0.0)
+		_bras = BrasEncre.tendre_le_sien(self, ombre, _cote, _doigt())
 		_bras.aller(1.0, 0.5)
 	elif _bras and _t >= RENTRE:
 		_ranger_le_bras(0.4)
 	if _bras:
 		_bras.cible = _doigt()
+		_bras.arrivee = ((ombre.global_position - _doigt()) * Vector3(1, 0, 1)).normalized() * 0.6 + Vector3.UP * 0.8
 	if _t > 0.5 and _t < RENTRE and _t - _dernier > VIE_ROND / NB_RONDS:
 		_dernier = _t
 		_ronds.append([_doigt(), 0.0])

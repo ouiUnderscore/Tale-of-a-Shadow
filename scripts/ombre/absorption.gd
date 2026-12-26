@@ -151,11 +151,8 @@ func _serrer_contre_elle(cin: Cinematique) -> void:
 	if not debout:
 		# Un bras par-devant, l'autre par-derrière.
 		for ou: Array in [[-1.0, devant * 0.18 + Vector3.UP * 0.17, devant * 0.9], [1.0, vers * 0.17 + Vector3.UP * 0.22, Vector3.UP * 0.9 - devant * 0.5]]:
-			var b := BrasEncre.tendre(self, ombre, ou[0] * ombre.humeur.sens, contre + ou[1] * e)
+			var b := BrasEncre.tendre_le_sien(self, ombre, ou[0] * ombre.humeur.sens, contre + ou[1] * e)
 			b.arrivee = ou[2]
-			b.agite = 0.05
-			b.paume = 0.5
-			b.serre = 0.4
 			b.aller(1.0, 0.35)
 			bras.append(b)
 	await _attendre(1.45)

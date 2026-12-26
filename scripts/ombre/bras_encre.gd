@@ -1,10 +1,10 @@
 class_name BrasEncre
 extends "res://scripts/pieces/bras_robinet.gd"
-## Un petit bras d'encre qu'elle tend dans une cinématique (25/12) : vers son corps
-## derrière la vitre, autour d'un morceau d'elle, vers la buée d'un miroir. Le tube et
-## la main sont ceux du robinet, à sa taille à elle.
+## Un bras qu'elle tend (25/12) : vers son corps derrière la vitre, autour d'un morceau
+## d'elle, vers la buée d'un miroir, à la surface de sa flaque. Le tube et la main sont
+## ceux du robinet, à sa taille à elle ; il prolonge sa main, ou sort de l'encre.
 ##
-## En flaque, il part du flanc de sa tête sortie ; debout, il prolonge sa main.
+## Tout près (`le_sien`), pas de bras en plus : c'est le sien qui y va (spirit_animator.gd).
 
 var ombre: ShadowController
 ## -1 : à gauche, 1 : à droite.
@@ -24,6 +24,9 @@ var arrivee := Vector3(0.0, 0.12, 0.0)
 ## Vers où il quitte l'épaule.
 var part_vers := Vector3.UP
 
+## Son vrai bras fait le geste ; rien d'autre n'est dessiné.
+var le_sien := false
+
 var _os: Skeleton3D
 
 
@@ -39,8 +42,7 @@ func _ready() -> void:
 	encre.set_shader_parameter(&"ripple", 0.0)
 	for m: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		m.material_override = encre
-	if ombre.form == ShadowController.Form.HUMAN:
-		_os = ombre.get_node(^"Spirit").find_children("*", "Skeleton3D", true, false).front()
+	_os = ombre.get_node(^"Spirit").find_children("*", "Skeleton3D", true, false).front()
 
 
 ## Un bras de plus pour `elle`, posé dans `parent`.
@@ -50,6 +52,14 @@ static func tendre(parent: Node, elle: ShadowController, quel_cote: float, vers:
 	b.cote = quel_cote
 	b.cible = vers
 	parent.add_child(b)
+	return b
+
+
+## Pareil, avec le bras qu'elle a déjà : pour ce qui est à sa portée.
+static func tendre_le_sien(parent: Node, elle: ShadowController, quel_cote: float, vers: Vector3) -> BrasEncre:
+	var b := tendre(parent, elle, quel_cote, vers)
+	b.le_sien = true
+	elle.get_node(^"Spirit").bras_tendus["L" if quel_cote < 0.0 else "R"] = b
 	return b
 
 
@@ -66,9 +76,7 @@ func rentrer(duree := 0.35) -> void:
 
 
 func depart() -> Vector3:
-	if _os:
-		return _os.global_transform * _os.get_bone_global_pose(_os.find_bone("Hand_L" if cote < 0.0 else "Hand_R")).origin
-	return ombre._tete.epaule(cote)
+	return _os.global_transform * _os.get_bone_global_pose(_os.find_bone("Hand_L" if cote < 0.0 else "Hand_R")).origin
 
 
 func _process(delta: float) -> void:
@@ -83,7 +91,7 @@ func _maj(_quand: float) -> void:
 	_im.clear_surfaces()
 	_masse.visible = false
 	_main.visible = false
-	if ombre == null or part <= 0.01:
+	if ombre == null or part <= 0.01 or le_sien:
 		return
 	var a := depart()
 	_bras(a, a.lerp(cible, part), agite, gros.x, gros.y, true, serre, paume, arrivee, part_vers)

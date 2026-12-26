@@ -22,6 +22,9 @@ extends Node3D
 ## tourne vers ce qu'elle regarde ; en marche, il n'en reste que les yeux et un peu de
 ## la tête. Une manie (Manies) peut aussi lui tirer une oreille.
 ##
+## Dans sa flaque (Plongee, 26/12) : c'est ce corps-ci qui sort la tête de l'encre, puis
+## qui se hisse avec les mains. Il est posé sous la surface, qui cache le reste.
+##
 ## Conventions (repère du modèle, avant = -Z) : un angle positif autour de X
 ## envoie un membre vers l'avant ; autour de Z, vers +X.
 
@@ -73,6 +76,15 @@ var _bond_avant: float = 0.0
 var _seul: float = 0.0            # ce que la pose retire de l'animation de repos
 var _capuche_tenue: float = 0.0   # 1 : une main tient l'oreille droite, le ressort attend
 var _vitesse_y_avant: float = 0.0
+var _plongee: Plongee             # rien hors du jeu (prologue)
+var _geste := {}                  # comment elle sort de la flaque ou y rentre
+var _geste_part := 0.0
+var _penche_geste := 0.0
+var _appui := 0.0                 # ses mains au bord de la flaque
+## Ses bras partis vers quelque chose (« L », « R » : un BrasEncre, qui dit où).
+var bras_tendus := {}
+var _trempes: Array = []          # [maillage, matière] : ce que l'encre cache
+var _trempee := false
 
 @onready var _body: CharacterBody3D = get_parent() as CharacterBody3D
 @onready var _model: Node3D = $Model
@@ -208,6 +220,8 @@ var _appuis: Array = []           # [os, point dans l'os, rayon]
 ## La demi-largeur d'un œil, et de combien il dépasse de la capuche (repère de l'os).
 const DEMI_OEIL := 0.05
 const DEVANT_OEIL := 0.004
+## Du poignet au bout de sa moufle (m, dans le modèle).
+const BOUT_DE_MAIN := 0.085
 ## Sa pointe droite retombe un peu : elle se redresse quand quelque chose l'intéresse.
 const PLIEE := Vector3(0.1, 0, -0.75)
 ## Ce qui peut toucher le sol : [os, point du modèle au repos, rayon].
@@ -226,9 +240,8 @@ func _ready() -> void:
 			_eyes.append(mesh as Node3D)
 		elif String(mesh.name).contains("Face"):
 			# Sous la capuche : du noir, rien d'autre.
-			var noir := StandardMaterial3D.new()
-			noir.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			noir.albedo_color = Color.BLACK
+			var noir := ShaderMaterial.new()
+			noir.shader = preload("res://shaders/noir.gdshader")
 			(mesh as MeshInstance3D).material_override = noir
 		elif String(mesh.name).contains("Scarf"):
 			(mesh as MeshInstance3D).material_override = EcharpeOmbre.matiere()
@@ -261,6 +274,9 @@ func _ready() -> void:
 	_echarpe.taille = model_scale
 	_echarpe.echelle = _taille()
 	add_child(_echarpe)
+	_plongee = _body.get(&"plongee") as Plongee
+	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+		_trempes.append([mesh, mesh.material_override])
 
 
 ## Sa taille dans la pièce (1 : environ 1,6 m).
@@ -299,8 +315,10 @@ func _process(delta: float) -> void:
 	if not visible or _body == null:
 		_poids = 0.0
 		_tour = 0.0
+		_appui = 0.0
 		return
 	_time += delta
+	_plonger(delta)
 	var humeur := _body.get(&"humeur") as Humeur
 	if humeur:
 		humeur.regler(_mats_yeux, TeteFlaque.PLUS_OUVERTS)
@@ -308,7 +326,7 @@ func _process(delta: float) -> void:
 		_poids = 0.0
 		_jouer(delta)
 		return
-	_ferme = 0.0
+	_ferme = _plongee.paupieres() if _plongee else 0.0
 	_ferme_un = Vector2.ZERO
 	var v := _body.velocity
 	var speed := Vector2(v.x, v.z).length()
@@ -363,7 +381,7 @@ func _process(delta: float) -> void:
 	_elan_lean += ((penche_corps - _lean) * 130.0 - _elan_lean * lerpf(13.0, 22.0, effort)) * minf(delta, 0.03)
 	_lean += _elan_lean * minf(delta, 0.03)
 	_ressentir(humeur, delta, on_floor)
-	_model.rotation.x = _lean + _penche_humeur
+	_model.rotation.x = lerpf(_lean + _penche_humeur, _penche_geste, _geste_part)
 	_model.rotation.y = _tour
 	# Respiration, transfert de poids au repos.
 	var calme := 1.0 - gait
@@ -449,6 +467,7 @@ func _process(delta: float) -> void:
 	# Le corps se pose sur ce qu'il a de plus bas ; en marche, la foulée décide.
 	_model.position.y = 0.0
 	_model.position.y = lerpf(lerpf(-_plus_bas() + maxf(_bas_humeur, 0.0), haut, pas), 0.0, _air)
+	_enfoncer()
 
 	# Oreilles : couchées par la course, plaquées quand elle monte, dressées quand elle
 	# tombe ; elles balancent quand elle tourne. À l'arrêt, l'une ou l'autre tressaille.
@@ -461,6 +480,9 @@ func _process(delta: float) -> void:
 	_oreiller(delta, Vector2(0.45 * moving + 0.55 * course + 0.5 * rising - 0.3 * falling + souffle * 0.03 * calme,
 			clampf(vr * 0.1, -0.5, 0.5)))
 	_poser_les_oreilles(_pose_humeur, _poids, delta)
+	_s_appuyer(delta)
+	_tendre_les_bras()
+	_tremper()
 
 	_update_blink(delta)
 
@@ -496,12 +518,159 @@ func _poser_les_oreilles(pose: Dictionary, part: float, delta: float) -> void:
 		var c := "L" if i == 0 else "R"
 		for n in 2:
 			var nom := "Ear_%d_%s" % [n + 1, c]
-			var but := _valeur(pose, nom) * part
+			var but := (_valeur(pose, nom) * part).lerp(_valeur(_geste, nom), _geste_part)
 			if i == 1 and n == 1:
 				but += PLIEE * (1.0 - _dresse) * (1.0 - _capuche_tenue)
 			_oreilles_pose[nom] = (_oreilles_pose.get(nom, Vector3.ZERO) as Vector3).lerp(but, k)
 			var o := _oreilles[i] * (0.6 if n == 0 else 0.8) * (1.0 - (_capuche_tenue if i == 1 else 0.0))
 			_tourner(nom, (_oreilles_pose[nom] as Vector3) + Vector3(o.x, 0, o.y))
+
+
+# --- Dans sa flaque ------------------------------------------------------------------
+
+## Où elle en est, et ce que ça fait à ses oreilles.
+func _plonger(_delta: float) -> void:
+	_geste_part = 0.0
+	if _plongee == null:
+		return
+	_geste = _plongee.geste()
+	_geste_part = _plongee.poids() if _action.is_empty() else 0.0
+	_penche_geste = float(_geste.get("lean", 0.0))
+	if _plongee.passe(0.05):
+		_elan_ressort += 2.6              # elle jaillit, tout en longueur
+		_tour = _vers_nous()
+	if _plongee.passe(0.2):
+		_pousser_les_oreilles(Vector2(-11.0, 0.0))
+	if _plongee.passe(0.84):
+		# Debout : elle s'ébroue.
+		_elan_ressort += 1.8
+		_elan_oreilles[0] += Vector2(6.0, -9.0)
+		_elan_oreilles[1] += Vector2(-4.0, 9.0)
+
+
+## De combien se tourner pour nous faire face : on voit ses yeux s'ouvrir.
+func _vers_nous() -> float:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return 0.0
+	var d := cam.global_position - global_position
+	return clampf(angle_difference(global_rotation.y, atan2(-d.x, -d.z)), -2.6, 2.6)
+
+
+## La descend sous la surface ; elle se penche et se tourne depuis là, pas depuis ses pattes.
+func _enfoncer() -> void:
+	_model.position.z = 0.0
+	if _plongee == null or _plongee.fond <= 0.0:
+		return
+	var h := Vector3.UP * _plongee.fond * _plongee.gros
+	var bouge := _model.basis.orthonormalized() * h - h
+	_model.position -= h + Vector3(bouge.x, 0.0, bouge.z)
+	if _plongee.en_flaque():
+		_model.position += Basis(Vector3.UP, _tour) * Vector3(0, 0, (_body.get(&"humeur") as Humeur).manies.recul()) * _plongee.gros
+
+
+## Ses mains tiennent le bord pendant qu'elle se hisse, ou qu'elle regarde, accoudée.
+func _s_appuyer(delta: float) -> void:
+	var avant := _appui
+	if _action.is_empty() and _plongee:
+		_appui = move_toward(_appui, _plongee.appui(), delta * (7.0 if _plongee.en_flaque() else 12.0))
+	if _appui <= 0.0:
+		if avant > 0.0:
+			lacher_la_main("L")
+			lacher_la_main("R")
+		return
+	var vers_os := _skel.global_transform.affine_inverse() * global_transform * Transform3D(Basis(Vector3.UP, _tour), Vector3.ZERO)
+	for c: String in ["L", "R"]:
+		var s := -1.0 if c == "L" else 1.0
+		var ou := Vector3(Plongee.BORD.x * s, Plongee.BORD.y, Plongee.BORD.z) * _plongee.gros
+		mener_la_main(c, vers_os * ou, vers_os.basis * Vector3(0.9 * s, 0.9, 0.35), _appui)
+		_viser("Hand_" + c, vers_os.basis * Vector3(-0.15 * s, -0.12, -1.0), _appui)
+
+
+## Un geste demandé d'ailleurs (BrasEncre) : le bout de sa main va où il dit.
+func _tendre_les_bras() -> void:
+	for c: String in bras_tendus.keys():
+		var b: Variant = bras_tendus[c]
+		if not is_instance_valid(b) or b.part <= 0.01:
+			lacher_la_main(c)
+			if not is_instance_valid(b):
+				bras_tendus.erase(c)
+			continue
+		var vers_os := _skel.global_transform.affine_inverse()
+		var part := clampf(b.part, 0.0, 1.0)
+		var sens: Vector3 = (vers_os.basis * -b.arrivee).normalized()
+		var dehors := vers_os.basis * global_basis * Basis(Vector3.UP, _tour) * Vector3(-0.9 if c == "L" else 0.9, 0.9, 0.35)
+		mener_la_main(c, vers_os * (b.cible as Vector3) - sens * BOUT_DE_MAIN, dehors, part)
+		_viser("Hand_" + c, sens, part)
+
+
+## La main va jusqu'à `but`, le coude vers `dehors` (repère du squelette) ; `part` : 0,
+## la pose ; 1, elle y est. Trop loin, le bras s'allonge ; `marge` < 1 : il reste plié.
+func mener_la_main(c: String, but: Vector3, dehors: Vector3, part: float, marge := 0.98) -> void:
+	lacher_la_main(c)
+	var coude: int = _bones["Forearm_" + c]
+	var main: int = _bones["Hand_" + c]
+	var a := _skel.get_bone_global_pose(_bones["UpperArm_" + c]).origin
+	var l1 := _skel.get_bone_rest(coude).origin.length()
+	var l2 := _skel.get_bone_rest(main).origin.length()
+	var d := maxf(a.distance_to(but), 1e-3)
+	var fois := maxf(1.0, d / (marge * (l1 + l2)))
+	for i in [coude, main]:
+		_skel.set_bone_pose_position(i, _skel.get_bone_rest(i).origin * lerpf(1.0, fois, part))
+	l1 *= fois
+	l2 *= fois
+	var axe := (but - a) / d
+	var le_long := clampf((l1 * l1 - l2 * l2 + d * d) / (2.0 * d), -l1, l1)
+	var vers := (dehors - axe * dehors.dot(axe)).normalized()
+	var pli := a + axe * le_long + vers * sqrt(maxf(l1 * l1 - le_long * le_long, 0.0))
+	_viser("UpperArm_" + c, pli - a, part)
+	_viser("Forearm_" + c, but - _skel.get_bone_global_pose(coude).origin, part)
+
+
+## Le bras reprend sa longueur.
+func lacher_la_main(c: String) -> void:
+	for os: String in ["Forearm_", "Hand_"]:
+		_skel.set_bone_pose_position(_bones[os + c], _skel.get_bone_rest(_bones[os + c]).origin)
+
+
+## Tourne l'os vers `vers` (repère du squelette) : au repos, il prolonge celui d'avant.
+func _viser(nom: String, vers: Vector3, part: float) -> void:
+	var i: int = _bones[nom]
+	var pose := _skel.get_bone_global_pose(i)
+	var suite := {"UpperArm_": "Forearm_", "Forearm_": "Hand_"}
+	var de := nom.substr(0, nom.length() - 1)
+	var local: Vector3
+	if suite.has(de):
+		local = _skel.get_bone_rest(_bones[suite[de] + nom.right(1)]).origin
+	else:
+		local = _skel.get_bone_rest(i).basis.inverse() * _skel.get_bone_rest(i).origin
+	var tourne := Quaternion.IDENTITY.slerp(Quaternion((pose.basis * local).normalized(), vers.normalized()), part)
+	# La rotation seule : une échelle, même infime, s'ajouterait d'image en image.
+	var avant := _skel.get_bone_global_pose(_skel.get_bone_parent(i)).basis.get_rotation_quaternion()
+	_skel.set_bone_pose_rotation(i, (avant.inverse() * tourne * pose.basis.get_rotation_quaternion()).normalized())
+
+
+## Donne aux shaders la surface de l'encre (surface_encre.gdshaderinc).
+func _tremper() -> void:
+	var dedans := _plongee != null and _plongee.fond > 0.0
+	var e := _taille()
+	_echarpe.surface = _body.get_global_transform_interpolated().origin + Vector3.UP * Plongee.SURFACE * e if dedans else Vector3.INF
+	if not dedans and not _trempee:
+		return
+	_trempee = dedans
+	var la := _body.global_transform.affine_inverse()
+	for t: Array in _trempes:
+		var mat := t[1] as ShaderMaterial
+		if not dedans:
+			mat.set_shader_parameter(&"plan_sol", Vector4(0, 0, 0, 1))
+			mat.set_shader_parameter(&"haut_sol", Vector3.ZERO)
+			continue
+		var x := la * (t[0] as Node3D).global_transform
+		var retour := x.affine_inverse()
+		var haut := Vector3(x.basis.x.y, x.basis.y.y, x.basis.z.y) / e
+		mat.set_shader_parameter(&"plan_sol", Vector4(haut.x, haut.y, haut.z, x.origin.y / e - Plongee.SURFACE))
+		mat.set_shader_parameter(&"haut_sol", retour.basis * Vector3(0, e, 0))
+		mat.set_shader_parameter(&"centre_sol", retour * Vector3(0, Plongee.SURFACE * e, 0))
 
 
 ## Étirée au départ d'un saut, écrasée à l'arrivée : elle garde son volume.
@@ -510,7 +679,7 @@ func _rebondir(delta: float) -> void:
 	_elan_ressort += (-_ressort * 260.0 - _elan_ressort * 15.0) * d
 	_ressort = clampf(_ressort + _elan_ressort * d, -0.28, 0.3)
 	var h := 1.0 + _ressort
-	_model.scale = Vector3(1.0 / sqrt(h), h, 1.0 / sqrt(h)) * model_scale
+	_model.scale = Vector3(1.0 / sqrt(h), h, 1.0 / sqrt(h)) * model_scale * (_plongee.gros if _plongee else 1.0)
 
 
 ## Le point le plus bas du corps (pattes, genoux, fesses), dans le repère de l'ombre.
@@ -535,6 +704,12 @@ func _ressentir(h: Humeur, delta: float, on_floor: bool) -> void:
 	if libre and _bouge < 0.01:
 		var limite := 1.1 if calme else PI
 		tour = clampf(angle_difference(global_rotation.y, h.cap()), -limite, limite)
+		if _plongee and _plongee.en_flaque():
+			tour = angle_difference(global_rotation.y, h.lacet())      # la tête seule : elle tourne en entier
+		elif _plongee and _plongee.sens() > 0:
+			tour = _vers_nous()
+		elif _plongee and _plongee.sens() < 0:
+			tour = _tour
 	_tour = lerp_angle(_tour, tour, 1.0 - exp(-(4.5 if _bouge < 0.01 else 16.0) * delta))
 	var k := 1.0 - exp(-10.0 * delta)
 	_penche_humeur = lerpf(_penche_humeur, float(_pose_humeur.get("lean", 0.0)) * _poids, k)
@@ -597,6 +772,7 @@ func _jouer(delta: float) -> void:
 	_model.position.y = 0.0
 	_haut_action = lerpf(_haut_action, maxf(entre.call("bas"), 0.0), k)
 	_model.position.y = _haut_action - (_plus_bas() if au_sol else 0.0)
+	_enfoncer()
 	if not _secousse_faite and _action_t >= float(_action.get("secousse", INF)):
 		_secousse_faite = true
 		_pousser_les_oreilles(Vector2(9.0, 0))
@@ -606,6 +782,9 @@ func _jouer(delta: float) -> void:
 	for nom in ["Ear_1_L", "Ear_1_R", "Ear_2_L", "Ear_2_R"]:
 		pose[nom] = _valeur(a, nom).lerp(_valeur(b, nom), f)
 	_poser_les_oreilles(pose, 1.0, delta)
+	_appui = 0.0
+	_s_appuyer(delta)
+	_tremper()
 	_update_blink(delta)
 
 
@@ -632,6 +811,17 @@ func _pose(nom: String, cible: Vector3, k: float) -> void:
 		if nom == "Head":
 			part = maxf(part, 0.35 * (1.0 - _air) * (1.0 - _tient))
 		cible = cible * (1.0 - _seul if nom == "Head" else 1.0 - maxf(0.65 * _poids, _seul)) + _valeur(_pose_humeur, nom) * part
+	if _geste_part > 0.0:
+		cible = cible.lerp(_valeur(_geste, nom), _geste_part)
+		k = lerpf(k, 1.0, 0.55 * _geste_part)
+	elif _plongee and _plongee.en_flaque():
+		if nom == "Head":
+			# On la voit d'en haut : le menton levé, sinon ses yeux restent sous l'encre.
+			cible.x = maxf(cible.x, 0.12 - _model.rotation.x)
+			if not _pose_humeur.has("Head"):
+				cible.z += (_body.get(&"humeur") as Humeur).tete.z
+		elif nom.begins_with("Thigh") or nom.begins_with("Shin") or nom.begins_with("Foot") or nom == "Spine":
+			cible = Vector3.ZERO      # sous l'encre : pliées, elles l'enfonceraient
 	var a: Vector3 = (_angles[nom] as Vector3).lerp(cible, k)
 	_angles[nom] = a
 	_tourner(nom, a)

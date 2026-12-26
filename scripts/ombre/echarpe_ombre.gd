@@ -25,6 +25,8 @@ var os: Skeleton3D
 var taille := 1.4
 ## Sa taille dans la pièce (`echelle` de l'ombre).
 var echelle := 1.0
+## La surface de l'encre quand elle est dans sa flaque (Plongee) ; rien : elle est debout.
+var surface := Vector3.INF
 
 var _pans: Array[MeshInstance3D] = []
 var _pos: Array[PackedVector3Array] = []
@@ -125,8 +127,8 @@ func _process(delta: float) -> void:
 	var corps := os.get_global_transform_interpolated()
 	var cou := corps * os.get_bone_global_pose(_cou) * _repos_cou
 	var e := echelle
-	# Quand elle sort de sa flaque ou y rentre, l'écharpe grandit et rapetisse avec elle.
-	_part = clampf(corps.basis.get_scale().y / (taille * e), 0.05, 1.0)
+	# Tête de flaque, elle est vue plus grosse : l'écharpe aussi.
+	_part = clampf(corps.basis.get_scale().x / (taille * e), 0.05, 1.8)
 	var droit := corps.basis.orthonormalized()
 	global_transform = Transform3D(Basis.from_scale(Vector3.ONE * e), cou * Vector3(0, 0.65, 0.0))
 	_reste = minf(_reste + delta, 0.05)
@@ -183,15 +185,19 @@ func _ecarter(q: PackedVector3Array, cou: Transform3D, e: float, droit: Basis) -
 		return
 	var tete := cou * Vector3(0, 0.8, 0) / e
 	var dos := cou * Vector3(0, 0.5, 0) / e
-	var pieds := (os.global_position / e).y + 0.03
+	# Elle traîne au sol, ou flotte sur l'encre ; le cou au fond, elle coule avec lui.
+	var pieds := os.global_position.y / e + 0.03
+	if surface.is_finite():
+		pieds = surface.y / e + 0.03
+		pieds -= maxf(pieds - q[0].y - 0.3 * _part, 0.0)
 	for j in range(2, N):
 		var d := q[j] - tete
-		if d.length() < 0.33:
-			q[j] = tete + d.normalized() * 0.33
+		if d.length() < 0.33 * _part:
+			q[j] = tete + d.normalized() * 0.33 * _part
 		d = q[j] - dos
 		d.y *= 0.45
-		if d.length() < 0.19:
-			q[j] += (droit.z * 0.4 + d.normalized()).normalized() * (0.19 - d.length())
+		if d.length() < 0.19 * _part:
+			q[j] += (droit.z * 0.4 + d.normalized()).normalized() * (0.19 * _part - d.length())
 		q[j].y = maxf(q[j].y, pieds)
 
 
@@ -209,3 +215,11 @@ func _montrer(i: int, droit: Basis, large: float, e: float) -> void:
 	mat.set_shader_parameter(&"points", pts)
 	mat.set_shader_parameter(&"travers", tr)
 	mat.set_shader_parameter(&"largeur", large)
+	if surface.is_finite():
+		var s := surface / e - o
+		mat.set_shader_parameter(&"plan_sol", Vector4(0, 1, 0, -s.y))
+		mat.set_shader_parameter(&"haut_sol", Vector3.UP)
+		mat.set_shader_parameter(&"centre_sol", s)
+	else:
+		mat.set_shader_parameter(&"plan_sol", Vector4(0, 0, 0, 1))
+		mat.set_shader_parameter(&"haut_sol", Vector3.ZERO)

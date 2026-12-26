@@ -279,10 +279,10 @@ L'ombre est un petit enfant curieux, maladroit, un peu peureux, à qui son corps
 
 - **La flaque lève la tête** quand elle s'arrête un tiers de seconde. Au premier pas, elle se remet à plat. Sous un meuble ou une porte, elle ne se lève pas.
 - **Ce n'est qu'une image** : la lumière reçue, les collisions, la vitesse et les énigmes ne changent pas.
-- **De loin, la tête grossit** (jusqu'à 1,65 fois) pour qu'on lise ses yeux depuis la caméra du jeu.
+- **De loin, la tête grossit** (jusqu'à 1,6 fois) pour qu'on lise ses yeux depuis la caméra du jeu.
 - **Au bord d'une lumière qui ne bouge pas, elle s'y fait** en quatre secondes : sinon elle aurait peur partout.
 
-Le code : `scripts/ombre/humeur.gd` (l'humeur), `scripts/ombre/tete_flaque.gd` (la tête), `shaders/oeil.gdshader` (les yeux). Une pièce demande une humeur par `ombre.ressentir(&"contente")`. Test : `tests/test_humeur.gd`.
+Le code : `scripts/ombre/humeur.gd` (l'humeur), `scripts/ombre/tete_flaque.gd` (quand la tête se lève), `shaders/oeil.gdshader` (les yeux). Une pièce demande une humeur par `ombre.ressentir(&"contente")`. Test : `tests/test_humeur.gd`.
 
 ### Dans les huit grandes cinématiques (25/12, à essayer)
 
@@ -303,7 +303,7 @@ Chaque scène garde ce qu'elle montrait. On y ajoute un moment où l'on voit ce 
 - **Le morceau** : la même étreinte sert à tous les morceaux du jeu, debout ou en flaque.
 - **La porte d'entrée** : le temps du plan, elle est replacée devant la porte, hors de la lumière du perron.
 
-Le code : `Cinematique.sur_elle` (le gros plan, qui tourne autour d'elle si un meuble la cache), `scripts/ombre/bras_encre.gd` (son petit bras), les mimiques de `humeur.gd` (sursaut, éblouie, un œil, élan, tendre), `shaders/sourire_buee.gdshader` (le sourire).
+Le code : `Cinematique.sur_elle` (le gros plan, qui tourne autour d'elle si un meuble la cache), `scripts/ombre/bras_encre.gd` (ses bras tendus), les mimiques de `humeur.gd` (sursaut, éblouie, un œil, élan, tendre), `shaders/sourire_buee.gdshader` (le sourire).
 
 ### Ses petites manies (25/12, à essayer)
 
@@ -326,7 +326,7 @@ Quand on ne touche à rien et que rien ne la préoccupe, elle s'occupe toute seu
 
 Le code : `scripts/ombre/manies.gd`, `scripts/camera/approche.gd` (la caméra), les ronds dans `shaders/ink_blob.gdshader`. Test : `tests/test_manies.gd`. Planches : `docs/screens/2026-12-25_ombre_manies.jpg`, `docs/screens/2026-12-26_ombre_manies_camera.jpg`.
 
-### Son corps et sa démarche (26/12, à essayer)
+### Son corps et sa démarche (26/12, essayé)
 
 La forme debout paraissait en dessous du reste. Choix fait parmi trois créatures dessinées : « la capuche à oreilles », avec une écharpe en lambeaux couleur d'encre : une écharpe rouge lui ferait perdre son côté ombre.
 
@@ -343,7 +343,19 @@ Le code : `blender/build_shadow_creature.py` (le modèle), `scripts/player/spiri
 
 L'ancien modèle (`shadow_spirit.glb`) est gardé, mais ne sert plus.
 
-Reste à faire : la sortie de la flaque (la capuche d'abord, puis elle se hisse avec les mains), et la même capuche à deux pointes pour la tête de la flaque.
+### Elle sort de sa flaque (26/12, à essayer)
+
+Avant, son corps grandissait d'un coup au milieu de la flaque, et la tête qui en sortait à l'arrêt était un autre modèle, une boule sans oreilles. C'est maintenant la même créature tout le temps, posée sous l'encre, et elle en sort.
+
+- **Elle se lève** (0,85 s ; 0,65 s si sa tête était déjà dehors) : les oreilles, la capuche, les yeux qui s'ouvrent ; ses deux mains se posent au bord, elle se hisse, sort un genou, se dresse et s'ébroue. Elle se tourne vers nous le temps de sortir.
+- **Elle replonge** (0,36 s) : elle se laisse glisser, les bras en l'air ; l'écharpe disparaît en dernier.
+- **En flaque, à l'arrêt**, c'est sa vraie tête qui dépasse, avec ses deux oreilles, son écharpe posée sur l'encre et les mains au bord. Se lever continue le mouvement.
+- **Ses vrais bras** font les ronds dans la flaque et serrent le morceau : le petit bras ajouté ne sert plus que pour ce qui est loin (la porte d'entrée, la fin).
+- **Le buste qui réfléchit** dans les dessins a les deux oreilles, lui aussi.
+- **Elle ne fait jamais attendre.** La taille, la vitesse, la lumière reçue et le moment où l'on peut agir sont ceux d'avant : seul le dessin a changé. Si l'on bouge ou si l'on agit, le mouvement va deux fois plus vite. Si l'on change d'avis en route, elle repart d'où elle en est.
+- **Le noir qui s'étalait au sol pendant la transformation est parti** : il cachait la flaque et ses mains. Les filaments restent, et le noir revient quand elle boit un morceau.
+
+Le code : `scripts/ombre/plongee.gd` (la profondeur et les gestes), `shaders/surface_encre.gdshaderinc` (la surface de l'encre), `scripts/ombre/tete_flaque.gd` (quand la tête se lève), `scripts/player/spirit_animator.gd` (les mains). Test : `tests/test_plongee.gd`. Planche : `docs/screens/2026-12-26_ombre_sortie_flaque.jpg`.
 
 ## La salle de bain refaite (23/12)
 Même scène (touche 3) : on part maintenant de l'étage, devant la chambre. Décor : `tools/blender/bain_refonte.py` ; jeu : `scripts/prototypes/bain_refonte.gd` ; vérifié par `tests/test_bain_refonte.gd`.
