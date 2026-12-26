@@ -304,6 +304,8 @@ func _preparer_tapis() -> void:
 	var mesh := _decor.find_child("SET_Tapis", true, false) as MeshInstance3D
 	if mesh == null:
 		return
+	# Posé à plat, il n'ombre rien ; mais il a 45 000 triangles (il est souple).
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var tapis := TapisSouple.new()
 	tapis.name = "TapisSouple"
 	tapis.tapis = mesh

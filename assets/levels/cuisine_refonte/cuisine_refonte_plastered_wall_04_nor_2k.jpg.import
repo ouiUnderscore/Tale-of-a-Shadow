@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bi2m6bs50qu1s"
-path="res://.godot/imported/cuisine_refonte_plastered_wall_04_nor_2k.jpg-ee37ed44d3c4b8311a99a01aca3140ba.ctex"
+path.s3tc="res://.godot/imported/cuisine_refonte_plastered_wall_04_nor_2k.jpg-ee37ed44d3c4b8311a99a01aca3140ba.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f2638bec1b272aefcb45ccbc87df4aa9"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/levels/cuisine_refonte/cuisine_refonte_plastered_wall_04_nor_2k.jpg"
-dest_files=["res://.godot/imported/cuisine_refonte_plastered_wall_04_nor_2k.jpg-ee37ed44d3c4b8311a99a01aca3140ba.ctex"]
+dest_files=["res://.godot/imported/cuisine_refonte_plastered_wall_04_nor_2k.jpg-ee37ed44d3c4b8311a99a01aca3140ba.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

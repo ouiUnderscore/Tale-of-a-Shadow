@@ -3,22 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bbnkyp0h2curh"
-path="res://.godot/imported/cave_refonte_pictos_circuits_diff_1k.jpg-90240b9bd86d5d06a1a024255b23c76c.ctex"
+path.s3tc="res://.godot/imported/cave_refonte_pictos_circuits_diff_1k.jpg-90240b9bd86d5d06a1a024255b23c76c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "036d3fd82b72a2d44424697c04b8ed51"
+"md5": "bc18c9236f232dafbbc557b9f964d866"
 }
 
 [deps]
 
 source_file="res://assets/levels/cave_refonte/cave_refonte_pictos_circuits_diff_1k.jpg"
-dest_files=["res://.godot/imported/cave_refonte_pictos_circuits_diff_1k.jpg-90240b9bd86d5d06a1a024255b23c76c.ctex"]
+dest_files=["res://.godot/imported/cave_refonte_pictos_circuits_diff_1k.jpg-90240b9bd86d5d06a1a024255b23c76c.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

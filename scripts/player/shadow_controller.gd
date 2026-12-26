@@ -1046,11 +1046,14 @@ func _update_focus() -> void:
 # --- Rendu liquide ----------------------------------------------------------
 
 func _setup_ink_material() -> void:
+	# Une ombre ne projette pas d'ombre. Et comme elle ondule sans arrêt, elle
+	# obligeait chaque lampe à redessiner toutes les siennes à chaque image.
+	for mesh in find_children("*", "MeshInstance3D", true, false):
+		(mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ink_material = ShaderMaterial.new()
 	_ink_material.shader = preload("res://shaders/ink_blob.gdshader")
 	for mesh in _visual.find_children("*", "MeshInstance3D", true, false):
 		if String(mesh.name).begins_with("ShadowEye"):
-			(mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			continue
 		(mesh as MeshInstance3D).material_override = _ink_material
 	_setup_eyes()

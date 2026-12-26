@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ush6yep1pr18"
-path="res://.godot/imported/chambre_knitted_fleece_rough_1k.jpg-2be76114599748f076ae38f17f23871b.ctex"
+path.s3tc="res://.godot/imported/chambre_knitted_fleece_rough_1k.jpg-2be76114599748f076ae38f17f23871b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "767f5ea9ad7cd60339af968ac4bd5a9a"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/levels/chambre/chambre_knitted_fleece_rough_1k.jpg"
-dest_files=["res://.godot/imported/chambre_knitted_fleece_rough_1k.jpg-2be76114599748f076ae38f17f23871b.ctex"]
+dest_files=["res://.godot/imported/chambre_knitted_fleece_rough_1k.jpg-2be76114599748f076ae38f17f23871b.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

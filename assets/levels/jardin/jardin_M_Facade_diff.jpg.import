@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1mt2vgn6cfks"
-path="res://.godot/imported/jardin_M_Facade_diff.jpg-da6e01a4cdb1ba5e8410775055998ad7.ctex"
+path.s3tc="res://.godot/imported/jardin_M_Facade_diff.jpg-da6e01a4cdb1ba5e8410775055998ad7.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7c6a86b252ee0243c7553215e5892b1b"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/levels/jardin/jardin_M_Facade_diff.jpg"
-dest_files=["res://.godot/imported/jardin_M_Facade_diff.jpg-da6e01a4cdb1ba5e8410775055998ad7.ctex"]
+dest_files=["res://.godot/imported/jardin_M_Facade_diff.jpg-da6e01a4cdb1ba5e8410775055998ad7.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

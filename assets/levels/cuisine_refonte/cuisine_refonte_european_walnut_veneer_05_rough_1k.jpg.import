@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://xusmjv2tn0oy"
-path="res://.godot/imported/cuisine_refonte_european_walnut_veneer_05_rough_1k.jpg-6d69b2f7a5cd1dd9ad5bd198e5c74b4e.ctex"
+path.s3tc="res://.godot/imported/cuisine_refonte_european_walnut_veneer_05_rough_1k.jpg-6d69b2f7a5cd1dd9ad5bd198e5c74b4e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ae71e64e5f45032e76df35d8695d9bbc"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/levels/cuisine_refonte/cuisine_refonte_european_walnut_veneer_05_rough_1k.jpg"
-dest_files=["res://.godot/imported/cuisine_refonte_european_walnut_veneer_05_rough_1k.jpg-6d69b2f7a5cd1dd9ad5bd198e5c74b4e.ctex"]
+dest_files=["res://.godot/imported/cuisine_refonte_european_walnut_veneer_05_rough_1k.jpg-6d69b2f7a5cd1dd9ad5bd198e5c74b4e.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

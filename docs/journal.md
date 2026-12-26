@@ -1635,3 +1635,27 @@ Planches : `docs/screens/2026-12-26_chambre_separation.jpg`, `docs/screens/2026-
 **Ce que l'IA avait mal fait.** Le jeu avait trois qualités depuis longtemps, mais rien ne choisissait la bonne : il fallait savoir que le réglage existait.
 
 **Au premier essai.** « Ça marche bien. » Sur la puce Intel, « Auto » est descendu jusqu'à « Bas ».
+
+## 26/12 : la porte de la chambre et le jeu allégé
+
+**La demande.** « Quand je passe sous la porte, ça fait un fondu avant que je passe dessous, c'est pas comme les autres. Ensuite, regarde ce que tu peux optimiser dans le jeu. »
+
+**La porte.** La zone de sortie était posée devant la porte. Dès que la flaque la touchait, elle se figeait, attendait une seconde, puis l'écran s'éteignait en 2,5 s. Elle glisse maintenant dessous sur son élan, et le noir ne vient qu'une fois qu'elle a disparu.
+
+**Ce qui pesait pour rien**, mesuré sur la carte logicielle de Windows :
+
+| Ce qui n'allait pas | Avant | Après |
+|---|---|---|
+| Maison, palier du haut : deux lampes redessinaient toutes leurs ombres à chaque image | 1193 appels de dessin | 377 |
+| Salon, télé allumée : même cause | 565 appels | 323 |
+| Chambre : l'ombre du jeu projetait une ombre, et le tapis aussi | 1087 appels, 645 000 triangles | 859 appels, 393 000 triangles |
+| Maison : textures jamais compressées pour la carte graphique | 750 Mo | environ 400 Mo |
+
+« Bas » et « Moyen » coupent aussi les ombres de contact de la maison, et « Bas » un lissage des bords qui faisait double emploi.
+
+**Ce que l'IA avait mal fait :**
+- Le réglage qui faisait tout redessiner dans la maison était d'elle. Il devait rendre plus nettes les ombres de la télé. La comparaison montre l'inverse : elles étaient en escalier, et elles sont nettes sans lui.
+- Elle a d'abord cru que seul « Bas » était touché. En regardant image par image, les trois qualités l'étaient.
+- Sa première mesure de la chambre ne valait rien : le processeur ralentissait en chauffant. Elle compare maintenant avec et sans, en alternant.
+
+**À l'essai, sur la vraie carte.** Près de trois minutes en « Haut », fluide et sans gel, sur batterie et avec l'éditeur ouvert : la situation où le PC se figeait.

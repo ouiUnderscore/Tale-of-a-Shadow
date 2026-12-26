@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dwfj5vwxqhuml"
-path="res://.godot/imported/bain_refonte_long_white_tiles_rough_1k.jpg-9801db21b88b6f1acc293ab828a6112f.ctex"
+path.s3tc="res://.godot/imported/bain_refonte_long_white_tiles_rough_1k.jpg-9801db21b88b6f1acc293ab828a6112f.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6f4c2fa82c2a4e1b7dfda25827015dbb"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/levels/bain_refonte/bain_refonte_long_white_tiles_rough_1k.jpg"
-dest_files=["res://.godot/imported/bain_refonte_long_white_tiles_rough_1k.jpg-9801db21b88b6f1acc293ab828a6112f.ctex"]
+dest_files=["res://.godot/imported/bain_refonte_long_white_tiles_rough_1k.jpg-9801db21b88b6f1acc293ab828a6112f.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://7dktlx1dln6a"
-path="res://.godot/imported/cave_refonte_vue_soupirail_diff_1k.jpg-e1cdc0c41638212d703c2f6b58befc74.ctex"
+path.s3tc="res://.godot/imported/cave_refonte_vue_soupirail_diff_1k.jpg-e1cdc0c41638212d703c2f6b58befc74.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "555f5637c71299ed290cf5a612044047"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/levels/cave_refonte/cave_refonte_vue_soupirail_diff_1k.jpg"
-dest_files=["res://.godot/imported/cave_refonte_vue_soupirail_diff_1k.jpg-e1cdc0c41638212d703c2f6b58befc74.ctex"]
+dest_files=["res://.godot/imported/cave_refonte_vue_soupirail_diff_1k.jpg-e1cdc0c41638212d703c2f6b58befc74.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

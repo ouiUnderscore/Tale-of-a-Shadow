@@ -176,7 +176,6 @@ var _ecran: MeshInstance3D
 var _mat_ecran: StandardMaterial3D
 var _vue: ShaderMaterial
 var _mat_vitre: ShaderMaterial
-var _atlas: Array = []
 var _pivot: Node3D
 var _echarpe: Echarpe
 var _corps_porte: Array[CollisionObject3D] = []
@@ -500,12 +499,6 @@ func _regler_exposition(delta: float) -> void:
 	env.tonemap_exposure = lerpf(env.tonemap_exposure, _exposition * part, 1.0 - exp(-7.0 * delta))
 	var au_hall := lieu == &"hall" and not (_oeil_porte or _oeil_maison or _oeil_au_bain)
 	env.ambient_light_energy = lerpf(env.ambient_light_energy, ambiance_hall if au_hall else _ambiance, 1.0 - exp(-7.0 * delta))
-
-
-func _exit_tree() -> void:
-	if _atlas.size() == 2:
-		get_viewport().positional_shadow_atlas_quad_0 = _atlas[0]
-		get_viewport().positional_shadow_atlas_quad_1 = _atlas[1]
 
 
 func _process(delta: float) -> void:
@@ -1433,12 +1426,6 @@ func _hall() -> void:
 	# perçait au travers.
 	for l in [_perron, _ampoule, _terrasse]:
 		l.shadow_bias = 0.03
-	# Peu de lampes ici : la plus grande a droit à tout un quart de l'atlas,
-	# sinon les ombres de la télé, à 10 m, sont en escalier.
-	var vue := get_viewport()
-	_atlas = [vue.positional_shadow_atlas_quad_0, vue.positional_shadow_atlas_quad_1]
-	vue.positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1
-	vue.positional_shadow_atlas_quad_1 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1
 	# La lune : des ombres nettes, comme le capteur les voit.
 	_lune = find_child("LUM_Lune", true, false) as DirectionalLight3D
 	_lune.light_angular_distance = 0.0

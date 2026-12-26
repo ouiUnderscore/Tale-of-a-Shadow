@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ba0qkb87q7k8j"
-path="res://.godot/imported/jardin_rock_pitted_mossy_rough_1k.jpg-a476bc7d1481ca362b82946a25f3b13c.ctex"
+path.s3tc="res://.godot/imported/jardin_rock_pitted_mossy_rough_1k.jpg-a476bc7d1481ca362b82946a25f3b13c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4b8ea0d9487de28c5d831a9c78b3469b"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/levels/jardin/jardin_rock_pitted_mossy_rough_1k.jpg"
-dest_files=["res://.godot/imported/jardin_rock_pitted_mossy_rough_1k.jpg-a476bc7d1481ca362b82946a25f3b13c.ctex"]
+dest_files=["res://.godot/imported/jardin_rock_pitted_mossy_rough_1k.jpg-a476bc7d1481ca362b82946a25f3b13c.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

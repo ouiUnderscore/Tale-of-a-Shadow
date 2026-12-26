@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bl8vshcntdfdf"
-path="res://.godot/imported/salon_refonte_velour_velvet_rough_1k.jpg-05b74636abc9187253ace0131b4e1b9d.ctex"
+path.s3tc="res://.godot/imported/salon_refonte_velour_velvet_rough_1k.jpg-05b74636abc9187253ace0131b4e1b9d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "457bd42a6757d32ada83c65bd2b7442e"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/levels/salon_refonte/salon_refonte_velour_velvet_rough_1k.jpg"
-dest_files=["res://.godot/imported/salon_refonte_velour_velvet_rough_1k.jpg-05b74636abc9187253ace0131b4e1b9d.ctex"]
+dest_files=["res://.godot/imported/salon_refonte_velour_velvet_rough_1k.jpg-05b74636abc9187253ace0131b4e1b9d.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
