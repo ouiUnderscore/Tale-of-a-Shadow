@@ -1568,3 +1568,7 @@ Planche : `docs/screens/2026-12-26_ombre_sortie_flaque.jpg`.
 - Au premier montage, les bandes noires viraient au gris après le premier plan refilmé.
 
 Capture : `docs/screens/2026-12-26_jardin_fin_tete.jpg`.
+
+**Ses oreilles dans ses dessins.** Dans ses bulles, l'ombre debout gardait son ancienne silhouette. Elle a maintenant sa grosse tête, ses deux oreilles, qui se couchent quand elle a mal, et son écharpe. L'IA avait d'abord dessiné une écharpe si fine qu'on aurait dit des moustaches, et un contour de brûlure qui lui coupait le ventre. Le plan de la bande-annonce qui montre ce dessin est refilmé.
+
+Capture : `docs/screens/2026-12-26_ombre_dessin_oreilles.jpg`.

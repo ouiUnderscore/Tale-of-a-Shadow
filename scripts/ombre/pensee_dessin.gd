@@ -27,6 +27,9 @@ const ENCRE := Color(0.05, 0.045, 0.1)
 const BRULE := Color(0.86, 0.27, 0.1)
 ## Les parties à l'ombre, sur les feuilles.
 const OMBRE := Color(0.5, 0.5, 0.62)
+## Ses oreilles (en rayons de tête, depuis son centre) : la gauche pliée, la droite droite.
+const OREILLE_PLIEE: PackedVector2Array = [Vector2(-0.12, -0.9), Vector2(-0.38, -1.5), Vector2(-0.74, -1.74), Vector2(-1.12, -1.56), Vector2(-1.4, -1.02), Vector2(-1.02, -1.24), Vector2(-0.84, -1.16), Vector2(-0.84, -0.42)]
+const OREILLE_DROITE: PackedVector2Array = [Vector2(0.84, -0.42), Vector2(0.94, -1.2), Vector2(0.98, -1.95), Vector2(0.5, -1.45), Vector2(0.12, -0.9)]
 const LUNE := Color(1.0, 0.86, 0.5)
 
 const DUREES := {
@@ -266,7 +269,7 @@ func _dessin_bras() -> void:
 	_bras(pied, 0.2, poignee, maxf(essai, _u(3.1, 3.9)))
 	if _t > 1.0 and _t < 2.45:
 		var va := _u(1.4, 2.4)
-		var p := morceau.lerp(pied - Vector2(0.0, 0.11), va) - Vector2(0.0, 0.07 * sin(PI * va))
+		var p := morceau.lerp(pied - Vector2(0.0, 0.08), va) - Vector2(0.0, 0.07 * sin(PI * va))
 		_feuille.draw_circle(p, 0.028 * _u(1.0, 1.3), Color(PAPIER, 0.5))
 		_feuille.draw_circle(p, 0.019 * _u(1.0, 1.3), ENCRE)
 
@@ -498,37 +501,90 @@ func _uu(x: float, a: float, b: float) -> float:
 	return smoothstep(a, b, x)
 
 
-## Nous, debout : une silhouette d'encre haute de `h`, les pieds dans leur flaque.
+## Nous, debout, comme on nous voit dans le jeu : une grosse tête, une oreille
+## pliée et l'autre droite, l'écharpe en lambeaux, les pieds dans leur flaque.
+## `h` : la hauteur, sans les oreilles.
 func _debout(pied: Vector2, h: float, choc: float, regard: Vector2) -> void:
-	var tete := pied - Vector2(0.0, h * 0.86)
-	var r := h * 0.13
+	var r := h * 0.225
+	var cou := pied - Vector2(0.0, h * 0.53)
+	var tete := pied - Vector2(0.0, h * 0.74)
+	var sens := clampf((regard.x - tete.x) * 12.0, -1.0, 1.0)
+	tete += Vector2(0.02 * sens + 0.012 * sin(_t * 2.0), 0.0) * h
 	var flaque := PackedVector2Array()
 	for i in 24:
 		var a := TAU * i / 24.0
 		flaque.append(pied + Vector2(cos(a), sin(a) * 0.4) * h * 0.2 * (1.0 + 0.08 * sin(a * 5.0 + _graine)))
 	_feuille.draw_colored_polygon(flaque, ENCRE)
-	var gauche := PackedVector2Array()
-	var droite := PackedVector2Array()
-	for i in 13:
-		var u := i / 12.0
-		# Large aux épaules, pincée à la taille, évasée au sol.
-		var large := h * (0.075 + 0.045 * exp(-pow((u - 0.72) / 0.14, 2.0)) + 0.07 * pow(1.0 - u, 3.0))
-		var p := pied.lerp(tete, u) + Vector2(0.004 * sin(_t * 2.0 + u * 4.0) + 0.0015 * sin(u * 30.0 + _graine * 2.0), 0.0)
-		gauche.append(p - Vector2(large, 0.0))
-		droite.append(p + Vector2(large, 0.0))
-	droite.reverse()
-	_feuille.draw_colored_polygon(gauche + droite, ENCRE)
-	_feuille.draw_circle(tete, r, ENCRE)
+	_lambeaux(cou, h, -1.0 if sens >= 0.0 else 1.0)
+	# Le corps : une petite poire, et deux jambes.
+	var corps := PackedVector2Array()
+	for i in 21:
+		var a := TAU * i / 20.0
+		corps.append(pied + Vector2(sin(a) * h * (0.088 - 0.028 * cos(a)), -h * (0.375 + 0.165 * cos(a))))
+	var dos := -1.0 if sens >= 0.0 else 1.0       # le bras qui ne sert pas, le long du corps
+	var membres: Array = [[cou + Vector2(dos * 0.05, 0.06) * h, cou + Vector2(dos * 0.135, 0.17) * h, cou + Vector2(dos * 0.125, 0.28) * h] as Array[Vector2]]
+	for s: float in [-1.0, 1.0]:
+		membres.append([pied + Vector2(s * 0.055, -0.27) * h, pied + Vector2(s * 0.078, -0.13) * h, pied + Vector2(s * 0.062, -0.01) * h] as Array[Vector2])
+	# La brûlure d'abord, un peu plus large : il n'en reste qu'un liseré.
+	for brule in [true, false]:
+		if brule and choc < 0.05:
+			continue
+		var couleur := Color(BRULE, choc) if brule else ENCRE
+		var bord := 0.008 if brule else 0.0
+		for k in 3:
+			_trace(membres[k], h * (0.038 if k == 0 else 0.075) + bord, couleur)
+		if brule:
+			_feuille.draw_polyline(corps, couleur, bord)
+		else:
+			_feuille.draw_colored_polygon(corps.slice(0, 20), couleur)
+	# La tête, d'un seul contour avec ses oreilles ; elles se couchent quand la lumière mord.
+	var rond := PackedVector2Array()
+	for i in 32:
+		var a := TAU * i / 32.0
+		rond.append(tete + Vector2(cos(a), sin(a) * 0.96) * r * (1.0 + 0.012 * sin(a * 5.0 + _graine * 2.0)))
+	for gros: PackedVector2Array in [OREILLE_PLIEE, OREILLE_DROITE]:
+		var un := Geometry2D.merge_polygons(rond, _oreille(gros, tete, r, sens, choc))
+		if un.size() == 1:
+			rond = un[0]
+	_feuille.draw_colored_polygon(rond, ENCRE)
 	if choc > 0.05:
-		_feuille.draw_polyline(gauche, Color(BRULE, choc), 0.005)
-		_feuille.draw_polyline(droite, Color(BRULE, choc), 0.005)
-		_fumee(tete, r * 1.6, choc)
+		_feuille.draw_polyline(rond + PackedVector2Array([rond[0]]), Color(BRULE, choc), 0.005)
+		_fumee(tete, r, choc)
 	var vers := (regard - tete).normalized() * r * 0.3
 	var clin := 0.15 if choc > 0.3 or fposmod(_t, 2.7) < 0.1 else 1.0
 	for s in [-1.0, 1.0]:
-		_feuille.draw_set_transform_matrix(_repere * Transform2D(0.0, Vector2(1.0, clin), 0.0, tete + vers + Vector2(s * r * 0.4, 0.0)))
-		_feuille.draw_circle(Vector2.ZERO, r * 0.24, PAPIER)
+		_feuille.draw_set_transform_matrix(_repere * Transform2D(0.0, Vector2(0.8, clin * 1.15), 0.0, tete + vers + Vector2(s * r * 0.34, r * 0.08)))
+		_feuille.draw_circle(Vector2.ZERO, r * 0.19, PAPIER)
 	_feuille.draw_set_transform_matrix(_repere)
+
+
+## Une oreille, autour de la tête : elle traîne derrière le regard, et se couche avec `choc`.
+func _oreille(gros: PackedVector2Array, tete: Vector2, r: float, sens: float, choc: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in gros.size():       # les coins coupés : une ligne souple
+		var a := gros[i]
+		var b := gros[(i + 1) % gros.size()]
+		for q: Vector2 in [a.lerp(b, 0.22), a.lerp(b, 0.78)]:
+			var loin := maxf(-q.y - 0.95, 0.0)
+			q.x += (0.05 * sin(_t * 2.3 + gros[0].x * 9.0) - 0.14 * sens + 0.5 * choc * signf(q.x)) * loin
+			q.y += 0.75 * choc * loin
+			pts.append(tete + q * r)
+	return pts
+
+
+## Son écharpe, du côté `dos` : trois lambeaux qui flottent, et le tour du cou.
+func _lambeaux(cou: Vector2, h: float, dos: float) -> void:
+	for k in 3:
+		var long: float = h * [0.3, 0.52, 0.4][k]
+		for i in 14:
+			var u := i / 14.0
+			var pts: Array[Vector2] = []
+			for v: float in [u, u + 1.0 / 14.0]:
+				pts.append(cou + Vector2(dos * long * v, h * (0.075 * (k - 1) * v - 0.06 * v + 0.035 * sin(_t * 5.0 + k * 0.9 - v * 4.0) * v)))
+			var large := h * 0.085 * (1.0 - 0.7 * u * u) * (0.72 if (i * 5 + _graine + k * 2) % 7 < 2 else 1.0)
+			_feuille.draw_line(pts[0], pts[1], ENCRE, large)
+			_feuille.draw_circle(pts[1], large * 0.42, ENCRE)
+	_feuille.draw_line(cou - Vector2(h * 0.1, 0.0), cou + Vector2(h * 0.1, 0.0), ENCRE, h * 0.07)
 
 
 ## De la flaque à la silhouette : l'une se vide pendant que l'autre monte.
@@ -543,7 +599,7 @@ func _se_dresse(pied: Vector2, h: float, choc: float, regard: Vector2) -> void:
 func _bras(pied: Vector2, h: float, cible: Vector2, u: float) -> void:
 	if u < 0.03:
 		return
-	var epaule := pied - Vector2(0.0, h * 0.62)
+	var epaule := pied - Vector2(0.0, h * 0.47)
 	var milieu := epaule.lerp(cible, 0.5) + Vector2(0.0, 0.02)
 	var route: Array[Vector2] = [epaule, milieu, cible]
 	_fil(route, 0.0, u, 0.012)

@@ -90,7 +90,7 @@ On construit la maison **pièce par pièce**, chacune finie avant la suivante. L
 - [x] La bande-annonce (25/12) : `docs/video/2026-12-25_bande_annonce_3.mp4`, 1 min 12, avec les dessins de l'ombre (essais d'avant : `2026-12-25_bande_annonce.mp4`, plus lent, et `_2.mp4`, sans cartons). Les copies `_vscode.mp4` ont un son que l'aperçu de VS Code sait lire. Les plans et les sons se choisissent dans `tools/video/montage_bande_annonce.py`, `bande_annonce.py` fait le montage en une minute.
 - [x] La bande-annonce avec la nouvelle ombre (26/12) : `docs/video/2026-12-26_bande_annonce_4.mp4`, même montage, mêmes musiques et mêmes sons ; seize plans refilmés un par un (`tools/video/prise.ps1`, liste dans `montage_bande_annonce.py`). Les plans sans elle viennent encore du tournage du 25/12.
 - [ ] Refilmer la démo complète avec la nouvelle ombre, pièce par pièce, avec le même outil.
-- [ ] Dans ses dessins, l'ombre debout n'a pas encore ses oreilles (`_debout` dans `pensee_dessin.gd`) : à décider.
+- [x] Dans ses dessins, l'ombre debout a sa vraie silhouette (26/12, `_debout` dans `pensee_dessin.gd`) : grosse tête, deux oreilles dont une pliée, écharpe en lambeaux. Capture : `docs/screens/2026-12-26_ombre_dessin_oreilles.jpg`.
 - [x] Salon : on sortait sans l'antenne, par la météo (trouvé en jouant le 25/12). La météo porte moins loin, et une bulle montre l'antenne quand la main pâlit au pied de la porte. Le test essaie toute la porte, à tous les moments du soleil.
 - [x] Hall : la caméra avance avec la flaque, les encadrements et le bord des marches sont peints en clair (25/12, après l'audit de la vidéo).
 - [x] Cuisine : le frigo s'ouvre à grand-peine, les bras étirés, avec la sueur dessinée ; il est peint en vieux vert pâle (25/12).
