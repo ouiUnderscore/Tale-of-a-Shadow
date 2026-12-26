@@ -263,6 +263,7 @@ func _run() -> void:
 	var cam_jeu := _niveau.get_viewport().get_camera_3d()
 	_niveau.set(&"monde_continu", true)
 	await _poser(_sortie.global_position + Vector3(0, 0.02, 0))
+	_ombre.etiree = true       # on y arrive en s'étirant
 	var fin := _niveau.get_node_or_null("FinDemo") as FinDemo
 	_check(fin != null, "sous le portillon : la fin de la démo commence")
 	if fin:
@@ -278,10 +279,12 @@ func _run() -> void:
 		var vu_plan2 := false
 		var face := 0.0
 		var corps := false
+		var tete := 0.0
 		for i in 60 * 24:
 			await physics_frame
 			if fin.plan == 1 and fin._silhouette.size() > 0 and fin._noir.color.a < 0.1:
 				corps = corps or fin.camera.is_position_in_frustum(fin.corps + Vector3.UP) and fin.camera.is_position_in_frustum(_ombre.global_position)
+				tete = maxf(tete, _ombre._tete.sortie)
 			if fin.plan == 2 and not vu_plan2:
 				vu_plan2 = true
 				await _frames(10)
@@ -289,6 +292,7 @@ func _run() -> void:
 			if finie[0]:
 				break
 		_check(corps, "plan 1 : la flaque et, à la lisière, son corps en poussière dans la même image")
+		_check(tete > 0.9, "plan 1 : elle lève la tête hors de la flaque pour le regarder (%.2f)" % tete)
 		_check(vu_plan2 and face > 0.999, "plan 2 : la caméra regarde l'œil de la tempête, de face (%.4f)" % face)
 		_check(finie[0], "la fin se termine (noir), sans texte")
 		_check(_niveau.find_children("*", "Label", true, false).all(func(l): return not (l as Label).is_visible_in_tree() or l.name == "Key"),

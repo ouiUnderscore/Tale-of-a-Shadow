@@ -131,6 +131,9 @@ func jouer(oeil: Vector3, ombre: Node3D = null) -> void:
 ## La flaque au premier plan, son corps à la lisière. Un enfant.
 func _poser_corps() -> void:
 	var ici := corps + face_au_corps
+	# On passe le portillon en s'étirant : sans ça, sa tête reste dans la flaque.
+	if _ombre is ShadowController:
+		(_ombre as ShadowController).reformer()
 	_ombre.placer(ici, Vector3(corps.x, ici.y, corps.z))
 	var p := EssaiPorte.poussiere(Vector3.ONE, 3000)
 	_silhouette_enfant(p.process_material as ParticleProcessMaterial)
