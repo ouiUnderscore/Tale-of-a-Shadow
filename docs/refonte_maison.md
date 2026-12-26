@@ -85,7 +85,7 @@ Avec un seul fusible, l'enlever du circuit du perron l'éteint tout de suite. Si
 
 **L'idée.** L'eau d'une fuite descend l'escalier et se glisse sous cette même porte : elle passe là où l'ombre ne passe pas. On la remonte, marche après marche, jusqu'à la salle de bain. Aucun texte.
 
-**C'est nous qui causons la fuite (décidé le 23/12).** Au début, l'eau de la maison est coupée : la douche ne goutte pas, une vanne rouge est fermée à droite de la porte d'entrée. Quand on s'approche de cette porte, un plan montre la poussière du corps qui passe derrière la vitre et voile le perron. La flaque veut la poignée, mais son bras est trop court. Elle attrape la vanne, s'y hisse et tend l'autre bras ; à un doigt de la poignée, la vanne cède sous son poids et elle retombe. (Refait le 24/12 : la brûlure et la poignée secouée faisaient trop de causes à la fois.) Le tuyau tremble jusqu'à l'étage, le vieux raccord de la douche lâche, l'eau passe sous la porte et descend l'escalier. (`scripts/prototypes/essai_porte.gd`, `bras_porte.gd`.) Le coup de tonnerre d'avant est retiré : c'était un hasard, pas une cause.
+**C'est nous qui causons la fuite (décidé le 23/12).** Au début, l'eau de la maison est coupée : la douche ne goutte pas, une vanne rouge est fermée à droite de la porte d'entrée. Quand on s'approche de cette porte, un plan montre l'enfant endormi, porté par la tempête, qui passe derrière la vitre et voile le perron. Elle veut la poignée : elle saute, trop petite, puis son bras s'étire, trop court. Elle attrape la vanne, s'y pend et tend l'autre bras ; à un doigt de la poignée, la vanne cède sous son poids et elle retombe en flaque. (Refait le 24/12 : la brûlure et la poignée secouée faisaient trop de causes à la fois.) Le tuyau tremble jusqu'à l'étage, le vieux raccord de la douche lâche, l'eau passe sous la porte et descend l'escalier. (`scripts/prototypes/essai_porte.gd`, `bras_porte.gd`.) Le coup de tonnerre d'avant est retiré : c'était un hasard, pas une cause.
 
 **La suite, dans la salle de bain (décidé après le même essai).** Tout vient de la douche. Son rideau n'est tiré qu'à moitié : on la voit goutter et fumer, et la fuite part de son tuyau, au pied de la baignoire. (Les bouffées qui embuaient le grand miroir sont remplacées par un petit miroir, le 24/12.) Avant, l'eau venait du siphon du lavabo, et rien ne faisait penser à la douche.
 
@@ -291,7 +291,7 @@ Chaque scène garde ce qu'elle montrait. On y ajoute un moment où l'on voit ce 
 | Scène | Ce qu'elle fait | En plus |
 |---|---|---|
 | Chambre, la lampe tombe | elle s'était caché les yeux ; elle regarde entre ses doigts, puis saute de joie | 2,5 s |
-| Hall, la porte d'entrée | toute petite au pied de la porte, elle tend la main vers son corps derrière la vitre ; il s'en va, la main retombe | 2,3 s |
+| Hall, la porte d'entrée | elle sort de sa flaque, les yeux levés vers lui ; puis, toute petite sous la vitre, elle tend la main ; le vent le défait, la main retombe (refait le 26/12) | 4 s |
 | Hall, l'eau descend | elle sursaute, puis suit l'eau de la tête jusqu'à la porte de la cave | 1 s |
 | Salle de bain, la buée | en équilibre sur le rebord de la baignoire, elle dessine un sourire dans la buée du petit miroir ; il y reste | 3,5 s |
 | Cuisine, le morceau | elle le regarde, le reconnaît, le serre contre elle les yeux fermés ; il se calme, puis elle le boit | 2,4 s |
@@ -301,7 +301,8 @@ Chaque scène garde ce qu'elle montrait. On y ajoute un moment où l'on voit ce 
 
 - **Les énigmes ne changent pas**, et aucun de ces moments ne donne une solution : le plan du portemanteau montre toujours la même chose.
 - **Le morceau** : la même étreinte sert à tous les morceaux du jeu, debout ou en flaque.
-- **La porte d'entrée** : le temps du plan, elle est replacée devant la porte, hors de la lumière du perron.
+- **La porte d'entrée** : le temps du plan, elle glisse d'elle-même en flaque jusqu'à sa place, hors de la lumière du perron. Elle passe au ras de la porte, où le perron n'éclaire pas le sol. Avant le 26/12, elle y était posée d'un coup : ça sautait aux yeux quand on arrivait par la droite.
+- **La porte d'entrée, l'image (26/12)** : l'enfant lui-même (`enfant.gd`, le même que dans la chambre) passe derrière le verre martelé (`verre_martele.gdshader`), couché dans le vent, qui l'emporte grain par grain. Une simple silhouette à oreilles se confondait avec le reflet de l'ombre : ce qui compte, c'est la couleur de son pyjama et son visage ; la lumière du perron se voit dans l'air (`rayon_vitre.gdshader`), le temps de la scène, sans rien éclairer de plus ; à la vanne, c'est elle tout entière qui s'y pend (`bras_porte.gd`), plus une goutte au bout d'un bras. Capture : `docs/screens/2026-12-26_hall_porte_entree_avant_apres.jpg`.
 
 Le code : `Cinematique.sur_elle` (le gros plan, qui tourne autour d'elle si un meuble la cache), `scripts/ombre/bras_encre.gd` (ses bras tendus), les mimiques de `humeur.gd` (sursaut, éblouie, un œil, élan, tendre), `shaders/sourire_buee.gdshader` (le sourire).
 
@@ -474,7 +475,7 @@ Capture : `docs/screens/2026-12-24_jardin_enigme_decor.jpg`.
 Même scène (touche 6) : on y arrive de la cuisine, sur le palier. Décor : `tools/blender/cave_refonte.py`. Vérifié par `tests/test_cave_refonte.gd`.
 
 **Le déroulé**
-1. **L'arrivée** (24/12), une seule fois : la flaque sort de sous la porte de la cuisine, puis la caméra montre la porte du hall et son verrou. En jeu, on voit les deux portes face à face, de sous l'escalier du hall. Capture : `docs/screens/2026-12-24_cave_palier.png`.
+1. **L'arrivée** (24/12, refaite le 26/12), une seule fois. Au ras du parquet : la lumière du frigo resté ouvert fait un trait sous la porte de la cuisine ; la flaque le coupe, coule dessous vers nous et lève la tête. Puis, derrière elle, la porte du hall et son verrou, là-haut. Le trait reste en jeu, c'est un objet lumineux qui n'éclaire rien (`jour_sous_porte.gdshader`) ; son reflet au sol disparaît avec la scène, sinon il dirait « ça brûle ». En jeu, on voit les deux portes face à face, de sous l'escalier du hall. Captures : `docs/screens/2026-12-24_cave_palier.png`, `2026-12-26_cave_arrivee_avant_apres.jpg`.
    **Le palier**, toujours noir. Deux choses à voir : le verrou de la porte du hall, trop haut même debout, et l'eau qui descend.
 2. **La cave.** La lampe de l'allée entre par le soupirail et barre le sol ; l'ombre du ballon d'eau chaude mène au tableau.
 3. **Le tableau**, en haut d'un marchepied, debout. Un appui déplace le fusible : entrée, puis cave, puis salon.

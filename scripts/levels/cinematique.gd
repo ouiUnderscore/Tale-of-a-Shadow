@@ -135,6 +135,12 @@ func sur_elle(ombre: ShadowController, recul := 0.5, haut := 0.16, tour := 0.0, 
 	plan(ou.lerp(vise, 0.1), visage, 2.5, ouverture)
 
 
+## La cinématique entière sans ces repères ; ils reviennent avec la caméra de jeu.
+func sans_reperes(ombre: ShadowController) -> void:
+	_elle = ombre
+	_reperes(false)
+
+
 ## De près, le halo et la silhouette du joueur dessineraient une assiette.
 func _reperes(montrer: bool) -> void:
 	if not is_instance_valid(_elle):

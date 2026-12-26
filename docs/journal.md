@@ -1659,3 +1659,42 @@ Planches : `docs/screens/2026-12-26_chambre_separation.jpg`, `docs/screens/2026-
 - Sa première mesure de la chambre ne valait rien : le processeur ralentissait en chauffant. Elle compare maintenant avec et sans, en alternant.
 
 **À l'essai, sur la vraie carte.** Près de trois minutes en « Haut », fluide et sans gel, sur batterie et avec l'éditeur ouvert : la situation où le PC se figeait.
+
+## 26/12 : l'ombre qui se téléporte devant la porte d'entrée
+
+**La demande.** « J'ai remarqué un défaut sur l'animation du hall : en fonction d'où tu la déclenches, il y a l'ombre qui se téléporte. »
+
+**La cause.** La scène posait l'ombre à une place fixe, à gauche de la porte. La lumière du perron coupe le passage au milieu : on arrive donc par la gauche ou par la droite. Par la gauche, l'écart ne se voyait pas. Par la droite, elle sautait de deux mètres.
+
+**Ce qui a été fait.** Elle va maintenant à sa place toute seule, en flaque, au ras de la porte, là où le perron n'éclaire pas le sol. Un test déclenche la scène de quatre endroits, dont un en plein saut, et vérifie qu'elle n'avance jamais de plus de 6 cm d'un coup et ne touche jamais la lumière.
+
+**Ce que l'IA avait mal fait.** Son test ne déclenchait la scène que d'un seul endroit, et ne regardait pas où l'ombre se trouvait.
+
+**Au passage.** Un autre test, celui de l'écharpe, échouait de temps en temps. Le jeu n'y était pour rien : quand elle est immobile en flaque, sa tête est dessinée 1,6 fois plus grande, son écharpe aussi, et le test prenait ça pour un étirement. Il en tient compte, et passe par ce cas à chaque fois.
+
+## 26/12 : la scène de la porte d'entrée, plus jolie
+
+**La demande.** « OK, maintenant améliore-la pour la rendre plus jolie. »
+
+**Ce qui n'allait pas**, vu image par image : le corps derrière la vitre n'était que quelques points blancs ; elle était dans un coin, à moitié cachée par la bande noire, et on ne voyait jamais son visage ; à la vanne, elle devenait une boule sombre au bout d'un fil, parce que ce geste datait d'avant son nouveau corps.
+
+**Ce qui a été fait.** La même histoire, dans le même ordre. L'enfant se devine dans le verre, puis le vent le défait grain par grain. La lumière du perron se voit dans l'air. Un gros plan la montre qui sort de sa flaque, les yeux levés. À la vanne, c'est elle tout entière qui saute, s'étire, s'y pend et retombe.
+
+**Ce que l'IA avait mal fait en route :**
+- Son premier rayon de lumière était cinq fois trop fort : il cachait la vitre.
+- La silhouette était trop claire, on aurait dit un fantôme.
+- L'effet d'encre du jeu faisait un grand disque noir autour d'elle en gros plan.
+- Tirée vers la vanne, elle partait à 4,5 m/s dès la première image. Le test l'a vu, pas l'œil.
+
+## 26/12 : l'enfant derrière la vitre, et l'arrivée à la cave
+
+**La demande.** « C'est bien, mais le corps sur la fenêtre, on dirait juste l'ombre, comme un reflet, ça peut porter à confusion. » Et : « Quand on sort de la cuisine et qu'on arrive à la cave, il y a une petite animation de passage sous la porte qui n'est pas très belle. »
+
+**Derrière la vitre.** L'IA avait dessiné une silhouette bleutée avec deux oreilles pointues : exactement l'ombre. C'est maintenant l'enfant de la chambre, le vrai modèle, filmé à part et montré à travers le verre : pyjama orange, visage endormi, couché dans le vent.
+
+**À la cave.** L'ancienne scène commençait par presque deux secondes de noir, puis un point sombre vu de haut, puis un cercle clair qui surgissait d'un coup. On est maintenant au ras du parquet : un trait de lumière sous la porte, quelque chose le coupe, la flaque coule vers nous et lève la tête. Puis on voit, derrière elle, la porte du hall et son verrou.
+
+**Ce que l'IA avait mal fait en route :**
+- L'image de l'enfant arrivait avec un fond noir opaque, qui bouchait toute la vitre. Il est filmé sur fond vert, et la vitre enlève le vert.
+- Il paraissait délavé. Le rayon de lumière devait baisser à son passage, et il baissait deux secondes trop tard.
+- Le reflet du trait de lumière restait sur le sol pendant le jeu. Il aurait fait croire à une zone qui brûle.

@@ -225,6 +225,10 @@ var _main_au_seuil := false
 var _oeil_au_bain := false
 ## Devant la porte d'entrée, l'œil s'ouvre : on doit lire notre bras.
 var _oeil_porte := false
+## Sur le palier de la cave, le temps de voir la porte du hall et son verrou.
+var _oeil_palier := false
+## La lumière de la cuisine sous sa porte : le trait, et son reflet.
+var _jour: Array[ShaderMaterial] = []
 ## Le hall vu du salon (le plan de l'ombre) : la télé n'y est pas à l'image.
 var _oeil_hall := false
 ## La maison vue de la cave (le plan du courant) : l'œil n'est pas à la cave.
@@ -254,6 +258,7 @@ func _preparer() -> void:
 			profondeur_milieu = 6.0, etendue_milieu = 4.4, profondeur_proche = 1.0, etendue_proche = 1.3, balancement = 0.0}
 	for p in plans:
 		_vue.set_shader_parameter(p, plans[p])
+	_jour_de_la_cuisine()
 	_recenser()
 	_preparer_porte()
 	_preparer_pouf()
@@ -328,22 +333,28 @@ func _entrer() -> void:
 		_plan_palier.call_deferred()
 
 
-## De la cuisine : on sort de sous sa porte, puis on voit celle du hall, en face,
-## et son verrou, de ce côté-ci. Une seule fois.
+## De la cuisine : sa lumière fait un trait sous la porte. Une tache le coupe, coule
+## dessous, vient vers nous et lève la tête. Elle regarde alors la porte du hall, en
+## face, et son verrou, de ce côté-ci. Une seule fois.
 func _plan_palier() -> void:
 	Monde.noter("cave/palier_vu", true)
 	ombre.bloquer_commandes(20.0)
 	ombre.global_position = _m(6.64, 5.6, 0.02)
-	# Derrière la porte, son halo se verrait au travers : il attend qu'elle soit sortie.
+	# Derrière la porte, rien d'elle ne doit se voir au travers.
 	ombre.visible = false
 	ombre.under_cover = true
 	var glisse := create_tween()
-	glisse.tween_interval(1.0)
+	glisse.tween_interval(0.55)
+	glisse.tween_method(func(x: float): _regler_jour(&"bouche", x), 0.0, 1.0, 0.45)
 	glisse.tween_callback(func():
-		ombre.global_position = _m(6.64, 5.6, 0.02)
+		ombre.global_position = _m(6.6, 5.6, 0.02)
 		ombre.visible = true)
-	glisse.tween_property(ombre, "global_position", PALIER_CAVE, 1.5).set_trans(Tween.TRANS_SINE)
-	glisse.parallel().tween_callback(func(): ombre.under_cover = false).set_delay(1.0)
+	# D'abord un bout, prudent ; puis elle coule d'un trait.
+	glisse.tween_property(ombre, "global_position", _m(6.42, 5.6, 0.02), 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	glisse.tween_interval(0.15)
+	glisse.tween_property(ombre, "global_position", PALIER_CAVE, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	glisse.parallel().tween_method(func(x: float): _regler_jour(&"bouche", x), 1.0, 0.0, 0.35).set_delay(0.3)
+	glisse.parallel().tween_callback(func(): ombre.under_cover = false).set_delay(0.45)
 	await get_tree().physics_frame
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
@@ -354,15 +365,54 @@ func _plan_palier() -> void:
 	cin.name = "CinematiquePalier"
 	niveau.add_child(cin)
 	cin.demarrer(cam)
+	cin.sans_reperes(ombre)
 	_montrer_lieu(&"palier")
-	cin.fov = 58.0
-	cin.couper(_m(5.5, 5.05, 0.95), _m(6.3, 5.6, 0.12))
+	# Au ras du parquet, face à la porte.
+	cin.fov = 36.0
+	cin.couper(_m(5.52, 5.72, 0.13), _m(6.4, 5.58, 0.07))
+	cin.plan(_m(5.6, 5.7, 0.12), _m(6.3, 5.6, 0.06), 2.6, 34.0)
 	await glisse.finished
-	await get_tree().create_timer(0.3).timeout
-	cin.plan(_m(6.2, 5.0, 0.8), _m(5.45, 5.5, 0.42), 1.5, 52.0)
-	await get_tree().create_timer(2.5).timeout
+	ombre.humeur.montrer(&"curieuse", 4.0, _verrou.global_position)
+	await get_tree().create_timer(1.35).timeout
+	# Derrière elle, toute petite : la porte du hall, et le verrou, là-haut. Le reflet
+	# s'en va hors champ : dans le jeu, une tache claire au sol dirait « ça brûle ».
+	_jour[1].set_shader_parameter(&"force", 0.0)
+	_oeil_palier = true
+	cin.fov = 79.0
+	cin.couper(_m(6.42, 5.46, 0.1), _m(5.45, 5.62, 0.35))
+	cin.plan(_m(6.39, 5.46, 0.11), _m(5.45, 5.61, 0.37), 2.0, 75.0)
+	await get_tree().create_timer(2.0).timeout
+	_oeil_palier = false
 	await cin.terminer(1.0)
 	ombre.debloquer_commandes()
+
+
+## Le frigo est resté ouvert, de l'autre côté : sa lumière passe sous la porte.
+func _jour_de_la_cuisine() -> void:
+	for d: Array in [[Vector2(0.62, 0.02), _m(6.475, 5.6, 0.011), 0.0, 3.2], [Vector2(0.72, 0.2), _m(6.33, 5.6, 0.004), 0.2, 0.09]]:
+		var forme := QuadMesh.new()
+		forme.size = d[0]
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://shaders/jour_sous_porte.gdshader")
+		mat.set_shader_parameter(&"reflet", d[2])
+		mat.set_shader_parameter(&"force", d[3])
+		mat.render_priority = -1
+		var m := MeshInstance3D.new()
+		m.name = "SET_Palier_Jour%d" % _jour.size()
+		m.mesh = forme
+		m.material_override = mat
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		$DecorCave.add_child(m)
+		# Vers le palier : le trait debout, le reflet couché, qui part de la porte.
+		var x := Vector3.BACK
+		m.global_transform = Transform3D(Basis(x, Vector3.UP, x.cross(Vector3.UP)) if d[2] == 0.0
+				else Basis(x, Vector3.RIGHT, x.cross(Vector3.RIGHT)), d[1])
+		_jour.append(mat)
+
+
+func _regler_jour(quoi: StringName, x: float) -> void:
+	for mat in _jour:
+		mat.set_shader_parameter(quoi, x)
 
 
 # --- Le courant et la télé --------------------------------------------------------
@@ -493,7 +543,7 @@ func _regler_exposition(delta: float) -> void:
 	elif _oeil_maison:
 		part = 1.0
 	elif lieu == &"cave" or lieu == &"palier":
-		part = exposition_cave
+		part = exposition_cave * (2.3 if _oeil_palier else 1.0)
 	elif lieu == &"bain" or _oeil_au_bain:
 		part = exposition_bain
 	env.tonemap_exposure = lerpf(env.tonemap_exposure, _exposition * part, 1.0 - exp(-7.0 * delta))

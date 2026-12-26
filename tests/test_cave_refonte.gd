@@ -49,6 +49,10 @@ func _run() -> void:
 	_check(not _ombre.is_in_action() and _ombre.visible and not _ombre.under_cover and absf(_x() - 6.12) < 0.05,
 			"elle est sortie, visible, et l'on reprend la main (x %.2f)" % _x())
 	_check(Monde.lire("cave/palier_vu", false), "une seule fois")
+	var trait_: ShaderMaterial = _piece._jour[0]
+	var reflet: ShaderMaterial = _piece._jour[1]
+	_check(trait_.get_shader_parameter(&"force") > 1.0 and is_zero_approx(trait_.get_shader_parameter(&"bouche")) and is_zero_approx(reflet.get_shader_parameter(&"force")),
+			"le jour de la cuisine reste sous la porte, sans tache claire au sol")
 	await _frames(10)
 
 	print("== Le palier, fusible sur l'entrée")
