@@ -52,6 +52,12 @@ SONS = {
     "ambiance/robinet_coule": (771248, FOND, {"debut": 2.47, "duree": 16.5}),
     # Sans son début presque muet : il part au contact, au ralenti.
     "effets/livres_glissent": (683411, COUP, {"debut": 0.18}),
+    # L'ouverture du jeu (27/12).
+    "effets/ouverture_lampe": (557509, COUP, {"debut": 0.0, "duree": 0.3, "fondu": 0.08}), "effets/ouverture_crache": (88459, COUP, {"debut": 1.39, "duree": 0.46, "fondu": 0.12}),
+    "effets/ouverture_rebond": (618961, COUP, {"debut": 0.0, "duree": 0.34, "fondu": 0.1}), "effets/ouverture_lettres": (245922, COUP, {"debut": 0.1, "duree": 0.91, "fondu": 0.3}),
+    "effets/ouverture_chute": (805083, COUP, {"debut": 0.0, "duree": 1.03, "fondu": 0.35}),
+    "effets/ouverture_hop": (882262, COUP, {"debut": 0.0, "duree": 0.12}), "effets/ouverture_mot": (810764, COUP, {"debut": 0.38, "duree": 0.17}),
+    "musique/ouverture": (381531, MUSIQUE, {"silence": 2.0}),
 }
 H = 1024
 

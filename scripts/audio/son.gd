@@ -71,6 +71,7 @@ const REGLAGES := {
 	"ambiance/maison_nuit": {"gain": -9.0},
 	"ambiance/cave": {"gain": -7.0},
 	"ambiance/glouglou": {"gain": -6.0},
+	"musique/ouverture": {"gain": -1.5},   # « doucement », sur la page d'écoute
 	"musique/maison": {"gain": -9.0},
 	"musique/cave": {"gain": -13.0},
 	"musique/jardin": {"gain": -5.0},
@@ -96,9 +97,10 @@ static func instance() -> Son:
 	return _instance
 
 
-## Effet ponctuel. `ou` : position dans la pièce (son 3D) ou null (son 2D).
-static func jouer(nom: StringName, ou: Variant = null, volume_db := 0.0, variation := 0.06) -> void:
-	instance()._jouer(nom, ou, volume_db, variation)
+## Effet ponctuel. `ou` : position dans la pièce (son 3D) ou null (son 2D). `ton` : plus
+## aigu au-dessus de 1, plus grave en dessous.
+static func jouer(nom: StringName, ou: Variant = null, volume_db := 0.0, variation := 0.06, ton := 1.0) -> void:
+	instance()._jouer(nom, ou, volume_db, variation, ton)
 
 
 ## Ambiance en boucle (remplace la précédente en fondu). Nom vide : silence.
@@ -218,7 +220,7 @@ func _preparer_limiteur() -> void:
 	AudioServer.add_bus_effect(0, limiteur)
 
 
-func _jouer(nom: StringName, ou: Variant, volume_db: float, variation: float) -> void:
+func _jouer(nom: StringName, ou: Variant, volume_db: float, variation: float, ton := 1.0) -> void:
 	var base := "effets/" + String(nom)
 	var flux := _charger(base)
 	if flux.is_empty():
@@ -236,7 +238,7 @@ func _jouer(nom: StringName, ou: Variant, volume_db: float, variation: float) ->
 	if duree <= 0.0 and r.has("coup"):
 		duree = r["coup"]
 		debut = randf_range(r["boucle"][0], r["boucle"][1] - duree)
-	var hauteur := randf_range(1.0 - variation, 1.0 + variation)
+	var hauteur := ton * randf_range(1.0 - variation, 1.0 + variation)
 	hauteur *= lerpf(1.0, clampf(Engine.time_scale, 0.25, 1.0), 0.5)
 	var lecteur: Node
 	if ou is Vector3:

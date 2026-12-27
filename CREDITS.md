@@ -80,6 +80,14 @@ Choisis à l'écoute le 25/12/2026, trois propositions par son (licence vérifi�
 | `assets/audio/effets/tonnerre_loin.ogg` | Distant Thunder 3 | Fission9 | https://freesound.org/people/Fission9/sounds/581124/ | CC0 |
 | `assets/audio/effets/separation.ogg` | Blackhole Inhale | zenosounds | https://freesound.org/people/zenosounds/sounds/877689/ | CC-BY 4.0 |
 | `assets/audio/ambiance/robinet_coule.ogg` | Kitchen Faucet / Water Tap / Running Water Sound | olehenriksen | https://freesound.org/people/olehenriksen/sounds/771248/ | CC0 |
+| `assets/audio/effets/ouverture_lampe.wav` | Foley_Object_Flashlight_Small_SingleButton_Mono.wav | Nox_Sound | https://freesound.org/people/Nox_Sound/sounds/557509/ | CC0 |
+| `assets/audio/effets/ouverture_crache.wav` | Crache.wav | davidou | https://freesound.org/people/davidou/sounds/88459/ | CC0 |
+| `assets/audio/effets/ouverture_rebond.wav` | Cute Bounce Jump.wav | Hemplock | https://freesound.org/people/Hemplock/sounds/618961/ | CC0 |
+| `assets/audio/effets/ouverture_lettres.wav` | Wooden blocks falling 2.wav | sophiehall3535 | https://freesound.org/people/sophiehall3535/sounds/245922/ | CC0 |
+| `assets/audio/effets/ouverture_chute.wav` | TOONImpt-Blue Snowball Microphone_Bonk, Metal_Nicholas Judy_TDC | designerschoice | https://freesound.org/people/designerschoice/sounds/805083/ | CC-BY 4.0 |
+| `assets/audio/effets/ouverture_hop.wav` | Cartoon Pop | Qvantor | https://freesound.org/people/Qvantor/sounds/882262/ | CC0 |
+| `assets/audio/effets/ouverture_mot.wav` | single bubble pop 02 | mokasza | https://freesound.org/people/mokasza/sounds/810764/ | CC-BY 4.0 |
+| `assets/audio/musique/ouverture.ogg` | Playful Music.mp3 | dominictreis | https://freesound.org/people/dominictreis/sounds/381531/ | CC0 |
 
 ## Polices
 

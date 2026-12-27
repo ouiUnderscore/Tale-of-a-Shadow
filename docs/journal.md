@@ -1780,3 +1780,13 @@ Elle remplit alors l'écran, ferme les yeux, et l'encre s'ouvre sur la chambre e
 **Ce qui change.** Un limiteur sur le mélange retient ces pointes, à -1 dB. Aucun son choisi à l'écoute n'a été baissé. Le test joue la scène et mesure avant et après.
 
 **Ce que l'IA avait mal fait.** Elle avait réglé chaque son à part, un par un, sans jamais mesurer ce que donnaient les plus forts ensemble.
+
+## 27/12 : les bruits et la musique de l'ouverture
+
+**La demande.** Des sons pour l'ouverture, choisis sur des pages d'écoute calées sur la vidéo. Puis « une petite musique de fond, pas très forte », et « que la coupure ne soit pas sèche ».
+
+**Ce qui change.** Sept bruits choisis à l'oreille : l'interrupteur de la lampe, le crachat, un « pop » quand elle saute sur le logo, une bulle pour « Un jeu de », le rebond qui monte d'un ton à chaque nom, les lettres qui tombent comme des cubes de bois, le logo de Godot qui sonne comme du métal. Une touche fait taire la carte qu'elle passe. Dessous, un air de basson et de vibraphone, tout doux.
+
+**Le passage au menu.** L'air s'éteint peu à peu dès que l'encre remplit l'écran, et la musique de la chambre monte dessous. Mesuré sur un vrai lancement : aucun silence entre les deux. Un premier fondu baissait encore de 20 dB en une seconde ; il a été allongé.
+
+**Ce que l'IA avait mal fait.** Pour le logo avalé et « Un jeu de », elle avait cherché de vrais bruits de gorge et de rot. « Ça fait sale, pas cartoon mignon. »

@@ -22,6 +22,18 @@ const ENCRE := PenseeDessin.ENCRE
 const OEIL := Color(0.95, 0.96, 1.0)
 ## La pluie de la chambre, tout bas ; la chambre la remonte.
 const PLUIE := -16.0
+## Sa musique part quand l'ombre arrive. Elle s'éteint tout doucement dès que l'encre remplit
+## l'écran, pendant que celle de la chambre monte : jamais de coupure.
+const MUSIQUE := 0.35
+const FONDU := 7.0
+## Les bruits : [instant où il part, nom, ton]. Il part un peu avant ce qu'on voit, le temps
+## que son attaque arrive. À chaque nom, le rebond monte d'un ton.
+const BRUITS := [
+	[0.16, &"ouverture_lampe", 1.0], [1.08, &"ouverture_crache", 1.0],
+	[A + 0.4, &"ouverture_hop", 1.0], [A + 0.98, &"ouverture_mot", 1.0],
+	[A + SAUTS[0], &"ouverture_rebond", 1.0], [A + SAUTS[1], &"ouverture_rebond", 1.12], [A + SAUTS[2], &"ouverture_rebond", 1.26],
+	[B + 0.49, &"ouverture_lettres", 1.0], [TOMBE - 0.055, &"ouverture_chute", 1.0],
+]
 
 ## La ligne où les choses sont posées, et celle où glisse la flaque.
 const SOL := 0.1
@@ -41,6 +53,8 @@ var t := 0.0
 var plein := 0.0
 
 var _ouvre := 0.0
+## La musique : 0 pas encore, 1 elle joue, 2 elle s'éteint.
+var _air := 0
 var _k := 648.0
 var _centre := Vector2.ZERO
 var _balance := 0.0
@@ -111,7 +125,18 @@ func regler(quoi: StringName, valeur: Variant) -> void:
 
 
 func _process(delta: float) -> void:
+	var avant := t
 	t += minf(delta, 0.05)
+	# Une carte passée d'une touche se tait : `t` a sauté par-dessus ses bruits.
+	for b: Array in BRUITS:
+		if avant < b[0] and t >= b[0]:
+			Son.jouer(b[1], null, 0.0, 0.0, b[2])
+	if _air == 0 and t >= MUSIQUE:
+		_air = 1
+		Son.musique(&"ouverture", 0.0, 0.3)
+	elif _air == 1 and plein > 0.0:
+		_air = 2
+		Son.musique(&"", 0.0, FONDU)
 	_k = minf(size.y, size.x / 1.6)
 	_centre = size * 0.5
 	_toile.size = size
@@ -285,7 +310,7 @@ func _carte_noms() -> void:
 	_mot(StyleMenu.ECRITURE, JEU_DE, Vector2(0.0, -0.17), 0.075, StyleMenu.CRAIE, func(i: int) -> Array:
 		if t > fin:
 			return _tombe(fin, i) + [0.0]
-		# Un rot : le mot sort de sa bouche et grandit en montant.
+		# Une bulle éclate : le mot sort de sa bouche et grandit en montant.
 		var v := _jaillit(A + 0.98 + 0.02 * i, 0.45)
 		return [Vector2(0.0, 0.3 * (1.0 - v)), Vector2.ONE * maxf(v, 0.0), 0.12 * _choc(A + 1.1 + 0.02 * i, 0.6), clampf(v * 3.0, 0.0, 1.0), 0.0])
 	for n in NOMS.size():

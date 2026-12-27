@@ -24,6 +24,7 @@ func _run() -> void:
 	await _coups()
 	await _depart()
 	await _limiteur()
+	await _ouverture()
 	_chambre()
 	await _maison()
 	await _cuisine()
@@ -100,6 +101,48 @@ func _depart() -> void:
 	var joues := neuf.get_children().map(func(l: Node): return (l.get_meta(&"source") as AudioStream).resource_path.get_file())
 	_check(joues == ["orage.ogg"], "au lancement, seule la dernière ambiance demandée démarre (%s)" % ", ".join(joues))
 	neuf.free()
+
+
+## L'ouverture du jeu : chaque bruit part une fois, à son instant ; une touche fait taire
+## la carte qu'elle passe. Sa musique s'éteint peu à peu, jamais d'un coup.
+func _ouverture() -> void:
+	for touche: bool in [false, true]:
+		var o := Ouverture.new()
+		root.add_child(o)
+		await process_frame
+		o.set_process(false)
+		o.t = 0.0
+		var entendus := []
+		var deja := Son.instance().get_children()
+		while o.t < Ouverture.FIN:
+			if touche and o.t > 0.5 and o.t < Ouverture.A:
+				o.passer()
+			o._process(0.02)
+			for l in Son.instance().get_children():
+				if not l in deja and l is AudioStreamPlayer and l.bus == Son.BUS_EFFETS:
+					deja.append(l)
+					entendus.append([(l.stream as AudioStream).resource_path.get_file().get_basename(), o.t])
+		var attendus := Ouverture.BRUITS.filter(func(b: Array) -> bool: return not touche or b[0] < 0.5 or b[0] > Ouverture.A)
+		var bon := entendus.size() == attendus.size()
+		for i in mini(entendus.size(), attendus.size()):
+			bon = bon and entendus[i][0] == String(attendus[i][1]) and absf(entendus[i][1] - attendus[i][0]) < 0.03
+		_check(bon, "l'ouverture%s : %d bruits, chacun à son instant (%s)" % [", première carte passée" if touche else "", attendus.size(), ", ".join(entendus.map(func(e: Array) -> String: return "%s %.2f" % e))])
+		var air := Son.instance()._boucles.get(Son.BUS_MUSIQUE) as AudioStreamPlayer
+		var joue := air != null and (air.get_meta(&"source") as AudioStream).resource_path.get_file() == "ouverture.ogg"
+		await create_timer(0.5).timeout
+		o.plein = 0.1
+		o._process(0.02)
+		o.free()
+		var niveaux := []
+		for i in 3:
+			niveaux.append(air.volume_db if joue and is_instance_valid(air) else -99.0)
+			await create_timer(1.0).timeout
+		_check(joue and niveaux[0] > -2.0 and niveaux[1] > -8.0 and niveaux[2] < niveaux[1] and niveaux[2] > -20.0,
+				"sa musique s'éteint doucement (%s dB, de seconde en seconde)" % ", ".join(niveaux.map(func(n: float) -> String: return "%.0f" % n)))
+		Son.musique(&"", 0.0, 0.05)
+		await create_timer(5.0).timeout
+	Son.ambiance(&"", 0.0, 0.0)
+	await process_frame
 
 
 ## Le tonnerre, la séparation et la rafale par-dessus l'orage : trop fort à l'entrée du
