@@ -167,7 +167,8 @@ func _ready() -> void:
 		var a := zone as Area3D
 		a.body_entered.connect(_sur_zone_entree.bind(String(a.name)))
 
-	_fondu.color.a = 1.0
+	# Derrière l'écran de chargement, l'encre s'ouvre déjà sur elle : pas de fondu en plus.
+	_fondu.color.a = 0.0 if EcranPassage.en_cours(get_tree()) else 1.0
 	create_tween().tween_property(_fondu, "color:a", 0.0, 1.2)
 	Son.ambiance(&"chambre_nuit", volume_ambiance)
 	Son.musique(&"chambre", volume_musique)       # rien tant qu'il n'y a pas de fichier

@@ -66,7 +66,7 @@ var _fov_depart: float
 
 func _init() -> void:
 	name = "FinDemo"
-	scene_retour = ProjectSettings.get_setting("application/run/main_scene", "")
+	scene_retour = MenuTitre.CHAMBRE
 
 
 ## `oeil` : l'œil de la tempête, sur le ciel.

@@ -20,6 +20,31 @@ func _run() -> void:
 	Monde.reinitialiser()
 	EcranPassage.toujours = true
 
+	print("== Le lancement du jeu : l'ouverture, rien n'est encore chargé")
+	for presse: bool in [false, true]:
+		change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+		var depuis := Time.get_ticks_msec()
+		while (_ecran() == null or _ecran().numero == null) and Time.get_ticks_msec() - depuis < 5000:
+			await process_frame
+		var o := _ecran().numero as Ouverture
+		_check(o != null, "les logos et nos noms, pas un numéro avec sa jauge")
+		_appuyer()
+		_check(o.t >= Ouverture.A and o.t < Ouverture.B, "une touche passe à la carte suivante, pas plus")
+		var images := 0
+		var fin := 0.0
+		while _ecran() != null and Time.get_ticks_msec() - depuis < 40000:
+			if presse:
+				_appuyer()
+			images += 1
+			fin = maxf(fin, o.t)
+			await process_frame
+		_check(current_scene.scene_file_path == MenuTitre.CHAMBRE and fin >= Ouverture.FIN, "puis la chambre arrive (%d images)" % images)
+		_check(is_zero_approx(current_scene._fondu.color.a), "l'encre s'ouvre sur elle, sans fondu en plus")
+	var cites := true
+	for nom in Ouverture.NOMS:
+		cites = cites and nom in PageCredits.NOMS
+	_check(cites and Ouverture.ECOLE == PageCredits.PROJET, "les mêmes noms que dans les crédits")
+
 	print("== Une pièce légère : le noir, sans elle")
 	var avant := Engine.max_fps
 	var r: Array = await _passer(TUYAU, &"")
@@ -53,6 +78,8 @@ func _run() -> void:
 
 ## Tirés au hasard sans se répéter ; chacun sait s'arrêter vite, et finit écran plein.
 func _numeros() -> void:
+	# Le lancement en a déjà tiré un : on repart d'un tour complet.
+	EcranPassage._sac.clear()
 	var tires: Array[int] = []
 	for i in 40:
 		tires.append(EcranPassage.tirer())
@@ -108,6 +135,13 @@ func _passer(scene: String, entree: StringName) -> Array:
 		await process_frame
 	var duree := (Time.get_ticks_msec() - depuis) / 1000.0
 	return [current_scene != null and current_scene.scene_file_path == scene, vue, duree, prises, juste and (jauge >= 1.0 or not vue)]
+
+
+func _appuyer() -> void:
+	var touche := InputEventKey.new()
+	touche.keycode = KEY_SPACE
+	touche.pressed = true
+	root.push_input(touche)
 
 
 func _ecran() -> EcranPassage:

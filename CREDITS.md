@@ -132,7 +132,8 @@ Les textures de `blender/textures/teintes/` sont des copies teintées de ces tex
 
 | Fichier | Auteur | Origine | Licence |
 |---|---|---|---|
-| `assets/ui/logo_ubo.png` (crédits du jeu et fin de la bande-annonce, passé en crème) | Université de Bretagne Occidentale | fichier d'un ancien projet du même cursus | marque de l'université : pour signer un projet étudiant de l'UBO seulement |
+| `assets/ui/logo_ubo.png` (ouverture et crédits du jeu, fin de la bande-annonce, passé en crème) | Université de Bretagne Occidentale | fichier d'un ancien projet du même cursus | marque de l'université : pour signer un projet étudiant de l'UBO seulement |
+| `assets/ui/logo_godot.svg` (ouverture du jeu) | Andrea Calabró | https://github.com/godotengine/godot/blob/4.4-stable/icon.svg | CC-BY 4.0 |
 
 ## Outils (addons Godot)
 

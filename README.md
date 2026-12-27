@@ -4,8 +4,10 @@ Prototype Godot 4.7 (Forward+, Jolt). On incarne une ombre séparée de son corp
 
 ## Lancer
 
-Ouvrir le dossier dans Godot 4.7.2 puis F5 : la scène principale est la salle de test
-`scenes/levels/test_room.tscn`.
+Ouvrir le dossier dans Godot 4.7.2 puis F5 : le jeu joue son ouverture
+(`scenes/ui/demarrage.tscn`), puis montre le menu du début, dans la chambre.
+
+La salle de test, `scenes/levels/test_room.tscn`, se lance à part (F6) :
 
 - Pièce 1 : noir total, déplacement et plans de caméra. Aucune lumière : on peut se transformer (F).
 - Deux formes : la flaque (se déplace, saute en goutte, active avec E) et l'esprit d'encre

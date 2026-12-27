@@ -10,6 +10,9 @@ extends CanvasLayer
 ##
 ##     EcranPassage.aller(get_tree(), "res://scenes/levels/jardin.tscn")
 ##
+## Au lancement du jeu, c'est l'ouverture qui joue à la place d'un numéro (Ouverture) :
+## les logos et nos noms, sans jauge, et une touche passe à la suite.
+##
 ## Une pièce vite chargée (le tuyau) ne la montre pas : on reste dans le noir. Le tuyau
 ## a son propre passage vers la cuisine, l'éclat blanc du robinet (tuyau_refonte.gd).
 
@@ -36,11 +39,13 @@ var scene := ""
 ## Elle est à l'écran.
 var montree := false
 
-var numero: EncreMolle
+## Un EncreMolle, ou l'Ouverture.
+var numero: Control
 
 static var _sac: Array[int] = []
 static var _dernier := -1
 
+var _ouverture: GDScript
 var _niveau: Script
 var _noir := ColorRect.new()
 var _vue: SubViewport
@@ -50,12 +55,13 @@ var _chemin := 0.0
 var _montre := 0.0
 
 
-static func aller(arbre: SceneTree, vers: String) -> void:
+static func aller(arbre: SceneTree, vers: String, ouverture: GDScript = null) -> void:
 	if DisplayServer.get_name() == "headless" and not toujours:
 		arbre.change_scene_to_file(vers)
 		return
 	var e := EcranPassage.new()
 	e.scene = vers
+	e._ouverture = ouverture
 	arbre.root.add_child(e)
 
 
@@ -93,9 +99,13 @@ func _exit_tree() -> void:
 	Engine.max_fps = _images_max
 
 
-## Rien ne répond pendant ce temps : ni le menu de pause, ni « recommencer ».
-func _input(_event: InputEvent) -> void:
+## Rien ne répond pendant ce temps : ni le menu de pause, ni « recommencer ». Dans
+## l'ouverture, une touche passe à la carte suivante.
+func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
+	var touche := event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton
+	if touche and event.is_pressed() and not event.is_echo() and numero is Ouverture:
+		(numero as Ouverture).passer()
 
 
 func _charger() -> void:
@@ -111,6 +121,8 @@ func _charger() -> void:
 	# Le niveau et le menu de pause se réclament l'un l'autre : chargés à côté pour la
 	# première fois, l'un des deux manque. Ici, d'abord (tout de suite s'ils sont déjà là).
 	_niveau = load("res://scripts/levels/test_level.gd")
+	if _ouverture:
+		_paraitre()
 	var ok := ResourceLoader.load_threaded_request(scene) == OK
 	while ok and ResourceLoader.load_threaded_get_status(scene, avance) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		_chemin = avance[0]
@@ -146,6 +158,10 @@ func _charger() -> void:
 ## Elle entre en scène, dans son image à elle.
 func _paraitre() -> void:
 	montree = true
+	if _ouverture:
+		numero = _ouverture.new()
+		add_child(numero)
+		return
 	numero = NUMEROS[tirer()].new()
 	_vue = SubViewport.new()
 	_vue.disable_3d = true

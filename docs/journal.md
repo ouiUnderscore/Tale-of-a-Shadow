@@ -1752,3 +1752,21 @@ On peut s'arrêter, hésiter ou faire demi-tour au milieu, et le saut marche tou
 - Dans le hall, la flaque passait sous le tapis des marches et disparaissait.
 - Le pli était calculé sur la vraie position de l'ombre, pas sur celle affichée, un peu en retard. Un morceau d'encre s'enfonçait dans le bois à chaque marche. Elle a d'abord cru à un défaut de son outil de prise de vue.
 - En longeant le pied de l'escalier de la cave, on montait sans le vouloir. Le test de la cave l'a montré ; il faut maintenant aller vraiment vers les marches.
+
+## 27/12 : l'ouverture du jeu, avec les logos et nos noms
+
+**La demande.** L'écran de chargement n'apparaissait qu'entre les pièces ; on l'a d'abord mis aussi au lancement. Puis : « D'habitude, l'écran de chargement du démarrage et celui en jeu, c'est pas les mêmes : celui du démarrage, c'est presque une forme de crédit, avec les studios. » Et : « Fais un truc un peu sympa et cartoon, tu peux reprendre l'ombre dessinée dans les menus. »
+
+**Ce qu'on voit, en neuf secondes.** Une lampe à la craie s'allume et se balance :
+- la flaque du menu arrive en glissant, gonfle et crache le logo de l'UBO ; elle se cache dans son ombre, puis avale le tout ;
+- elle rote « Un jeu de », rebondit trois fois, et nos trois noms jaillissent là où elle retombe ; ses yeux apparaissent dans l'ombre de chacun ;
+- le logo de Godot tombe et la fait sauter en l'air ; elle retombe debout, le dévisage, et nous fait coucou.
+
+Elle remplit alors l'écran, ferme les yeux, et l'encre s'ouvre sur la chambre et le menu. La chambre se charge pendant ce temps ; si elle tarde, l'ombre patiente à côté du dernier logo. Une touche passe à la carte suivante.
+
+**Où ça joue.** Seulement au lancement. Entre les pièces, après la fin de la démo et par « Menu principal », on garde les quatre numéros et leur jauge.
+
+**Ce que l'IA avait mal fait :**
+- Elle avait mis le même écran au lancement et en jeu, alors qu'ils n'ont pas le même rôle.
+- La fin de la démo revenait à « la scène de départ » : elle aurait rejoué le lancement par-dessus un autre chargement. Elle revient maintenant à la chambre.
+- Dans son premier dessin, l'ombre n'avait des yeux que quand elle souriait.

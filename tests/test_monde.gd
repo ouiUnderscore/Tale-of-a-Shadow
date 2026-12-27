@@ -117,7 +117,9 @@ func _run() -> void:
 
 	Monde.reinitialiser()
 	_check(Monde.etat.is_empty(), "nouvelle partie : l'état de la maison est vide")
-	_check(ProjectSettings.get_setting("application/run/main_scene") == CHAMBRE, "le jeu commence dans la chambre")
+	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	await _frames(10)
+	_check(current_scene != null and current_scene.scene_file_path == CHAMBRE, "le jeu commence dans la chambre")
 
 	# --- Les raccourcis 1-9 : chaque étape du voyage, dans l'état d'arrivée ---
 	var tl := load("res://scripts/levels/test_level.gd")

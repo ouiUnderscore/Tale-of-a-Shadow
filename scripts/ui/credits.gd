@@ -31,7 +31,7 @@ const PARTIES: Array[Array] = [
 	["Textures", "Poly Haven, licence CC0", ["Jenelle van Heerden", "Sergej Majboroda", "Rob Tuytel",
 			"Amal Kumar", "Colormass", "Rico Cilliers", "Charlotte Baglioni", "Dimitrios Savva"]],
 	["Écritures", "", ["Love Ya Like A Sister, par Kimberly Geswein (SIL OFL)", "Schoolbell, par Font Diner (Apache 2.0)"]],
-	["Fait avec", "", ["Godot Engine (licence MIT)", "Blender"]],
+	["Fait avec", "", ["Godot Engine (licence MIT), son logo par Andrea Calabró (CC-BY 4.0)", "Blender"]],
 ]
 ## Pixels par seconde.
 @export var vitesse := 38.0
