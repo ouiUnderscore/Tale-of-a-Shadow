@@ -21,15 +21,22 @@ func _run() -> void:
 	EcranPassage.toujours = true
 
 	print("== Une pièce légère : le noir, sans elle")
+	var avant := Engine.max_fps
 	var r: Array = await _passer(TUYAU, &"")
 	_check(r[0] and not r[1], "le tuyau arrive sans qu'on la voie")
 	_check(not root.disable_3d and _ecran() == null, "l'écran est parti, la 3D est revenue")
 
-	print("== Une pièce lourde : elle saute en attendant")
+	_check(Engine.max_fps == avant, "et le nombre d'images aussi")
+
+	print("== Les quatre numéros")
+	_numeros()
+
+	print("== Une pièce lourde : elle joue en attendant")
 	r = await _passer(MAISON, &"Entree_Cuisine")
 	_check(r[0] and r[1], "la maison arrive, et on l'a vue")
 	_check(r[2] >= EcranPassage.MONTREE, "le temps de la voir (%.1f s)" % r[2])
 	_check(r[3], "aucune touche ne passe pendant ce temps")
+	_check(r[4], "la jauge avance sans reculer, et elle est pleine à la fin")
 	_check(not root.disable_3d and _ecran() == null, "l'écran est parti, la 3D est revenue")
 	_check(current_scene.get_node_or_null(^"Arrivee") == null, "l'encre s'ouvre sur la pièce, sans fondu en plus")
 	_check(Monde.piece == MAISON, "et la partie est enregistrée là")
@@ -44,12 +51,49 @@ func _run() -> void:
 	quit(_failures)
 
 
-## Change de pièce : [arrivée, elle s'est montrée, durée, les touches sont prises].
+## Tirés au hasard sans se répéter ; chacun sait s'arrêter vite, et finit écran plein.
+func _numeros() -> void:
+	var tires: Array[int] = []
+	for i in 40:
+		tires.append(EcranPassage.tirer())
+	var suite := false
+	for i in range(1, tires.size()):
+		suite = suite or tires[i] == tires[i - 1]
+	_check(not suite, "jamais deux fois le même de suite")
+	var tous := true
+	for n in EcranPassage.NUMEROS.size():
+		tous = tous and tires.count(n) == 10
+	_check(tous, "les quatre passent aussi souvent")
+	for sorte: GDScript in EcranPassage.NUMEROS:
+		var n: EncreMolle = sorte.new()
+		root.add_child(n)
+		n.set_process(false)
+		n.avance = 1.0
+		# Sur douze secondes : le premier arrêt possible, puis la plus longue attente.
+		var premier := -1.0
+		var attente := 0.0
+		var pire := 0.0
+		for i in 360:
+			n._process(1.0 / 30.0)
+			attente = 0.0 if n.peut_finir() else attente + 1.0 / 30.0
+			if premier < 0.0 and n.peut_finir():
+				premier = i / 30.0
+			if premier >= 0.0:
+				pire = maxf(pire, attente)
+		n.plein = 1.0
+		n._process(1.0 / 30.0)
+		_check(premier >= 0.0 and premier < 2.0 and pire < 1.6, "%s : prêt à %.1f s, puis au pire %.1f s d'attente" % [sorte.resource_path.get_file(), premier, pire])
+		n.free()
+
+
+## Change de pièce : [arrivée, elle s'est montrée, durée, touches prises, jauge juste].
 func _passer(scene: String, entree: StringName) -> Array:
 	var depuis := Time.get_ticks_msec()
 	Monde.passer("", scene, entree, self)
 	var vue := false
 	var prises := true
+	var jauge := 0.0
+	var juste := true
 	while _ecran() != null and Time.get_ticks_msec() - depuis < 30000:
 		if _ecran().montree and not vue:
 			vue = true
@@ -58,9 +102,12 @@ func _passer(scene: String, entree: StringName) -> Array:
 			touche.pressed = true
 			root.push_input(touche)
 			prises = root.is_input_handled()
+		if _ecran().numero:
+			juste = juste and _ecran().numero.avance >= jauge
+			jauge = _ecran().numero.avance
 		await process_frame
 	var duree := (Time.get_ticks_msec() - depuis) / 1000.0
-	return [current_scene != null and current_scene.scene_file_path == scene, vue, duree, prises]
+	return [current_scene != null and current_scene.scene_file_path == scene, vue, duree, prises, juste and (jauge >= 1.0 or not vue)]
 
 
 func _ecran() -> EcranPassage:

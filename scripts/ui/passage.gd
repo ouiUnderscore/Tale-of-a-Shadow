@@ -1,9 +1,12 @@
 class_name EcranPassage
 extends CanvasLayer
-## Le chargement d'une pièce (27/12) : l'écran est noir, puis l'ombre, en encre molle,
-## saute sur place pendant que la pièce se prépare à côté (chargement en parallèle : rien
-## ne se fige). Quand tout est prêt, elle ferme les yeux et redevient flaque : l'image
-## peut s'arrêter le temps d'installer la pièce, ça ne se voit pas. Puis l'encre s'ouvre.
+## Le chargement d'une pièce (27/12) : l'écran est noir, puis l'ombre, en encre molle, joue
+## un petit numéro pendant que la pièce se prépare à côté (chargement en parallèle : rien ne
+## se fige). Une jauge d'encre, en bas, montre où ça en est. Quand tout est prêt, elle enfle
+## jusqu'à remplir l'écran, il ne reste que ses yeux : l'image peut s'arrêter le temps
+## d'installer la pièce, ça ne se voit pas. Puis l'encre s'ouvre.
+##
+## Quatre numéros (scripts/ui/passages/), tirés au hasard, jamais deux fois le même de suite.
 ##
 ##     EcranPassage.aller(get_tree(), "res://scenes/levels/jardin.tscn")
 ##
@@ -16,11 +19,15 @@ const MONTREE := 1.3
 ## Images de la nouvelle pièce qu'on laisse passer derrière l'encre : les premières
 ## saccadent, la carte graphique prépare ses matières.
 const IMAGES := 4
-## Un saut (s), sa hauteur (en tailles d'elle), et sa taille au début et à la fin.
-const SAUT := 0.52
-const PAUSE := 0.62
-const HAUTEUR := 1.15
-const TAILLE := Vector2(0.12, 0.175)
+## L'encre se calcule sur une image d'au plus cette hauteur, agrandie ensuite : le même
+## travail pour la carte graphique, quel que soit l'écran.
+const HAUTEUR := 720
+const NUMEROS: Array[GDScript] = [
+	preload("res://scripts/ui/passages/vitre.gd"),
+	preload("res://scripts/ui/passages/paille.gd"),
+	preload("res://scripts/ui/passages/deguisements.gd"),
+	preload("res://scripts/ui/passages/eternuement.gd"),
+]
 
 ## Sans fenêtre (les tests), on change de pièce tout de suite, sauf si on le demande.
 static var toujours := false
@@ -29,18 +36,18 @@ var scene := ""
 ## Elle est à l'écran.
 var montree := false
 
+var numero: EncreMolle
+
+static var _sac: Array[int] = []
+static var _dernier := -1
+
 var _niveau: Script
-var _mat := ShaderMaterial.new()
-var _temps := 0.0
+var _noir := ColorRect.new()
+var _vue: SubViewport
+var _images_max := 0
+## Ce qui est chargé, et ce que la jauge en montre (elle avance sans à-coups).
 var _chemin := 0.0
-var _taille := TAILLE.x
-var _phase := 0.0
-var _etire := 1.0
-var _ressort := 0.0
-var _saute := false
-var _au_sol := true
-var _plat := 1.0
-var _clin := 1.4
+var _montre := 0.0
 
 
 static func aller(arbre: SceneTree, vers: String) -> void:
@@ -50,6 +57,17 @@ static func aller(arbre: SceneTree, vers: String) -> void:
 	var e := EcranPassage.new()
 	e.scene = vers
 	arbre.root.add_child(e)
+
+
+## Le numéro suivant : les quatre passent avant qu'un seul revienne.
+static func tirer() -> int:
+	if _sac.is_empty():
+		_sac.assign(range(NUMEROS.size()))
+		_sac.shuffle()
+		if _sac.back() == _dernier:
+			_sac.push_front(_sac.pop_back())
+	_dernier = _sac.pop_back()
+	return _dernier
 
 
 ## Une pièce arrive derrière l'encre : elle n'a pas à s'ouvrir elle-même du noir.
@@ -65,13 +83,14 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	_mat.shader = preload("res://shaders/passage.gdshader")
-	var fond := ColorRect.new()
-	fond.material = _mat
-	fond.set_anchors_preset(Control.PRESET_FULL_RECT)
-	fond.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(fond)
+	_noir.color = Color.BLACK
+	_noir.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_noir)
 	_charger()
+
+
+func _exit_tree() -> void:
+	Engine.max_fps = _images_max
 
 
 ## Rien ne répond pendant ce temps : ni le menu de pause, ni « recommencer ».
@@ -84,6 +103,8 @@ func _charger() -> void:
 	var racine := arbre.root
 	# La pièce qu'on quitte ne se voit plus : la carte graphique se repose.
 	racine.disable_3d = true
+	_images_max = Engine.max_fps
+	Engine.max_fps = 60 if _images_max <= 0 else mini(_images_max, 60)
 	var depuis := Time.get_ticks_msec()
 	var ecoule := func() -> float: return (Time.get_ticks_msec() - depuis) / 1000.0
 	var avance: Array = [0.0]
@@ -98,9 +119,9 @@ func _charger() -> void:
 		await arbre.process_frame
 	_chemin = 1.0
 	if montree:
-		while ecoule.call() < DELAI + MONTREE or not _au_sol:
+		while ecoule.call() < DELAI + MONTREE or _montre < 1.0 or not numero.peut_finir():
 			await arbre.process_frame
-		await _se_coucher()
+		await _remplir()
 	var piece := ResourceLoader.load_threaded_get(scene) as PackedScene if ok else null
 	racine.disable_3d = false
 	var avant := arbre.current_scene
@@ -115,66 +136,54 @@ func _charger() -> void:
 		return
 	for i in IMAGES:
 		await arbre.process_frame
+	_noir.hide()
 	var t := create_tween()
-	t.tween_method(func(x: float): _mat.set_shader_parameter(&"ouvre", x), 0.001, 1.0, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	t.tween_method(func(x: float): numero.regler(&"ouvre", x), 0.001, 1.0, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	await t.finished
 	queue_free()
 
 
-## Elle sort de sa flaque.
+## Elle entre en scène, dans son image à elle.
 func _paraitre() -> void:
 	montree = true
-	var t := create_tween()
-	t.tween_method(func(x: float): _mat.set_shader_parameter(&"vue", x), 0.0, 1.0, 0.25)
-	t.parallel().tween_property(self, "_plat", 0.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_callback(func(): _saute = true)
+	numero = NUMEROS[tirer()].new()
+	_vue = SubViewport.new()
+	_vue.disable_3d = true
+	_vue.transparent_bg = true
+	_vue.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_vue.add_child(numero)
+	add_child(_vue)
+	var ecran := TextureRect.new()
+	ecran.texture = _vue.get_texture()
+	ecran.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ecran.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ecran.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := CanvasItemMaterial.new()
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	ecran.material = mat
+	add_child(ecran)
+	get_viewport().size_changed.connect(_tailler)
+	_tailler()
+	numero.regler(&"vue", 0.0)
+	create_tween().tween_method(func(x: float): numero.regler(&"vue", x), 0.0, 1.0, 0.25)
 
 
-## Les yeux fermés, à plat : l'image peut se figer.
-func _se_coucher() -> void:
-	_saute = false
-	_clin = -1.0
+func _tailler() -> void:
+	var w := Vector2(get_window().size)
+	_vue.size = Vector2i(w * minf(1.0, HAUTEUR / maxf(w.y, 1.0))).max(Vector2i(16, 16))
+
+
+## L'encre remplit l'écran : l'image peut se figer.
+func _remplir() -> void:
 	var t := create_tween()
-	t.tween_property(self, "_plat", 1.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_property(numero, "plein", 1.0, 0.5)
 	await t.finished
-	await get_tree().process_frame
+	for i in 2:
+		await get_tree().process_frame
 
 
 func _process(delta: float) -> void:
-	# Une image qui traîne ne la fait pas sauter d'un coup.
-	var d := minf(delta, 0.05)
-	_temps += d
-	_taille = lerpf(_taille, lerpf(TAILLE.x, TAILLE.y, _chemin), 1.0 - exp(-3.0 * d))
-	# Elle se tasse, saute, s'étire, s'écrase en arrivant, et tremblote.
-	var haut := 0.0
-	var vite := 0.0
-	var voulu := 1.0
-	if _saute or not _au_sol:
-		_phase += d
-		if _phase < PAUSE:
-			voulu = 1.0 if _phase < PAUSE - 0.2 else 0.66
-		else:
-			var u := (_phase - PAUSE) / SAUT
-			if _au_sol:
-				_au_sol = false
-				_ressort = 5.5
-			haut = 4.0 * u * (1.0 - u) * HAUTEUR
-			vite = 1.0 - 2.0 * u
-			voulu = 1.0 + 0.28 * absf(vite)
-			if u >= 1.0:
-				haut = 0.0
-				_au_sol = true
-				_phase = 0.0
-				_ressort = -7.5
-	_ressort += ((voulu - _etire) * 320.0 - _ressort * 15.0) * d
-	_etire = clampf(_etire + _ressort * d, 0.5, 1.6)
-	# Elle cligne des yeux, et regarde autour d'elle.
-	_clin = _clin - d if _clin > -0.5 else _clin
-	if _clin < -0.12 and _clin > -0.5:
-		_clin = randf_range(1.2, 2.6)
-	var ouverts := 1.0 if _clin > 0.0 else 0.0
-	var regard := Vector2(sin(_temps * 1.3) * smoothstep(0.2, 0.8, absf(sin(_temps * 0.65))), 0.5 * vite)
-	var w := get_viewport().get_visible_rect().size
-	for x: Array in [[&"aspect", w.x / maxf(w.y, 1.0)], [&"temps", _temps], [&"taille", _taille], [&"haut", haut], [&"etire", _etire],
-			[&"plat", _plat], [&"oreilles", clampf(vite, -0.5, 1.0)], [&"yeux", ouverts], [&"regard", regard]]:
-		_mat.set_shader_parameter(x[0], x[1])
+	if numero == null:
+		return
+	_montre = move_toward(_montre, _chemin, minf(delta, 0.05) * 1.1)
+	numero.avance = _montre

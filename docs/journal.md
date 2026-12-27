@@ -1716,3 +1716,22 @@ Planches : `docs/screens/2026-12-26_chambre_separation.jpg`, `docs/screens/2026-
 - Le trait et son reflet étaient d'elle. Elle n'avait regardé que la scène d'arrivée, pas la vue du jeu juste après.
 - Un test qu'elle venait d'écrire est resté bloqué cinquante minutes sur une erreur. Les tests s'arrêtent maintenant au bout de cinq minutes.
 - Chargé à côté pour la première fois, le menu de pause manquait. Le nouveau test l'a montré, avant que ça n'arrive en jeu.
+
+## 27/12 : un écran de chargement plus drôle, en quatre numéros
+
+**La demande.** « L'écran de chargement, je le trouve pas très joli (fais un truc plus rigolo), fais plusieurs versions. » Puis, devant les quatre : « Oui, mets les quatre dans le jeu au hasard, mais il manque un truc pour comprendre que c'est un écran de chargement. »
+
+**Les quatre numéros.** L'ombre est redessinée en gelée brillante, avec sa tête ronde, son oreille pliée et son écharpe :
+- la vitre : elle nous saute dessus, s'écrase contre l'écran et glisse ;
+- la paille : elle boit un verre d'encre et gonfle, le verre se vide au rythme du chargement ;
+- les déguisements : canard, théière, cactus, escargot, et ses yeux qui la trahissent ;
+- l'éternuement : elle se retrouve en six petites, qui reviennent se coller.
+
+Ils sont tirés au hasard, jamais deux fois le même de suite. À la fin, elle enfle jusqu'à remplir l'écran, il ne reste que ses yeux, et l'encre s'ouvre sur la pièce.
+
+**Comprendre qu'on attend.** Une jauge, en bas, se remplit d'encre ; une petite tête d'ombre avance au bout. Elle suit le vrai chargement, sans aucun mot à l'écran.
+
+**Ce que l'IA avait mal fait :**
+- La première version sautait sur place et rien d'autre : ni drôle, ni reconnaissable, et rien ne disait qu'on attendait.
+- Ses premières vidéos passaient deux fois trop vite, une erreur de l'outil de prise de vue.
+- Le premier dessin en gelée demandait trop de calcul. Chaque point de l'image ne calcule plus que le corps le plus proche, sur une image d'au plus 720 lignes, à 60 images par seconde au plus.
