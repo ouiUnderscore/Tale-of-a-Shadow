@@ -65,6 +65,18 @@ func _run() -> void:
 	_shadow.respawn()
 	await _frames(2)
 
+	# Une scène nous arrête en pleine lumière : on ne brûle pas, puis on a un répit.
+	_shadow.bloquer_commandes(20.0)
+	await _place(LIT, 120)
+	_check(not _shadow.is_lit and not _shadow.is_dead and _shadow.ink > 0.99, "arrêtée par une scène en pleine lumière, 2 s : elle ne brûle pas (encre %.2f)" % _shadow.ink)
+	_shadow.debloquer_commandes()
+	await _frames(int(_shadow.repit_apres_scene * 60.0) - 6)
+	_check(_shadow.is_lit and _shadow.ink > 0.99, "la main rendue : ça brûle, mais le temps de partir (encre %.2f)" % _shadow.ink)
+	await _frames(24)
+	_check(_shadow.ink < 0.95, "le répit passé, la lumière reprend (encre %.2f)" % _shadow.ink)
+	_shadow.respawn()
+	await _frames(2)
+
 	# Game over : la durée dépend de l'intensité (light_death_time / burn).
 	await _place(LIT, 2)
 	var duree := _shadow.light_death_time / maxf(_shadow.burn, 0.001)

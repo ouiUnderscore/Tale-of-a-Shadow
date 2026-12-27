@@ -119,6 +119,9 @@ enum Form { FLAT, HUMAN }
 @export var lumiere_reference: float = 1.5
 ## Temps de disparition sous `lumiere_reference`, en secondes.
 @export var light_death_time: float = 1.0
+## Après une scène qui a bloqué les commandes, le temps (s) de se mettre à l'abri : ça
+## brûle, mais l'encre ne baisse pas encore.
+@export var repit_apres_scene: float = 1.0
 ## Vitesse de fonte maximale, en multiple de celle de `lumiere_reference`.
 @export var brulure_max: float = 4.0
 ## Temps pour reprendre sa taille normale hors de la brûlure, en secondes.
@@ -293,6 +296,9 @@ var _coyote_left: float = 0.0
 var _jump_buffer_left: float = 0.0
 ## Action en cours (animation jouée par l'esprit) : commandes bloquées.
 var _action_restante: float = 0.0
+## Une scène se joue (bloquer_commandes), et le répit qui la suit (s).
+var _en_scene := false
+var _repit := 0.0
 var _action_lacet: float = 0.0
 var _spawn_transform: Transform3D
 var _tuyau: ModeTuyau
@@ -472,6 +478,9 @@ func _physics_process(delta: float) -> void:
 	if held and form != Form.HUMAN:
 		release()
 	_action_restante = maxf(_action_restante - delta, 0.0)
+	if _en_scene and _action_restante <= 0.0:
+		_en_scene = false
+		_repit = repit_apres_scene
 	var en_action := is_in_action()
 	if not en_action:
 		if Input.is_action_just_pressed(&"etirer") and essayer_etirer():
@@ -707,6 +716,7 @@ func ecraser(force: float) -> void:
 ## Bloque les commandes pendant au moins `duree` secondes (mise en scène).
 func bloquer_commandes(duree: float) -> void:
 	_action_restante = maxf(_action_restante, duree)
+	_en_scene = true
 
 
 ## Rend les commandes tout de suite (fin d'une cinématique).
@@ -726,6 +736,8 @@ func respawn() -> void:
 	_drop_possession()
 	release()
 	_action_restante = 0.0
+	_en_scene = false
+	_repit = 0.0
 	set_form(Form.FLAT, true)
 	global_transform = _spawn_transform
 	_place_libre = Vector3.INF
@@ -779,8 +791,13 @@ func _update_light(delta: float) -> void:
 	light_level = _sensor.get_light_level()
 	var exces := (light_level - seuil_brulure) / maxf(lumiere_reference - seuil_brulure, 0.0001)
 	burn = clampf(exces, 0.0, brulure_max)
+	# Le jeu nous a arrêtés pour montrer quelque chose : on ne peut pas se mettre à l'abri,
+	# donc on ne brûle pas. (Une scène qui la fait souffrir exprès la rend `invincible`.)
+	if _en_scene and not invincible:
+		burn = 0.0
 	is_lit = burn > 0.0
-	if is_lit and not invincible:
+	_repit = maxf(_repit - delta, 0.0)
+	if is_lit and not invincible and _repit <= 0.0:
 		_set_ink(ink - delta * burn / maxf(light_death_time, 0.001))
 		if ink <= 0.0:
 			_die()
