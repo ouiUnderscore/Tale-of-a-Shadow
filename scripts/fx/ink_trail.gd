@@ -38,7 +38,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var body := get_parent() as ShadowController
-	if body == null or body.is_dead or not body.is_on_floor():
+	if body == null or body.is_dead or not body.is_on_floor() or body.marches.en_passage:
 		return
 	var v := Vector3(body.velocity.x, 0.0, body.velocity.z)
 	if v.length() < min_speed:

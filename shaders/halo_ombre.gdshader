@@ -16,7 +16,10 @@ uniform float zone : hint_range(0.0, 1.0) = 0.0;
 // 0 = posé au sol (flaque), 1 = face à la caméra (goutte en plein saut).
 uniform float face_camera : hint_range(0.0, 1.0) = 0.0;
 
+#include "res://shaders/pli_marches.gdshaderinc"
+
 void vertex() {
+	plier(VERTEX, NORMAL, MODEL_MATRIX);
 	if (face_camera > 0.001) {
 		// Axes de la caméra ramenés dans le repère du halo. Normalisés, ils
 		// gardent l'échelle du nœud (uniforme en l'air) : le quad face caméra

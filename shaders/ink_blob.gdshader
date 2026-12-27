@@ -21,6 +21,8 @@ uniform float blob_radius = 0.5;
 uniform vec4 ronds[4];
 uniform float trait_rond = 0.015;
 
+#include "res://shaders/pli_marches.gdshaderinc"
+
 varying vec2 surface;
 
 float edge_noise(float a, float t) {
@@ -55,6 +57,8 @@ void vertex() {
 
 	// Petites vagues à la surface.
 	VERTEX.y += sin(TIME * 6.0 + r * 25.0) * 0.003 * (1.0 + agitation * 3.0) * edge;
+
+	plier(VERTEX, NORMAL, MODEL_MATRIX);
 }
 
 void fragment() {

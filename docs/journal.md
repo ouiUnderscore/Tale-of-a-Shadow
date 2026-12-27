@@ -1735,3 +1735,20 @@ Ils sont tirés au hasard, jamais deux fois le même de suite. À la fin, elle e
 - La première version sautait sur place et rien d'autre : ni drôle, ni reconnaissable, et rien ne disait qu'on attendait.
 - Ses premières vidéos passaient deux fois trop vite, une erreur de l'outil de prise de vue.
 - Le premier dessin en gelée demandait trop de calcul. Chaque point de l'image ne calcule plus que le corps le plus proche, sur une image d'au plus 720 lignes, à 60 images par seconde au plus.
+
+## 27/12 : monter et descendre les escaliers sans sauter
+
+**La demande.** « J'aimerais que les escaliers de la cave et du hall soient plus praticables, pour l'instant on est obligé de sauter à chaque fois. »
+
+**Ce qui change.** On avance, elle monte ou descend toute seule, dans les deux escaliers :
+- en flaque, l'encre se plie sur l'arête et coule le long de la marche, avec son halo et ses yeux ;
+- debout, elle grimpe d'un petit bond par marche.
+
+On peut s'arrêter, hésiter ou faire demi-tour au milieu, et le saut marche toujours. L'escalier du hall prend à peu près six secondes en flaque et cinq debout ; celui de la cave, une seconde de plus. Les murs, les meubles et les autres obstacles n'ont pas changé : seules les marches se montent ainsi.
+
+**Ce que l'IA avait mal fait :**
+- Sa première version était trop lente : près de dix secondes pour un escalier.
+- La dernière marche de la cave manquait : c'est le palier, une autre pièce du décor.
+- Dans le hall, la flaque passait sous le tapis des marches et disparaissait.
+- Le pli était calculé sur la vraie position de l'ombre, pas sur celle affichée, un peu en retard. Un morceau d'encre s'enfonçait dans le bois à chaque marche. Elle a d'abord cru à un défaut de son outil de prise de vue.
+- En longeant le pied de l'escalier de la cave, on montait sans le vouloir. Le test de la cave l'a montré ; il faut maintenant aller vraiment vers les marches.

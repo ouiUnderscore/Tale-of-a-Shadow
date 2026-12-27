@@ -113,6 +113,7 @@ func _ready() -> void:
 	if _pause_menu == null:
 		_pause_menu = preload("res://scenes/ui/pause_menu.tscn").instantiate()
 		add_child(_pause_menu)
+	Escalier.marquer(self)
 	_shadow.died.connect(_on_shadow_died)
 	# Après le _ready de la pièce : ses lumières et son décor existent alors.
 	_installer_debug_lumiere.call_deferred()

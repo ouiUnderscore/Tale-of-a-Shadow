@@ -348,6 +348,8 @@ var humeur: Humeur
 var _tete: TeteFlaque
 ## Comment son corps sort de la flaque et y rentre (rendu seulement).
 var plongee := Plongee.new()
+## Dans un escalier, elle passe d'une marche à l'autre toute seule.
+var marches := SurMarches.new()
 
 
 func _ready() -> void:
@@ -392,6 +394,7 @@ func _ready() -> void:
 	_tete.ombre = self
 	add_child(_tete)
 	plongee.ombre = self
+	marches.ombre = self
 	_halo.visible = show_halo
 	_apply_morph(0.0)
 	var sons := SonsOmbre.new()
@@ -482,10 +485,15 @@ func _physics_process(delta: float) -> void:
 		_en_scene = false
 		_repit = repit_apres_scene
 	var en_action := is_in_action()
-	if not en_action:
+	if marches.en_passage:
+		# D'une marche à l'autre, un instant : on se transforme en arrivant.
+		if Input.is_action_just_pressed(&"transform") and not en_action:
+			marches.attend = &"transform"
+	elif not en_action:
 		if Input.is_action_just_pressed(&"etirer") and essayer_etirer():
 			return
-		if Input.is_action_just_pressed(&"transform"):
+		if Input.is_action_just_pressed(&"transform") or marches.attend == &"transform":
+			marches.attend = &""
 			toggle_form()
 		if focus_activate and Input.is_action_just_pressed(&"interact"):
 			focus_activate.interact(self)
@@ -522,7 +530,7 @@ func _physics_process(delta: float) -> void:
 		_jump_buffer_left = jump_buffer
 	else:
 		_jump_buffer_left = maxf(_jump_buffer_left - delta, 0.0)
-	if _jump_buffer_left > 0.0 and _coyote_left > 0.0 and held == null and not under_cover:
+	if _jump_buffer_left > 0.0 and _coyote_left > 0.0 and held == null and not under_cover and not marches.en_passage:
 		velocity.y = human_jump_velocity if form == Form.HUMAN else jump_velocity
 		_jump_buffer_left = 0.0
 		jumped.emit()
@@ -545,6 +553,13 @@ func _physics_process(delta: float) -> void:
 	horizontal = horizontal.move_toward(direction * target_speed, rate * delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
+
+	# Dans un escalier, d'une marche à l'autre.
+	if marches.avancer(direction, target_speed, delta):
+		if direction.length_squared() > 0.01:
+			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-direction.x, -direction.z), turn_speed * delta)
+			_spirit.rotation.y = _visual.rotation.y
+		return
 
 	var tenu := held.get_body().global_position if held else Vector3.ZERO
 	_move_held(delta)
@@ -1129,7 +1144,7 @@ func _update_eyes(delta: float) -> void:
 	# Repère des yeux (glTF) : X largeur, Y hauteur de l'amande.
 	var b := (yaw * _eyes_rest.basis).scaled_local(
 			Vector3(1.0 + 0.15 * _eyes_fear, 1.0 + 0.45 * _eyes_fear, 1.0)) * (s * vis)
-	_eyes.global_transform = Transform3D(b, _visual.global_position + yaw * pos)
+	_eyes.global_transform = marches.poser(Transform3D(b, _visual.global_position + yaw * pos), _visual.global_position)
 
 
 func _process(delta: float) -> void:
@@ -1165,6 +1180,7 @@ func _process(delta: float) -> void:
 	plongee.avancer(delta, _tete)
 	_montrer_le_corps()
 	_refresh_visual_scale()
+	marches.plier([_ink_material, _halo.material_override as ShaderMaterial, _silhouette.material_override as ShaderMaterial])
 	_update_eyes(delta)
 	var haze_mat := _haze.material_override as ShaderMaterial
 	if haze_mat:

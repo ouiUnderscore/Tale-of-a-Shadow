@@ -14,7 +14,10 @@ uniform float marge = 0.25;
 // 0 = posé au sol (flaque), 1 = face à la caméra (goutte en plein saut).
 uniform float face_camera : hint_range(0.0, 1.0) = 0.0;
 
+#include "res://shaders/pli_marches.gdshaderinc"
+
 void vertex() {
+	plier(VERTEX, NORMAL, MODEL_MATRIX);
 	if (face_camera > 0.001) {
 		// Même bascule que le halo (halo_ombre.gdshader).
 		mat3 vers_local = inverse(mat3(MODEL_MATRIX));

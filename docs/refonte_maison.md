@@ -106,7 +106,7 @@ Même scène que le salon (touche 2). Décor : `tools/blender/hall_refonte.py`.
 - **Le portemanteau** : la télé rase le sol, donc seuls ses 20 premiers centimètres font l'ombre qui mène à la porte. Son pied est un porte-parapluies rond de 22 cm de rayon. Ne pas l'affiner.
 - **La porte de la cave**, sous le palier. Le câble du perron et la fuite passent dessous tous les deux.
 - **La lune** tombe en bandes sur le bas de l'escalier. Elle entrait aussi au salon, par la baie : un toit de terrasse et un auvent l'arrêtent.
-- **L'escalier** se monte et se descend. En haut, on passe en flaque sous la porte de la salle de bain.
+- **L'escalier** se monte et se descend sans sauter (27/12), comme celui de la cave : on avance, elle passe chaque marche seule. En haut, on passe en flaque sous la porte de la salle de bain.
 - **Le perron éteint** : la première fois qu'on revient sans le courant de l'entrée, un plan court montre la vitre noire de la porte, puis son jour, encore trop fin.
 - **L'œil de la tempête** par la fenêtre du palier (25/12) : il tourne au-dessus de la forêt, là où finit le jardin.
 
