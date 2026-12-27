@@ -45,6 +45,8 @@ const PAS_EMPLACEMENT := 0.35 / 3.0
 ## Où l'on arrive : de la chambre, de la cuisine.
 const ETAGE := Vector3(0.6, 2.82, -5.4)
 const PALIER_CAVE := Vector3(6.12, 0.02, -5.6)
+## Force du reflet, sur le parquet, du jour sous la porte de la cuisine.
+const REFLET_JOUR := 0.09
 const FOND_SOUPIRAIL := preload("res://assets/levels/cave/cave_vue_soupirail_fond_diff_1k.jpg")
 ## La lampe du perron, dehors : d'où vient la lumière qui entre dans la cave.
 const LAMPE_SOUPIRAIL := {
@@ -229,6 +231,9 @@ var _oeil_porte := false
 var _oeil_palier := false
 ## La lumière de la cuisine sous sa porte : le trait, et son reflet.
 var _jour: Array[ShaderMaterial] = []
+var _traits: Array[MeshInstance3D] = []
+## Le dessus sombre des murs de la cave.
+var _tranches: Array[MeshInstance3D] = []
 ## Le hall vu du salon (le plan de l'ombre) : la télé n'y est pas à l'image.
 var _oeil_hall := false
 ## La maison vue de la cave (le plan du courant) : l'œil n'est pas à la cave.
@@ -259,6 +264,7 @@ func _preparer() -> void:
 	for p in plans:
 		_vue.set_shader_parameter(p, plans[p])
 	_jour_de_la_cuisine()
+	_couper_les_murs()
 	_recenser()
 	_preparer_porte()
 	_preparer_pouf()
@@ -367,6 +373,7 @@ func _plan_palier() -> void:
 	cin.demarrer(cam)
 	cin.sans_reperes(ombre)
 	_montrer_lieu(&"palier")
+	_jour[1].set_shader_parameter(&"force", REFLET_JOUR)
 	# Au ras du parquet, face à la porte.
 	cin.fov = 36.0
 	cin.couper(_m(5.52, 5.72, 0.13), _m(6.4, 5.58, 0.07))
@@ -387,9 +394,11 @@ func _plan_palier() -> void:
 	ombre.debloquer_commandes()
 
 
-## Le frigo est resté ouvert, de l'autre côté : sa lumière passe sous la porte.
+## Le frigo est resté ouvert, de l'autre côté : sa lumière passe sous la porte. Le reflet
+## n'est là que pendant la scène (REFLET_JOUR) ; le trait, seulement du palier : de la cave,
+## la porte n'est pas dessinée, il flotterait tout seul.
 func _jour_de_la_cuisine() -> void:
-	for d: Array in [[Vector2(0.62, 0.02), _m(6.475, 5.6, 0.011), 0.0, 3.2], [Vector2(0.72, 0.2), _m(6.33, 5.6, 0.004), 0.2, 0.09]]:
+	for d: Array in [[Vector2(0.62, 0.02), _m(6.475, 5.6, 0.011), 0.0, 3.2], [Vector2(0.72, 0.2), _m(6.33, 5.6, 0.004), 0.2, 0.0]]:
 		var forme := QuadMesh.new()
 		forme.size = d[0]
 		var mat := ShaderMaterial.new()
@@ -398,16 +407,40 @@ func _jour_de_la_cuisine() -> void:
 		mat.set_shader_parameter(&"force", d[3])
 		mat.render_priority = -1
 		var m := MeshInstance3D.new()
-		m.name = "SET_Palier_Jour%d" % _jour.size()
+		m.name = "JourCuisine%d" % _jour.size()
 		m.mesh = forme
 		m.material_override = mat
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		$DecorCave.add_child(m)
+		add_child(m)
+		_traits.append(m)
 		# Vers le palier : le trait debout, le reflet couché, qui part de la porte.
 		var x := Vector3.BACK
 		m.global_transform = Transform3D(Basis(x, Vector3.UP, x.cross(Vector3.UP)) if d[2] == 0.0
 				else Basis(x, Vector3.RIGHT, x.cross(Vector3.RIGHT)), d[1])
 		_jour.append(mat)
+
+
+## De la cave, la maison n'est pas dessinée au-dessus : la lampe du perron éclairait le
+## haut du mur de façade, une barre blanche en haut de l'escalier. On le voit coupé,
+## d'un noir qui ne prend pas la lumière.
+func _couper_les_murs() -> void:
+	var noir := StandardMaterial3D.new()
+	noir.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	noir.albedo_color = Color(0.012, 0.011, 0.014)
+	for mur: MeshInstance3D in $DecorCave.find_children("SET_Mur_*", "MeshInstance3D", true, false):
+		var b := mur.global_transform * mur.get_aabb()
+		if b.end.y < -0.05 or minf(b.size.x, b.size.z) > 0.6:
+			continue
+		var m := MeshInstance3D.new()
+		m.name = "Tranche_%s" % mur.name
+		var forme := BoxMesh.new()
+		forme.size = Vector3(b.size.x + 0.01, 0.012, b.size.z + 0.01)
+		m.mesh = forme
+		m.material_override = noir
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(m)
+		m.global_position = Vector3(b.get_center().x, b.end.y + 0.004, b.get_center().z)
+		_tranches.append(m)
 
 
 func _regler_jour(quoi: StringName, x: float) -> void:
@@ -890,6 +923,10 @@ func _changer_de_lieu(nouveau: StringName) -> void:
 
 ## `vu` : un lieu, ou &"plan" (la lampe de la cave et la porte du hall).
 func _montrer_lieu(vu: StringName) -> void:
+	for m in _traits:
+		m.visible = vu == &"palier" or vu == &"plan"
+	for m in _tranches:
+		m.visible = vu == &"cave"
 	for m: MeshInstance3D in _maillages:
 		var etat: Array = _maillages[m]
 		var montre := true

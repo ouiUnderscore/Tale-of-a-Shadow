@@ -53,6 +53,7 @@ func _run() -> void:
 	var reflet: ShaderMaterial = _piece._jour[1]
 	_check(trait_.get_shader_parameter(&"force") > 1.0 and is_zero_approx(trait_.get_shader_parameter(&"bouche")) and is_zero_approx(reflet.get_shader_parameter(&"force")),
 			"le jour de la cuisine reste sous la porte, sans tache claire au sol")
+	_check(_piece._traits[0].visible, "du palier, on voit ce trait")
 	await _frames(10)
 
 	print("== Le palier, fusible sur l'entrée")
@@ -87,6 +88,7 @@ func _run() -> void:
 	await _aller(5.93, 1.9, 700)
 	_check(_ombre.global_position.y < -2.3 and not _ombre.is_dead, "on descend l'escalier (hauteur %.2f)" % _ombre.global_position.y)
 	_check(_piece.lieu == &"cave", "on est dans la cave")
+	_check(not _piece._traits[0].visible, "d'en bas, où la porte n'est pas dessinée, plus de trait qui flotte")
 	for c in [Vector3(1.4, 0, -0.35), Vector3(1.5, 0, -1.95), Vector3(4.35, 0, -2.0), Vector3(4.35, 0, -2.95), Vector3(4.75, 0, -3.0), COIN]:
 		await _vers(_c(c), 300)
 	_check(not _ombre.is_dead and _ombre.global_position.distance_to(_c(COIN)) < 0.15 and _ombre.ink > 0.9,
