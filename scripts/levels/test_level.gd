@@ -173,7 +173,7 @@ func aller_a(scene: String) -> void:
 	preparer_arrivee(scene)
 	Voyage.ignorer_la_prochaine = true
 	MenuTitre.demander(false)
-	get_tree().change_scene_to_file(scene.get_slice("#", 0))
+	EcranPassage.aller(get_tree(), scene.get_slice("#", 0))
 
 
 ## Arrivée dans une pièce du monde continu : on la note, et l'ombre se pose sur
@@ -196,8 +196,11 @@ func _arriver() -> bool:
 	return true
 
 
-## La pièce apparaît depuis le noir laissé par le passage précédent.
+## La pièce apparaît depuis le noir laissé par le passage précédent (ou l'encre du
+## chargement s'ouvre sur elle, voir EcranPassage).
 func _fondu_arrivee() -> void:
+	if EcranPassage.en_cours(get_tree()):
+		return
 	var calque := CanvasLayer.new()
 	calque.name = "Arrivee"
 	calque.layer = 50

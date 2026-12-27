@@ -319,4 +319,4 @@ func _terminer() -> void:
 	# La démo repart de zéro : la chambre, le menu, aucun pouvoir.
 	Monde.reinitialiser()
 	MenuTitre.demander()
-	get_tree().change_scene_to_file(scene_retour)
+	EcranPassage.aller(get_tree(), scene_retour)

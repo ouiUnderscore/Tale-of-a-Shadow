@@ -89,7 +89,7 @@ func _menu_principal() -> void:
 	get_tree().paused = false
 	Monde.reinitialiser(false)
 	MenuTitre.demander()
-	get_tree().change_scene_to_file(CHAMBRE)
+	EcranPassage.aller(get_tree(), CHAMBRE)
 
 
 # --- Construction de l'interface ---------------------------------------------

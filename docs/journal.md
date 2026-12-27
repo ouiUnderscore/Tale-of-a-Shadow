@@ -1698,3 +1698,21 @@ Planches : `docs/screens/2026-12-26_chambre_separation.jpg`, `docs/screens/2026-
 - L'image de l'enfant arrivait avec un fond noir opaque, qui bouchait toute la vitre. Il est filmé sur fond vert, et la vitre enlève le vert.
 - Il paraissait délavé. Le rayon de lumière devait baisser à son passage, et il baissait deux secondes trop tard.
 - Le reflet du trait de lumière restait sur le sol pendant le jeu. Il aurait fait croire à une zone qui brûle.
+
+## 27/12 : mourir pendant une scène, une barre blanche, et l'écran de chargement
+
+**La demande.** « Quand le jeu nous stoppe pour montrer quelque chose, on n'est pas forcément en zone sûre, donc on meurt bêtement. » « Quand j'arrive à la cave, au niveau de la porte de la cuisine, il y a un affichage blanc bizarre. » « Il manque des écrans de chargement (fais un truc avec l'ombre slime). »
+
+**Mourir pendant une scène.** Le jeu bloquait les touches, mais la lumière continuait de brûler. Maintenant, tant qu'une scène nous arrête, on ne brûle pas. Une fois la main rendue, ça brûle, mais on a une seconde pour se mettre à l'abri. La règle est la même dans toutes les pièces.
+
+**L'affichage blanc.** Il y avait trois choses au même endroit :
+- le trait de lumière sous la porte de la cuisine, ajouté la veille : vu de la cave, la porte n'est pas dessinée, et il flottait tout seul ;
+- son reflet sur le sol, qui restait allumé quand on avait déjà vu la scène d'arrivée ;
+- le dessus du mur de façade, éclairé par la lampe du perron, là depuis le début.
+
+**L'écran de chargement.** Elle sort de sa flaque, saute sur place, et ses gouttes rampent jusqu'à elle ; elle grossit à mesure que la pièce se charge. Puis elle ferme les yeux, redevient flaque, et l'encre s'ouvre sur la pièce. Le chargement se fait maintenant à côté : l'image ne se fige plus que le temps d'installer la pièce, quand elle est à plat. Une pièce vite chargée ne la montre pas.
+
+**Ce que l'IA avait mal fait :**
+- Le trait et son reflet étaient d'elle. Elle n'avait regardé que la scène d'arrivée, pas la vue du jeu juste après.
+- Un test qu'elle venait d'écrire est resté bloqué cinquante minutes sur une erreur. Les tests s'arrêtent maintenant au bout de cinq minutes.
+- Chargé à côté pour la première fois, le menu de pause manquait. Le nouveau test l'a montré, avant que ça n'arrive en jeu.

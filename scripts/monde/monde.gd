@@ -206,7 +206,7 @@ static func passer(depuis: String, scene: String, vers: StringName, arbre: Scene
 	entree = vers
 	sauvegarder()
 	if arbre:
-		arbre.change_scene_to_file(scene)
+		EcranPassage.aller(arbre, scene)
 
 
 static func _noms(liste: Array) -> Array[StringName]:

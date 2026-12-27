@@ -99,7 +99,7 @@ func _lancer() -> void:
 func _continuer() -> void:
 	_partir_vers(func():
 		Monde.reprendre()
-		get_tree().change_scene_to_file(Monde.piece))
+		EcranPassage.aller(get_tree(), Monde.piece))
 
 
 func _choisir(etape: int) -> void:
@@ -107,7 +107,7 @@ func _choisir(etape: int) -> void:
 	var y_aller := func():
 		_partir_vers(func():
 			NIVEAU.preparer_arrivee(scene)
-			get_tree().change_scene_to_file(scene.get_slice("#", 0)))
+			EcranPassage.aller(get_tree(), scene.get_slice("#", 0)))
 	if Monde.partie_en_cours():
 		_demander("Commencer à cet endroit ?\nTa partie en cours sera remplacée.", y_aller)
 	else:
