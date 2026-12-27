@@ -12,8 +12,10 @@ extends Node
 ## nom ; un nom sans fichier ne joue rien (pas d'erreur).
 ##
 ## Bus créés au besoin : Musique, Ambiance, Effets (avec une petite réverbération
-## de pièce). Pendant un ralenti (Engine.time_scale < 1), les effets lancés sont
-## plus graves et la réverbération plus longue.
+## de pièce). Le mélange passe par un limiteur : plusieurs sons forts à la fois (le
+## tonnerre, la rafale, l'orage) ne grésillent plus. Pendant un ralenti
+## (Engine.time_scale < 1), les effets lancés sont plus graves et la réverbération
+## plus longue.
 
 const DOSSIER := "res://assets/audio/"
 ## Un fichier compressé (le vrai son) passe avant un .wav du même nom (le son
@@ -22,6 +24,9 @@ const EXTENSIONS := ["ogg", "mp3", "wav"]
 const BUS_MUSIQUE := &"Musique"
 const BUS_AMBIANCE := &"Ambiance"
 const BUS_EFFETS := &"Effets"
+## Le plus fort que le mélange puisse sortir (dB). Mesuré le 27/12 : sans limiteur, la
+## coupure du prologue montait à +5,5 dB, au-delà de ce que la carte son sait rendre.
+const PLAFOND := -1.0
 
 ## Réglages par son, pour utiliser un fichier tel quel sans le retoucher :
 ##   gain     dB ajoutés (les fichiers n'ont pas tous le même niveau)
@@ -197,8 +202,20 @@ func _preparer_bus() -> void:
 			reverb.wet = 0.12
 			reverb.dry = 1.0
 			AudioServer.add_bus_effect(i, reverb)
+	_preparer_limiteur()
 	# Le niveau de chaque bus, et le volume choisi par le joueur.
 	SonsConfig.appliquer()
+
+
+## Il retient les pointes, et elles seules ; le reste passe tel quel.
+func _preparer_limiteur() -> void:
+	for e in AudioServer.get_bus_effect_count(0):
+		if AudioServer.get_bus_effect(0, e) is AudioEffectHardLimiter:
+			return
+	var limiteur := AudioEffectHardLimiter.new()
+	limiteur.ceiling_db = PLAFOND
+	limiteur.release = 0.12
+	AudioServer.add_bus_effect(0, limiteur)
 
 
 func _jouer(nom: StringName, ou: Variant, volume_db: float, variation: float) -> void:

@@ -1770,3 +1770,13 @@ Elle remplit alors l'écran, ferme les yeux, et l'encre s'ouvre sur la chambre e
 - Elle avait mis le même écran au lancement et en jeu, alors qu'ils n'ont pas le même rôle.
 - La fin de la démo revenait à « la scène de départ » : elle aurait rejoué le lancement par-dessus un autre chargement. Elle revient maintenant à la chambre.
 - Dans son premier dessin, l'ombre n'avait des yeux que quand elle souriait.
+
+## 27/12 : le tonnerre ne grésille plus
+
+**La demande.** « Oui, corrige le son qui sature. » Repéré sur la vidéo de la démo : ça grésillait un instant au grand coup de tonnerre du prologue et aux rafales du jardin.
+
+**La cause.** Les fichiers sont bons ; c'est leur mélange qui débordait. Quand l'éclair coupe l'ombre du corps, le tonnerre, la séparation et l'orage tombent ensemble et montent 5,4 dB au-dessus de ce que la carte son sait rendre.
+
+**Ce qui change.** Un limiteur sur le mélange retient ces pointes, à -1 dB. Aucun son choisi à l'écoute n'a été baissé. Le test joue la scène et mesure avant et après.
+
+**Ce que l'IA avait mal fait.** Elle avait réglé chaque son à part, un par un, sans jamais mesurer ce que donnaient les plus forts ensemble.

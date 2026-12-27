@@ -23,6 +23,7 @@ func _run() -> void:
 	_credits()
 	await _coups()
 	await _depart()
+	await _limiteur()
 	_chambre()
 	await _maison()
 	await _cuisine()
@@ -99,6 +100,43 @@ func _depart() -> void:
 	var joues := neuf.get_children().map(func(l: Node): return (l.get_meta(&"source") as AudioStream).resource_path.get_file())
 	_check(joues == ["orage.ogg"], "au lancement, seule la dernière ambiance demandée démarre (%s)" % ", ".join(joues))
 	neuf.free()
+
+
+## Le tonnerre, la séparation et la rafale par-dessus l'orage : trop fort à l'entrée du
+## limiteur, jamais à la sortie. Mesuré en vrai temps, avec les volumes du jeu.
+func _limiteur() -> void:
+	Son._instance._preparer_bus()
+	var combien := 0
+	for e in AudioServer.get_bus_effect_count(0):
+		combien += int(AudioServer.get_bus_effect(0, e) is AudioEffectHardLimiter)
+	_check(combien == 1, "un limiteur sur le mélange, un seul")
+	for b: StringName in [Son.BUS_AMBIANCE, Son.BUS_EFFETS]:
+		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(b), 0.0)
+	var avant := AudioEffectCapture.new()
+	var apres := AudioEffectCapture.new()
+	for c: AudioEffectCapture in [avant, apres]:
+		c.buffer_length = 1.0
+	AudioServer.add_bus_effect(0, avant, 0)
+	AudioServer.add_bus_effect(0, apres)
+	Son.ambiance(&"orage", -2.0, 0.05)
+	Son.jouer(&"tonnerre", null, 2.0, 0.0)
+	Son.jouer(&"separation", null, 0.0, 0.0)
+	Son.jouer(&"rafale", null, 0.0, 0.0)
+	var pics := [0.0, 0.0]
+	var debut := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - debut < 2500:
+		await process_frame
+		for i in 2:
+			var c: AudioEffectCapture = [avant, apres][i]
+			for v in c.get_buffer(c.get_frames_available()):
+				pics[i] = maxf(pics[i], maxf(absf(v.x), absf(v.y)))
+	AudioServer.remove_bus_effect(0, AudioServer.get_bus_effect_count(0) - 1)
+	AudioServer.remove_bus_effect(0, 0)
+	Son.ambiance(&"", 0.0, 0.05)
+	SonsConfig.appliquer()
+	_check(pics[0] > 1.0, "le tonnerre du prologue dépasse avant lui (%+.1f dB)" % linear_to_db(maxf(pics[0], 0.0001)))
+	_check(pics[1] > 0.5 and linear_to_db(pics[1]) <= Son.PLAFOND + 0.1, "et plus après (%+.1f dB)" % linear_to_db(maxf(pics[1], 0.0001)))
+	await _images(10)
 
 
 func _maison() -> void:
