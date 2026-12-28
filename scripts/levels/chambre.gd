@@ -30,14 +30,15 @@ const ENTREE_SUITE := &"Entree_Chambre"   # à l'étage du hall
 @export_group("Lampe et porte")
 ## Tant que la lampe est debout, on brûle avant d'atteindre la porte : c'est ce qui rend
 ## les livres utiles. Elle est tournée vers la porte (degrés, autour de son pied). Calculé
-## sur toute la carte de lumière (28/12) : depuis l'abri le plus proche, il faudrait 1,6 fois
-## l'encre qu'on a ; le chemin prévu, jusqu'au bureau, en demande 0,4.
+## sur toute la carte de lumière par `tools/tests/gruge_chambre.gd` (29/12) : il faudrait 1,8
+## fois l'encre qu'on a ; le chemin prévu, jusqu'au bureau, en demande 0,3.
 @export var lampe_tour := -30.0
 @export var lampe_energie := 8.0
 @export var lampe_ouverture := 58.0
 @export var lampe_decroissance := 0.6
-## Les rideaux s'arrêtent là (m). Jusqu'au sol, leur pied faisait un abri collé à la porte.
-@export var bas_rideaux := 0.4
+## Les rideaux s'arrêtent là (m). Plus bas, ils font de l'ombre au pied du mur, et l'on va
+## d'abri en abri jusqu'à la porte (à 0,4 m, on passait encore, avec 7 % d'encre).
+@export var bas_rideaux := 0.6
 ## À partir de quelle clarté une surface rayonne sur ses voisines. Plus bas, le parquet
 ## sous la lampe bavait sur l'ombre : elle y devenait brun clair au lieu de rester noire.
 @export var seuil_eclat := 6.0

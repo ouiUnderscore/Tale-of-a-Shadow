@@ -41,6 +41,12 @@ func _run() -> void:
 		var r := _n.find_child("SET_Rideau_" + cote, true, false) as MeshInstance3D
 		var bas := (r.global_transform * r.get_aabb()).position.y
 		_check(absf(bas - _n.bas_rideaux) < 0.02, "le rideau %s s'arrête à %.2f m du sol" % [cote, bas])
+	# De là, en longeant le mur, on atteignait la porte avec 7 % d'encre (la gruge, le 29/12).
+	var abri := 0
+	for k in 13:
+		if (_o.get_node("LightSensor") as LightSensor).measure_at(Vector3(1.0 + 0.1 * k, 0.0, -3.93)) < _o.seuil_brulure:
+			abri += 1
+	_check(abri == 0, "pas d'abri au pied du mur de la fenêtre, près de la porte (%d point(s) sur 13)" % abri)
 	_check(is_equal_approx(_n._env.glow_hdr_threshold, _n.seuil_eclat), "le parquet éclairé ne bave pas sur l'ombre")
 
 	# --- Lampe debout : la porte brûle, d'où qu'on parte ---

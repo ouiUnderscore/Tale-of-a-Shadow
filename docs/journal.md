@@ -1900,3 +1900,20 @@ Capture : `docs/screens/2026-12-28_chambre_lampe_et_ombre_avant_apres.jpg`.
 **La salle de bain.** En y arrivant par « Choisir une pièce », la maison croyait que l'eau n'était pas encore venue. Elle l'est maintenant. Dans une partie normale, rien ne change : l'eau arrive quand on s'approche de la porte d'entrée.
 
 **Ce que l'IA avait mal fait.** Boucher le trou de la porte de la cuisine aurait suffi à faire disparaître le bug signalé. Celui du verrou, plus grave, serait resté.
+
+## 29/12 : les robots jouent la chambre
+
+**La demande.** Lancer dans la chambre les robots qui essaient de casser le jeu : ils n'y avaient jamais joué, et elle venait de beaucoup changer.
+
+**Ce qu'ils ont trouvé.** La gruge sortait encore sans toucher aux livres. Au pied du mur de la fenêtre, il suffisait de tenir la touche de droite, le long du mur : on arrivait au bord de la porte avec 7 % d'encre. Les rideaux, raccourcis à 40 cm du sol la veille, y faisaient encore de l'ombre. Ils s'arrêtent maintenant à 60 cm, juste sous la fenêtre. Il faudrait 1,8 fois l'encre qu'on a pour passer ; le chemin prévu, par le bureau, en demande 0,3.
+
+Capture : `docs/screens/2026-12-29_chambre_rideaux_avant_apres.jpg`.
+
+**Ce qui tient.**
+- Le relou finit depuis 26 situations bizarres, dont R à quatre moments de la scène des livres, sans jamais rester coincé.
+- Moufles finit dix parties sur dix sans mourir.
+- Le singe, après 153 essais, n'a rien cassé.
+
+**Ce que l'IA avait mal fait.**
+- La veille, elle avait annoncé le raccourci fermé, après cinq chemins choisis à la main. Celui qui passait n'était pas dans la liste. La gruge, elle, cherche sur toute la pièce.
+- Le premier essai du singe signalait un livre tombé sur l'ombre. C'était le robot : il renversait la pile à distance, alors qu'en vrai on est sur le bureau.
