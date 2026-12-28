@@ -1791,6 +1791,20 @@ Elle remplit alors l'écran, ferme les yeux, et l'encre s'ouvre sur la chambre e
 
 **Ce que l'IA avait mal fait.** Pour le logo avalé et « Un jeu de », elle avait cherché de vrais bruits de gorge et de rot. « Ça fait sale, pas cartoon mignon. »
 
+## 27/12 : un agent qui joue sans connaître le jeu
+
+**La demande.** « Je voudrais savoir si c'est possible de créer un MCP jeu pour faire tester à un agent, comme si c'était un joueur, pour la fiche d'essai. »
+
+**Ce qui est fait.** `tools/joueur/` : un agent reçoit l'image et les bruits, appuie sur des touches, dit ce qu'il croit, puis répond aux questions de la fiche. Il part d'un dossier vide, sans le code ni la solution. Entre deux actions, le jeu est figé.
+
+**Deux essais de la cuisine** (27 et 34 actions). Il n'a pas trouvé la sortie. Ce qu'il a montré :
+- un rond noir sous l'ombre debout, qu'il a pris pour une tache : corrigé, voir plus bas ;
+- devant le frigo, en flaque, la touche E est grisée : il a appuyé plusieurs fois, sans aucune réponse du jeu ;
+- il a pris le morceau bleu du buffet pour lui-même, ou pour quelque chose d'inconnu ;
+- il trouve le personnage tout petit.
+
+**Ce que l'IA avait mal fait.** Les premières images données à l'agent faisaient 176 pixels de large. Puis il s'arrêtait de jouer trop tôt, et il ne savait pas à quoi il ressemblait. Au deuxième essai, le jeu s'est arrêté tout seul à la 35e action, et rien ne disait sur quelle touche : rejouée, la partie ne plante pas. L'outil note maintenant l'action en cause.
+
 ## 27/12 : le rond noir sous l'ombre debout
 
 **La demande.** « Oui, coupe le rond noir et montre-moi l'avant/après. »
@@ -1812,6 +1826,22 @@ Elle remplit alors l'écran, ferme les yeux, et l'encre s'ouvre sur la chambre e
 
 Toujours sans un mot. Capture : `docs/screens/2026-12-27_cuisine_touche_grisee.jpg`.
 
+## 28/12 : l'agent joueur fait toute la démo
+
+**La demande.** « J'aimerais qu'il fasse un test complet et qu'il remplisse la fiche d'essai. » Sans en savoir plus qu'un joueur qui lance le jeu.
+
+**Le résultat.** 525 actions, 22 minutes de jeu, 17 morts, et aucune des dix étapes réussie seul : bloqué trop longtemps, il était emmené à la suivante. La fiche remplie : `docs/fiche_essai_agent_2026-12-28.pdf`.
+
+**Deux vrais bugs, vérifiés dans le jeu :**
+- sur le palier de la cave, en s'étirant, on passe sous la porte de la cuisine ; derrière, il n'y a rien : on sort de la maison et on tombe dans le vide ;
+- « Choisir une pièce », salle de bain : l'eau y est coupée, le robinet d'eau chaude ne répond pas.
+
+**Ce qui marche.** La lumière qui tue et les ombres qui abritent, comprises en quelques minutes. La touche grisée : il se redresse, et la touche s'allume. Le dessin de la bande de lumière, dans le hall : il en déduit à quoi sert de s'étirer.
+
+**À surveiller avec une vraie personne.** Le fil de la lampe de la chambre, pris pour un cordon à tirer. L'eau du hall, suivie jusqu'au pied de l'escalier, mais pas plus haut. Les dessins de l'ombre, qui bloquent les touches une dizaine de secondes. A, sur un objet : il appuie sans voir qu'il faut ensuite le déplacer.
+
+**Ce que l'IA avait mal fait.** Son outil déposait l'agent dans la salle de bain avec l'eau coupée : cinquante actions sur une étape infaisable. Et il lui donnait le pouvoir de s'étirer sans la scène qui l'apprend. Ces deux étapes sont faussées. Surtout, un agent qui ne voit que des images fixes joue bien moins bien qu'une personne : il trouve des bugs, il ne mesure pas la difficulté.
+
 ## 28/12 : le mot de l'action à côté de la touche
 
 **La demande.** « Pour les touches, on pourrait ajouter en texte l'action, il y avait ça dans une ancienne version. » Elle revient sur le « zéro texte » du 17/12, après l'essai de l'agent joueur : il appuyait sur A sans comprendre qu'il fallait ensuite déplacer l'objet.
@@ -1826,3 +1856,19 @@ Toujours sans un mot. Capture : `docs/screens/2026-12-27_cuisine_touche_grisee.j
 Un objet tenu de loin, par son ombre, n'affichait plus aucune touche : il montre maintenant « A Lâcher ». Toujours aucune consigne ni aucun message. Capture : `docs/screens/2026-12-28_cuisine_touches_et_actions.jpg`.
 
 **Ce que l'IA avait mal fait.** Le robinet d'eau chaude disait encore « Interagir » dans le code : personne ne l'avait vu, puisque rien ne s'affichait. Un test le vérifie dans toutes les pièces de la démo.
+
+## 28/12 : l'agent joueur regarde mieux, et trouve un raccourci dans la chambre
+
+**La demande.** « Il avait l'air vraiment bête, il n'analysait pas vraiment ce qu'il voyait. » Oui pour changer ses réglages et le relancer sur la chambre.
+
+**Ce qui change.** Un modèle plus fort, toute la pièce gardée en mémoire au lieu de vingt-cinq actions, la pièce à regarder en entier en arrivant, une autre idée après deux ou trois échecs. À chaque action, il dit ce que montre l'image, puis ce qu'il essaie de faire. Il n'en sait toujours pas plus qu'un joueur.
+
+**Le résultat.** Une fois la main rendue, la première partie comptait 65 actions et trois morts, sans trouver la sortie. Cette fois, il sort en 18 actions, avec une mort. Une seule partie : elle ne prouve pas à elle seule que les réglages suffisent.
+
+**Un vrai défaut, vérifié dans le jeu :** il est sorti sans renverser les livres. En passant derrière la chaise, puis le long du rideau, on atteint la porte en quatre secondes, avec 40 à 50 % de son encre. L'énigme de la chambre peut donc se sauter sans le vouloir.
+
+**À surveiller avec une vraie personne.** Sous la lampe, la flaque devient pâle et se perd de vue : les deux essais le disent. L'anneau clair autour d'elle ne se comprend pas.
+
+**Ce que l'IA avait mal fait.**
+- Ses consignes demandaient à l'agent d'écrire son raisonnement : le service refuse ces demandes, et l'essai n'a pas démarré. Il ne le demande plus.
+- La fenêtre du jeu a été réduite pendant l'intro : Godot ne dessinait plus, et l'agent a passé dix-huit actions devant une image figée, en croyant le jeu bloqué. L'outil dessine maintenant même fenêtre réduite.
