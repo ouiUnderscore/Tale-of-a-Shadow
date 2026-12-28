@@ -9,6 +9,7 @@ extends CanvasLayer
 ##   &"pouf_eclaire" : debout sur le pouf, la lumière nous fait fondre.
 ##   &"antenne_haute" : la main s'arrête trop bas sur la bibliothèque.
 ##   &"porte_noire" : la porte d'entrée, son jour trop fin pour la flaque.
+##   &"porte_lampe" : dans la chambre, on brûle avant la porte ; c'est la lampe qui l'éclaire.
 ## L'idée, plus tard :
 ##   &"bras" : un morceau revient, le bras atteint la poignée.
 ##   &"etirer" : trop large pour l'ombre du balai ; on s'étire, et l'on passe.
@@ -17,6 +18,7 @@ extends CanvasLayer
 ##   &"fauteuil" : le fauteuil avance, son ombre grandit, la main monte.
 ##   &"ombre_pale" : au pied de la porte, notre main pâlit ; là-haut, il y a une antenne.
 ##   &"ombre_porte" : la télé éclaire le hall, l'ombre du portemanteau mène à la porte.
+##   &"livres" : on pousse la pile sur la lampe, la porte est dans le noir, on y file.
 ##   &"bonde" : la maison en coupe ; on coule dans le lavabo, on ressort au robinet de la cuisine.
 ## La feuille est la vraie pièce, rendue par tools/blender/pensees.py et encrée par
 ## tools/textures/pensees.py, une image par état ; seule l'ombre est dessinée ici.
@@ -34,11 +36,11 @@ const LUNE := Color(1.0, 0.86, 0.5)
 
 const DUREES := {
 	&"poignee_haute": 4.6, &"porte_eclairee": 4.6, &"miroir": 5.4, &"pouf_eclaire": 6.2,
-	&"antenne_haute": 5.4, &"porte_noire": 4.6,
-	&"bras": 6.0, &"etirer": 7.2, &"seau": 7.8, &"noir": 7.2, &"fauteuil": 7.6, &"ombre_porte": 7.0, &"bonde": 7.0, &"ombre_pale": 7.4,
+	&"antenne_haute": 5.4, &"porte_noire": 4.6, &"porte_lampe": 5.4,
+	&"bras": 6.0, &"etirer": 7.2, &"seau": 7.8, &"noir": 7.2, &"fauteuil": 7.6, &"ombre_porte": 7.0, &"bonde": 7.0, &"ombre_pale": 7.4, &"livres": 7.4,
 }
 ## Ceux qui montrent ce qui bloque : la flaque s'y cogne d'abord, et soupire après.
-const PROBLEMES: Array[StringName] = [&"poignee_haute", &"porte_eclairee", &"miroir", &"pouf_eclaire", &"antenne_haute", &"porte_noire"]
+const PROBLEMES: Array[StringName] = [&"poignee_haute", &"porte_eclairee", &"miroir", &"pouf_eclaire", &"antenne_haute", &"porte_noire", &"porte_lampe"]
 ## La feuille de chaque dessin et son nombre d'états ; ou ses feuilles, l'une après l'autre.
 const FONDS := {
 	&"poignee_haute": [&"bras", 1], &"bras": [&"bras", 2], &"etirer": [&"etirer", 1],
@@ -46,6 +48,7 @@ const FONDS := {
 	&"pouf_eclaire": [&"noir", 2], &"noir": [&"noir", 3],
 	&"antenne_haute": [&"antenne", 1], &"fauteuil": [&"antenne", 6],
 	&"porte_noire": [&"porte", 1], &"ombre_porte": [&"porte", 2],
+	&"porte_lampe": [&"livres", 1], &"livres": [&"livres", 3],
 	&"bonde": [&"bonde", 1], &"ombre_pale": [&"porte_2", &"antenne"],
 }
 ## Où tombent, sur la feuille (large de 1, haute de 0,625), les points de la pièce.
@@ -57,6 +60,7 @@ const REPERES := {
 	&"noir": {&"sol": Vector2(0.645, 0.555), &"sol_2": Vector2(0.585, 0.465), &"pouf": Vector2(0.450, 0.385), &"echarpe": Vector2(0.655, 0.215)},
 	&"antenne": {&"nous": Vector2(0.503, 0.500), &"pied": Vector2(0.557, 0.461), &"bas": Vector2(0.561, 0.308), &"milieu": Vector2(0.562, 0.232), &"antenne": Vector2(0.571, 0.118), &"fauteuil": Vector2(0.431, 0.449), &"fauteuil_2": Vector2(0.285, 0.505)},
 	&"porte": {&"nous": Vector2(0.664, 0.484), &"seuil": Vector2(0.659, 0.375), &"dehors": Vector2(0.656, 0.345), &"manteau": Vector2(0.375, 0.435), &"trait": Vector2(0.500, 0.400), &"bout": Vector2(0.605, 0.368)},
+	&"livres": {&"abri": Vector2(0.300, 0.548), &"porte": Vector2(0.386, 0.385), &"dedans": Vector2(0.386, 0.355), &"lampe": Vector2(0.755, 0.088), &"bureau": Vector2(0.920, 0.232), &"pile": Vector2(0.905, 0.150), &"pousse": Vector2(0.850, 0.135), &"sol": Vector2(0.840, 0.500), &"trait": Vector2(0.600, 0.552), &"trait_2": Vector2(0.325, 0.535)},
 	&"bonde": {&"nous": Vector2(0.342, 0.136), &"trou": Vector2(0.342, 0.158), &"plancher": Vector2(0.342, 0.341), &"coude": Vector2(0.690, 0.341), &"bas": Vector2(0.690, 0.535), &"pied": Vector2(0.629, 0.535), &"cou": Vector2(0.629, 0.414), &"nez": Vector2(0.573, 0.414), &"bec": Vector2(0.573, 0.432), &"bac": Vector2(0.527, 0.512)},
 }
 
@@ -167,6 +171,8 @@ func _etat() -> float:
 			return _saccade(4.0 * _u(1.6, 3.6)) + _u(4.0, 4.5)
 		&"ombre_porte":
 			return _u(1.8, 2.5)
+		&"livres":
+			return _u(2.0, 2.15) + _u(2.6, 2.75)
 		&"ombre_pale":
 			return _u(3.7, 3.95)
 	return 0.0
@@ -254,7 +260,27 @@ func _dessin_porte_noire() -> void:
 	_encre((r.nous as Vector2).lerp(r.seuil, essai.x) , 0.048 * (1.0 - 0.15 * essai.x), 0.0, r.dehors, essai.y)
 
 
+## Deux fois on s'élance vers la porte, deux fois on brûle. On lève les yeux : la lampe.
+func _dessin_porte_lampe() -> void:
+	var r: Dictionary = REPERES[&"livres"]
+	var essai := _essais([0.6, 2.2], 0.6)
+	_encre((r.abri as Vector2).lerp(r.porte, essai.x * 0.72), 0.046 * (1.0 - 0.35 * essai.x), essai.y, r.porte if _t < 3.7 else r.lampe)
+
+
 # --- L'idée ------------------------------------------------------------------------
+
+## Debout sur le bureau, on pousse la pile : elle bascule sur la lampe, et la porte est
+## dans le noir. On y file.
+func _dessin_livres() -> void:
+	var r: Dictionary = REPERES[&"livres"]
+	if _t < 3.5:
+		_debout(r.bureau, 0.15 * _u(0.1, 0.5) + 0.001, 0.0, r.pile if _t < 2.6 else r.porte)
+		_bras(r.bureau, 0.15, (r.pile as Vector2).lerp(r.pousse, _u(1.7, 2.1)), _u(1.0, 1.6) - _u(2.6, 3.0))
+		return
+	var u := _u(3.9, 6.2)
+	var entre := _u(6.2, 6.9)
+	var ici := _sur([r.sol, r.trait, r.trait_2, r.porte] as Array[Vector2], u).lerp(r.dedans, entre)
+	_encre(ici, 0.046 * lerpf(1.0, 0.75, u) * (1.0 - entre) + 0.0005, 0.0, r.porte, entre)
 
 ## Trop court ; un morceau de nous revient, et le bras atteint la poignée.
 func _dessin_bras() -> void:

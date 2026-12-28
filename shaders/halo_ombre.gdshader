@@ -6,7 +6,7 @@ shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 uniform vec4 couleur : source_color = vec4(0.55, 0.66, 1.0, 1.0);
-uniform vec4 couleur_danger : source_color = vec4(1.0, 0.72, 0.45, 1.0);
+uniform vec4 couleur_danger : source_color = vec4(1.0, 0.5, 0.2, 1.0);
 uniform float intensite = 0.28;
 uniform float danger : hint_range(0.0, 1.0) = 0.0;
 // Dans une zone d'ombre totale (transformation possible) : souffle lent et
@@ -34,11 +34,12 @@ void vertex() {
 
 void fragment() {
 	float d = length(UV - 0.5) * 2.0;
-	float anneau = smoothstep(1.0, 0.45, d) * smoothstep(0.18, 0.5, d);
+	// Dans la lumière, il reste autour d'elle : sur elle, il éclaircirait son noir.
+	float anneau = smoothstep(1.0, 0.45, d) * smoothstep(mix(0.18, 0.4, danger), mix(0.5, 0.52, danger), d);
 	float respiration = 0.85 + 0.15 * sin(TIME * 2.2);
 	// Grésille dans la lumière (scintillement, sans anneaux qui gêneraient le mirage).
 	float gresil = 1.0 + danger * 0.35 * sin(TIME * 23.0) * sin(TIME * 7.0);
 	respiration = mix(respiration, 0.75 + 0.35 * sin(TIME * 1.3), zone);
 	vec3 c = mix(mix(couleur.rgb, couleur_zone.rgb, zone), couleur_danger.rgb, danger);
-	ALBEDO = c * anneau * intensite * respiration * gresil * (1.0 + danger * 0.8);
+	ALBEDO = c * anneau * intensite * respiration * gresil;
 }

@@ -11,7 +11,6 @@ var _failures := 0
 var _niveau: Node
 var _p: PrologueEclair
 var _ombre: ShadowController
-var _energie := 0.0    # de la lampe
 var _vitre: Transform3D
 var _porte: Material      # le dessous de la porte, allumé
 var _brume := 0.0         # sa mémoire d'une image à l'autre
@@ -37,9 +36,9 @@ func _run() -> void:
 	_brume = _air().volumetric_fog_temporal_reprojection_amount
 	_porte = (_niveau.find_child("LUM_Fente_Couloir", true, false) as MeshInstance3D).get_active_material(0)
 	await _images(3)      # le panneau de réglage arrondit la lampe
-	_energie = lampe.light_energy
 	process_frame.connect(_regarder)
 	_visibles = _decor_visible()
+	_check(lampe.light_energy < _niveau.lampe_energie and _air().glow_hdr_threshold < _niveau.seuil_eclat, "l'intro garde son éclairage à elle")
 
 	# --- Il dort, bordé ---
 	await _jusqu_a(func() -> bool: return _p._t > 10.0)
@@ -155,12 +154,12 @@ func _run() -> void:
 	var air := (_p._rayon.material_override as ShaderMaterial).get_shader_parameter(&"force") as float
 	_check(air < 0.0005 and _p._eclair.light_energy < 0.05, "le rayon s'éteint avec l'éclair (%.4f)" % air)
 	await _jusqu_a(func() -> bool: return not is_instance_valid(_p) or _p._fini)
-	await _rendue("jusqu'au bout", couverture, lampe, angle)
+	await _rendue("jusqu'au bout", couverture, lampe)
 	_check(_vides.is_empty(), "aucun plan ne montre le côté ouvert de la pièce (à %s s)" % str(_vides))
 
 	# --- Passé en route : le même état ---
-	await _passer("passé quand tout vole", func() -> bool: return _p._prise >= 0.999, angle)
-	await _passer("passé pendant l'arrêt", func() -> bool: return _p._fige, angle)
+	await _passer("passé quand tout vole", func() -> bool: return _p._prise >= 0.999)
+	await _passer("passé pendant l'arrêt", func() -> bool: return _p._fige)
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Monde.chemin))
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
@@ -185,7 +184,7 @@ func _ouvrir() -> void:
 	_ombre = _niveau.get_node("Shadow") as ShadowController
 
 
-func _passer(quand: String, moment: Callable, angle: float) -> void:
+func _passer(quand: String, moment: Callable) -> void:
 	_niveau.queue_free()
 	await process_frame
 	await _ouvrir()
@@ -196,7 +195,7 @@ func _passer(quand: String, moment: Callable, angle: float) -> void:
 	e.pressed = true
 	Input.parse_input_event(e)
 	await _images(4)
-	await _rendue(quand, _niveau.find_child("SET_Lit_Couverture", true, false) as MeshInstance3D, _niveau.find_child("LUM_Lampe", true, false) as SpotLight3D, angle)
+	await _rendue(quand, _niveau.find_child("SET_Lit_Couverture", true, false) as MeshInstance3D, _niveau.find_child("LUM_Lampe", true, false) as SpotLight3D)
 
 
 ## Combien d'objets du décor se voient (sans ceux que la scène ajoute).
@@ -209,9 +208,11 @@ func _decor_visible() -> int:
 
 
 ## Ce que le prologue doit rendre à la pièce.
-func _rendue(quand: String, couverture: MeshInstance3D, lampe: SpotLight3D, angle: float) -> void:
+func _rendue(quand: String, couverture: MeshInstance3D, lampe: SpotLight3D) -> void:
 	await _images(10)
-	_check(couverture.visible and is_equal_approx(lampe.spot_angle, angle) and is_equal_approx(lampe.light_energy, _energie), "%s : la couverture et la lampe sont comme avant" % quand)
+	_check(couverture.visible, "%s : la couverture est comme avant" % quand)
+	_check(is_equal_approx(lampe.spot_angle, _niveau.lampe_ouverture) and is_equal_approx(lampe.light_energy, _niveau.lampe_energie) and is_equal_approx(_air().glow_hdr_threshold, _niveau.seuil_eclat),
+			"%s : la lampe garde la porte (réglage du jeu)" % quand)
 	_check(_ombre.visible and _ombre.is_physics_processing() and not _ombre.is_in_action() and not _ombre.is_dead, "%s : on mène l'ombre" % quand)
 	_check(_decor_visible() == _visibles, "%s : livres, jouets et cadres sont là (%d sur %d)" % [quand, _decor_visible(), _visibles])
 	_check((_niveau.find_child("SET_Rideau_G", true, false) as MeshInstance3D).get_active_material(0) is BaseMaterial3D, "%s : les rideaux ont leur matière" % quand)

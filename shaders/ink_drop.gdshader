@@ -8,6 +8,8 @@ shader_type spatial;
 
 uniform vec3 ink_color : source_color = vec3(0.004, 0.004, 0.007);
 uniform float elongation : hint_range(0.0, 1.0) = 0.0;
+// 1 = éclairée : l'encre ne brille plus (comme ink_blob.gdshader).
+uniform float agitation : hint_range(0.0, 1.0) = 0.0;
 uniform float jiggle = 0.04;
 
 void vertex() {
@@ -25,8 +27,9 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = ink_color;
-	ROUGHNESS = 0.06;
-	SPECULAR = 0.7;
-	RIM = 0.25;
+	float mate = smoothstep(0.0, 0.35, agitation);
+	ROUGHNESS = mix(0.06, 0.95, mate);
+	SPECULAR = mix(0.7, 0.03, mate);
+	RIM = 0.25 * (1.0 - mate);
 	RIM_TINT = 0.2;
 }

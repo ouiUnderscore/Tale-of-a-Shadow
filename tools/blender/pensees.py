@@ -73,6 +73,39 @@ def bain():
         ob(n).location.x += 0.01            # collées au mur, elles y clignotent
 
 
+def chambre(etat):
+    """La lampe tournée vers la porte et les rideaux courts, comme en jeu (chambre.gd).
+    0 : la pile est droite ; 1 : elle bascule ; 2 : la lampe est au sol, les livres épars."""
+    def f():
+        for c in ("G", "D"):
+            o = ob(f"SET_Rideau_{c}")
+            haut = max((o.matrix_world @ V(p)).z for p in o.bound_box)
+            k = (haut - 0.4) / haut
+            o.matrix_world = Matrix.Translation((0, 0, haut * (1 - k))) @ Matrix.Diagonal((1, 1, k, 1)) @ o.matrix_world
+        lampe_, pile = ob("OBJ_Lampe"), sorted((o for o in bpy.data.objects if o.name.startswith("OBJ_PileLivres_")), key=lambda o: o.name)
+        for o in [lampe_] + pile:
+            o.animation_data_clear()        # la chute du blockout les remettrait en place
+        for o in bpy.data.objects:
+            if o.name.startswith(("ZONE_", "SET_Mur_Avant", "SET_Brouillard")):
+                o.hide_render = True
+        ou = lampe_.matrix_world.translation.copy()
+        lampe_.matrix_world = Matrix.Translation(ou) @ Matrix.Rotation(math.radians(-30), 4, "Z") @ Matrix.Translation(-ou) @ lampe_.matrix_world
+        for o in pile:
+            o.visible_shadow = etat == 0    # contre l'abat-jour, elle éteindrait tout
+        if etat == 1:
+            pied = V((4.53, 3.66, 0.76))
+            for i, o in enumerate(pile):
+                penche = Matrix.Translation(pied) @ Matrix.Rotation(math.radians(-8 - 2.0 * i), 4, "Y") @ Matrix.Translation(-pied)
+                o.matrix_world = penche @ o.matrix_world
+        if etat == 2:
+            lampe_.matrix_world = Matrix.Translation((3.245, 3.88, 0.085)) @ Matrix.Rotation(math.radians(50), 4, "Z") @ Matrix.Rotation(math.radians(90), 4, "X")
+            for i, o in enumerate(pile):        # couchés sur le bureau, puis au pied
+                x, y, z, a = [(4.62, 3.66, 0.79, 4), (4.58, 3.64, 0.85, -8), (4.35, 3.7, 0.79, 20), (4.3, 3.66, 0.85, -15), (4.12, 3.6, 0.79, 40), (4.08, 3.66, 0.85, 10),
+                              (3.72, 3.5, 0.03, 25), (3.7, 3.55, 0.09, -20), (3.5, 3.3, 0.03, 60), (3.82, 3.2, 0.03, -35), (4.42, 3.62, 0.91, 30), (3.35, 3.55, 0.03, 10), (3.6, 3.75, 0.15, 5)][i]
+                o.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(a), 4, "Z")
+    return f
+
+
 # La maison en coupe, pour la bonde : le lavabo au-dessus de l'évier.
 LAVABO = ("SET_Meuble_Lavabo", "SET_Plan_Lavabo", "SET_Vasque_Fond", "SET_Robinet_Lavabo", "OBJ_Miroir", "SET_Miroir_Cadre")
 EVIER = ("SET_Evier", "SET_Meubles", "SET_Plan_", "SET_Robinet", "OBJ_Robinet")
@@ -124,6 +157,7 @@ def maison_en_coupe():
         couper(o)
 
 
+CHAMBRE = "Shadow_Chambre.blend"
 CUISINE, SALON = "Shadow_Cuisine_Refonte.blend", "Shadow_Salon_Refonte.blend"
 FRIGO, TELE, FEU = (4.1, 1.7, 0.34), (0.5, 1.3, 0.9), (0.5, 1.3, 0.62)
 VIDE = ("OBJ_Banc", "SET_Bouteille", "SET_Cagette", "SET_Legumes")
@@ -174,6 +208,12 @@ DESSINS = {
         "blend": "Shadow_Hall_Refonte.blend", "etats": [(lambda: None, None), (lambda: None, (-6.5, 2.3, 0.9))], "force": 9000,
         "oeil": (2.6, 2.3, 1.75), "vise": (3.2, 5.4, 0.5), "champ": 58, "sans": (),
         "points": {"nous": (3.7, 4.9, 0.0), "seuil": (4.05, 5.9, 0.0), "dehors": (4.1, 6.08, 0.0), "manteau": (2.62, 5.45, 0.0), "trait": (3.4, 5.72, 0.0)},
+    },
+    "livres": {
+        "blend": CHAMBRE, "etats": [(chambre(k), "LUM_Lampe") for k in range(3)], "force": 900,
+        "oeil": (2.6, -0.25, 2.35), "vise": (3.05, 3.65, 0.42), "champ": 52, "sans": ("SET_Rideau_G_Traine", "SET_Rideau_D_Traine", "OBJ_Cable", "OBJ_Prise", "OBJ_Ombre"),
+        "points": {"abri": (2.15, 2.62, 0.0), "devant": (2.4, 3.6, 0.0), "porte": (2.55, 3.95, 0.0), "dedans": (2.55, 4.1, 0.0),
+                   "bureau": (4.84, 3.62, 0.76), "pile": (4.64, 3.66, 1.2), "lampe": (4.06, 3.63, 1.36), "lampe_2": (3.3, 3.85, 0.1), "sol": (4.4, 3.1, 0.0)},
     },
     "bonde": {
         "blend": CUISINE, "etats": [(maison_en_coupe, None)], "coupe": True,

@@ -57,6 +57,9 @@ signal skipped
 @export var sous_titre := ""
 @export var volume_ambiance := -4.0
 @export var volume_musique := -2.0
+## Règle la lampe pour le jeu (chambre.gd). Appelé dans le noir, quand le courant revient :
+## tout ce qui précède garde l'éclairage pour lequel la scène a été faite.
+var regler_lampe := Callable()
 @export var bandes := 0.11
 
 @export_group("Menu du début")
@@ -776,6 +779,7 @@ func _terminer() -> void:
 	if _enfant:
 		_enfant.visible = false
 	if _lampe:
+		_regler_pour_le_jeu()
 		_lampe.spot_angle = _lampe_angle
 		if _lampe_energie >= 0.0:
 			_lampe.light_energy = _lampe_energie
@@ -1724,12 +1728,23 @@ func _faire_sauter_le_plomb() -> void:
 	t.tween_method(func(x: float) -> void: _faire_briller(0, x), 0.12, 0.0, 0.7).set_ease(Tween.EASE_OUT)
 
 
+func _regler_pour_le_jeu() -> void:
+	if not regler_lampe.is_valid():
+		return
+	regler_lampe.call()
+	regler_lampe = Callable()
+	_lampe_angle = _lampe.spot_angle
+	_lampe_energie = _lampe.light_energy
+
+
 ## Il revient : un déclic au loin, le dessous de la porte, puis la lampe. Elle hésite, tout bas,
 ## et remonte lentement. L'énergie se multiplie au lieu de s'ajouter : à l'œil, la pièce se
 ## réchauffe d'un pas égal, sans saut du bleu au jaune.
 func _rallumer_la_lampe() -> void:
 	if _lampe == null:
 		return
+	_regler_pour_le_jeu()
+	_lampe.light_energy = 0.0
 	Son.jouer(&"fusible", null, -10.0, 0.0)
 	_tw().tween_method(func(x: float) -> void: _faire_briller(2, x), 0.0, 1.0, 0.5)
 	var t := _tw()

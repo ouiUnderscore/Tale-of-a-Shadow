@@ -4,7 +4,8 @@
 // - étirement en coulée dans le sens de la marche (le modèle regarde vers -Z) ;
 // - saut : se résorbe dans la goutte de vol (ink_drop.gdshader), s'écrase à l'atterrissage.
 shader_type spatial;
-render_mode cull_back;
+// fog_disabled : la poussière éclairée devant elle la délavait en brun sous une lampe.
+render_mode cull_back, fog_disabled;
 
 uniform vec3 ink_color : source_color = vec3(0.004, 0.004, 0.007);
 // 0 = immobile, 1 = vitesse max : étire la tache vers l'avant et l'arrière.
@@ -63,11 +64,14 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = ink_color;
-	ROUGHNESS = 0.06;
+	// Dans la lumière, elle ne brille plus : aussi luisante, elle renverrait la lampe
+	// comme un miroir, et l'ombre qui brûle deviendrait une tache claire.
+	float mate = smoothstep(0.0, 0.35, agitation);
+	ROUGHNESS = mix(0.06, 0.95, mate);
 	METALLIC = 0.0;
-	SPECULAR = 0.7;
+	SPECULAR = mix(0.7, 0.03, mate);
 	// Liseré plus clair en incidence rasante : on lit la tache comme un liquide.
-	RIM = 0.25;
+	RIM = 0.25 * (1.0 - mate);
 	RIM_TINT = 0.2;
 	float onde = 0.0;
 	for (int i = 0; i < 4; i++) {

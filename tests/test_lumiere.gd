@@ -134,17 +134,17 @@ func _run() -> void:
 	var bureau := await _mesure(Vector3(4.4, 0.02, -3.8))
 	_check(bureau < _shadow.seuil_ombre_totale, "dessous du bureau : noir total (%.3f)" % bureau)
 
-	# --- Chambre : en sautant d'un tiroir à l'autre, l'ombre passe dans un coin
+	# --- Chambre : en sautant vers les tiroirs, devant le bureau, l'ombre passe dans un coin
 	# de faisceau de la lampe qui ne touche rien (invisible à l'écran) : c'est la
 	# surface sous elle qui compte, la forme humaine ne retombe pas en flaque.
 	_shadow.respawn()
 	var capteur_ch: LightSensor = _shadow.get_node("LightSensor")
-	var en_l_air := Vector3(4.6, 0.45, -3.23)
+	var en_l_air := Vector3(4.1, 0.45, -3.1)
 	_shadow.global_position = en_l_air
 	var air := capteur_ch.measure_at(en_l_air)
 	var vu := capteur_ch.get_light_level()
 	_check(air > _shadow.seuil_brulure and vu <= _shadow.seuil_brulure,
-		"saut devant les tiroirs : l'air est éclairé (%.3f), pas le sol sous l'ombre (%.3f)" % [air, vu])
+		"saut devant le bureau : l'air est éclairé (%.3f), pas le sol sous l'ombre (%.3f)" % [air, vu])
 
 	# --- Chambre : zéro texte à la porte (refus au son, on passe dessous) ---
 	var message := _room.get_node_or_null(^"Recit/Message") as Label

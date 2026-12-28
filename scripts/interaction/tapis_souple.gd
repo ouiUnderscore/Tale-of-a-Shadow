@@ -9,8 +9,8 @@ extends Node
 ##   sur `couche_dessus` : seule la forme humaine marche dessus, la flaque
 ##   passe dessous (ShadowController.human_only_layers).
 ## - Sous le tapis, l'ombre est cachée par le tissu : halo et silhouette
-##   s'effacent (ShadowController.under_cover). Le tapis est un occulteur,
-##   il la protège aussi de la lumière.
+##   s'effacent (ShadowController.under_cover), ses yeux luisent à travers.
+##   Le tapis est un occulteur, il la protège aussi de la lumière.
 ##
 ## Usage (dans le script du niveau) :
 ##     var tapis := TapisSouple.new()
@@ -26,7 +26,7 @@ extends Node
 
 @export_group("Bosse")
 ## Hauteur de la bosse pour une ombre à pleine encre, en mètres.
-@export var hauteur_bosse: float = 0.05
+@export var hauteur_bosse: float = 0.075
 ## Rayon de la bosse pour une ombre à pleine encre, en mètres.
 @export var rayon_bosse: float = 0.13
 ## Temps de réponse du tissu (la bosse traîne un peu derrière l'ombre).
@@ -52,6 +52,7 @@ var _amplitude := 0.0
 var _sursaut := 0.0
 var _temps := 0.0
 var _couvert := false
+var _yeux := 0.0
 
 
 func _ready() -> void:
@@ -123,6 +124,8 @@ func _physics_process(delta: float) -> void:
 	_materiau.set_shader_parameter(&"bosse_rayon", rayon)
 	_materiau.set_shader_parameter(&"bosse_etirement", vitesse)
 	_materiau.set_shader_parameter(&"hauteur_ref", hauteur_bosse)
+	_yeux = move_toward(_yeux, 1.0 if couvert else 0.0, delta * 5.0)
+	_materiau.set_shader_parameter(&"yeux", _yeux)
 
 
 ## Direction monde (xz) -> repère du tapis (s'il est tourné).

@@ -39,6 +39,13 @@ uniform vec3 teinte_d = vec3(0.75, 0.84, 1.1);
 uniform vec3 teinte_e = vec3(1.25, 1.18, 1.1);
 uniform vec3 teinte_f = vec3(0.72, 0.62, 0.7);
 
+// Ses deux yeux qui luisent à travers le tissu, du côté de la caméra.
+uniform float yeux : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 couleur_yeux : source_color = vec3(0.86, 0.9, 1.0);
+
+#include "res://shaders/yeux_devines.gdshaderinc"
+
+varying flat vec2 v_droite;
 varying float v_crete;
 varying float v_pli;
 varying vec2 v_uv;
@@ -49,6 +56,7 @@ void vertex() {
 	v_loc = VERTEX.xz;
 	v_crete = 0.0;
 	v_pli = 0.0;
+	v_droite = normalize((inverse(mat3(MODEL_MATRIX)) * INV_VIEW_MATRIX[0].xyz).xz + vec2(1e-5, 0.0));
 	// Seuls le dessus et le haut du bord se soulèvent ; le dessous reste au sol.
 	if (VERTEX.y > 0.0 && bosse_hauteur > 0.0001) {
 		vec2 d = VERTEX.xz - bosse_centre;
@@ -122,4 +130,17 @@ void fragment() {
 	// Rugosité glTF : canal vert.
 	ROUGHNESS = roughness * texture(roughness_tex, v_uv).g;
 	METALLIC = 0.0;
+
+	if (yeux > 0.001) {
+		vec2 q = v_loc - bosse_centre;
+		vec2 p = vec2(dot(q, v_droite), dot(q, vec2(v_droite.y, -v_droite.x)));
+		p.y += bosse_rayon * 0.12;
+		float oeil = yeux_devines(p, bosse_rayon * 0.3, bosse_rayon * 0.2, TIME);
+		// Son noir se devine sous le tissu, autour d'eux.
+		ALBEDO *= 1.0 - 0.65 * yeux * exp(-dot(q, q) / (bosse_rayon * bosse_rayon * 0.45));
+		// La lueur filtre entre les brins, et déborde un peu autour.
+		p.x = abs(p.x) - bosse_rayon * 0.3;
+		float lueur = exp(-dot(p, p) / (bosse_rayon * bosse_rayon * 0.05)) * 0.12;
+		EMISSION = couleur_yeux * (oeil * mix(0.55, 1.0, h) + lueur) * yeux * 0.6;
+	}
 }

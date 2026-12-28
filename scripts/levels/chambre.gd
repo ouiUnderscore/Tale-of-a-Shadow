@@ -27,6 +27,21 @@ const ENTREE_SUITE := &"Entree_Chambre"   # à l'étage du hall
 @export var pose_finale_rotation_deg := Vector3(90.0, 50.0, 0.0)  ## X puis Y (ordre YXZ)
 @export var duree_chute := 0.75
 
+@export_group("Lampe et porte")
+## Tant que la lampe est debout, on brûle avant d'atteindre la porte : c'est ce qui rend
+## les livres utiles. Elle est tournée vers la porte (degrés, autour de son pied). Calculé
+## sur toute la carte de lumière (28/12) : depuis l'abri le plus proche, il faudrait 1,6 fois
+## l'encre qu'on a ; le chemin prévu, jusqu'au bureau, en demande 0,4.
+@export var lampe_tour := -30.0
+@export var lampe_energie := 8.0
+@export var lampe_ouverture := 58.0
+@export var lampe_decroissance := 0.6
+## Les rideaux s'arrêtent là (m). Jusqu'au sol, leur pied faisait un abri collé à la porte.
+@export var bas_rideaux := 0.4
+## À partir de quelle clarté une surface rayonne sur ses voisines. Plus bas, le parquet
+## sous la lampe bavait sur l'ombre : elle y devenait brun clair au lieu de rester noire.
+@export var seuil_eclat := 6.0
+
 @export_group("Pile de livres")
 ## Rayon de la zone d'interaction de la pile (Interactable, touche E).
 @export var portee_pile := 0.08
@@ -36,6 +51,11 @@ const ENTREE_SUITE := &"Entree_Chambre"   # à l'étage du hall
 ## ne doit pas dévier la chute, pour qu'elle soit identique à chaque partie.
 @export var duree_chute_pile := 2.5
 const INVITE_PILE := "Renverser la pile"
+## Elle n'est pas stable : elle penche vers la lampe et revient, de temps en temps. On voit
+## qu'elle peut tomber, et de quel côté. Secondes entre deux fois ; degrés, en haut.
+@export var vacille_toutes := Vector2(6.0, 10.0)
+@export var vacille_angle := 8.0
+const VACILLE := 3.4
 ## Instant où les mains de l'esprit touchent la pile, dans l'animation de
 ## poussée (la pile bascule à ce moment-là).
 @export var contact_poussee := 0.42
@@ -83,7 +103,7 @@ const PHYS_LIVRE_EN_CHUTE := 32
 
 var _lampe: RigidBody3D
 var _spot: SpotLight3D
-var _cable: Node3D
+var _fil: FilLampe
 ## Elle se cache les yeux, écarte une main, puis saute deux fois (spirit_animator.gd).
 const SE_CACHE := {
 	"duree": 2.95,
@@ -125,6 +145,11 @@ var _livres: Array[RigidBody3D] = []
 var _base_pile: Vector3          ## centre de la base de la pile
 var _pile_renversee := false
 var _interaction_pile: Interactable
+## Ce qui vacille : [image du livre, sa place au repos, sa hauteur dans la pile (0 à 1)].
+var _images_pile: Array[Array] = []
+var _vacille := -4.0          # négatif : elle attend
+## Elle a brûlé devant la porte : elle dessine ce qui la bloque, puis, plus tard, l'idée.
+var _pensee_porte: PenseeAVenir
 var _debut_chute_ms := 0
 var _dernier_choc_ms := 0
 
@@ -150,16 +175,25 @@ func _ready() -> void:
 
 	_lampe = _decor.find_child("OBJ_Lampe", true, false) as RigidBody3D
 	_spot = _decor.find_child("LUM_Lampe", true, false) as SpotLight3D
-	_cable = _decor.find_child("OBJ_Cable", true, false) as Node3D
 	_pose_lampe = _lampe.global_transform
+	_raccourcir_rideaux()
+	_poser_le_fil()
+	# À elle seule : l'intro garde le sien, même si on recommence.
+	_env = _env.duplicate()
+	($WorldEnvironment as WorldEnvironment).environment = _env
 
 	for livre in get_tree().get_nodes_in_group("pile"):
 		_livres.append(livre as RigidBody3D)
 	_base_pile = _centre_pile()
 	_preparer_interaction_pile()
+	_preparer_vacillement()
 	_preparer_detection_lampe()
 	_preparer_tapis()
 	_preparer_ambiance()
+	_eclairer_les_tiroirs()
+	_pensee_porte = PenseeAVenir.creer(_shadow, &"porte_lampe", &"livres", func(): return not _pile_renversee)
+	_pensee_porte.delai = 60.0
+	add_child(_pensee_porte)
 
 	for zone in get_tree().get_nodes_in_group("zones"):
 		var a := zone as Area3D
@@ -175,6 +209,48 @@ func _ready() -> void:
 			_lancer_prologue()
 		else:
 			_lancer_intro()
+	if get_node_or_null(^"Prologue") == null:
+		_regler_lampe()
+
+
+## La lampe, telle qu'elle est pendant le jeu. L'histoire du début garde son ancien
+## éclairage : elle ne la règle que lorsque le courant revient (`PrologueEclair`).
+func _regler_lampe() -> void:
+	_env.glow_hdr_threshold = seuil_eclat
+	if _lampe == null or _spot == null or _lampe_tombee:
+		return
+	_lampe.rotate_y(deg_to_rad(lampe_tour))
+	_pose_lampe = _lampe.global_transform
+	_spot.light_energy = lampe_energie
+	_spot.spot_angle = lampe_ouverture
+	_spot.spot_attenuation = lampe_decroissance
+
+
+## Ils pendent à la même tringle, un peu moins longs, sans traîne au sol.
+func _raccourcir_rideaux() -> void:
+	for cote: String in ["G", "D"]:
+		var traine := _decor.find_child("SET_Rideau_%s_Traine" % cote, true, false)
+		if traine:
+			traine.free()
+		var r := _decor.find_child("SET_Rideau_" + cote, true, false) as MeshInstance3D
+		if r == null:
+			continue
+		var b: AABB = r.global_transform * r.get_aabb()
+		var k := (b.end.y - bas_rideaux) / b.size.y
+		r.global_transform = Transform3D(Basis.from_scale(Vector3(1.0, k, 1.0)), Vector3.UP * b.end.y * (1.0 - k)) * r.global_transform
+
+
+## Le fil et la prise du modèle, sous le bureau, donnaient envie de la débrancher.
+func _poser_le_fil() -> void:
+	var ancien := _decor.find_child("OBJ_Cable", true, false) as MeshInstance3D
+	var prise := _decor.find_child("OBJ_Prise", true, false)
+	if _lampe == null or ancien == null:
+		return
+	_fil = FilLampe.creer(_lampe, ancien.get_active_material(0))
+	add_child(_fil)
+	ancien.free()
+	if prise:
+		prise.free()
 
 
 func _lancer_prologue() -> void:
@@ -191,6 +267,7 @@ func _lancer_prologue() -> void:
 	prologue.cibles = intro_cibles.duplicate()
 	prologue.volume_ambiance = volume_ambiance
 	prologue.volume_musique = volume_musique
+	prologue.regler_lampe = _regler_lampe
 	if MenuTitre.a_montrer():
 		# Le menu du début : le prologue est prêt, il attend « Jouer ».
 		prologue.attend = true
@@ -298,6 +375,23 @@ func _process(_delta: float) -> void:
 	_suivre_lune()
 
 
+## Un reflet de lune sur les tiroirs ouverts, qui montent au bureau comme un escalier.
+## Pour l'œil seulement, comme les autres reflets : il ne touche pas le sol (couche 2).
+func _eclairer_les_tiroirs() -> void:
+	var l := SpotLight3D.new()
+	l.name = "LUM_Contre_Tiroirs"
+	l.light_color = Color(0.6, 0.7, 1.0)
+	l.light_energy = 5.0
+	l.light_volumetric_fog_energy = 0.0
+	l.light_specular = 0.2
+	l.light_cull_mask = 1
+	l.spot_range = 3.0
+	l.spot_angle = 14.0
+	l.spot_angle_attenuation = 1.5
+	get_node(^"Appoints").add_child(l)
+	l.look_at_from_position(Vector3(4.35, 2.1, -1.95), Vector3(4.7, 0.36, -3.3))
+
+
 ## La flaque se glisse sous le tapis ; le tissu se soulève au-dessus d'elle.
 func _preparer_tapis() -> void:
 	var mesh := _decor.find_child("SET_Tapis", true, false) as MeshInstance3D
@@ -346,10 +440,48 @@ func _preparer_interaction_pile() -> void:
 	_interaction_pile.interacted.connect(_renverser_pile)
 
 
+func _preparer_vacillement() -> void:
+	var haut := 0.01
+	for livre in _livres:
+		haut = maxf(haut, livre.global_position.y - _base_pile.y)
+	for livre in _livres:
+		for image: MeshInstance3D in livre.find_children("*", "MeshInstance3D", true, false):
+			if not image.get_parent() is MeshInstance3D:
+				_images_pile.append([image, image.global_transform, clampf((livre.global_position.y - _base_pile.y) / haut, 0.0, 1.0)])
+
+
+## Seules les images bougent : les livres, eux, tombent toujours du même endroit.
+func _faire_vaciller(delta: float) -> void:
+	if _pile_renversee or _images_pile.is_empty() or get_node_or_null(^"Prologue") or get_node_or_null(^"Intro"):
+		return
+	var avant := _vacille
+	_vacille += delta
+	if _vacille < 0.0:
+		return
+	if avant < 0.0:
+		Son.jouer(&"livres_glissent", _base_pile + Vector3.UP * 0.4, -16.0, 0.05)
+	if _vacille >= VACILLE:
+		_vacille = -randf_range(vacille_toutes.x, vacille_toutes.y)
+		_pencher_la_pile(0.0)
+		return
+	var a := sin(_vacille * 4.2) * exp(-_vacille * 0.9) * (1.0 - smoothstep(VACILLE - 0.6, VACILLE, _vacille))
+	_pencher_la_pile(deg_to_rad(vacille_angle) * (a if a > 0.0 else a * 0.35))
+
+
+## Penchée vers la lampe de `angle` au sommet, et de moins en moins vers le bas.
+func _pencher_la_pile(angle: float) -> void:
+	var dir := _direction_chute()
+	var pied := _base_pile + dir * 0.08
+	for q in _images_pile:
+		var tourne := Transform3D(Basis(Vector3.UP.cross(dir), angle * (0.25 + 0.75 * q[2])), Vector3.ZERO)
+		(q[0] as Node3D).global_transform = Transform3D(Basis(), pied) * tourne * Transform3D(Basis(), -pied) * (q[1] as Transform3D)
+
+
 func _renverser_pile(ombre_qui_pousse: ShadowController = null) -> void:
 	if _pile_renversee:
 		return
 	_pile_renversee = true
+	_pencher_la_pile(0.0)
 	if _interaction_pile:
 		# Désactivée plutôt que supprimée : le HUD la vise encore cette image-ci.
 		_interaction_pile.set_deferred(&"monitorable", false)
@@ -499,7 +631,9 @@ func _faire_basculer_pile() -> void:
 
 ## Un livre tape le bureau, le sol, un autre livre ou la lampe : bruit sourd,
 ## plus fort s'il arrive vite. Un même livre ne claque pas deux fois de suite.
-func _sur_choc_livre(_corps: Node, livre: RigidBody3D) -> void:
+func _sur_choc_livre(corps: Node, livre: RigidBody3D) -> void:
+	if corps == _lampe:
+		_liberer_lampe(true)
 	var vitesse := livre.linear_velocity.length()
 	var maintenant := Time.get_ticks_msec()
 	# Au départ les livres de la pile se décollent les uns des autres : pas un
@@ -516,6 +650,9 @@ func _fin_chute_pile() -> void:
 	for livre in _livres:
 		livre.collision_layer = PHYS_MONDE | PHYS_OCCULTEUR
 		livre.collision_mask = PHYS_MONDE | PHYS_LAMPE
+	# Un livre peut s'arrêter juste contre elle sans que rien ne le voie (une fois sur
+	# douze, le 28/12) : la porte resterait éclairée pour toujours.
+	_liberer_lampe(false)
 
 
 func _liberer_lampe(_percutee: bool) -> void:
@@ -545,6 +682,8 @@ func _liberer_lampe(_percutee: bool) -> void:
 
 func _poser_lampe(x: float, a: Transform3D, b: Transform3D) -> void:
 	_lampe.global_transform = a.interpolate_with(b, x)
+	if _fil:
+		_fil.suivre()
 
 
 ## Détecteur de choc = les formes exactes de la lampe : elle ne bascule
@@ -566,11 +705,9 @@ func _preparer_detection_lampe() -> void:
 			_liberer_lampe(true))
 
 
-## La lampe bascule : le câble s'arrache.
+## La lampe bascule ; son fil la suit (`_poser_lampe`).
 func _sur_chute_lampe() -> void:
 	_lampe_tombee = true
-	if _cable:
-		_cable.visible = false
 
 
 ## Au sol, l'ampoule grésille puis se stabilise.
@@ -595,8 +732,13 @@ func _sur_zone_entree(corps: Node3D, nom_zone: String) -> void:
 		Son.jouer(&"refus", _shadow.global_position, -6.0)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_guetter_la_porte()
+	_faire_vaciller(delta)
+	# Elle a voulu passer devant la lampe : elle y a brûlé.
+	var p := _shadow.global_position
+	if _shadow.is_lit and not _pile_renversee and p.z < -3.0 and p.x > 1.3 and p.x < 3.4:
+		_pensee_porte.buter()
 
 
 ## La flaque arrive contre la porte : elle passe dessous.

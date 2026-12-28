@@ -1872,3 +1872,21 @@ Un objet tenu de loin, par son ombre, n'affichait plus aucune touche : il montre
 **Ce que l'IA avait mal fait.**
 - Ses consignes demandaient à l'agent d'écrire son raisonnement : le service refuse ces demandes, et l'essai n'a pas démarré. Il ne le demande plus.
 - La fenêtre du jeu a été réduite pendant l'intro : Godot ne dessinait plus, et l'agent a passé dix-huit actions devant une image figée, en croyant le jeu bloqué. L'outil dessine maintenant même fenêtre réduite.
+
+## 28/12 : la chambre, après l'agent joueur
+
+**La demande.** « On va juste se focaliser sur la chambre » : répondre à ce que l'agent n'avait pas compris, puis corriger. Et une bonne remarque de l'agent, passée inaperçue : il voulait débrancher la lampe, ce qui est logique, puisqu'on voit la prise.
+
+**Ce qui change.**
+- La lampe garde la porte. Elle est tournée vers elle et éclaire plus fort, et les rideaux ne touchent plus le sol. De tous les abris essayés, on brûle avant d'arriver ; le chemin prévu, par le bureau, ne coûte rien.
+- Plus de prise. Le fil disparaît derrière les tiroirs.
+- Les livres se remarquent : la pile vacille, la lune touche les tiroirs, l'ombre pense à la lampe, puis aux livres.
+- On ne perd plus l'ombre : noire sous la lampe, ses yeux derrière un meuble et sous le tapis. Ce dernier point vaut pour toutes les pièces.
+
+Capture : `docs/screens/2026-12-28_chambre_lampe_et_ombre_avant_apres.jpg`.
+
+**Un vrai défaut trouvé en écrivant le test.** Une fois sur douze, les livres s'arrêtaient juste contre la lampe et elle restait debout. Avec le raccourci fermé, on aurait été coincé. Elle tombe maintenant à chaque fois (24 essais sur 24).
+
+**Ce que l'IA avait mal fait.**
+- La chambre se quittait sans l'énigme depuis le début, et aucun test ne le voyait : ils vérifiaient que la solution marche, jamais qu'elle est nécessaire.
+- Pour l'ombre qui pâlit sous la lampe, elle a d'abord accusé son halo, puis le brouillard. C'était l'éclat du parquet trop éclairé, qui bavait sur elle.

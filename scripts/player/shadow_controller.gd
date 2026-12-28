@@ -1204,7 +1204,7 @@ func _process(delta: float) -> void:
 		_tuyau.visuel(delta)
 
 
-## Silhouette visible à travers le décor quand un meuble cache l'ombre.
+## Ses yeux, visibles à travers le décor quand un meuble la cache.
 ## La marge ignore ce qui cache le disque de moins que la hauteur de l'ombre
 ## (l'ombre elle-même, surtout debout).
 func _update_silhouette() -> void:
@@ -1219,15 +1219,17 @@ func _update_silhouette() -> void:
 	var base := _visual.basis.orthonormalized() if au_mur else Basis.IDENTITY
 	_silhouette.basis = base.scaled(Vector3.ONE * echelle * lerpf(sol, goutte, _gather))
 	_silhouette.position = (base * _silhouette_base_position).lerp(_air_drop.position, _gather)
+	# Debout, ses yeux sont à la hauteur de sa tête.
+	_silhouette.position.y += human_height * 0.8 * morph
 	var mat := _silhouette.material_override as ShaderMaterial
-	var marge := lerpf(0.25 * echelle, human_height * 0.9, morph)
+	var marge := lerpf(0.25 * echelle, human_height * 0.5, morph)
 	# La goutte est devant son centre d'au plus sa longueur : on l'ignore.
 	marge = maxf(marge, _gather * 0.6 * get_blob_scale() * echelle * (1.0 + _drop_elongation))
 	# Ce qui sort de la flaque est devant le disque : ce n'est pas un meuble.
 	if plongee.dehors():
 		marge = maxf(marge, 1.6 * echelle)
 	mat.set_shader_parameter(&"marge", marge)
-	mat.set_shader_parameter(&"face_camera", smoothstep(0.0, 1.0, _gather))
+	mat.set_shader_parameter(&"face_camera", smoothstep(0.0, 1.0, maxf(_gather, morph)))
 
 
 func _update_halo() -> void:
@@ -1580,13 +1582,13 @@ func main_etiree() -> Vector3:
 	return _dirige.main() if _dirige and etiree else Vector3.INF
 
 
-## L'objet que la main étirée peut saisir (dirigé) : le HUD montre sa touche.
-func montrer_prise(g: Grabbable) -> void:
 ## Vrai si l'on tient `quoi` : à pleines mains, ou de loin par son ombre.
 func tient(quoi: Grabbable) -> bool:
 	return held == quoi or (etiree and _dirige != null and _dirige.tenu() == quoi)
 
 
+## L'objet que la main étirée peut saisir (dirigé) : le HUD montre sa touche.
+func montrer_prise(g: Grabbable) -> void:
 	focus_activate = null
 	focus_move = g
 
@@ -1831,6 +1833,7 @@ func _update_air_drop(delta: float) -> void:
 	if v.length() > 0.3:
 		_drop_up = _drop_up.slerp(v.normalized(), k)
 	(_air_drop.material_override as ShaderMaterial).set_shader_parameter(&"elongation", _drop_elongation)
+	(_air_drop.material_override as ShaderMaterial).set_shader_parameter(&"agitation", _agitation)
 
 	# Repère : +Y dans le sens du mouvement.
 	var y := _drop_up.normalized()
