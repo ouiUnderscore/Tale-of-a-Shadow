@@ -163,13 +163,18 @@ def fabriquer(k, plan, dossier, copies):
         dessin(debut, duree, o["fond"], sortie, copies)
         return None
     v = o.get("vite", 1.0)
-    if o.get("prise"):        # les JPG ont une autre échelle de noirs ; si le plan est plus long, la dernière image tient
-        ff("-framerate", IPS, "-i", os.path.join(PRISES, o["prise"], "%04d.jpg"), "-vf", "scale=in_range=full:out_range=limited,format=yuv420p,tpad=stop_mode=clone:stop=30," + filtre(duree, o), *code)
+    jpg = "scale=in_range=full:out_range=limited,format=yuv420p,tpad=stop_mode=clone:stop=30,"
+    if source in FILMS:
+        ff("-framerate", IPS, "-start_number", round((debut - FILMS[source]) * IPS), "-t", duree * v + 0.2, "-i", os.path.join(PRISES, source, "%04d.jpg"),
+           "-vf", f"{jpg}setpts=(PTS-STARTPTS)/{v},fps={IPS}," + filtre(duree, o), *code)
+    elif o.get("prise"):        # les JPG ont une autre échelle de noirs ; si le plan est plus long, la dernière image tient
+        ff("-framerate", IPS, "-i", os.path.join(PRISES, o["prise"], "%04d.jpg"), "-vf", jpg + filtre(duree, o), *code)
     else:
         ff("-ss", debut, "-t", duree * v + 0.2, "-i", copies[source], "-vf", f"setpts=(PTS-STARTPTS)/{v},fps={IPS}," + filtre(duree, o), *code)
     if o.get("son"):
         son = os.path.join(dossier, f"{k:03d}.wav")
-        ff("-ss", debut, "-t", duree, "-i", copies[source], "-vn", "-ac", 2, "-ar", SR, son)
+        de, depuis = o.get("son_de", (source, debut))
+        ff("-ss", depuis, "-t", duree, "-i", copies[de], "-vn", "-ac", 2, "-ar", SR, son)
         return son
     return None
 
@@ -198,9 +203,10 @@ def poser(mix, y, instant, db, entre=0.01, sort=0.05, monte=0.0):
 
 
 def main():
-    from montage_bande_annonce import MONTAGE, pistes     # le montage, à côté
+    global FILMS
+    from montage_bande_annonce import FILMS, MONTAGE, pistes     # le montage, à côté
     sortie = sys.argv[1]
-    copies = {m: os.path.join(MORCEAUX, m + ".mp4") for m in {p[0] for p in MONTAGE} - {"", "dessin"}}
+    copies = {m: os.path.join(MORCEAUX, m + ".mp4") for m in ({p[0] for p in MONTAGE} | {p[3]["son_de"][0] for p in MONTAGE if "son_de" in p[3]}) - {"", "dessin"} - set(FILMS)}
     for m, c in copies.items():
         ogv = os.path.join(MORCEAUX, m + ".ogv")
         if not os.path.exists(c) or os.path.getmtime(c) < os.path.getmtime(ogv):
