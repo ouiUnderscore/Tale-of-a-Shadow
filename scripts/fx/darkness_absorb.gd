@@ -3,30 +3,18 @@ extends Node3D
 ##
 ## - Des volutes sombres naissent sur une sphère autour de l'ombre et sont
 ##   aspirées vers elle (accélération radiale négative).
-## - Une petite lumière négative assombrit les alentours, comme si l'ombre
-##   buvait la pénombre. Elle n'est PAS dans le groupe des lumières : elle
-##   n'éclaire pas l'ombre et n'empêche pas la transformation.
 ## Intense pendant la transformation, discret et continu en forme humanoïde.
+## Pas de lumière négative avec : elle creusait un rond noir à ses pieds et
+## éteignait le halo pâle qui la fait repérer dans le noir.
 
 ## Rayon d'où partent les volutes.
 @export var radius: float = 2.6
 ## Proportion de volutes en forme humanoïde stable (0..1).
 @export var idle_ratio: float = 0.25
-## Assombrissement en forme humanoïde stable.
-@export var idle_darkening: float = 0.08
-## Assombrissement au pic de la transformation.
-@export var burst_darkening: float = 0.6
-## Lumière négative d'assombrissement. À couper dans une pièce déjà très
-## sombre (la chambre, tonemap AgX) : la lumière négative y creuse des taches
-## noires bordées de rouge sur les meubles.
-@export var darkening_light: bool = true
 
 var _particles: GPUParticles3D
-var _light: OmniLight3D
 var _last_morph: float = 0.0
 var _burst: float = 0.0
-## La part du pic demandée par `impulsion` : elle seule noircit le sol d'un coup.
-var _force: float = 0.0
 
 @onready var _body: Node = get_parent()
 
@@ -88,21 +76,6 @@ func _ready() -> void:
 	_particles.draw_pass_1 = quad
 	add_child(_particles)
 
-	_light = OmniLight3D.new()
-	_light.name = "Darkening"
-	_light.light_negative = true
-	# Pas de reflet : sur l'encre brillante, il passait sous zéro et ressortait en
-	# taches blanches. Le noir au sol n'en vient pas.
-	_light.light_specular = 0.0
-	_light.light_color = Color(1, 1, 1)
-	_light.omni_range = radius * 0.7
-	_light.omni_attenuation = 2.0
-	_light.light_energy = 0.0
-	_light.shadow_enabled = false
-	_light.position = Vector3(0, 1.0, 0) * e
-	_light.visible = false
-	add_child(_light)
-
 
 func _process(delta: float) -> void:
 	var m: float = _body.get(&"morph") if _body else 0.0
@@ -110,22 +83,15 @@ func _process(delta: float) -> void:
 	var rate := absf(m - _last_morph) / maxf(delta, 0.0001)
 	_last_morph = m
 	_burst = maxf(_burst - delta * 2.5, clampf(rate * 0.6, 0.0, 1.0))
-	_force = minf(_force, _burst)
 	var strength := clampf(maxf(_burst, m * idle_ratio), 0.0, 1.0)
 	_particles.emitting = strength > 0.01
 	_particles.amount_ratio = maxf(strength, 0.01)
-	# De près (Approche), ce noir ferait un disque dur à ses pieds.
-	var pres: float = _body.vue_de_pres() if _body.has_method(&"vue_de_pres") else 0.0
-	# Quand elle sort de sa flaque ou y rentre, pas de pic : il cachait la flaque et ses mains.
-	_light.light_energy = idle_darkening * m * (1.0 - pres) + burst_darkening * _force
-	_light.visible = darkening_light and _light.light_energy > 0.01
 
 
 ## Pic d'aspiration hors transformation (un morceau de soi qui revient) :
 ## à rappeler chaque image tant que dure l'effet, il retombe ensuite seul.
 func impulsion(force: float = 1.0) -> void:
 	_burst = maxf(_burst, clampf(force, 0.0, 1.0))
-	_force = maxf(_force, clampf(force, 0.0, 1.0))
 
 
 ## Intensité actuelle de l'effet (0..1), pour les tests.

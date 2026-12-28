@@ -1790,3 +1790,13 @@ Elle remplit alors l'écran, ferme les yeux, et l'encre s'ouvre sur la chambre e
 **Le passage au menu.** L'air s'éteint peu à peu dès que l'encre remplit l'écran, et la musique de la chambre monte dessous. Mesuré sur un vrai lancement : aucun silence entre les deux. Un premier fondu baissait encore de 20 dB en une seconde ; il a été allongé.
 
 **Ce que l'IA avait mal fait.** Pour le logo avalé et « Un jeu de », elle avait cherché de vrais bruits de gorge et de rot. « Ça fait sale, pas cartoon mignon. »
+
+## 27/12 : le rond noir sous l'ombre debout
+
+**La demande.** « Oui, coupe le rond noir et montre-moi l'avant/après. »
+
+**La cause.** Debout, l'ombre portait une lumière négative, censée « boire la pénombre ». Dans une pièce sombre, elle creusait un disque noir et dur sur le sol. Elle éteignait aussi le halo pâle qui sert à repérer l'ombre dans le noir.
+
+**Ce qui change.** Cette lumière est retirée partout, y compris quand l'ombre avale un morceau d'elle. Les volutes sombres restent. Avant et après : `docs/screens/2026-12-27_cuisine_rond_noir_avant_apres.jpg`.
+
+**Ce que l'IA avait mal fait.** Elle avait déjà vu ces taches noires dans la chambre, et les avait coupées là seulement, sans regarder les autres pièces.

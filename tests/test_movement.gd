@@ -106,6 +106,8 @@ func _run() -> void:
 	_check((shadow.get_node("Spirit") as Node3D).visible, "le modèle d'esprit est affiché")
 	var absorb := shadow.get_node("Absorb")
 	_check(absorb.get_strength() > 0.05, "effet d'absorption de l'obscurité actif (%.2f)" % absorb.get_strength())
+	_check(shadow.find_children("*", "Light3D", true, false).all(func(l: Light3D) -> bool: return not l.light_negative),
+			"pas de lumière négative : elle ferait un rond noir et éteindrait le halo")
 
 	# Saut plus haut.
 	y0 = shadow.global_position.y

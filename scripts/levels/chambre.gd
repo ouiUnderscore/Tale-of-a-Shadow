@@ -138,8 +138,6 @@ func _ready() -> void:
 	# Seuls les occulteurs (couche 2) cachent la lumière : vitres, abat-jour et
 	# ampoule ne sont pas des obstacles.
 	(_shadow.get_node("LightSensor") as LightSensor).occluder_mask = PHYS_OCCULTEUR
-	# Pièce déjà noire : pas de lumière négative autour de la forme humaine.
-	_shadow.get_node("Absorb").set(&"darkening_light", false)
 	# Le visuel de l'ombre exporté du blockout ne sert que de repère.
 	var repere := _decor.find_child("OBJ_Ombre", true, false) as Node3D
 	if repere:
