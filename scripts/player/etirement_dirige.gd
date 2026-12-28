@@ -364,21 +364,24 @@ func _decoupe(ici: Vector3) -> Variant:
 	if debut == null or capteur.apport_libre(_lumiere, debut) < ombre.seuil_brulure:
 		return null
 	var cote := _chemin.sens(_lumiere, debut).cross(Vector3.UP)
-	var g := _eclaire_vers(debut, cote)
-	var d := _eclaire_vers(debut, -cote)
+	var mur_g := _mur_vers(debut, cote)
+	var mur_d := _mur_vers(debut, -cote)
+	var g := _eclaire_vers(debut, cote, mur_g)
+	var d := _eclaire_vers(debut, -cote, mur_d)
 	if maxf(g, d) < INF:
 		return debut
 	# Un mur vaut un bord : l'ombre qui longe une porte se découpe entre elle et
 	# la lumière (celle du portemanteau, au pied de la porte d'entrée).
-	var largeur := minf(g + _mur_vers(debut, -cote), d + _mur_vers(debut, cote))
+	var largeur := minf(g + mur_d, d + mur_g)
 	return debut if largeur <= LARGEUR_BORDEE else null
 
 
 ## À quelle distance `_lumiere` éclaire le sol vers `cote` ; INF si c'est à plus
-## de `ombre.etirer_demi_largeur`.
-func _eclaire_vers(p: Vector3, cote: Vector3) -> float:
+## de `ombre.etirer_demi_largeur`, ou derrière le mur (à `mur`) : du palier de la cave, le
+## perron allumé dehors passait pour le bord d'une ombre, et l'on filait sous les portes.
+func _eclaire_vers(p: Vector3, cote: Vector3, mur: float) -> float:
 	var d := PAS_BORD
-	while d <= ombre.etirer_demi_largeur:
+	while d <= minf(ombre.etirer_demi_largeur, mur):
 		var q := p + cote * d
 		if capteur.apport_libre(_lumiere, q) >= ombre.seuil_brulure and not capteur.dans_ombre_de(_lumiere, q):
 			return d
@@ -387,10 +390,10 @@ func _eclaire_vers(p: Vector3, cote: Vector3) -> float:
 
 
 ## À quelle distance un mur (ou une porte) borde le sol vers `cote` ; INF s'il
-## est à plus de LARGEUR_BORDEE.
+## est plus loin que tout ce que l'on regarde.
 func _mur_vers(p: Vector3, cote: Vector3) -> float:
 	var haut := Vector3.UP * ombre.max_step_height * 1.5
-	var q := PhysicsRayQueryParameters3D.create(p + haut, p + haut + cote * LARGEUR_BORDEE,
+	var q := PhysicsRayQueryParameters3D.create(p + haut, p + haut + cote * maxf(LARGEUR_BORDEE, ombre.etirer_demi_largeur),
 			ombre.collision_mask, [ombre.get_rid()] as Array[RID])
 	var touche := capteur.get_world_3d().direct_space_state.intersect_ray(q)
 	return INF if touche.is_empty() else (p + haut).distance_to(touche.position)

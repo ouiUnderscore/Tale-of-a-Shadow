@@ -66,6 +66,25 @@ func _run() -> void:
 	await _aller(5.8, 5.55, 120)
 	_check(_x() < 5.45, "du hall non plus, on ne passe pas (x %.2f)" % _x())
 
+	# Le 28/12, l'agent joueur est sorti de la maison par ici : contre le mur du fond, le
+	# perron allumé dehors passait pour le bord d'une ombre.
+	for sens: float in [1.0, -1.0]:
+		_poser(5.54, 5.91)
+		await _frames(10)
+		_check(not _ombre._dirige.possible(), "dans le coin du mur du fond, pas d'ombre où s'étirer")
+		Input.action_press(&"etirer")
+		for i in 130:
+			_diriger(Vector3(sens, 0, 0))
+			await physics_frame
+		_relacher()
+		Input.action_release(&"etirer")
+		await _frames(25)
+		_check(_piece.lieu == &"palier" and _x() > 5.41 and _x() < 6.43, "en y poussant vers la porte %s, on reste sur le palier (x %.2f)" % [
+				"de la cuisine" if sens > 0.0 else "du hall", _x()])
+	var jour := PhysicsRayQueryParameters3D.create(_piece._m(6.2, 5.6, 0.006), _piece._m(7.0, 5.6, 0.006), 1)
+	var bute := _ombre.get_world_3d().direct_space_state.intersect_ray(jour)
+	_check(not bute.is_empty() and bute.collider.name == &"Fond_Cuisine", "le jour de la porte de la cuisine est bouché : derrière, il n'y a rien")
+
 	print("== La cave : la lampe de l'allée")
 	var bande := _l(3.0, 0.0, -2.9)
 	_check(bande > 0.5, "la bande de l'allée barre la cave (%.2f)" % bande)

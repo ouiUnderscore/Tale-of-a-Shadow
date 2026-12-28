@@ -1890,3 +1890,13 @@ Capture : `docs/screens/2026-12-28_chambre_lampe_et_ombre_avant_apres.jpg`.
 **Ce que l'IA avait mal fait.**
 - La chambre se quittait sans l'énigme depuis le début, et aucun test ne le voyait : ils vérifiaient que la solution marche, jamais qu'elle est nécessaire.
 - Pour l'ombre qui pâlit sous la lampe, elle a d'abord accusé son halo, puis le brouillard. C'était l'éclat du parquet trop éclairé, qui bavait sur elle.
+
+## 28/12 : les deux autres bugs de l'agent joueur
+
+**La demande.** Corriger le trou du palier de la cave et l'eau coupée de la salle de bain.
+
+**La cave.** Dans le coin du mur du fond, on pouvait s'étirer alors que tout y est noir. Pour savoir si une ombre a un bord, le jeu cherche du sol éclairé à côté d'elle ; il ne regardait pas s'il y avait un mur entre les deux, et prenait le perron allumé dehors. La main filait alors sous la porte de la cuisine, et toute la flaque la suivait dans le vide. En refaisant les gestes de l'agent dans l'autre sens, on passait aussi sous la porte du hall, sans toucher au verrou : l'énigme de la cave sautait. Une lumière derrière un mur ne compte plus, dans aucune pièce. Et le jour de la porte de la cuisine est bouché.
+
+**La salle de bain.** En y arrivant par « Choisir une pièce », la maison croyait que l'eau n'était pas encore venue. Elle l'est maintenant. Dans une partie normale, rien ne change : l'eau arrive quand on s'approche de la porte d'entrée.
+
+**Ce que l'IA avait mal fait.** Boucher le trou de la porte de la cuisine aurait suffi à faire disparaître le bug signalé. Celui du verrou, plus grave, serait resté.

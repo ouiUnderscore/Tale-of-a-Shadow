@@ -1333,6 +1333,28 @@ func _cave() -> void:
 	_tableau = _prise("Tableau", "Déplacer le fusible", 0.2, 0.25,
 			centre(find_child("OBJ_Tableau", true, false) as MeshInstance3D) + Vector3(0.0, -0.03, 0.08), _sur_tableau)
 	_preparer_porte_cave()
+	_boucher_la_cuisine()
+
+
+## On ne repart pas par la cuisine : elle est dans une autre scène, et derrière cette porte
+## il n'y a que le plafond de la cave. Étirée, la main passait dans le jour, et toute la
+## flaque avec. Elle s'arrête au trait de lumière du frigo. L'ombre elle-même n'y bute
+## pas : à l'arrivée, elle sort de là.
+func _boucher_la_cuisine() -> void:
+	var porte := find_child("OBJ_Porte_Cuisine", true, false) as MeshInstance3D
+	var b := porte.global_transform * porte.get_aabb()
+	var corps := StaticBody3D.new()
+	corps.name = "Fond_Cuisine"
+	corps.collision_layer = PHYS_MONDE
+	corps.collision_mask = 0
+	var forme := CollisionShape3D.new()
+	var boite := BoxShape3D.new()
+	boite.size = Vector3(0.2, 0.12, b.size.z + 0.1)
+	forme.shape = boite
+	corps.add_child(forme)
+	add_child(corps)
+	corps.global_position = Vector3(b.position.x + 0.1, 0.06, b.get_center().z)
+	ombre.add_collision_exception_with(corps)
 
 
 ## Une prise pour la forme humaine.
