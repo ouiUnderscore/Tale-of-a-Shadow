@@ -5,12 +5,13 @@ extends SceneTree
 ## sortir du décor, rester pris dans un mur, passer une porte fermée, perdre les
 ## commandes ou l'image de l'ombre.
 ##     godot --headless --fixed-fps 60 --path . -s res://tools/tests/singe.gd -- maison 1 60
-## (pièce : maison, cuisine ou jardin ; graine ; secondes réelles)
+## (pièce : maison, cuisine, jardin ou chambre ; graine ; secondes réelles)
 
 const SCENES := {
 	"maison": "res://scenes/prototypes/salon_refonte.tscn",
 	"cuisine": "res://scenes/prototypes/cuisine_refonte.tscn",
 	"jardin": "res://scenes/levels/jardin.tscn",
+	"chambre": "res://scenes/levels/chambre.tscn",
 }
 const STICK: Array[StringName] = [&"move_left", &"move_right", &"move_forward", &"move_back"]
 const TOUCHES: Array[StringName] = [&"jump", &"transform", &"interact", &"grab", &"possess", &"reset_room"]
@@ -39,17 +40,12 @@ func _jouer() -> void:
 	var fin := Time.get_ticks_msec() + int(args[2]) * 1000
 	Monde.chemin = "user://singe.cfg"
 	Monde.reinitialiser()
-	Monde.recuperer(&"etirer", &"etirer")
+	if nom != "chambre":
+		Monde.recuperer(&"etirer", &"etirer")
 	Monde.noter("cave/palier_vu", true)
 	Monde.noter("jardin/vu", true)
 	PenseeAVenir.actives = false
-	niveau = (load(SCENES[nom]) as PackedScene).instantiate()
-	niveau.monde_continu = false
-	root.add_child(niveau)
-	current_scene = niveau
-	await _images(30)
-	piece = niveau.get_node_or_null("Piece")
-	ombre = niveau.get_node("Shadow")
+	await _charger(nom)
 	if nom == "maison":
 		piece._plan_perron_vu = true
 		piece.fuite_venue = true
@@ -58,6 +54,8 @@ func _jouer() -> void:
 		piece._plan_courant_vu = true
 	var r: Rect2 = niveau._emprise_piece()
 	zone = AABB(Vector3(r.position.x, -2.45, r.position.y), Vector3(r.size.x, 5.6, r.size.y))
+	if nom == "chambre":
+		zone = AABB(Vector3(-0.05, 0.4, -4.25), Vector3(5.2, 2.0, 4.3))
 	for i in 1200:
 		if not ombre.is_in_action():
 			break
@@ -71,9 +69,29 @@ func _jouer() -> void:
 	quit()
 
 
+func _charger(nom: String) -> void:
+	if is_instance_valid(niveau):
+		niveau.free()
+	niveau = (load(SCENES[nom]) as PackedScene).instantiate()
+	niveau.monde_continu = false
+	if nom == "chambre":
+		niveau.intro_active = false
+	root.add_child(niveau)
+	current_scene = niveau
+	await _images(30)
+	piece = niveau.get_node_or_null("Piece")
+	ombre = niveau.get_node("Shadow")
+
+
 func _un_essai(nom: String) -> void:
 	_recit.clear()
 	_tout_lacher()
+	if nom == "chambre" and (niveau._fini or niveau._pile_renversee and alea.randf() < 0.3):
+		if niveau._pile_renversee and not niveau._lampe_tombee:
+			_recit.append("fin d'essai")
+			_casse("les livres sont tombés, pas la lampe", "")
+			_recit.clear()
+		await _charger(nom)
 	ombre.respawn()
 	ombre.invincible = alea.randf() < 0.7
 	if nom == "maison":
@@ -90,7 +108,15 @@ func _un_essai(nom: String) -> void:
 		return
 	ombre.global_position = p
 	ombre.velocity = Vector3.ZERO
+	# Les livres tombent pendant qu'elle joue. Jamais sur elle : en vrai, elle est sur le
+	# bureau, ou revenue au départ.
+	if nom == "chambre" and not niveau._pile_renversee and alea.randf() < 0.3 and (p.y > 0.6 or p.distance_to(Vector3(3.6, 0.0, -3.7)) > 1.6):
+		niveau._renverser_pile(null)
 	await _images(12)
+	if nom == "chambre" and ombre.is_lit:
+		ombre.invincible = true                 # partie du plein éclairage : ce n'est pas une triche
+	var debut := ombre.global_position
+	var loin := 0.0
 	var depart: StringName = piece.lieu if nom == "maison" else &""
 	var ouverte: bool = piece.cave_ouverte if nom == "maison" else true
 	_recit.append("de %s (%s, fusible %s, chaîne %s)" % [p.snapped(Vector3.ONE * 0.01), depart, piece.fusible if nom == "maison" else &"", piece.chaine if nom == "maison" else &""])
@@ -131,6 +157,11 @@ func _un_essai(nom: String) -> void:
 		_film.append("%d %s v%s %s%s%s %s" % [i, ici.snapped(Vector3.ONE * 0.001), ombre.velocity.snapped(Vector3.ONE * 0.1),
 				"debout" if ombre.form == ShadowController.Form.HUMAN else "plate", " étirée" if ombre.etiree else "",
 				" tient" if ombre.held else "", _dans_quoi() if _dans_un_mur() else ""])
+		loin = maxf(loin, ici.distance_to(debut))
+		if nom == "chambre" and niveau._fini:
+			if not niveau._lampe_tombee and not ombre.invincible:
+				_casse("dehors, lampe debout", "encre %.2f" % ombre.ink)
+			return
 		if not ici.is_finite():
 			_casse("position impossible", str(ici))
 			return
@@ -163,6 +194,11 @@ func _un_essai(nom: String) -> void:
 			_casse("prise dans %s" % _dans_quoi(), str(ici.snapped(Vector3.ONE * 0.01)))
 	_tout_lacher()
 	await _images(60)
+	if nom == "chambre":
+		if loin < 0.05 and not ombre.is_dead and not ombre.is_in_action():
+			_casse("n'a pas pu bouger", str(debut.snapped(Vector3.ONE * 0.01)))
+		if not niveau._pile_renversee and not niveau.get_node_or_null("CinematiquePoussee") and not is_equal_approx(Engine.time_scale, 1.0):
+			_casse("temps resté au ralenti", str(Engine.time_scale))
 	if ombre.etiree:
 		_casse("encore étirée, touche lâchée", str(ombre.global_position))
 	if ombre.sur_mur:
@@ -186,6 +222,9 @@ const LIEUX := {
 		Vector2(7.35, 3.3), Vector2(7.45, 4.52), Vector2(6.64, 3.07), Vector2(8.95, 4.6), Vector2(8.4, 3.75), Vector2(9.6, 2.6)],
 	"jardin": [Vector3(6.75, 0, -0.4), Vector3(6.75, 0, -3.1), Vector3(7.2, 0, -2.9), Vector3(7.0, 0, -3.85), Vector3(6.45, 0, -7.0),
 		Vector3(3.67, 0, -10.6), Vector3(3.0, 0, -11.6), Vector3(5.0, 0, -9.0), Vector3(3.0, 0, -5.0)],
+	"chambre": [Vector3(1.48, 0, -2.68), Vector3(1.3, 0, -3.85), Vector3(1.95, 0, -3.8), Vector3(2.42, 0, -2.6), Vector3(2.7, 0, -2.3), Vector3(3.4, 0, -3.7),
+		Vector3(4.2, 0, -3.7), Vector3(4.62, 0, -2.9), Vector3(4.62, 0.24, -3.2), Vector3(4.62, 0.47, -3.35), Vector3(4.4, 0.76, -3.66), Vector3(4.0, 0.76, -3.7),
+		Vector3(3.95, 0.2, -0.75), Vector3(4.45, 0.16, -1.05), Vector3(1.05, 0.05, -0.55), Vector3(0.4, 0, -1.0), Vector3(2.6, 0, -0.6), Vector3(4.8, 0, -1.8)],
 }
 
 

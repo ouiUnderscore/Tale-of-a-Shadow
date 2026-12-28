@@ -13,7 +13,8 @@ Les suites de `tests/` vérifient ce qu'on sait déjà. Eux cherchent ce qu'on n
 
 Les commandes se lancent avec `bash tools/tests/…`. Un seul Godot à la fois : elles refusent de partir si l'éditeur est ouvert. `LIMITE` est la durée maximale en secondes (280 par défaut).
 
-- La gruge, le relou et moufles jouent le hall et le salon (`salon_joue.gd`), et la cuisine (`cuisine_joue.gd`) sous les noms `gruge_cuisine`, `relou_cuisine`, `moufles_cuisine`, avec les mêmes nombres. Au jardin (`jardin_joue.gd`) : `gruge_jardin`, `relou_jardin`, `moufles_jardin`.
+- La gruge, le relou et moufles jouent le hall et le salon (`salon_joue.gd`), et la cuisine (`cuisine_joue.gd`) sous les noms `gruge_cuisine`, `relou_cuisine`, `moufles_cuisine`, avec les mêmes nombres. Au jardin (`jardin_joue.gd`) : `gruge_jardin`, `relou_jardin`, `moufles_jardin`. Dans la chambre (`chambre_joue.gd`) : `gruge_chambre`, `relou_chambre`, `moufles_chambre`. Le singe va aussi dans la chambre.
 - « R » à la cuisine : le relou a dû recommencer la pièce, donc un joueur peut s'y retrouver coincé.
 - Avant de croire un ÉCHEC du relou ou une TRICHE de la gruge, rejouer la situation : c'est parfois le robot qui joue mal.
+- À la chambre, la gruge calcule d'abord combien d'encre il faudrait pour atteindre la porte sans toucher aux livres, sur toute la carte de lumière. À relancer dès qu'on touche à la lampe ou à un meuble : au-dessus de 1, c'est fermé.
 - La gruge commence par la vraie solution : si cette ligne échoue, ses « aucun raccourci » ne valent rien.

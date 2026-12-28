@@ -206,6 +206,20 @@ func _voisins(n: Vector3i) -> Array:
 	return r
 
 
+## Tout ce qu'on atteint à pied, en sautant et en tombant, sans compter la lumière.
+func atteints(depart: Vector3) -> Array[Vector3i]:
+	var file: Array[Vector3i] = [noeud(depart)]
+	var vus := {file[0]: true}
+	var i := 0
+	while i < file.size():
+		for v in _voisins(file[i]):
+			if not v[0] in vus:
+				vus[v[0]] = true
+				file.append(v[0])
+		i += 1
+	return file
+
+
 ## Vrai si, vue d'en haut (depuis la hauteur `depuis`), la première surface
 ## au-dessus de `p` est `p` elle-même : rien entre (ni le dessus d'un
 ## placard dont `p` serait l'étagère intérieure).
