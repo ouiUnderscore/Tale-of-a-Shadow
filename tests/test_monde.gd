@@ -141,6 +141,8 @@ func _run() -> void:
 				"%s : sur l'entrée, s'étirer %s" % [nom, "acquis" if sait else "pas encore"])
 		if nom.ends_with("Entree_Bain"):
 			_check(current_scene.get_node("Piece").lieu == &"bain", "%s : dans la salle de bain" % nom)
+			var douche: Node = current_scene.get_node("Piece").bain
+			_check(douche.eau and douche._mitigeur.monitorable and douche.get_node("GouttesPommeau").emitting, "%s : l'eau est déjà venue, le robinet répond" % nom)
 		if nom.ends_with("Entree_Cave"):
 			var maison := current_scene.get_node("Piece")
 			_check(maison.cave_ouverte and maison.fusible == &"salon", "%s : verrou tiré, fusible sur le salon" % nom)

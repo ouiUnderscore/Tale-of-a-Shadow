@@ -1543,8 +1543,9 @@ func _hall() -> void:
 		f.poser(find_child(d[0], true, false) as MeshInstance3D, get_node(d[1]))
 		_fuites.append(f)
 	_fuites[1].sur_carrelage()
-	# Venu de la cuisine, on a déjà tout vu.
-	fuite_venue = arrivee in [&"Entree_Cuisine", &"Entree_Cave"]
+	# Venu de la cuisine, on a déjà tout vu. Dans la salle de bain aussi : sans eau, la
+	# douche ne coule pas, et l'on n'en sortirait pas.
+	fuite_venue = arrivee in [&"Entree_Bain", &"Entree_Cuisine", &"Entree_Cave"]
 	_poser_fuite(Fuite.PLEINE if fuite_venue else -1.0)
 	# La sortie, sur le perron.
 	var zone := ExitZone.new()
