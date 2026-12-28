@@ -1,7 +1,8 @@
 class_name StyleMenu
 extends RefCounted
 ## L'allure commune aux menus (titre, pause, réglages) : une écriture d'enfant à
-## la craie, sur de l'encre. Le jeu lui-même reste sans texte.
+## la craie, sur de l'encre. Dans le jeu, seul le mot d'une
+## touche s'écrit ainsi (Hud).
 
 const TITRE: Font = preload("res://assets/polices/LoveYaLikeASister.ttf")
 const ECRITURE: Font = preload("res://assets/polices/Schoolbell-Regular.ttf")

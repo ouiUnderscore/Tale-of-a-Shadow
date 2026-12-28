@@ -107,6 +107,7 @@ const DUREE_PEUR := 2.2         # après la brûlure
 const DUREE_BORD := 4.0         # au bord d'une lumière qui ne bouge pas : elle s'y fait
 const MIN_HUMEUR := 0.6         # pas de grimace qui clignote
 const CADENCE_SAUTS := 6.5      # contente : ses petits bonds (rad/s)
+const DUREE_NON := 0.75         # elle fait non de la tête (s) : deux allers-retours
 ## Où commence « juste à côté », en rayons de flaque.
 const RAYONS_BORD := 2.1
 const DIRECTIONS := 6
@@ -140,6 +141,7 @@ var _lueurs := PackedFloat32Array()
 var _tour := 0
 var _mesure := 0.0
 var _au_bord := false
+var _non := 0.0
 var _brulure := Vector3.INF
 var _clin := 0.0
 var _prochain_clin := 2.0
@@ -175,6 +177,11 @@ func _ready() -> void:
 			montrer(&"fiere", 2.4))
 	ombre.etirement_refuse.connect(func(): montrer(&"triste", 1.3))
 	ombre.transform_refused.connect(func(_raison: String): montrer(&"peur", 1.3))
+	# Une touche grisée : elle nous regarde et fait non.
+	ombre.action_refusee.connect(func(_quoi: Interactable):
+		montrer(&"triste", 1.2)
+		if _non <= 0.0:
+			_non = DUREE_NON)
 
 
 ## Une pièce lui fait ressentir `quoi` pendant `duree` secondes ; elle regarde
@@ -206,6 +213,7 @@ func _process(delta: float) -> void:
 	if not ombre.reflechit:      # ce qu'elle ressent l'attend, après la bulle
 		_demande = maxf(_demande - delta, 0.0)
 	_triste = maxf(_triste - delta, 0.0)
+	_non = maxf(_non - delta, 0.0)
 	_peur = maxf(_peur - delta, 0.0)
 	_bord = maxf(_bord - delta, 0.0)
 	if _morte and not ombre.is_dead:
@@ -371,6 +379,12 @@ func lacet() -> float:
 
 func tangage() -> float:
 	return asin(clampf(vers.y, -1.0, 1.0))
+
+
+## De combien sa tête est tournée pour dire non (rad), en plus de son regard.
+func non() -> float:
+	var reste := _non / DUREE_NON
+	return 0.6 * sin((1.0 - reste) * 2.0 * TAU) * minf(reste * 2.0, 1.0)
 
 
 # --- Ce que ça fait à son visage et à son corps -------------------------------------

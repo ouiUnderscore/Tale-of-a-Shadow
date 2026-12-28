@@ -26,6 +26,8 @@ extends CharacterBody3D
 signal form_changed(new_form: Form)
 ## Émis quand une demande de transformation est refusée (raison lisible).
 signal transform_refused(reason: String)
+## Appui sur une touche grisée : `quoi` est à portée, mais on ne peut pas y toucher ainsi.
+signal action_refusee(quoi: Interactable)
 ## Émis quand l'ombre a entièrement fondu dans la lumière.
 signal died
 ## Émis à chaque variation de l'encre (0 = disparue, 1 = taille normale).
@@ -496,9 +498,9 @@ func _physics_process(delta: float) -> void:
 			marches.attend = &""
 			toggle_form()
 		if focus_activate and Input.is_action_just_pressed(&"interact"):
-			focus_activate.interact(self)
+			_toucher(focus_activate)
 		if focus_move and Input.is_action_just_pressed(&"grab"):
-			focus_move.interact(self)
+			_toucher(focus_move)
 	if not sur_mur:
 		_update_possess_charge(delta)
 	if possessed:
@@ -1043,6 +1045,15 @@ func _refresh_visual_scale() -> void:
 	_visual.scale = Vector3(s * k * _etirement.x, 1.0, s * k * _etirement.y) * echelle * _pulse
 
 
+## La touche d'un élément du décor. Grisée, elle répond quand même : l'ombre fait
+## non, et le HUD montre la touche qui manque.
+func _toucher(quoi: Interactable) -> void:
+	if quoi.can_interact(self):
+		quoi.interact(self)
+	else:
+		action_refusee.emit(quoi)
+
+
 ## Choisit l'élément le plus proche pour chaque famille d'action
 ## (E = activer, A = déplacer). Un objet tenu reste la cible de A.
 func _update_focus() -> void:
@@ -1571,6 +1582,11 @@ func main_etiree() -> Vector3:
 
 ## L'objet que la main étirée peut saisir (dirigé) : le HUD montre sa touche.
 func montrer_prise(g: Grabbable) -> void:
+## Vrai si l'on tient `quoi` : à pleines mains, ou de loin par son ombre.
+func tient(quoi: Grabbable) -> bool:
+	return held == quoi or (etiree and _dirige != null and _dirige.tenu() == quoi)
+
+
 	focus_activate = null
 	focus_move = g
 
@@ -1884,7 +1900,7 @@ func _physics_possessed(delta: float) -> void:
 	is_lit = false
 	_update_focus()
 	if focus_activate and Input.is_action_just_pressed(&"interact"):
-		focus_activate.interact(self)
+		_toucher(focus_activate)
 	if Input.is_action_just_pressed(&"possess"):
 		unpossess()
 		return

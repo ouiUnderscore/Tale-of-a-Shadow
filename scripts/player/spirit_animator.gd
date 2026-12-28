@@ -788,6 +788,8 @@ func _pose(nom: String, cible: Vector3, k: float) -> void:
 			cible = Vector3.ZERO      # sous l'encre : pliées, elles l'enfonceraient
 	var a: Vector3 = (_angles[nom] as Vector3).lerp(cible, k)
 	_angles[nom] = a
+	if nom == "Head" and _body.get(&"humeur") is Humeur:
+		a.y += (_body.get(&"humeur") as Humeur).non()      # d'un coup, sans lissage
 	_tourner(nom, a)
 
 

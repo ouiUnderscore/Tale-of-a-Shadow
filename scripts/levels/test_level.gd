@@ -129,6 +129,7 @@ func _ready() -> void:
 	if _hud:
 		_hud.shadow = _shadow
 		_shadow.transform_refused.connect(_hud.show_transform_refused)
+		_shadow.action_refusee.connect(_hud.show_action_refused)
 		# Le HUD s'efface derrière le menu.
 		_pause_menu.opened.connect(func(): _hud.visible = false)
 		_pause_menu.closed.connect(func(): _hud.visible = true)

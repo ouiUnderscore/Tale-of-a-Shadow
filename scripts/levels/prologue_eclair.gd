@@ -2537,13 +2537,16 @@ func _construire_calque() -> void:
 	_sous_titre = _texte(sous_titre, 20, 0.70)
 	_voile = _rect(Color.BLACK, Control.PRESET_FULL_RECT)
 	_passer = Label.new()
-	# La touche seule, comme ailleurs (zéro texte).
-	_passer.text = Hud.key_label(&"jump")
-	_passer.add_theme_font_size_override(&"font_size", 15)
+	# La touche et son action, comme ailleurs.
+	_passer.text = "%s : passer" % Hud.key_label(&"jump")
+	_passer.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_passer.add_theme_font_override(&"font", StyleMenu.ECRITURE)
+	_passer.add_theme_font_size_override(&"font_size", 20)
 	_passer.modulate = Color(1, 1, 1, 0.0)
 	_passer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	_passer.offset_left = -90
-	_passer.offset_top = -34
+	_passer.offset_left = -220
+	_passer.offset_right = -24
+	_passer.offset_top = -40
 	_calque.add_child(_passer)
 	create_tween().tween_property(_passer, "modulate:a", 0.55, 1.0).set_delay(2.0)
 

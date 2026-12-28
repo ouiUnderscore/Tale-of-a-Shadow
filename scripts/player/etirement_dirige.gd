@@ -248,6 +248,11 @@ func main() -> Vector3:
 	return _tete if phase != Phase.REPOS else Vector3.INF
 
 
+## L'objet tenu par son ombre, ou rien.
+func tenu() -> Grabbable:
+	return _prise if is_instance_valid(_prise) else null
+
+
 func ancre() -> Vector3:
 	return _fil[0] if _fil.size() > 0 else ombre.global_position
 
@@ -675,6 +680,8 @@ func _choisir_prise() -> void:
 	if _prise == null:
 		var g := _a_portee()
 		_viser(g if g == null or g.arrachable or _calme >= CALME_MIN else null)
+	else:
+		ombre.montrer_prise(_prise)      # la même touche le lâche
 	if Input.is_action_just_pressed(&"grab"):
 		if _prise:
 			_decrocher()

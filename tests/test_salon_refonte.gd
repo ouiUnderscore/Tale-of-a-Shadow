@@ -310,6 +310,7 @@ func _run() -> void:
 	await _frames(45)
 	await _appui(&"grab")
 	_check(_ombre._dirige._prise != null, "par son ombre, on saisit le fauteuil")
+	_check(_ombre.focus_move == _ombre._dirige._prise and _ombre.focus_move.get_prompt() == "Lâcher", "et la même touche le lâche")
 	for i in 260:
 		_diriger(Vector3(0, 0, 1))
 		await physics_frame

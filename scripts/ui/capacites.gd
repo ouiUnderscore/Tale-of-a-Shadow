@@ -1,8 +1,8 @@
 class_name Capacites
 extends Control
-## Les morceaux de soi retrouvés, en haut à gauche, sans texte : une rangée de
-## gouttes. Pleine, avec la touche de son pouvoir, pour un morceau retrouvé ;
-## en creux pour ceux qui restent à retrouver. On comprend ainsi, sans un mot,
+## Les morceaux de soi retrouvés, en haut à gauche : une rangée de gouttes.
+## Pleine, avec la touche de son pouvoir et son nom dessous, pour un morceau
+## retrouvé ; en creux pour ceux qui restent à retrouver. On comprend ainsi
 ## qu'un morceau rend un pouvoir et qu'il y en a d'autres. Cachée tant qu'on
 ## n'en a aucun.
 
@@ -10,6 +10,8 @@ extends Control
 const EMPLACEMENTS := 4
 ## Le pouvoir de chaque morceau et la touche qui le déclenche.
 const ACTIONS := {&"etirer": &"etirer"}
+## Ce que fait ce pouvoir, écrit à côté de sa touche.
+const MOTS := {&"etirer": "S'étirer"}
 const RAYON := 22.0
 const ECART := 58.0
 const ENCRE := Color(0.05, 0.04, 0.1, 0.92)
@@ -22,6 +24,7 @@ var _en_vol: StringName = &""
 ## Éclat d'un emplacement qui vient de se remplir (1 → 0).
 var _eclat := 0.0
 var _touches: Array[Label] = []
+var _mots: Array[Label] = []
 
 
 func _ready() -> void:
@@ -39,6 +42,19 @@ func _ready() -> void:
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(l)
 		_touches.append(l)
+		var m := Label.new()
+		m.name = "Action"
+		m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		m.size = Vector2(ECART + 16.0, 24.0)
+		m.position = centre(i) + Vector2(-m.size.x * 0.5, RAYON + 2.0)
+		m.add_theme_font_override(&"font", StyleMenu.ECRITURE)
+		m.add_theme_font_size_override(&"font_size", 18)
+		m.add_theme_color_override(&"font_color", StyleMenu.CRAIE)
+		m.add_theme_color_override(&"font_outline_color", StyleMenu.ENCRE)
+		m.add_theme_constant_override(&"outline_size", 7)
+		m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(m)
+		_mots.append(m)
 
 
 ## Les capacités rangées, dans l'ordre où on les a retrouvées.
@@ -69,6 +85,11 @@ func attendre(capacite: StringName) -> Vector2:
 	return global_position + centre(mini(Monde.capacites.find(capacite), EMPLACEMENTS - 1))
 
 
+## Rappelle la touche du dernier pouvoir retrouvé.
+func battre() -> void:
+	_eclat = 1.0
+
+
 func _process(delta: float) -> void:
 	_eclat = move_toward(_eclat, 0.0, delta * 1.5)
 	var liste := montrees()
@@ -76,6 +97,7 @@ func _process(delta: float) -> void:
 	for i in EMPLACEMENTS:
 		var action: StringName = ACTIONS.get(liste[i], &"") if i < liste.size() else &""
 		_touches[i].text = Hud.key_label(action) if action != &"" else ""
+		_mots[i].text = MOTS.get(liste[i], "") if i < liste.size() else ""
 	queue_redraw()
 
 

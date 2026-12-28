@@ -40,6 +40,7 @@ func _ready() -> void:
 	_ombre.morph_started.connect(_sur_transformation)
 	_ombre.transform_refused.connect(func(_r): _jouer(&"refus", -6.0))
 	_ombre.etirement_refuse.connect(func(): _jouer(&"refus", -6.0))
+	_ombre.action_refusee.connect(func(_quoi): _jouer(&"refus", -6.0))
 	_ombre.died.connect(func(): _jouer(&"disparition", -2.0))
 	var esprit := _ombre.get_node_or_null("Spirit")
 	if esprit and esprit.has_signal(&"pas_pose"):

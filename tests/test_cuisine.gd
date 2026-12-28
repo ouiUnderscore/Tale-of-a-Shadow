@@ -68,7 +68,7 @@ func _run() -> void:
 	_check(p.y > 0.6 and p.y < 0.75 and p.x > 2.1 and p.x < 2.8 and p.z < -3.5,
 			"et retombe dans le bac de l'évier (%s)" % p.snapped(Vector3.ONE * 0.01))
 	_check(not _ombre.is_lit and not _morte, "dans le bac, à l'abri (%.3f)" % _ombre.light_level)
-	_check(_niveau.find_children("*", "Label", true, false).all(func(l): return not (l as Label).is_visible_in_tree() or (l as Label).text == "" or l.name == "Key"),
+	_check(_niveau.find_children("*", "Label", true, false).all(func(l): return not (l as Label).is_visible_in_tree() or (l as Label).text == "" or l.name in [&"Key", &"Action"]),
 			"aucun bandeau de texte à l'arrivée")
 	# La vitre : le dehors en profondeur, la pluie animée, le perron allumé.
 	var vue0 := (_niveau.find_child("SET_Fenetre_Vitre", true, false) as MeshInstance3D).material_override as ShaderMaterial

@@ -105,7 +105,7 @@ func _run() -> void:
 	_check(not _shadow.is_dead and is_equal_approx(_shadow.ink, 1.0), "retour automatique : l'ombre revient, taille normale (%.1f s)" % (waited / 60.0))
 	_check(_shadow.global_position.distance_to(SPAWN_DARK) < 0.3, "retour automatique : au début de la pièce")
 	_check(not is_instance_valid(fx), "les mini-ombres sont effacées au retour")
-	_check(_hud.find_children("*", "Label", true, false).all(func(l): return not (l as Label).is_visible_in_tree() or l.name == "Key"), "mort et retour : rien d'écrit")
+	_check(_hud.find_children("*", "Label", true, false).all(func(l): return not (l as Label).is_visible_in_tree() or l.name in [&"Key", &"Action"]), "mort et retour : rien d'écrit")
 	await _frames(60)
 	_check(_room.get_node_or_null("RetourMort") == null, "le fondu se rouvre et disparaît")
 

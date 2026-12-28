@@ -188,7 +188,7 @@ func _run() -> void:
 
 	# --- Sortie ---
 	await _place(Vector3(5.0, 0.05, -6.6), 5)
-	_check(_hud.find_children("*", "Label", true, false).all(func(l): return not (l as Label).is_visible_in_tree() or l.name == "Key"), "derrière la porte : rien d'écrit")
+	_check(_hud.find_children("*", "Label", true, false).all(func(l): return not (l as Label).is_visible_in_tree() or l.name in [&"Key", &"Action"]), "derrière la porte : rien d'écrit")
 
 	# --- Chat laissé sur le buffet : il en redescend et rentre seul ---
 	cat.reset_to_home()

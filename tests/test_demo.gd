@@ -146,6 +146,9 @@ func _arrivee(entree: String, etirer: bool) -> void:
 	var textes := niveau.find_children("*", "Label", true, false).filter(
 			func(l: Label) -> bool: return "recommencer" in l.text and l.is_visible_in_tree())
 	_check(textes.is_empty(), "pas de texte de prototype")
+	var vagues := niveau.find_children("*", "Interactable", true, false).filter(
+			func(i: Interactable) -> bool: return i.get_prompt() in ["", "Interagir"])
+	_check(vagues.is_empty(), "chaque touche dit ce qu'elle fait (%s)" % [vagues])
 
 
 ## R : la pièce repart de la même entrée, avec les mêmes pouvoirs.

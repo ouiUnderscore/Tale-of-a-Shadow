@@ -6,6 +6,8 @@ Mis à jour le 26 décembre 2026, branche `feat-monde`.
 Le parcours de la maison est repris de zéro (`docs/refonte_maison.md`), et **les nouvelles pièces sont dans le jeu** : chambre → maison refaite (étage, hall, salle de bain) → tuyau → cuisine → maison refaite (cave, salon, hall) → jardin. F5 joue ce parcours d'un bout à l'autre.
 
 - [ ] Faire essayer la démo à quelqu'un qui ne l'a jamais vue, sans l'aider : une page à imprimer, `docs/fiche_essai.pdf` (source : `fiche_essai.html`).
+- [ ] Le mot de l'action à côté de chaque touche (28/12, à essayer) : « E Ouvrir », « A Déplacer » puis « Lâcher », « F Se redresser » (`docs/screens/2026-12-28_cuisine_touches_et_actions.jpg`).
+- [ ] Une touche grisée répond (27/12, à essayer) : elle tremble, l'ombre fait non de la tête, et la touche qui manque bat (`docs/screens/2026-12-27_cuisine_touche_grisee.jpg`).
 - [ ] Le jouer en entier, à la main, et dire ce qui ne va pas. Premier essai le 23/12, arrêté à la cuisine : refaits depuis, à réessayer : la porte d'entrée et la vanne (l'eau vient de nous), la buée, la cuisine (morceau à gagner, étirement d'apprentissage, seau du placard).
 - [ ] Choisir à l'écoute le bruit du tuyau qui lâche (le plan n'a que le robinet), et ceux de l'eau et du tabouret.
 - [ ] Ensuite seulement, supprimer les anciennes pièces (encore dans le dépôt, sous Maj+6 à 0) : scènes, scripts, tests, assets ; déménager d'abord ce que les nouvelles en reprennent (`salle_de_bain.gd`, `descente.gd`, `bras_robinet.gd`, builders, vues des fenêtres, chaînes de la télé) ; sortir les nouvelles de `prototypes/`.

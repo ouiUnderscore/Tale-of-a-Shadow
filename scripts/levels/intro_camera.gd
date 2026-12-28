@@ -94,7 +94,7 @@ func _touche_passer() -> Control:
 	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var lbl := Label.new()
 	lbl.name = "Key"
-	lbl.text = Hud.key_label(&"jump")
+	lbl.text = "%s : passer" % Hud.key_label(&"jump")
 	lbl.add_theme_color_override(&"font_color", Color(0.05, 0.05, 0.07))
 	lbl.add_theme_font_size_override(&"font_size", 16)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

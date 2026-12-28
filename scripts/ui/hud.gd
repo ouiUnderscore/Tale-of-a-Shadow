@@ -1,10 +1,12 @@
 class_name Hud
 extends CanvasLayer
-## HUD sans texte (règle « zéro texte », docs/maison_tutoriel.md) :
-## - au-dessus du décor utilisable, la touche seule (E, A, P), grisée quand
-##   l'action n'est pas possible ;
+## HUD presque sans texte : des touches, et le mot de ce qu'elles font
+## (docs/maison_tutoriel.md) :
+## - au-dessus du décor utilisable, la touche (E, A, P) et son action, grisées
+##   quand elle n'est pas possible ;
 ## - en bas de l'écran, la touche de transformation quand elle est possible,
 ##   grisée un instant quand elle est refusée (avec le son du refus) ;
+## - appuyer sur une touche grisée : elle tremble, et la touche qui manque bat ;
 ## - pas de barre de vie : la taille de la tache montre l'encre restante ;
 ##   pendant une possession, une simple jauge ;
 ## - ni bannière, ni écran de game over, ni liste des commandes (elle est
@@ -16,7 +18,10 @@ extends CanvasLayer
 ## L'ombre suivie par le HUD (assignée par le niveau).
 var shadow: ShadowController
 
-const GRISE := 0.45
+const GRISE := 0.55
+## L'appui sur une touche grisée (s) : elle tremble, puis la touche qui manque bat.
+const DUREE_TREMBLE := 0.45
+const DUREE_BAT := 1.8
 
 @onready var _prompt: Control = $Prompt
 
@@ -29,6 +34,9 @@ var _capacites: Capacites
 var _ink_gauge: Control
 var _ink_bar: ProgressBar
 var _refusal_left: float = 0.0
+var _tremble: Control
+var _tremble_reste := 0.0
+var _bat := 0.0
 ## Rangé le temps que l'ombre réfléchisse.
 var _range := false
 ## La touche de transformation : depuis quand l'état affiché dure.
@@ -63,6 +71,7 @@ func _process(delta: float) -> void:
 	if pense != _range:
 		_range = pense
 		visible = not pense
+	_tremble_reste = maxf(_tremble_reste - delta, 0.0)
 	_update_prompt()
 	_update_form_prompt(delta)
 	_update_possession()
@@ -84,6 +93,11 @@ func get_prompt_key() -> String:
 	return _key(_prompt).text
 
 
+## Le mot à côté de la touche.
+func get_prompt_action() -> String:
+	return _mot(_prompt).text
+
+
 func is_prompt_dim() -> bool:
 	return _prompt.modulate.a < 0.99
 
@@ -94,6 +108,10 @@ func is_move_prompt_visible() -> bool:
 
 func get_move_prompt_key() -> String:
 	return _key(_move_prompt).text
+
+
+func get_move_prompt_action() -> String:
+	return _mot(_move_prompt).text
 
 
 func is_move_prompt_dim() -> bool:
@@ -117,15 +135,21 @@ func _place(panel: Control, target: Interactable, action: StringName, avoid: Rec
 	if camera.is_position_behind(world_pos):
 		panel.visible = false
 		return false
-	_key(panel).text = key_label(action)
+	_ecrire(panel, action, target.get_prompt())
 	panel.modulate = Color(1, 1, 1, 1.0 if target.can_interact(shadow) else GRISE)
 	panel.visible = true
 	panel.reset_size()
 	var screen := camera.unproject_position(world_pos)
 	var pos := (screen - Vector2(panel.size.x * 0.5, panel.size.y)).round()
+	# Un objet au bord de l'image : le mot reste lisible.
+	var large := get_viewport().get_visible_rect().size.x
+	if screen.x > 0.0 and screen.x < large:
+		pos.x = clampf(pos.x, 8.0, large - panel.size.x - 8.0)
 	# Deux touches au même endroit (projecteur : A et E) : on empile.
 	if avoid.has_area() and avoid.intersects(Rect2(pos, panel.size)):
 		pos.y = avoid.position.y - panel.size.y - 6.0
+	if panel == _tremble and _tremble_reste > 0.0:
+		pos.x += 9.0 * _tremble_reste / DUREE_TREMBLE * sin(_tremble_reste / DUREE_TREMBLE * 3.0 * TAU)
 	panel.position = pos
 	return true
 
@@ -156,7 +180,7 @@ func _update_etirer_prompt() -> void:
 	if not alive or not shadow.sonder_etirement or shadow.etiree or not shadow.indice_etirer or camera == null or camera.is_position_behind(pos):
 		_etirer_prompt.visible = false
 		return
-	_key(_etirer_prompt).text = key_label(&"etirer")
+	_ecrire(_etirer_prompt, &"etirer", Capacites.MOTS[&"etirer"])
 	_etirer_prompt.modulate = Color.WHITE
 	_etirer_prompt.visible = true
 	_etirer_prompt.reset_size()
@@ -177,7 +201,7 @@ func reveler_capacite(capacite: StringName, ombre: Node3D) -> void:
 	var vol := _prompt.duplicate() as Control
 	vol.name = "CapaciteEnVol"
 	add_child(vol)
-	_key(vol).text = key_label(action)
+	_ecrire(vol, action, Capacites.MOTS.get(capacite, ""))
 	vol.visible = true
 	vol.reset_size()
 	vol.pivot_offset = vol.size * 0.5
@@ -206,6 +230,10 @@ func get_form_prompt_key() -> String:
 	return _key(_form_prompt).text
 
 
+func get_form_prompt_action() -> String:
+	return _mot(_form_prompt).text
+
+
 func is_form_prompt_dim() -> bool:
 	return _form_prompt.modulate.a < 0.99
 
@@ -216,10 +244,32 @@ func show_transform_refused(_reason: String) -> void:
 	_refusal_left = 2.0
 
 
+## Appui sur la touche grisée de `quoi` : elle tremble. Si une autre touche
+## rendrait l'action possible, elle bat (ou se grise, si elle est refusée aussi).
+func show_action_refused(quoi: Interactable) -> void:
+	_tremble = _move_prompt if quoi.action == Interactable.Action.MOVE else _prompt
+	_tremble_reste = DUREE_TREMBLE
+	match quoi.manque(shadow):
+		&"transform":
+			if shadow.can_transform():
+				_bat = DUREE_BAT
+				_forme_depuis = 0.0
+			else:
+				show_transform_refused(shadow.get_transform_block_reason())
+		&"etirer":
+			_capacites.battre()
+
+
+## La touche de transformation bat : « redresse-toi d'abord ».
+func is_form_prompt_beating() -> bool:
+	return _form_prompt.visible and _bat > 0.0
+
+
 ## En bas de l'écran : la touche quand on peut se transformer (ou redevenir
 ## flaque), grisée après un refus.
 func _update_form_prompt(delta: float) -> void:
 	_refusal_left = maxf(_refusal_left - delta, 0.0)
+	_bat = maxf(_bat - delta, 0.0) if shadow and shadow.form == ShadowController.Form.FLAT else 0.0
 	var montrer := false
 	var grise := false
 	if shadow and not shadow.is_dead:
@@ -244,13 +294,15 @@ func _update_form_prompt(delta: float) -> void:
 		_form_prompt.visible = false
 		return
 	var a := 1.0 if grise else clampf(1.0 - (_forme_depuis - DUREE_TOUCHE_FORME) / 0.8, 0.0, 1.0)
-	_key(_form_prompt).text = key_label(&"transform")
+	_ecrire(_form_prompt, &"transform", "Se redresser" if shadow.form == ShadowController.Form.FLAT else "S'aplatir")
 	# Refusée : grisée et rougie, bien distincte de la touche disponible.
 	_form_prompt.modulate = Color(1.0, 0.55, 0.5, GRISE) if grise else Color(1, 1, 1, a)
 	_form_prompt.visible = true
 	_form_prompt.reset_size()
 	var view := get_viewport().get_visible_rect().size
 	_form_prompt.position = Vector2((view.x - _form_prompt.size.x) * 0.5, view.y - _form_prompt.size.y - 28.0).round()
+	_form_prompt.pivot_offset = _form_prompt.size * Vector2(0.5, 1.0)
+	_form_prompt.scale = Vector2.ONE * (1.0 + 0.7 * absf(sin(_bat / DUREE_BAT * 3.0 * PI)))
 
 
 # --- Possession (salles de test) -------------------------------------------------
@@ -292,7 +344,7 @@ func _update_possession() -> void:
 	if target == null or camera == null:
 		_host_prompt.visible = false
 		return
-	_key(_host_prompt).text = key_label(&"possess")
+	_ecrire(_host_prompt, &"possess", "Quitter" if host else "Posséder")
 	_host_prompt.modulate = Color(1, 1, 1, 0.7 if shadow.possess_target == target else 1.0)
 	_host_prompt.visible = true
 	_host_prompt.reset_size()
@@ -318,7 +370,17 @@ func _host_height(host: PossessableHost) -> float:
 
 
 func _key(panel: Control) -> Label:
-	return panel.get_node("KeyCap/Key") as Label
+	return panel.get_node("Row/KeyCap/Key") as Label
+
+
+func _mot(panel: Control) -> Label:
+	return panel.get_node("Row/Action") as Label
+
+
+## La touche de `action`, et ce qu'elle fait ici.
+func _ecrire(panel: Control, action: StringName, mot: String) -> void:
+	_key(panel).text = key_label(action)
+	_mot(panel).text = mot
 
 
 func _build_ink_gauge() -> void:

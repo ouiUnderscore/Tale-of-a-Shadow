@@ -1800,3 +1800,29 @@ Elle remplit alors l'écran, ferme les yeux, et l'encre s'ouvre sur la chambre e
 **Ce qui change.** Cette lumière est retirée partout, y compris quand l'ombre avale un morceau d'elle. Les volutes sombres restent. Avant et après : `docs/screens/2026-12-27_cuisine_rond_noir_avant_apres.jpg`.
 
 **Ce que l'IA avait mal fait.** Elle avait déjà vu ces taches noires dans la chambre, et les avait coupées là seulement, sans regarder les autres pièces.
+
+## 27/12 : une touche grisée répond
+
+**La demande.** « OK, ajoute la réponse aux touches grisées. » Vu par l'agent joueur : devant le frigo, en flaque, il appuyait sur le E grisé sans que rien ne bouge, et il est resté bloqué là.
+
+**Ce qui change.** L'appui sur une touche grisée répond partout dans le jeu :
+- la touche tremble, avec le petit son du refus ;
+- l'ombre nous regarde et fait non de la tête ;
+- la touche qui manque bat : F s'il fallait se redresser. En pleine lumière, F paraît grisée elle aussi, puisqu'on ne peut pas s'y redresser. Pour un objet qu'on ne déplace que par son ombre, c'est la touche « s'étirer » qui brille, en haut à gauche.
+
+Toujours sans un mot. Capture : `docs/screens/2026-12-27_cuisine_touche_grisee.jpg`.
+
+## 28/12 : le mot de l'action à côté de la touche
+
+**La demande.** « Pour les touches, on pourrait ajouter en texte l'action, il y avait ça dans une ancienne version. » Elle revient sur le « zéro texte » du 17/12, après l'essai de l'agent joueur : il appuyait sur A sans comprendre qu'il fallait ensuite déplacer l'objet.
+
+**Ce qui change.** Chaque touche dit ce qu'elle fait, dans l'écriture à la craie des menus :
+- E : ouvrir, ouvrir l'eau, renverser la pile, tirer, zapper, déplacer le fusible ;
+- A : déplacer, puis lâcher tant qu'on tient l'objet ; faire tomber, pour l'antenne ;
+- F : se redresser, ou s'aplatir ;
+- C : s'étirer, sous la touche en haut à gauche, et quand on gagne le pouvoir ;
+- Espace : passer, pendant l'histoire du début.
+
+Un objet tenu de loin, par son ombre, n'affichait plus aucune touche : il montre maintenant « A Lâcher ». Toujours aucune consigne ni aucun message. Capture : `docs/screens/2026-12-28_cuisine_touches_et_actions.jpg`.
+
+**Ce que l'IA avait mal fait.** Le robinet d'eau chaude disait encore « Interagir » dans le code : personne ne l'avait vu, puisque rien ne s'affichait. Un test le vérifie dans toutes les pièces de la démo.

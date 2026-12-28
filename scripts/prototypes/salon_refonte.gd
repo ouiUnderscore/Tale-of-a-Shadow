@@ -1199,6 +1199,7 @@ func _preparer_antenne() -> void:
 	var prise := Grabbable.new()
 	prise.name = "Prise"
 	prise.arrachable = true
+	prise.prompt = "Faire tomber"
 	prise.prompt_height = 0.3
 	prise.arrache.connect(_tomber_antenne)
 	_antenne.add_child(prise)
@@ -1373,6 +1374,7 @@ func _preparer_porte_cave() -> void:
 	var prise := Grabbable.new()
 	prise.name = "Prise"
 	prise.arrachable = true
+	prise.prompt = "Ouvrir"
 	prise.prompt_height = 0.12
 	prise.arrache.connect(_sur_verrou)
 	_verrou.add_child(prise)

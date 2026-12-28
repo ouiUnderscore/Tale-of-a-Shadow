@@ -295,7 +295,7 @@ func _run() -> void:
 		_check(tete > 0.9, "plan 1 : elle lève la tête hors de la flaque pour le regarder (%.2f)" % tete)
 		_check(vu_plan2 and face > 0.999, "plan 2 : la caméra regarde l'œil de la tempête, de face (%.4f)" % face)
 		_check(finie[0], "la fin se termine (noir), sans texte")
-		_check(_niveau.find_children("*", "Label", true, false).all(func(l): return not (l as Label).is_visible_in_tree() or l.name == "Key"),
+		_check(_niveau.find_children("*", "Label", true, false).all(func(l): return not (l as Label).is_visible_in_tree() or l.name in [&"Key", &"Action"]),
 				"rien d'écrit pendant la fin")
 
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])

@@ -45,7 +45,7 @@ func _physics_process(delta: float) -> void:
 
 
 func get_prompt() -> String:
-	return "Lâcher" if _holder() else "Déplacer"
+	return "Lâcher" if _holder() else prompt
 
 
 func get_body() -> CharacterBody3D:
@@ -62,6 +62,13 @@ func can_interact(shadow: ShadowController) -> bool:
 	return shadow.etiree or (not par_son_ombre and super(shadow))
 
 
+## De loin, par son ombre : se redresser n'y ferait rien, il faut s'étirer.
+func manque(shadow: ShadowController) -> StringName:
+	if par_son_ombre:
+		return &"etirer" if shadow.peut_etirer else &""
+	return super(shadow)
+
+
 func _interact(shadow: ShadowController) -> void:
 	if shadow.held == self:
 		shadow.release()
@@ -71,6 +78,6 @@ func _interact(shadow: ShadowController) -> void:
 
 func _holder() -> ShadowController:
 	for node in get_tree().get_nodes_in_group(&"shadow_player"):
-		if node is ShadowController and node.held == self:
+		if node is ShadowController and node.tient(self):
 			return node
 	return null

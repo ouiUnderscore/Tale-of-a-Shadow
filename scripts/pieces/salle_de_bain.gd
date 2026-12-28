@@ -218,6 +218,7 @@ func _preparer_mitigeur() -> void:
 	var zone := Interactable.new()
 	_mitigeur = zone
 	zone.name = "Mitigeur"
+	zone.prompt = "Ouvrir l'eau"
 	zone.requires_human_form = true
 	zone.prompt_height = 0.12
 	var forme := CollisionShape3D.new()

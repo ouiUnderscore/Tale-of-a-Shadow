@@ -20,7 +20,7 @@ enum Action { ACTIVATE, MOVE }
 const LAYER := 1 << 3
 
 @export var action: Action = Action.ACTIVATE
-## Texte affiché à côté de la touche.
+## Le mot affiché à côté de la touche : ce qu'elle fait ici.
 @export var prompt: String = "Interagir"
 ## Hypothèse : activer (E) est possible sous les deux formes, déplacer (A)
 ## demande la forme humanoïde (action physique, GDD).
@@ -47,6 +47,11 @@ func get_requirement_text() -> String:
 
 func can_interact(shadow: ShadowController) -> bool:
 	return not requires_human_form or shadow.form == ShadowController.Form.HUMAN
+
+
+## La touche qui rendrait l'action possible (aucune : ce n'est pas une question de touche).
+func manque(shadow: ShadowController) -> StringName:
+	return &"transform" if requires_human_form and shadow.form == ShadowController.Form.FLAT else &""
 
 
 func get_prompt_position() -> Vector3:

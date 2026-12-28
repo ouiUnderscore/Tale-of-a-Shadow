@@ -90,13 +90,13 @@ Les énigmes sont **un peu plus dures à chaque pièce**, et chaque pièce appor
 
 3D avec **caméras fixes**, qui changent d'une zone à l'autre (comme les plans fixes de Resident Evil, 1996) ; au jardin, la caméra suit l'ombre en travelling. Chaque énigme se lit en un seul plan.
 
-### 2.7 Interface : zéro texte
+### 2.7 Interface : presque zéro texte
 
 **Décidé.** Ni tutoriel écrit, ni dialogue, ni pensée de l'ombre, ni flèche au sol. Tout passe par l'image, le son, la caméra et l'ombre elle-même.
-- Au-dessus d'un objet qu'on peut utiliser : la **touche seule**, grisée si l'action n'est pas possible.
+- Au-dessus d'un objet qu'on peut utiliser : la **touche et le mot de son action** (« E Ouvrir », « A Déplacer », puis « A Lâcher »), grisés si l'action n'est pas possible. Au début, la touche était seule ; l'essai de l'agent joueur a montré qu'on appuyait sans savoir ce qu'elle faisait (28/12).
 - Une action refusée : touche grisée et **son de refus**.
 - Pas de barre de vie (la taille de la tache suffit), pas d'écran de game over, pas de mini-carte.
-- **Seule exception : les menus** (début, pause, réglages, crédits), écrits à la craie dans une écriture d'enfant. Le menu du début est posé sur la vraie chambre, et l'ombre de son titre est vivante.
+- **Le reste du texte est dans les menus** (début, pause, réglages, crédits), écrits à la craie dans une écriture d'enfant. Le menu du début est posé sur la vraie chambre, et l'ombre de son titre est vivante.
 - La liste des commandes est dans Réglages, onglet Touches, au menu du début comme dans la pause.
 - La qualité de l'image s'adapte toute seule au PC du joueur (Réglages, onglet Image, « Auto »). Seule l'image change, jamais la lumière qui la brûle.
 - La jauge d'encre n'apparaît que pendant une possession.
