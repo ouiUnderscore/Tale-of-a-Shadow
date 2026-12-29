@@ -329,6 +329,9 @@ var _halo_base_position: Vector3
 var _zone_glow: float = 0.0
 var _silhouette_base_position: Vector3
 var _colle := 0.0        # un meuble la touche et la cache (_meuble_contre_elle)
+## Sortie de l'image : ses yeux restent au bord. Leur demi-largeur, en largeurs du disque.
+var _hors_image := 0.0
+const YEUX_DEVINES := 0.55
 var _morph_tween: Tween
 
 var _ink_material: ShaderMaterial
@@ -1283,6 +1286,27 @@ func _update_silhouette() -> void:
 	_colle = move_toward(_colle, 1.0 if morph > 0.95 and _meuble_contre_elle() else 0.0, get_physics_process_delta_time() * 6.0)
 	mat.set_shader_parameter(&"colle", _colle)
 	mat.set_shader_parameter(&"face_camera", smoothstep(0.0, 1.0, maxf(_gather, morph)))
+	_hors_image = move_toward(_hors_image, _ramener_dans_l_image(), get_physics_process_delta_time() * 5.0)
+	mat.set_shader_parameter(&"hors_image", _hors_image)
+
+
+## Derrière le coffre à jouets, elle sort de l'image, ou n'y laisse qu'un œil : ses yeux
+## devinés restent au bord. 1 quand on ne la voit plus du tout. Pas pendant une scène
+## jouée : la caméra regarde ailleurs, c'est voulu.
+func _ramener_dans_l_image() -> float:
+	var camera := get_viewport().get_camera_3d()
+	var la := _silhouette.global_position
+	if camera == null or en_scene() or Oreille.en_plan(camera) or camera.is_position_behind(la):
+		return 0.0
+	var ici := camera.unproject_position(la)
+	var large := ici.distance_to(camera.unproject_position(la + camera.global_basis.x * YEUX_DEVINES * _silhouette.scale.x))
+	var image := get_viewport().get_visible_rect()
+	var dedans := image.grow(-minf(large, image.size.y * 0.2))
+	if dedans.has_point(ici):
+		return 0.0
+	_silhouette.global_position = camera.project_position(ici.clamp(dedans.position, dedans.end),
+			-(camera.global_transform.affine_inverse() * la).z)
+	return 0.0 if image.has_point(ici) else 1.0
 
 
 ## Debout : un meuble tout contre elle la cache-t-il à la caméra ? Sa tête et ses deux

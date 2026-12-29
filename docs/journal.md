@@ -2041,3 +2041,5 @@ Capture : `docs/screens/2026-12-29_reglages_images_par_seconde.jpg`.
 **Les dessins qui s'accélèrent : gardés.** Ses dessins bloquaient les touches une dizaine de secondes. Après 1,5 s, une touche d'action les fait défiler plus vite, sans rien sauter : 5,4 s au lieu de 9,9. Se déplacer n'y change rien.
 
 **Le morceau qui bat : gardé.** Sur le buffet de la cuisine, le morceau bleu passait pour l'ombre elle-même. Il est plus petit, tout rond, et bat comme un cœur ; quand elle s'approche, sa flaque bat avec lui. Capture : `docs/screens/2026-12-29_cuisine_morceau_qui_bat.jpg`.
+
+**Ses yeux dans l'image : gardés.** Derrière le coffre à jouets de la chambre, l'ombre sortait de l'écran, ou n'y laissait qu'un œil. Ses deux yeux s'arrêtent maintenant au bord de l'image. Capture : `docs/screens/2026-12-29_chambre_yeux_au_bord.jpg`.

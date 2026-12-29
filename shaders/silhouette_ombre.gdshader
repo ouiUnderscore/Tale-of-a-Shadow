@@ -19,6 +19,8 @@ uniform float marge = 0.25;
 // 1 = un meuble la touche, entre elle et la caméra (ShadowController) : il est plus près
 // que la marge, et l'on ne voyait plus rien d'elle debout contre le coffre à jouets.
 uniform float colle : hint_range(0.0, 1.0) = 0.0;
+// 1 = elle est sortie de l'image : on la montre au bord, sans demander si un meuble la cache.
+uniform float hors_image : hint_range(0.0, 1.0) = 0.0;
 // 0 = posé au sol (flaque), 1 = face à la caméra (goutte en plein saut, debout).
 uniform float face_camera : hint_range(0.0, 1.0) = 0.0;
 // Le disque fait 1,3 de large : tout est dans cette unité.
@@ -65,7 +67,7 @@ void fragment() {
 	float elle = devant(milieu.xy, milieu.z, INV_PROJECTION_MATRIX)
 		+ devant(milieu.xy + vec2(pas.x, 0.0), milieu.z, INV_PROJECTION_MATRIX) + devant(milieu.xy - vec2(pas.x, 0.0), milieu.z, INV_PROJECTION_MATRIX)
 		+ devant(milieu.xy + vec2(0.0, pas.y * 0.6), milieu.z, INV_PROJECTION_MATRIX) + devant(milieu.xy - vec2(0.0, pas.y * 0.6), milieu.z, INV_PROJECTION_MATRIX);
-	cache *= smoothstep(0.45, 0.75, elle * 0.2);
+	cache = max(cache * smoothstep(0.45, 0.75, elle * 0.2), hors_image);
 	float oeil = yeux_devines(ecran, ecart_yeux, demi_oeil, TIME);
 	float encre = smoothstep(0.62, 0.38, length(ecran)) * opacite_encre;
 	ALBEDO = mix(couleur_encre.rgb, couleur.rgb * 0.7, oeil);

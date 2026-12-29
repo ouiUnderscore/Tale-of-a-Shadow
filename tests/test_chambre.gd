@@ -61,6 +61,15 @@ func _run() -> void:
 		await _images(50)
 		_check(_o.form == ShadowController.Form.HUMAN and is_equal_approx(_o._colle, cas[2]), "debout %s : %s" % [
 				cas[0], "ses yeux se dessinent par-dessus" if cas[2] > 0.5 else "pas d'yeux en plus"])
+	# Le long du mur, derrière le coffre, et tout devant, la caméra ne la voit plus : ses yeux restent au bord.
+	var ecran := root.get_visible_rect()
+	for cas: Array in [[Vector2(4.85, -0.5), 1.0], [Vector2(2.6, -0.6), 1.0], [Vector2(2.6, -2.1), 0.0]]:
+		_o.respawn()
+		_o.global_position = Vector3(cas[0].x, 0.02, cas[0].y)
+		_o.velocity = Vector3.ZERO
+		await _images(40)
+		var yeux := root.get_camera_3d().unproject_position(_o._silhouette.global_position)
+		_check(is_equal_approx(_o._hors_image, cas[1]) and ecran.has_point(yeux), "en %s, ses yeux sont dans l'image (%s, dehors : %s)" % [cas[0], yeux.round(), _o._hors_image])
 	_check(not ControlsConfig.apprise(&"grab") and not ControlsConfig.apprise(&"etirer"), "la chambre n'apprend ni A ni C : les réglages n'en disent rien")
 
 	# --- Lampe debout : la porte brûle, d'où qu'on parte ---
