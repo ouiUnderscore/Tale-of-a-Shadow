@@ -1,4 +1,5 @@
 shader_type spatial;
+stencil_mode write, compare_always, 1;   // « c'est elle » : voir silhouette_ombre.gdshader
 // Le corps de l'ombre : une encre presque noire. Un liseré froid suit ses contours, plus
 // fort du côté d'où vient la nuit (en haut à gauche de l'image) : on lit sa silhouette
 // dans le noir sans la dessiner au trait. Une légère ondulation, l'encre est liquide.

@@ -5,6 +5,8 @@
 // et si c'est bien elle, son milieu, qui est cachée.
 shader_type spatial;
 render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled, blend_mix;
+// Jamais par-dessus son corps, quand on le voit : il marque l'image (stencil).
+stencil_mode read, compare_not_equal, 1;
 
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform vec4 couleur : source_color = vec4(0.86, 0.9, 1.0, 1.0);
@@ -14,6 +16,9 @@ uniform float opacite_encre = 0.8;
 // Écart de profondeur (m) en dessous duquel ce qui est devant le disque est
 // l'ombre elle-même et pas un meuble. Réglé par ShadowController selon la forme.
 uniform float marge = 0.25;
+// 1 = un meuble la touche, entre elle et la caméra (ShadowController) : il est plus près
+// que la marge, et l'on ne voyait plus rien d'elle debout contre le coffre à jouets.
+uniform float colle : hint_range(0.0, 1.0) = 0.0;
 // 0 = posé au sol (flaque), 1 = face à la caméra (goutte en plein saut, debout).
 uniform float face_camera : hint_range(0.0, 1.0) = 0.0;
 // Le disque fait 1,3 de large : tout est dans cette unité.
@@ -49,7 +54,8 @@ void vertex() {
 // 1 si le décor passe devant ce point.
 float devant(vec2 uv, float distance_a_moi, mat4 vers_vue) {
 	vec4 vue = vers_vue * vec4(uv * 2.0 - 1.0, texture(depth_tex, uv).r, 1.0);
-	return smoothstep(marge, marge * 1.5, distance_a_moi + vue.z / vue.w);
+	float m = mix(marge, 0.01, colle);
+	return smoothstep(m, m * 1.5, distance_a_moi + vue.z / vue.w);
 }
 
 void fragment() {

@@ -51,6 +51,18 @@ func _run() -> void:
 	_check(abri == 0, "pas d'abri au pied du mur de la fenêtre, près de la porte (%d point(s) sur 13)" % abri)
 	_check(is_equal_approx(_n._env.glow_hdr_threshold, _n.seuil_eclat), "le parquet éclairé ne bave pas sur l'ombre")
 
+	# --- Debout contre un meuble qui la cache, on voit encore ses yeux ---
+	for cas: Array in [["contre le dos du coffre", Vector2(4.73, -1.81), 1.0], ["sous la chaise, où l'on voit les vrais", Vector2(1.6, -2.7), 0.0]]:
+		_o.respawn()
+		_o.invincible = true
+		_o.global_position = Vector3(cas[1].x, 0.02, cas[1].y)
+		await _images(12)
+		_o.set_form(ShadowController.Form.HUMAN)
+		await _images(50)
+		_check(_o.form == ShadowController.Form.HUMAN and is_equal_approx(_o._colle, cas[2]), "debout %s : %s" % [
+				cas[0], "ses yeux se dessinent par-dessus" if cas[2] > 0.5 else "pas d'yeux en plus"])
+	_check(not ControlsConfig.apprise(&"grab") and not ControlsConfig.apprise(&"etirer"), "la chambre n'apprend ni A ni C : les réglages n'en disent rien")
+
 	# --- Lampe debout : la porte brûle, d'où qu'on parte ---
 	for nom: String in CHEMINS:
 		await _ouvrir()

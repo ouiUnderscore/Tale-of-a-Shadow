@@ -322,6 +322,7 @@ var _flat_height: float
 var _halo_base_position: Vector3
 var _zone_glow: float = 0.0
 var _silhouette_base_position: Vector3
+var _colle := 0.0        # un meuble la touche et la cache (_meuble_contre_elle)
 var _morph_tween: Tween
 
 var _ink_material: ShaderMaterial
@@ -1268,7 +1269,25 @@ func _update_silhouette() -> void:
 	if plongee.dehors():
 		marge = maxf(marge, 1.6 * echelle)
 	mat.set_shader_parameter(&"marge", marge)
+	_colle = move_toward(_colle, 1.0 if morph > 0.95 and _meuble_contre_elle() else 0.0, get_physics_process_delta_time() * 6.0)
+	mat.set_shader_parameter(&"colle", _colle)
 	mat.set_shader_parameter(&"face_camera", smoothstep(0.0, 1.0, maxf(_gather, morph)))
+
+
+## Debout : un meuble tout contre elle la cache-t-il à la caméra ? Sa tête et ses deux
+## vrais yeux : sous une chaise, le siège passe devant sa tête, mais on voit ses yeux, et
+## il ne faut pas en dessiner deux de plus.
+func _meuble_contre_elle() -> bool:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or not is_inside_tree():
+		return false
+	for la: Vector3 in [_silhouette.global_position] + _spirit.ou_sont_ses_yeux():
+		var q := PhysicsRayQueryParameters3D.create(la + (camera.global_position - la).normalized() * 3.0 * echelle,
+				la, collision_mask & ~human_only_layers, [get_rid()])
+		q.hit_from_inside = true
+		if get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			return false
+	return true
 
 
 func _update_halo() -> void:

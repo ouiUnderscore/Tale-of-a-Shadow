@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
+stencil_mode write, compare_always, 1;   // « c'est elle » : voir silhouette_ombre.gdshader
 // Un œil de l'ombre (Humeur) : la grille du maillage prend la forme de l'œil, qui
 // change avec ce qu'elle ressent. Un vrai contour, sans pixels en escalier.
 

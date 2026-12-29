@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+stencil_mode write, compare_always, 1;   // « c'est elle » : voir silhouette_ombre.gdshader
 // L'écharpe de l'ombre (EcharpeOmbre) : la même encre qu'elle, plus mate, un peu plus claire
 // pour qu'on la suive des yeux. Le tour de cou est un maillage ordinaire ; un pan est
 // une grille posée le long des points calculés par le script ; une petite image, faite

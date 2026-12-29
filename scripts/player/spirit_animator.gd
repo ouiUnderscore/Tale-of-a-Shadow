@@ -191,6 +191,14 @@ const APPUIS := [["Foot_", Vector3(0.092, 0.032, -0.035), 0.032], ["Foot_", Vect
 const FESSES := [["Hips", Vector3(0, 0.4, 0.03), 0.095]]
 
 
+## Où sont ses deux yeux, dans le monde.
+func ou_sont_ses_yeux() -> Array[Vector3]:
+	var r: Array[Vector3] = []
+	for o in _eyes:
+		r.append(o.global_position)
+	return r
+
+
 func _ready() -> void:
 	_model.scale = Vector3.ONE * model_scale
 	# Animé à chaque image, il suit son parent (lissé) sans l'être une deuxième fois : il
