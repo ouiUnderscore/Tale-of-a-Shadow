@@ -20,6 +20,8 @@ const SURFACE := 0.02
 const LEVER := 0.85
 const PLONGER := 0.36
 const PRESSEE := 1.9
+## Elle essaie de se lever sans y arriver : jusqu'où elle monte avant de retomber.
+const RATE := 0.62
 ## La profondeur au fil du mouvement (de 0 à 1).
 const MONTE := [[0.0, SOUS], [0.2, 0.86], [0.31, 0.95], [0.44, 0.91], [0.7, 0.36], [0.86, 0.0], [1.0, 0.0]]
 const DESCEND := [[0.0, 0.0], [0.18, 0.06], [0.6, 1.0], [1.0, SOUS]]
@@ -68,10 +70,12 @@ var u := 1.0
 var _debout := false
 var _avant := 1.0
 var _yeux_fermes := false
+var _essaie := false
 
 
 ## D'un coup, sans mouvement (une pièce la place, elle revient d'une mort).
 func poser(debout: bool) -> void:
+	_essaie = false
 	_debout = debout
 	u = 1.0
 	_avant = 1.0
@@ -79,9 +83,18 @@ func poser(debout: bool) -> void:
 	fond = 0.0 if debout else SOUS
 
 
+## Il ne fait pas assez noir : elle se hisse à moitié, et l'encre la reprend. Une image
+## seulement, elle reste une flaque.
+func essayer() -> void:
+	_essaie = not _debout and u >= 1.0
+
+
 ## Une image de plus.
 func avancer(delta: float, tete: TeteFlaque) -> void:
-	var debout := ombre.form == ShadowController.Form.HUMAN
+	if _essaie and _debout and u > RATE:
+		_essaie = false
+		tete.effacer()      # elle a coulé toute entière ; sa tête reviendra
+	var debout := ombre.form == ShadowController.Form.HUMAN or _essaie
 	_avant = u
 	if debout != _debout:
 		_debout = debout

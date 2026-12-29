@@ -49,6 +49,10 @@ const ENTREE_SUITE := &"Entree_Chambre"   # à l'étage du hall
 ## sous la lampe bavait sur l'ombre : elle y devenait brun clair au lieu de rester noire.
 @export var seuil_eclat := 6.0
 
+## À l'essai : si l'on veut se redresser là où il ne fait pas assez noir, elle essaie,
+## retombe, et regarde vers le noir le plus proche (ChercheLeNoir).
+@export var elle_cherche_le_noir := true
+
 @export_group("Pile de livres")
 ## Rayon de la zone d'interaction de la pile (Interactable, touche E).
 @export var portee_pile := 0.08
@@ -202,6 +206,8 @@ func _ready() -> void:
 	_pensee_porte = PenseeAVenir.creer(_shadow, &"porte_lampe", &"livres", func(): return not _pile_renversee)
 	_pensee_porte.delai = 60.0
 	add_child(_pensee_porte)
+	if elle_cherche_le_noir:
+		add_child(ChercheLeNoir.creer(_shadow))
 
 	for zone in get_tree().get_nodes_in_group("zones"):
 		var a := zone as Area3D

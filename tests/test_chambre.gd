@@ -78,6 +78,25 @@ func _run() -> void:
 			"morte après avoir trouvé le noir du bureau, elle y revient")
 	_check(_o.can_transform(), "et peut s'y redresser")
 
+	# --- Elle cherche le noir (à l'essai) ---
+	var cherche := _n.get_node_or_null("ChercheLeNoir") as ChercheLeNoir
+	_check((cherche != null) == _n.elle_cherche_le_noir, "elle cherche le noir : %s" % ("oui" if cherche else "non"))
+	if cherche:
+		for d in [Vector2(4.42, -3.09), Vector2(4.62, -2.95), Vector2(4.09, -3.2)]:
+			_o.respawn()
+			_o.global_position = Vector3(d.x, 0.02, d.y)
+			await _images(40)
+			_touche(&"transform", true)
+			await _images(2)
+			_touche(&"transform", false)
+			var haut := 9.0
+			for i in 110:
+				await physics_frame
+				haut = minf(haut, _o.plongee.fond)
+			_check(_o.form == ShadowController.Form.FLAT and haut < Plongee.TETE - 0.2 and _o.humeur.nom == &"curieuse",
+					"trop clair pour se redresser : elle essaie (à %.2f), retombe, et cherche" % haut)
+			_check(cherche.noir.x > 3.9 and cherche.noir.x < 4.6 and cherche.noir.z < -3.3, "vers le dessous du bureau (%s)" % cherche.noir.snapped(Vector3.ONE * 0.01))
+
 	# --- La pile vacille toute seule, puis se remet ---
 	await _ouvrir()
 	var haut: Array = _n._images_pile.reduce(func(a: Array, b: Array) -> Array: return b if b[2] > a[2] else a)
