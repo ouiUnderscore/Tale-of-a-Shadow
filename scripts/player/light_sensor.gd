@@ -147,6 +147,16 @@ func measure_at(position: Vector3, details: Variant = null) -> float:
 	return total / points.size()
 
 
+## Lumière reçue en un seul point du sol. Pour l'image (BordBrule), jamais pour les dégâts.
+func lumiere_en(position: Vector3) -> float:
+	var space := get_world_3d().direct_space_state
+	var total := 0.0
+	for light in get_tree().get_nodes_in_group(LIGHT_GROUP):
+		if light is Light3D:
+			total += _light_at(light as Light3D, position + normale * sample_height, space)
+	return total
+
+
 ## Nombre de points éclairés (0 à 5) si le capteur était posé en `pos` : un
 ## point compte quand la lumière y dépasse `seuil` (par défaut le seuil de
 ## brûlure de l'ombre ; la pénombre sans danger ne compte pas).

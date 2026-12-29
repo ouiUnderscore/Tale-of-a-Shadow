@@ -340,6 +340,7 @@ const YEUX_DEVINES := 0.55
 var _morph_tween: Tween
 
 var _ink_material: ShaderMaterial
+var bord := BordBrule.new()       # le côté que la lumière touche se rétracte
 var _stretch: float = 0.0
 var _agitation: float = 0.0
 var _gather: float = 0.0
@@ -876,6 +877,11 @@ func get_blob_scale() -> float:
 
 func _update_light(delta: float) -> void:
 	light_level = _sensor.get_light_level()
+	if form == Form.FLAT and is_on_floor() and not sur_mur and not etiree and not is_dead:
+		bord.mesurer(_sensor, global_position, 0.46 * get_blob_scale() * BLOB_DIAMETER * echelle,
+				seuil_brulure, 3.0 * seuil_brulure)
+	else:
+		bord.oublier()
 	var exces := (light_level - seuil_brulure) / maxf(lumiere_reference - seuil_brulure, 0.0001)
 	burn = clampf(exces, 0.0, brulure_max)
 	# Le jeu nous a arrêtés pour montrer quelque chose : on ne peut pas se mettre à l'abri,
@@ -1254,6 +1260,8 @@ func _process(delta: float) -> void:
 	_agitation = lerpf(_agitation, cible_agitation, 1.0 - exp(-6.0 * delta))
 	_ink_material.set_shader_parameter(&"stretch", _stretch)
 	_ink_material.set_shader_parameter(&"agitation", _agitation)
+	bord.avancer(delta)
+	_ink_material.set_shader_parameter(&"retrait", bord.retrait)
 	# Saut : se ramasse en goutte en l'air, s'écrase à l'atterrissage.
 	# (seulement la flaque : l'esprit humanoïde saute avec son corps).
 	var airborne := not is_on_floor() and not sur_mur and not is_dead and form == Form.FLAT and morph < 0.5

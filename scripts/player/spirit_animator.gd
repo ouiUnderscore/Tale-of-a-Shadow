@@ -548,6 +548,10 @@ func _enfoncer() -> void:
 	_model.position -= h + Vector3(bouge.x, 0.0, bouge.z)
 	if _plongee.en_flaque():
 		_model.position += Basis(Vector3.UP, _tour) * Vector3(0, 0, (_body.get(&"humeur") as Humeur).manies.recul()) * _plongee.gros
+		# Un côté dans la lumière : elle se serre de l'autre.
+		var bord := _body.get(&"bord") as BordBrule
+		if bord:
+			_model.position += global_basis.orthonormalized().inverse() * bord.fuite() * 0.13 * _plongee.gros
 
 
 ## Ses mains tiennent le bord pendant qu'elle se hisse, ou qu'elle regarde, accoudée.

@@ -21,6 +21,8 @@ uniform float blob_radius = 0.5;
 // Les ronds qu'elle fait du doigt à sa surface (Manies) : où (x, z), âge de 0 à 1, force.
 uniform vec4 ronds[4];
 uniform float trait_rond = 0.015;
+// Combien chaque côté se rétracte sous la lumière (BordBrule), de +X vers +Z dans le monde.
+uniform float retrait[8];
 
 #include "res://shaders/pli_marches.gdshaderinc"
 
@@ -30,6 +32,13 @@ float edge_noise(float a, float t) {
 	return sin(a * 5.0 + t * 2.1) * 0.5
 		+ sin(a * 9.0 - t * 3.3) * 0.3
 		+ sin(a * 15.0 + t * 5.2) * 0.2;
+}
+
+// Le retrait du bord dans une direction du monde (angle a).
+float retrait_en(float a) {
+	float f = fract(a / TAU) * 8.0;
+	int i = int(f) % 8;
+	return mix(retrait[i], retrait[(i + 1) % 8], smoothstep(0.0, 1.0, fract(f)));
 }
 
 void vertex() {
@@ -42,6 +51,13 @@ void vertex() {
 	// Bord vivant.
 	float amp = wobble * (1.0 + agitation * 1.0 + stretch * 1.5);
 	VERTEX.xz *= 1.0 + edge_noise(a, t) * amp * edge;
+
+	// Le côté que la lumière touche se rétracte et tremble ; l'encre reflue de l'autre côté.
+	vec3 dehors = mat3(MODEL_MATRIX) * vec3(VERTEX.x, 0.0, VERTEX.z);
+	float am = atan(dehors.z, dehors.x);
+	float touche = retrait_en(am);
+	VERTEX.xz *= 1.0 + edge * (0.14 * retrait_en(am + PI) * (1.0 - touche)
+			- touche * (0.46 + 0.05 * sin(am * 21.0 + TIME * 17.0)));
 
 	// Coulée : allongée vers l'avant, l'arrière traîne davantage.
 	float s = stretch * 0.45;

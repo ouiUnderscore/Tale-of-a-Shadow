@@ -2051,3 +2051,5 @@ Capture : `docs/screens/2026-12-29_reglages_images_par_seconde.jpg`.
 **Le rond quand elle s'étire : gardé.** On voyait mal où l'étirement commence et où il finit. L'ombre réagit comme de l'eau : un rond se referme sur elle quand elle s'y fond, un autre s'élargit là où elle ressort. Capture : `docs/screens/2026-12-29_cuisine_onde_etirement.jpg`.
 
 **Le geste pour saisir et pour lâcher : gardé.** Ses mains arrivaient d'un coup sur l'objet. Elle recule, ouvre les bras et ses mains claquent dessus ; pour lâcher, elles décollent et elle les secoue. La poussée n'attend pas le geste. Capture : `docs/screens/2026-12-29_hall_saisir_lacher.jpg` (lignes 1 et 3, avant ; 2 et 4, après).
+
+**Le côté brûlé qui se rétracte : gardé.** On voyait qu'elle brûlait, pas de quel côté. En flaque, le bord touché par la lumière se retire et se dentelle, et elle se serre du côté de l'ombre. L'encre perdue est la même. Capture : `docs/screens/2026-12-29_ombre_cote_brule.jpg` (en haut, avant).

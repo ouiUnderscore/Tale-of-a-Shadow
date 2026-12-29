@@ -65,6 +65,30 @@ func _run() -> void:
 	_shadow.respawn()
 	await _frames(2)
 
+	# Le côté que la lumière touche se rétracte, et elle se serre de l'autre. Les dégâts,
+	# eux, viennent toujours des cinq mêmes points.
+	var capteur: LightSensor = _shadow.get_node("LightSensor")
+	_shadow.invincible = true
+	var bord := BEHIND_WARDROBE
+	for i in 200:
+		var p := BEHIND_WARDROBE.lerp(LIT, i / 199.0)
+		if capteur.lumiere_en(p) > _shadow.seuil_brulure * 2.0:
+			bord = p
+			break
+	await _place(bord, 40)
+	var fuite: Vector3 = _shadow.bord.fuite()
+	var devant := (LIT - BEHIND_WARDROBE).normalized()
+	_check(fuite.length() > 0.25 and fuite.dot(devant) < 0.0, "à moitié dans la lumière : elle se rétracte de ce côté-là (%s)" % fuite.snapped(Vector3.ONE * 0.01))
+	var moyenne := 0.0
+	for q in capteur.get_sample_points(capteur.get_ground_point()):
+		moyenne += capteur.lumiere_en(q - Vector3.UP * capteur.sample_height) / 5.0
+	_check(absf(moyenne - _shadow.light_level) < 0.0005, "la lumière qui brûle est la même qu'avant (%.4f, %.4f)" % [_shadow.light_level, moyenne])
+	await _place(BEHIND_WARDROBE, 60)
+	_check(_shadow.bord.fuite().length() < 0.02, "à l'abri, elle redevient ronde")
+	_shadow.invincible = false
+	_shadow.respawn()
+	await _frames(2)
+
 	# Une scène nous arrête en pleine lumière : on ne brûle pas, puis on a un répit.
 	_shadow.bloquer_commandes(20.0)
 	await _place(LIT, 120)
