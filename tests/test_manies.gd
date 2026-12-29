@@ -143,6 +143,13 @@ func _run() -> void:
 	_check(root.get_camera_3d() == cam and cam.global_position.distance_to(plan.origin) < 0.05, "et le plan du jeu revient au même endroit")
 	_ombre.debloquer_commandes()
 
+	print("— Ses dessins, quand on est pressé")
+	var long := await _dessin(&"")
+	_check(long > 7.0, "sans rien toucher, on a tout le temps de le lire (%.1f s)" % long)
+	var court := await _dessin(&"jump")
+	_check(court > 3.5 and court < long - 3.0, "une touche d'action : il défile (%.1f s)" % court)
+	_check(absf(await _dessin(&"move_left") - long) < 0.3, "se déplacer n'y change rien")
+
 	print("— Cachée par un meuble")
 	_poser(noir)
 	await _attendre(0.3)
@@ -165,6 +172,23 @@ func _run() -> void:
 
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "ÉCHEC", _failures])
 	quit(_failures)
+
+
+## Combien de temps dure un dessin (s), si l'on tapote `touche` tout du long.
+func _dessin(touche: StringName) -> float:
+	var bulle := PenseeDessin.new()
+	current_scene.add_child(bulle)
+	bulle.jouer(&"bras", _ombre)
+	var n := 0
+	while is_instance_valid(bulle) and n < 1200:
+		if touche != &"" and n % 20 == 0:
+			var e := InputEventAction.new()
+			e.action = touche
+			e.pressed = n % 40 == 0
+			Input.parse_input_event(e)
+		n += 1
+		await physics_frame
+	return n / 60.0
 
 
 ## Attend qu'elle fasse `quoi`, au plus `s` secondes.

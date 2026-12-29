@@ -2037,3 +2037,5 @@ Capture : `docs/screens/2026-12-29_reglages_images_par_seconde.jpg`.
 **R pendant une scène : gardée.** Le robot « singe » avait cru voir un étirement bloqué après avoir lâché C. La vraie cause : R pendant une scène renvoyait l'ombre au départ, et la caméra restait sur la scène. R attend maintenant la fin de la scène.
 
 **La touche grisée lisible : gardée.** Devant le frigo ouvert, une touche grisée devenait transparente et ne se lisait plus. Sa plaque sombre reste maintenant pleine ; seuls la lettre et le mot sont gris. Capture : `docs/screens/2026-12-29_hud_touche_grisee.jpg`.
+
+**Les dessins qui s'accélèrent : gardés.** Ses dessins bloquaient les touches une dizaine de secondes. Après 1,5 s, une touche d'action les fait défiler plus vite, sans rien sauter : 5,4 s au lieu de 9,9. Se déplacer n'y change rien.

@@ -23,7 +23,13 @@ extends CanvasLayer
 ## La feuille est la vraie pièce, rendue par tools/blender/pensees.py et encrée par
 ## tools/textures/pensees.py, une image par état ; seule l'ombre est dessinée ici.
 ##   await pensee.jouer(&"etirer", ombre)
+## Pressé : une touche d'action, et la fin défile plus vite. Rien n'est sauté, l'idée se
+## voit quand même. Se déplacer ne compte pas : on le fait sans y penser.
 
+## Le temps de voir de quoi il s'agit (s), puis l'allure qu'une touche donne.
+const AVANT_PRESSE := 1.5
+const PRESSE := 4.0
+const TOUCHES: Array[StringName] = [&"jump", &"transform", &"interact", &"grab", &"etirer", &"ui_accept"]
 const PAPIER := Color(0.95, 0.92, 0.83)
 const ENCRE := Color(0.05, 0.045, 0.1)
 const BRULE := Color(0.86, 0.27, 0.1)
@@ -77,6 +83,8 @@ var _ouvert := 0.0
 var _graine := 0
 ## Notre bras, quand la lumière est trop faible : de l'encre (0) à la couleur de l'ombre (1).
 var _pale := 0.0
+var _allure := 1.0
+var _marche: Tween
 
 
 func jouer(dessin: StringName, qui: Node3D) -> void:
@@ -98,16 +106,27 @@ func jouer(dessin: StringName, qui: Node3D) -> void:
 	await _reflexion.commencer()
 	_t = 0.0
 	var t := create_tween().set_ignore_time_scale(true)
+	_marche = t
 	t.tween_property(self, "_ouvert", 1.0, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_interval(DUREES.get(dessin, 5.0))
 	t.tween_property(self, "_ouvert", 0.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	await t.finished
+	_marche = null
 	await _reflexion.finir()
 	queue_free()
 
 
+func _input(event: InputEvent) -> void:
+	if _marche == null or _t < AVANT_PRESSE or _allure > 1.0 or event.is_echo():
+		return
+	if TOUCHES.any(func(a: StringName) -> bool: return event.is_action_pressed(a)):
+		_allure = PRESSE
+		_marche.set_speed_scale(PRESSE)
+		_reflexion.allure = PRESSE * 0.5      # sa réaction aussi, mais on la voit
+
+
 func _process(delta: float) -> void:
-	_t += delta / maxf(Engine.time_scale, 0.001)
+	_t += delta * _allure / maxf(Engine.time_scale, 0.001)
 	_graine = int(_t * 7.0) % 4
 	if _feuille:
 		_feuille.queue_redraw()

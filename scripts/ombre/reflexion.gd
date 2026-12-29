@@ -27,6 +27,8 @@ var feuille := 0.0
 ## Ce qu'elle regarde pendant le dessin (écran).
 var vers := Vector2.ZERO
 var phase := Phase.PENSE
+## Plus de 1 : on est pressé (PenseeDessin).
+var allure := 1.0
 
 var _qui: Node3D
 var _probleme := false
@@ -68,7 +70,7 @@ func finir() -> void:
 func _passer(p: Phase, duree: float) -> void:
 	phase = p
 	_t = 0.0
-	await create_tween().set_ignore_time_scale(true).tween_interval(duree).finished
+	await create_tween().set_ignore_time_scale(true).tween_interval(duree / allure).finished
 
 
 func _debout() -> bool:
@@ -76,7 +78,7 @@ func _debout() -> bool:
 
 
 func _process(delta: float) -> void:
-	var d := delta / maxf(Engine.time_scale, 0.001)
+	var d := delta * allure / maxf(Engine.time_scale, 0.001)
 	_vie += d
 	_t += d
 	var fini := phase == Phase.FIN and _t > DUREE_FIN - 0.25
