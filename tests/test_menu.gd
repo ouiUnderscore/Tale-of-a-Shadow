@@ -127,6 +127,40 @@ func _run() -> void:
 	await _key(KEY_ESCAPE)
 	_check(not menu.is_open() and not paused, "Échap : menu fermé, le jeu reprend")
 
+	# On quitte la fenêtre : la pause s'ouvre, mais jamais au milieu d'une scène.
+	menu.fenetre_devant(false)
+	await _frames(2)
+	_check(menu.is_open() and paused, "fenêtre quittée : pause")
+	menu.fenetre_devant(true)
+	await _frames(2)
+	_check(menu.is_open(), "au retour, la pause reste : on reprend quand on veut")
+	menu.close()
+	await _frames(5)
+	_check(not menu.is_open(), "fenêtre devant : rien ne s'ouvre")
+	sh.bloquer_commandes(0.5)
+	menu.fenetre_devant(false)
+	await _frames(5)
+	_check(not menu.is_open(), "commandes bloquées par une scène : elle va d'abord au bout")
+	sh.debloquer_commandes()
+	await _frames(2)
+	_check(menu.is_open(), "la scène finie, la pause s'ouvre")
+	menu.close()
+	sh.reflechit = true
+	await _frames(5)
+	_check(not menu.is_open(), "elle réfléchit : on ne coupe pas sa pensée")
+	sh.reflechit = false
+	menu.fenetre_devant(true)
+	current_scene = room          # sinon ses zones de caméra reprennent l'image
+	var plan := Cinematique.new()
+	room.add_child(plan)
+	plan.demarrer(root.get_camera_3d())
+	menu.fenetre_devant(false)
+	await _frames(5)
+	_check(not menu.is_open(), "caméra d'une scène jouée : pas de pause")
+	menu.fenetre_devant(true)
+	plan.queue_free()
+	await _frames(2)
+
 	if backup.is_empty():
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(ControlsConfig.SAVE_PATH))
 	else:

@@ -2031,3 +2031,5 @@ Capture : `docs/screens/2026-12-29_chambre_sous_le_tapis_avant_apres.jpg`.
 Capture : `docs/screens/2026-12-29_reglages_images_par_seconde.jpg`.
 
 **Ce que l'IA avait mal fait.** Sa photo des réglages a écrasé les réglages d'image du joueur, et sa vérification complète a écrasé la partie enregistrée. Ses outils ont maintenant leur propre dossier de sauvegarde.
+
+**La pause automatique : gardée.** On quitte la fenêtre du jeu, il se met en pause tout seul et le PC se repose (15 images par seconde). Si une scène joue, il attend qu'elle finisse. Au retour, la pause reste ouverte : on reprend quand on veut.

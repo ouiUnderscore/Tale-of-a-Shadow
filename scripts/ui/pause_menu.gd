@@ -4,6 +4,9 @@ extends CanvasLayer
 ## partie s'enregistre toute seule à chaque passage de pièce.
 ## Le jeu est en pause tant que le menu est ouvert. Échap revient en arrière
 ## (Réglages → page principale → jeu). Le menu du début (MenuTitre) passe devant.
+##
+## On quitte la fenêtre (Alt+Tab, un appel) : la pause s'ouvre toute seule, dès que le
+## joueur a la main, et reste ouverte au retour. Une scène jouée va d'abord à son bout.
 
 signal opened
 signal closed
@@ -22,6 +25,36 @@ func _ready() -> void:
 	ControlsConfig.load_saved()
 	_build()
 	_root.visible = false
+
+
+## Un test, un film ou une capture tourne sans être devant : rien ne change pour eux.
+func _notification(quoi: int) -> void:
+	if GraphicsConfig.est_un_outil():
+		return
+	if quoi == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		fenetre_devant(false)
+	elif quoi == NOTIFICATION_APPLICATION_FOCUS_IN:
+		fenetre_devant(true)
+
+
+func fenetre_devant(oui: bool) -> void:
+	GraphicsConfig.devant = oui
+	GraphicsConfig.limiter()
+
+
+func _process(_delta: float) -> void:
+	if not GraphicsConfig.devant and not _root.visible and _joueur_a_la_main():
+		open()
+
+
+func _joueur_a_la_main() -> bool:
+	if get_tree().get_first_node_in_group(MenuTitre.GROUPE) or get_tree().root.has_node(^"EcranPassage"):
+		return false
+	var cam := get_viewport().get_camera_3d()
+	if cam and Oreille.en_plan(cam):
+		return false
+	var ombre := get_parent().get_node_or_null(^"Shadow") as ShadowController
+	return ombre != null and not (ombre.is_dead or ombre.is_in_action() or ombre.reflechit)
 
 
 func is_open() -> bool:

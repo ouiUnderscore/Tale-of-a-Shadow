@@ -56,6 +56,9 @@ static var plein_ecran := false
 ## l'écran reste toujours là : l'image ne se déchire pas. À 30, le PC chauffe moins.
 const LIMITES: Array[int] = [30, 60, 0]
 static var limite := 60
+## Images par seconde quand la fenêtre du jeu n'est plus devant : le PC se repose.
+const LIMITE_DERRIERE := 15
+static var devant := true
 ## Le jeu choisit lui-même la qualité, selon le PC.
 static var auto := false
 ## Où les choix sont gardés (les tests en changent).
@@ -150,7 +153,7 @@ static func appliquer(arbre: SceneTree, scene: Node = null) -> void:
 ## Applique la limite d'images. Un test, un film ou une capture va à sa propre vitesse.
 static func limiter() -> void:
 	if not est_un_outil():
-		Engine.max_fps = images_max(limite, DisplayServer.screen_get_refresh_rate())
+		Engine.max_fps = LIMITE_DERRIERE if not devant else images_max(limite, DisplayServer.screen_get_refresh_rate())
 
 
 ## Ce qu'on demande au moteur. Un écran qui ne va pas plus vite que la limite suffit à

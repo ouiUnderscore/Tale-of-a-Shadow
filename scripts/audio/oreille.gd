@@ -19,12 +19,13 @@ func _process(delta: float) -> void:
 	if cam == null or not is_instance_valid(ombre):
 		return
 	var ici := cam.global_position
-	if not _en_plan(cam):
+	if not en_plan(cam):
 		ici = ombre.global_position + (ici - ombre.global_position).limit_length(distance)
 	var loin := global_position.distance_to(ici) > 6.0
 	global_transform = Transform3D(cam.global_basis.orthonormalized(), ici if loin else global_position.lerp(ici, 1.0 - exp(-10.0 * delta)))
 
 
-func _en_plan(cam: Camera3D) -> bool:
+## Vrai si l'image vient d'une scène jouée, pas du plan de jeu.
+static func en_plan(cam: Camera3D) -> bool:
 	var p := cam.get_parent()
 	return p is Cinematique or p is PrologueEclair or p is FinDemo or p is IntroCamera
