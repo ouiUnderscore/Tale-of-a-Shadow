@@ -27,11 +27,11 @@ sys.argv = [sys.argv[0], "demo", DOSSIER, str(ACTIONS)]
 sys.path.insert(0, ICI)
 import serveur  # noqa: E402
 
-TOUR = 75                      # une pièce entière sans rien oublier
+TOUR = 75                      # au-delà, trop d'images à garder : une pause, et ses notes
 POINT = 12
 REGARDER = "(Avant de continuer, regarde de nouveau toute l'image, pas seulement là où tu es : il reste peut-être un endroit où tu n'es pas allé, ou une chose que tu n'as pas essayée.)"
 PATIENCE = 50                  # actions sur une même étape avant de passer à la suivante
-PATIENCES = {"chambre": 75}    # avec le menu et l'histoire du début
+PATIENCES = {"chambre": 120}   # avec le menu et l'histoire du début ; à 75, il arrivait juste au bureau
 ETAPES = ["chambre", "hall", "bain", "cuisine_frigo", "cuisine_seau", "cave", "salon", "antenne", "sortie", "jardin"]
 FICHE = {
     "chambre": "Chambre : la personne évite la lumière d'elle-même ? se redresse dans le noir ? fait tomber les livres sur la lampe exprès ?",

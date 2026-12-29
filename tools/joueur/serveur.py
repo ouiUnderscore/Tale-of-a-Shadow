@@ -35,7 +35,7 @@ MUETS = {"pas", "saut_flaque", "saut_humain", "menu_choix", "menu_valide"}
 
 VU = {"type": "string", "description": "Ce que montre la dernière image : où tu es, ce qui a changé depuis la précédente, ce que tu n'avais pas encore remarqué."}
 BUT = {"type": "string", "description": "Ce que tu essaies de faire dans le jeu avec cette action, en une phrase."}
-IMAGES = {"type": "integer", "minimum": 1, "maximum": 4, "description": "Combien d'images recevoir, réparties sur la durée. 1 : seulement la fin. Plus : pour voir un mouvement."}
+IMAGES = {"type": "integer", "minimum": 1, "maximum": 4, "description": "Combien d'images recevoir, réparties sur la durée. 1 : seulement la fin. Plus : pour voir un mouvement. Après un appui sur une touche autre qu'une direction, tu en reçois deux de plus : ce que ça fait ensuite."}
 OUTILS = [
     {"name": "jouer", "description": "Appuie sur des touches du clavier, puis montre l'écran. Les gestes se suivent ; dans un geste, les touches sont tenues ensemble. "
      "Entre deux appels, le jeu est figé : prends ton temps. Touches : une lettre, Espace, Maj, Entrée, Échap, Haut, Bas, Gauche, Droite.",

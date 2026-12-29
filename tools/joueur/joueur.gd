@@ -12,6 +12,11 @@ const PILOTE := preload("res://tools/video/pilote_demo.gd")
 const IPS := 30.0
 ## Images calculées avant celle qu'on regarde : le brouillard et les reflets se posent.
 const CHAUFFE := 4
+## Après un appui (F, E, Espace…), on regarde ce que ça fait : au moins ce temps (s), en
+## deux images de plus. Une personne le voit sans rien demander ; l'agent, lui, rejouait
+## avant la fin du mouvement. Jamais dans la lumière : ça le ferait brûler.
+const SUITE := 2.2
+const DIRECTIONS: Array[String] = ["haut", "bas", "gauche", "droite", "z", "q", "s", "d"]
 const TAILLE := Vector2i(1280, 720)
 const TOUCHES := {
 	"espace": KEY_SPACE, "maj": KEY_SHIFT, "entrée": KEY_ENTER, "échap": KEY_ESCAPE,
@@ -25,6 +30,7 @@ var _gestes: Array = []
 var _regards: Array = []
 var _image := 0
 var _total := 0
+var _suite := 0
 var _tenues: Array = []
 var _a_garder := false
 ## Faux quand Godot n'a rien dessiné depuis l'image d'avant : fenêtre réduite.
@@ -79,6 +85,24 @@ func _preparer(gestes: Array, regards: int) -> void:
 	_regards.clear()
 	for i in range(1, regards + 1):
 		_regards.append(roundi(float(a) * i / regards))
+	_suite = 0
+	for i in range(_gestes.size() - 1, -1, -1):
+		var touches: Array = _gestes[i].touches
+		if touches.is_empty():
+			continue
+		if not touches.any(func(t: String) -> bool: return t.to_lower() in DIRECTIONS):
+			_suite = maxi(roundi(SUITE * IPS) - (a - int(_gestes[i].a)), 0)
+		break
+
+
+## Le geste est fini : s'il y a une suite à voir, on la laisse se jouer.
+func _voir_la_suite() -> void:
+	var ombre := _scene.get_node_or_null("Shadow") as ShadowController if _scene else null
+	if _suite > CHAUFFE * 2 and ombre and not ombre.is_lit and not ombre.is_dead:
+		_regards.append(_total + _suite / 2)
+		_total += _suite
+		_regards.append(_total)
+	_suite = 0
 
 
 ## Avant chaque image : ce que la précédente montrait, puis les touches de celle-ci.
@@ -92,6 +116,8 @@ func _avancer() -> void:
 			for i in CHAUFFE:
 				RenderingServer.force_draw(false, 1.0 / IPS)
 		_vues.append(Marshalls.raw_to_base64(root.get_texture().get_image().save_jpg_to_buffer(0.85)))
+	if _image >= _total and _suite > 0 and not _fini:
+		_voir_la_suite()
 	if _image >= _total or _fini:
 		_tenir([])
 		_rendre_compte()

@@ -17,7 +17,7 @@ if [ "$PIECE" = demo ]; then      # toute la démo, depuis le menu, sans rien lu
 	exit
 fi
 if [ "$PIECE" = debut ]; then
-	python -B tools/joueur/demo.py "$DOSSIER" "$MODELE" "${2:-100}" chambre
+	python -B tools/joueur/demo.py "$DOSSIER" "$MODELE" "${2:-130}" chambre
 	echo "code $?"
 	python -B tools/joueur/page.py "$DOSSIER"
 	exit

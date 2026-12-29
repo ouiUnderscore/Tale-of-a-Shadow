@@ -15,7 +15,7 @@ bash tools/joueur/essai.sh demo                                    # une à troi
 python tools/joueur/fiche.py <dossier de l'essai> docs/fiche_essai_agent_<date>
 ```
 
-Il part du menu et ne sait rien : ni le titre, ni l'histoire, ni les touches (`consigne_demo.md` est tout ce qu'il lit). Les questions de la fiche ne lui arrivent qu'à la fin. Avant chaque action, il dit ce que montre l'image, puis ce qu'il essaie de faire. Toutes les 12 actions, on lui rappelle de regarder toute la pièce, sans dire si c'est bien ou mal. Au bout de 75, il fait une pause et ne garde que ses propres notes (`notes.jsonl`). S'il reste 50 actions sur la même étape (75 dans la chambre), on ne lui souffle rien : on l'emmène à l'étape suivante, et la fiche le dit. `demo.py` mène la partie, `relais.py` lui passe le jeu, `fiche.py` écrit la fiche remplie.
+Il part du menu et ne sait rien : ni le titre, ni l'histoire, ni les touches (`consigne_demo.md` est tout ce qu'il lit). Les questions de la fiche ne lui arrivent qu'à la fin. Avant chaque action, il dit ce que montre l'image, puis ce qu'il essaie de faire. Toutes les 12 actions, on lui rappelle de regarder toute la pièce, sans dire si c'est bien ou mal. Au bout de 75, il fait une pause et ne garde que ses propres notes (`notes.jsonl`). S'il reste 50 actions sur la même étape (120 dans la chambre), on ne lui souffle rien : on l'emmène à l'étape suivante, et la fiche le dit. `demo.py` mène la partie, `relais.py` lui passe le jeu, `fiche.py` écrit la fiche remplie.
 
 ## Une seule pièce
 
@@ -28,7 +28,7 @@ Le résultat est dans `docs/video/joueur/<date>_<heure>_<pièce>/` (hors du dép
 ## Comment ça marche
 
 - `serveur.py` est un petit serveur MCP : deux outils, `jouer` (des touches, une durée) et `attendre`. L'agent reçoit l'image et les bruits, décrits en mots. Rien d'autre.
-- `joueur.gd` fait tourner le jeu. Entre deux actions, il est figé : l'agent a le temps de réfléchir.
+- `joueur.gd` fait tourner le jeu. Entre deux actions, il est figé : l'agent a le temps de réfléchir. Après un appui sur une touche (pas une direction), il laisse voir la suite pendant deux secondes, sauf dans la lumière : sinon l'agent rejoue avant d'avoir vu ce que fait l'ombre.
 - `essai.sh` lance l'agent d'un dossier vide, sans aucun autre outil : il ne peut pas lire le code ni la solution. Il sait seulement ce qu'une personne aurait appris dans les pièces d'avant.
 - `partie.py` le fait jouer jusqu'au bout : s'il s'arrête avant, il lui dit que l'essai n'est pas fini, cinq fois au plus. Si c'est le jeu qui s'arrête, l'action en cause est notée dans `arret.json`.
 - `page.py` écrit `partie.html` à partir du journal.
