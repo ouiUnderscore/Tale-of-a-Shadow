@@ -79,6 +79,11 @@ func _run() -> void:
 	PenseeAVenir.actives = false
 
 	print("== Le morceau, sur le buffet")
+	_poser(8.6, 3.3)
+	var loin := await _coeur()
+	_poser(7.2, 3.1)
+	var pres := await _coeur()
+	_check(loin < 1.001 and pres > 1.05, "de loin, rien ; tout près, la flaque bat avec lui (%.3f, %.3f)" % [loin, pres])
 	_poser(7.35, 3.3)
 	await _frames(30)
 	_check(_ombre.form == ShadowController.Form.HUMAN and _ombre.light_level < 0.02, "devant le buffet, noir total (%.3f)" % _ombre.light_level)
@@ -108,6 +113,7 @@ func _run() -> void:
 			break
 	_check(Monde.a(&"etirer") and _ombre.peut_etirer, "sur le buffet, on retrouve le morceau (%.2f)" % _ombre.global_position.y)
 	_check(pensee, "la flaque réfléchit : un dessin")
+	_check(_ombre.coeur == 1.0, "retrouvé, son cœur se calme")
 	_check(volee, "la touche du pouvoir se montre, puis se range")
 	_check(not _ombre.is_in_action(), "puis on reprend la main")
 
@@ -412,6 +418,15 @@ func _lumiere(x: float, y: float) -> float:
 
 
 ## La lumière au pied de la porte de la cave, tous les 5 cm.
+## Le plus fort battement de sa flaque, sur deux battements de cœur.
+func _coeur() -> float:
+	var haut := 0.0
+	for i in 140:
+		await physics_frame
+		haut = maxf(haut, _ombre.coeur)
+	return haut
+
+
 func _seuil() -> Array[float]:
 	var v: Array[float] = []
 	for i in 13:

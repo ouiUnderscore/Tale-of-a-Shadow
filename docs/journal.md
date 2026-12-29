@@ -2039,3 +2039,5 @@ Capture : `docs/screens/2026-12-29_reglages_images_par_seconde.jpg`.
 **La touche grisée lisible : gardée.** Devant le frigo ouvert, une touche grisée devenait transparente et ne se lisait plus. Sa plaque sombre reste maintenant pleine ; seuls la lettre et le mot sont gris. Capture : `docs/screens/2026-12-29_hud_touche_grisee.jpg`.
 
 **Les dessins qui s'accélèrent : gardés.** Ses dessins bloquaient les touches une dizaine de secondes. Après 1,5 s, une touche d'action les fait défiler plus vite, sans rien sauter : 5,4 s au lieu de 9,9. Se déplacer n'y change rien.
+
+**Le morceau qui bat : gardé.** Sur le buffet de la cuisine, le morceau bleu passait pour l'ombre elle-même. Il est plus petit, tout rond, et bat comme un cœur ; quand elle s'approche, sa flaque bat avec lui. Capture : `docs/screens/2026-12-29_cuisine_morceau_qui_bat.jpg`.

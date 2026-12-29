@@ -290,6 +290,12 @@ const CLE_ETIRER_APPRIS := "ombre/etirer_appris"
 var _eclaire_debout: float = 0.0
 ## Battement de la flaque quand un morceau revient (multiplie sa taille).
 var _pulse: float = 1.0
+## Son cœur, quand un morceau d'elle est tout près (MorceauPose). Rendu seulement.
+var coeur := 1.0:
+	set(x):
+		if not is_equal_approx(x, coeur):
+			coeur = x
+			_refresh_visual_scale()
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _input_basis: Basis = Basis.IDENTITY
@@ -1087,7 +1093,7 @@ func _refresh_visual_scale() -> void:
 	var s := get_blob_scale()
 	# La flaque se résorbe dans le corps (un peu de flaque reste aux pieds).
 	var k := plongee.part_flaque()
-	_visual.scale = Vector3(s * k * _etirement.x, 1.0, s * k * _etirement.y) * echelle * _pulse
+	_visual.scale = Vector3(s * k * _etirement.x, 1.0, s * k * _etirement.y) * echelle * _pulse * coeur
 
 
 ## La touche d'un élément du décor. Grisée, elle répond quand même : l'ombre fait
