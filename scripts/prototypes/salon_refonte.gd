@@ -130,7 +130,9 @@ const RAYON_POUF := 0.25
 ## L'œil, dans la cave (part de l'exposition de la maison).
 @export var exposition_cave: float = 1.2
 ## L'œil, dans la salle de bain.
-@export var exposition_bain: float = 0.75
+@export var exposition_bain: float = 0.64
+## Et son ambiance : la tache de lune cesse d'être blanche, le noir reste aussi lisible.
+@export var ambiance_bain: float = 0.36
 ## Dans le hall et l'escalier, la lueur bleue générale : on doit y lire les marches,
 ## les portes et les meubles. Elle n'éclaire que l'image : le capteur l'ignore.
 @export var ambiance_hall: float = 0.23
@@ -581,7 +583,8 @@ func _regler_exposition(delta: float) -> void:
 		part = exposition_bain
 	env.tonemap_exposure = lerpf(env.tonemap_exposure, _exposition * part, 1.0 - exp(-7.0 * delta))
 	var au_hall := lieu == &"hall" and not (_oeil_porte or _oeil_maison or _oeil_au_bain)
-	env.ambient_light_energy = lerpf(env.ambient_light_energy, ambiance_hall if au_hall else _ambiance, 1.0 - exp(-7.0 * delta))
+	var au_bain := part == exposition_bain and (lieu == &"bain" or _oeil_au_bain)
+	env.ambient_light_energy = lerpf(env.ambient_light_energy, ambiance_hall if au_hall else ambiance_bain if au_bain else _ambiance, 1.0 - exp(-7.0 * delta))
 
 
 func _process(delta: float) -> void:

@@ -71,8 +71,24 @@ PETIT = V((1.97, BY0 - 0.04, 0.8))          # le miroir de rasage, au-dessus du 
 DOUCHE = V((1.62, P, 0.82))                 # le robinet, sur le mur du fond
 
 
+def foncer(m, part):
+    """La même texture, un ton plus bas (« baseColorFactor » du glTF)."""
+    arbre = m.node_tree
+    b = next(n for n in arbre.nodes if n.type == "BSDF_PRINCIPLED")
+    couleur = b.inputs["Base Color"].links[0].from_socket
+    x = arbre.nodes.new("ShaderNodeMix")
+    x.data_type, x.blend_type = "RGBA", "MULTIPLY"
+    x.inputs["Factor"].default_value = 1.0
+    arbre.links.new(couleur, x.inputs[6])
+    x.inputs[7].default_value = (part, part, part * 1.03, 1.0)
+    arbre.links.new(x.outputs[2], b.inputs["Base Color"])
+
+
 def materiaux():
     M = B["materiaux"]()
+    # Sous la lune, le carrelage et la faïence brûlaient l'image.
+    foncer(M["sol"], 0.48)
+    foncer(M["faience"], 0.68)
     M["eau"] = mat("M_Eau", (0.1, 0.13, 0.16), 0.08)
     M["rouge"] = mat("M_Email_Rouge", (0.62, 0.03, 0.02), 0.2)
     M["bleu"] = mat("M_Email_Bleu", (0.03, 0.12, 0.5), 0.2)
