@@ -30,12 +30,18 @@ const ENTREE_SUITE := &"Entree_Chambre"   # à l'étage du hall
 @export_group("Lampe et porte")
 ## Tant que la lampe est debout, on brûle avant d'atteindre la porte : c'est ce qui rend
 ## les livres utiles. Elle est tournée vers la porte (degrés, autour de son pied). Calculé
-## sur toute la carte de lumière par `tools/tests/gruge_chambre.gd` (29/12) : il faudrait 1,8
-## fois l'encre qu'on a ; le chemin prévu, jusqu'au bureau, en demande 0,3.
+## sur toute la carte de lumière par `tools/tests/gruge_chambre.gd` (29/12) : il faudrait 1,6
+## fois l'encre qu'on a. Elle éclaire presque autant la porte que ses pieds : plus forte de
+## près, elle rendait mortel le passage de la poubelle au bureau.
 @export var lampe_tour := -30.0
-@export var lampe_energie := 8.0
+@export var lampe_energie := 5.0
 @export var lampe_ouverture := 58.0
-@export var lampe_decroissance := 0.6
+@export var lampe_decroissance := 0.2
+## Le cube et la poubelle, rapprochés du bureau (m) : les trous de lumière entre leurs
+## ombres sont plus courts. D'objet en objet, on perd le quart de son encre, et la moitié
+## en visant à 4 cm près (avant : la moitié, et les trois quarts).
+@export var cube_decale := Vector3(0.18, 0.0, 0.0)
+@export var corbeille_decale := Vector3(0.07, 0.0, 0.0)
 ## Les rideaux s'arrêtent là (m). Plus bas, ils font de l'ombre au pied du mur, et l'on va
 ## d'abri en abri jusqu'à la porte (à 0,4 m, on passait encore, avec 7 % d'encre).
 @export var bas_rideaux := 0.6
@@ -178,6 +184,7 @@ func _ready() -> void:
 	_spot = _decor.find_child("LUM_Lampe", true, false) as SpotLight3D
 	_pose_lampe = _lampe.global_transform
 	_raccourcir_rideaux()
+	_rapprocher_les_ilots()
 	_poser_le_fil()
 	# À elle seule : l'intro garde le sien, même si on recommence.
 	_env = _env.duplicate()
@@ -239,6 +246,13 @@ func _raccourcir_rideaux() -> void:
 		var b: AABB = r.global_transform * r.get_aabb()
 		var k := (b.end.y - bas_rideaux) / b.size.y
 		r.global_transform = Transform3D(Basis.from_scale(Vector3(1.0, k, 1.0)), Vector3.UP * b.end.y * (1.0 - k)) * r.global_transform
+
+
+func _rapprocher_les_ilots() -> void:
+	for ilot: Array in [["SET_Ilot_CubeGeant", cube_decale], ["SET_Ilot_Corbeille", corbeille_decale]]:
+		var objet := _decor.find_child(ilot[0], true, false) as Node3D
+		if objet:
+			objet.global_position += ilot[1]
 
 
 ## Le fil et la prise du modèle, sous le bureau, donnaient envie de la débrancher.
@@ -733,8 +747,25 @@ func _sur_zone_entree(corps: Node3D, nom_zone: String) -> void:
 		Son.jouer(&"refus", _shadow.global_position, -6.0)
 
 
+## Le noir sous le bureau, une fois trouvé, est à elle : si elle meurt, elle revient là, et
+## plus sous la chaise. Refaire toutes les traversées décourageait (l'agent joueur, 29/12).
+const ABRI := Vector3(4.25, 0.0, -3.65)
+var _abri_trouve := false
+
+
+func _noter_l_abri() -> void:
+	var p := _shadow.global_position
+	if _abri_trouve or _shadow.is_dead or p.y > 0.1 or p.x < 3.95 or p.z > -3.3 \
+			or not _shadow.is_on_floor() or not _shadow.is_in_total_darkness():
+		return
+	_abri_trouve = true
+	_shadow.noter_depart(Transform3D(_shadow.global_basis, ABRI))
+	_shadow.ressentir(&"contente", 2.0)
+
+
 func _physics_process(delta: float) -> void:
 	_guetter_la_porte()
+	_noter_l_abri()
 	_faire_vaciller(delta)
 	# Elle a voulu passer devant la lampe : elle y a brûlé.
 	var p := _shadow.global_position

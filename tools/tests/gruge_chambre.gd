@@ -11,6 +11,7 @@ var _voisins := {}
 var _abris: Array[Vector3i] = []       # à l'ombre, et atteints vivante
 var _noirs: Array[Vector3i] = []       # noir total, et la place de se dresser
 var _venu := {}
+var _sans_detour := false              # rester du côté des objets, sans passer par le tapis
 var _triches := {}
 var _essais := {}
 var _plus_pres := {}                   # façon → [distance à la porte, d'où]
@@ -72,6 +73,8 @@ func meilleur_trajet(convient: Callable, encre := 1.0) -> Array:
 		for v in _voisins[n]:
 			var q: Vector3i = v[0]
 			var pq := _carte.position(q)
+			if _sans_detour and pq.x > 2.3 and pq.z > -2.45:
+				continue
 			var pas := Vector2(pq.x - p.x, pq.z - p.z).length() / _carte.pas
 			var brule := clampf((_carte.lumiere(q) - _o.seuil_brulure) / (_o.lumiere_reference - _o.seuil_brulure), 0.0, _o.brulure_max)
 			# Au-delà de toute son encre, elle est morte ; on compte quand même, pour savoir de combien.
@@ -114,13 +117,16 @@ func _calculer() -> void:
 	var au_bureau := func(p: Vector3) -> bool: return p.y < 0.1 and Vector2(p.x, p.z).distance_to(SOUS_BUREAU) < 0.2
 	var porte_faut := encre_qu_il_faut(a_la_porte)
 	var bureau_faut := encre_qu_il_faut(au_bureau)
+	_sans_detour = true
+	var objets_faut := encre_qu_il_faut(au_bureau)
+	_sans_detour = false
 	var r := meilleur_trajet(a_la_porte)
 	var trajet: Array[Vector3] = r[1]
 	for a in _abris:
 		if _carte.lumiere(a) < _o.seuil_ombre_totale:
 			_noirs.append(a)
-	print("%s lampe debout, la porte demande %.2f fois l'encre qu'elle a ; le bureau, %.2f (%d cases à l'abri, %d dans le noir)" % [
-			"OK   " if porte_faut > 1.0 else "PASSERAIT", porte_faut, bureau_faut, _abris.size(), _noirs.size()])
+	print("%s lampe debout, la porte demande %.2f fois l'encre qu'elle a ; le bureau, %.2f, et %.2f d'objet en objet (%d cases à l'abri, %d dans le noir)" % [
+			"OK   " if porte_faut > 1.0 else "PASSERAIT", porte_faut, bureau_faut, objets_faut, _abris.size(), _noirs.size()])
 	print("      dernier bond : de %s à %s, %.2f m" % [trajet[0].snapped(Vector3.ONE * 0.01), trajet[-1].snapped(Vector3.ONE * 0.01), trajet.size() * _carte.pas])
 	var passe := 0
 	for essai in 3:

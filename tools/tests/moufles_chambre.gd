@@ -1,7 +1,8 @@
 extends "res://tools/tests/chambre_joue.gd"
 ## Moufles dans la chambre (voir moufles.gd) :
 ##     bash tools/tests/personnage.sh moufles_chambre 1 3
-## (première graine ; nombre de parties). La graine 0 joue sans moufles, et raconte.
+## (première graine ; nombre de parties ; maladresse, 1 si l'on ne dit rien). La graine 0
+## joue sans moufles, et raconte.
 
 
 func _run() -> void:
@@ -13,7 +14,7 @@ func _run() -> void:
 		alea.seed = g
 		seed(g)
 		await preparer()
-		maladresse = 1.0 if g > 0 else 0.0
+		maladresse = (float(args[2]) if args.size() > 2 else 1.0) if g > 0 else 0.0
 		bavard = g == 0
 		var i0 := Engine.get_physics_frames()
 		var ok := await finir()

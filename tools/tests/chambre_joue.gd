@@ -110,6 +110,9 @@ func _renverser_les_livres() -> void:
 		if _o.global_position.y > 0.1 and not await _descendre():
 			return
 		etape = "jusque sous le bureau"
+		# Un joueur suit les objets ; le détour par le bord du tapis, plus sûr, ne se voit pas.
+		if maladresse > 0.0 and not await _d_objet_en_objet():
+			return
 		if not await _aller_a(SOUS_BUREAU):
 			return
 		etape = "se dresser sous le bureau"
@@ -149,6 +152,24 @@ func _renverser_les_livres() -> void:
 		return
 	await _appui(&"interact")
 	await _images(30)
+
+
+## Tout droit d'une ombre à l'autre, en soufflant dans chacune.
+func _d_objet_en_objet() -> bool:
+	for k in 5:
+		var ombre_de: Vector2 = OBJETS[k + 1]
+		if _o.global_position.x > ombre_de.x - 0.05:
+			continue
+		etape = ["de la chaise au tambour", "à l'ombre du tambour", "du tambour au cube", "du cube à la poubelle", "de la poubelle au bureau"][k]
+		var but := ombre_de + Vector2(alea.randfn(0.0, 0.03), alea.randfn(0.0, 0.03)) * maladresse
+		await _droit(but, 260)
+		if _fini():
+			return false
+		await _images(alea.randi_range(15, 90))
+		if _fini():
+			return false
+	etape = "jusque sous le bureau"
+	return true
 
 
 func _filer() -> void:

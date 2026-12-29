@@ -14,6 +14,8 @@ const CHEMINS := {
 	"de dessous le tapis": [Vector2(2.7, -2.3), Vector2(3.02, -2.75), Vector2(2.52, -3.8)],
 	"de dessous le bureau": [Vector2(4.2, -3.7), Vector2(3.5, -3.75), Vector2(2.52, -3.8)],
 }
+## Le chemin que l'on voit : d'une ombre d'objet à l'autre.
+const OBJETS: Array = [Vector2(1.48, -2.67), Vector2(2.3, -2.67), Vector2(2.5, -2.55), Vector2(3.15, -2.6), Vector2(3.6, -2.77), Vector2(4.0, -3.05), Vector2(4.2, -3.6)]
 const BUREAU: Array = [Vector2(2.42, -2.6), Vector2(3.0, -2.0), Vector2(3.75, -1.6), Vector2(4.55, -2.1), Vector2(4.62, -2.9), Vector2(4.2, -3.4), Vector2(4.2, -3.72)]
 
 var _failures := 0
@@ -61,6 +63,20 @@ func _run() -> void:
 	await _marcher(BUREAU, [])
 	_check(not _o.is_dead and _o.ink > 0.3 and _o.global_position.x > 4.0 and _o.light_level < 0.1,
 			"on atteint le dessous du bureau (encre %.2f, lumière %.2f)" % [_o.ink, _o.light_level])
+
+	# D'objet en objet aussi, sans s'arrêter ; et le noir trouvé devient son retour.
+	await _ouvrir()
+	var pire := [1.0]
+	_o.ink_changed.connect(func(x: float): pire[0] = minf(pire[0], x))
+	for k in range(1, OBJETS.size()):
+		await _marcher([OBJETS[k - 1], OBJETS[k]], [])
+	_check(not _o.is_dead and pire[0] > 0.45, "d'objet en objet, on arrive au bureau (au pire moment, encre %.2f)" % pire[0])
+	await _images(20)
+	_o._die()
+	await _images(260)
+	_check(not _o.is_dead and _o.global_position.distance_to(_n.ABRI) < 0.1 and _o._tient_en(_o.global_position + Vector3.UP * 0.01, 0.95),
+			"morte après avoir trouvé le noir du bureau, elle y revient")
+	_check(_o.can_transform(), "et peut s'y redresser")
 
 	# --- La pile vacille toute seule, puis se remet ---
 	await _ouvrir()

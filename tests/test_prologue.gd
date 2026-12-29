@@ -38,7 +38,8 @@ func _run() -> void:
 	await _images(3)      # le panneau de réglage arrondit la lampe
 	process_frame.connect(_regarder)
 	_visibles = _decor_visible()
-	_check(lampe.light_energy < _niveau.lampe_energie and _air().glow_hdr_threshold < _niveau.seuil_eclat, "l'intro garde son éclairage à elle")
+	_check(not is_equal_approx(lampe.light_energy, _niveau.lampe_energie) and not is_equal_approx(lampe.spot_attenuation, _niveau.lampe_decroissance)
+			and _air().glow_hdr_threshold < _niveau.seuil_eclat, "l'intro garde son éclairage à elle (lampe %.1f, en jeu %.1f)" % [lampe.light_energy, _niveau.lampe_energie])
 
 	# --- Il dort, bordé ---
 	await _jusqu_a(func() -> bool: return _p._t > 10.0)
@@ -211,7 +212,7 @@ func _decor_visible() -> int:
 func _rendue(quand: String, couverture: MeshInstance3D, lampe: SpotLight3D) -> void:
 	await _images(10)
 	_check(couverture.visible, "%s : la couverture est comme avant" % quand)
-	_check(is_equal_approx(lampe.spot_angle, _niveau.lampe_ouverture) and is_equal_approx(lampe.light_energy, _niveau.lampe_energie) and is_equal_approx(_air().glow_hdr_threshold, _niveau.seuil_eclat),
+	_check(is_equal_approx(lampe.spot_angle, _niveau.lampe_ouverture) and is_equal_approx(lampe.light_energy, _niveau.lampe_energie) and is_equal_approx(lampe.spot_attenuation, _niveau.lampe_decroissance) and is_equal_approx(_air().glow_hdr_threshold, _niveau.seuil_eclat),
 			"%s : la lampe garde la porte (réglage du jeu)" % quand)
 	_check(_ombre.visible and _ombre.is_physics_processing() and not _ombre.is_in_action() and not _ombre.is_dead, "%s : on mène l'ombre" % quand)
 	_check(_decor_visible() == _visibles, "%s : livres, jouets et cadres sont là (%d sur %d)" % [quand, _decor_visible(), _visibles])

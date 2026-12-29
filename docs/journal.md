@@ -1917,3 +1917,22 @@ Capture : `docs/screens/2026-12-29_chambre_rideaux_avant_apres.jpg`.
 **Ce que l'IA avait mal fait.**
 - La veille, elle avait annoncé le raccourci fermé, après cinq chemins choisis à la main. Celui qui passait n'était pas dans la liste. La gruge, elle, cherche sur toute la pièce.
 - Le premier essai du singe signalait un livre tombé sur l'ombre. C'était le robot : il renversait la pile à distance, alors qu'en vrai on est sur le bureau.
+
+## 29/12 : la chambre, après le deuxième passage de l'agent joueur
+
+**La demande.** Relancer l'agent joueur sur la chambre, sans rien lui dire de plus qu'à un vrai joueur, puis corriger ce qui l'a bloqué.
+
+**Ce qu'il a fait.** En 75 actions il n'est pas sorti, et il est mort six fois, dont cinq entre le cube, la poubelle et le bureau. Il a compris la lumière dès l'intro et les deux pensées de l'ombre. Mais il devait refaire toute la traversée après chaque mort. Et au pied des tiroirs, où il ne fait pas assez noir pour se redresser, il a cru qu'il manquait de place.
+
+**Les corrections.**
+1. Une fois qu'on a trouvé le noir sous le bureau, on y revient quand on meurt.
+2. À l'essai : quand il ne fait pas assez noir, l'ombre se hisse, retombe, s'allonge vers le noir le plus proche et le regarde. Aucun texte.
+3. Le cube et la poubelle sont plus près du bureau, et la lampe est un peu plus douce. La porte reste fermée : il faudrait 1,6 fois l'encre qu'on a.
+
+Moufles, réglé très maladroit, meurt 10 fois en 14 parties au lieu de 22.
+
+Capture : `docs/screens/2026-12-29_chambre_retour_et_noir_avant_apres.jpg`.
+
+**Ce que l'IA avait mal fait.**
+- Le matin, elle annonçait « 0,3 d'encre » pour aller au bureau et « Moufles ne meurt jamais ». C'était le détour le plus sûr, que personne ne prend. En allant d'objet en objet, comme l'agent, le dernier passage prenait bien plus.
+- Elle a ensuite accusé la lampe renforcée la veille. En mesurant l'ancienne chambre, le passage était déjà aussi dur avant.
