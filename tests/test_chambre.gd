@@ -94,6 +94,35 @@ func _run() -> void:
 		var fait := await _pousse(cas[0], cas[1])
 		_check(fait < 0.12, "un vrai meuble l'arrête, de %s vers %s (%.2f m)" % [cas[0], cas[1], fait])
 
+	# --- Les tiroirs font un escalier : on le voit, et on le monte ---
+	var capteur := _o.get_node("LightSensor") as LightSensor
+	var bord := 9.0
+	for i in 3:
+		var facade := _n.find_child("SET_Bureau_Tiroir_%d_Facade" % (i + 1), true, false) as MeshInstance3D
+		var b: AABB = facade.global_transform * facade.get_aabb()
+		var forme := (_n.find_child("SET_Bureau_Tiroir_%d_Marche" % (i + 1), true, false) as Node3D).get_child(0) as CollisionShape3D
+		_check(bord - b.end.z > 0.08 and absf(forme.global_position.z + (forme.shape as BoxShape3D).size.z * 0.5 - b.end.z) < 0.01,
+				"tiroir %d : une marche de 9 cm, et l'on se pose où on la voit (z %.2f)" % [i + 1, b.end.z])
+		_check(capteur.measure_at(Vector3(4.7, b.end.y + 0.02, b.end.z - 0.03)) < _o.seuil_brulure, "tiroir %d : on ne brûle pas dessus" % (i + 1))
+		bord = b.end.z
+	_o.respawn()
+	_o.global_position = Vector3(4.3, 0.02, -3.62)
+	await _images(20)
+	_o.set_form(ShadowController.Form.HUMAN)
+	_o.global_position = Vector3(4.62, 0.02, -3.03)
+	await _images(20)
+	_touche(&"move_forward", true)
+	for i in 4:
+		_touche(&"jump", true)
+		await _images(3)
+		_touche(&"jump", false)
+		await _images(42)
+	_lacher()
+	_check(_o.global_position.y > 0.7 and _o.form == ShadowController.Form.HUMAN and _o.ink > 0.95,
+			"en sautant de tiroir en tiroir, on arrive sur le bureau (%s, encre %.2f)" % [_o.global_position.snapped(Vector3.ONE * 0.01), _o.ink])
+	for x: float in [4.4, 4.5, 4.6, 4.7]:
+		_check(capteur.measure_at(Vector3(x, 0.01, -3.0)) < _o.seuil_brulure, "devant celui du bas, 14 cm d'ombre pour passer (x %.1f)" % x)
+
 	# --- Elle cherche le noir (à l'essai) ---
 	var cherche := _n.get_node_or_null("ChercheLeNoir") as ChercheLeNoir
 	_check((cherche != null) == _n.elle_cherche_le_noir, "elle cherche le noir : %s" % ("oui" if cherche else "non"))

@@ -42,6 +42,9 @@ const ENTREE_SUITE := &"Entree_Chambre"   # à l'étage du hall
 ## en visant à 4 cm près (avant : la moitié, et les trois quarts).
 @export var cube_decale := Vector3(0.18, 0.0, 0.0)
 @export var corbeille_decale := Vector3(0.07, 0.0, 0.0)
+## Le coffre à jouets, et l'ours assis contre lui, avancés vers la caméra (m) : son
+## couvercle cachait la marche du bas des tiroirs.
+@export var coffre_decale := Vector3(0.0, 0.0, 0.25)
 ## Les rideaux s'arrêtent là (m). Plus bas, ils font de l'ombre au pied du mur, et l'on va
 ## d'abri en abri jusqu'à la porte (à 0,4 m, on passait encore, avec 7 % d'encre).
 @export var bas_rideaux := 0.6
@@ -52,6 +55,10 @@ const ENTREE_SUITE := &"Entree_Chambre"   # à l'étage du hall
 ## À l'essai : si l'on veut se redresser là où il ne fait pas assez noir, elle essaie,
 ## retombe, et regarde vers le noir le plus proche (ChercheLeNoir).
 @export var elle_cherche_le_noir := true
+
+## Le dessin des livres : combien de secondes après celui de la porte. On laisse trouver
+## seul, par le chemin d'ombres, les tiroirs en escalier et la pile qui vacille.
+@export var attente_idee := 180.0
 
 @export_group("Pile de livres")
 ## Rayon de la zone d'interaction de la pile (Interactable, touche E).
@@ -188,7 +195,8 @@ func _ready() -> void:
 	_spot = _decor.find_child("LUM_Lampe", true, false) as SpotLight3D
 	_pose_lampe = _lampe.global_transform
 	_raccourcir_rideaux()
-	_rapprocher_les_ilots()
+	_placer_les_meubles()
+	_ouvrir_les_tiroirs()
 	_poser_le_fil()
 	# À elle seule : l'intro garde le sien, même si on recommence.
 	_env = _env.duplicate()
@@ -204,7 +212,7 @@ func _ready() -> void:
 	_preparer_ambiance()
 	_eclairer_les_tiroirs()
 	_pensee_porte = PenseeAVenir.creer(_shadow, &"porte_lampe", &"livres", func(): return not _pile_renversee)
-	_pensee_porte.delai = 60.0
+	_pensee_porte.delai = attente_idee
 	add_child(_pensee_porte)
 	if elle_cherche_le_noir:
 		add_child(ChercheLeNoir.creer(_shadow))
@@ -254,11 +262,47 @@ func _raccourcir_rideaux() -> void:
 		r.global_transform = Transform3D(Basis.from_scale(Vector3(1.0, k, 1.0)), Vector3.UP * b.end.y * (1.0 - k)) * r.global_transform
 
 
-func _rapprocher_les_ilots() -> void:
-	for ilot: Array in [["SET_Ilot_CubeGeant", cube_decale], ["SET_Ilot_Corbeille", corbeille_decale]]:
-		var objet := _decor.find_child(ilot[0], true, false) as Node3D
+func _placer_les_meubles() -> void:
+	for meuble: Array in [["SET_Ilot_CubeGeant", cube_decale], ["SET_Ilot_Corbeille", corbeille_decale],
+			["SET_Coffre", coffre_decale], ["SET_Jouet_Ours", coffre_decale]]:
+		var objet := _decor.find_child(meuble[0], true, false) as Node3D
 		if objet:
-			objet.global_position += ilot[1]
+			objet.global_position += meuble[1]
+
+
+## L'escalier vers le bureau : les trois tiroirs, de bas en haut, ouverts de tant (m). Dans
+## le modèle, 17, 10 et 4 cm : de la caméra, ils passaient pour fermés (l'agent joueur,
+## 29/12). Du linge clair dedans, pour que le dessus de chacun se voie comme une marche.
+## Pas plus : à gauche, l'ombre du bureau s'arrête 41 cm devant le caisson, et il faut
+## garder de quoi passer debout devant celui du bas.
+const TIROIRS_OUVERTS: Array[float] = [0.26, 0.17, 0.08]
+const FOND_TIROIRS := -3.4
+const LINGE := preload("res://assets/levels/chambre/linge_tiroirs.glb")
+
+
+func _ouvrir_les_tiroirs() -> void:
+	for i in 3:
+		var nom := "SET_Bureau_Tiroir_%d_" % (i + 1)
+		var facade := _decor.find_child(nom + "Facade", true, false) as MeshInstance3D
+		if facade == null:
+			return
+		var ouvert := (facade.global_transform * facade.get_aabb()).end.z - FOND_TIROIRS
+		var k := TIROIRS_OUVERTS[i] / ouvert
+		for bout: String in ["CoteG", "CoteD", "Fond"]:
+			var o := _decor.find_child(nom + bout, true, false) as Node3D
+			o.global_transform = Transform3D(Basis.from_scale(Vector3(1.0, 1.0, k)), Vector3.BACK * FOND_TIROIRS * (1.0 - k)) * o.global_transform
+		facade.global_position.z += TIROIRS_OUVERTS[i] - ouvert
+		var bouton := _decor.find_child("SET_Bureau_Bouton_Tiroir_%d" % (i + 1), true, false) as Node3D
+		if bouton and not facade.is_ancestor_of(bouton):
+			bouton.global_position.z += TIROIRS_OUVERTS[i] - ouvert
+		# Le bloc plein où elle se pose (chambre_post_import.gd).
+		var marche := _decor.find_child(nom + "Marche", true, false) as Node3D
+		var forme := marche.get_child(0) as CollisionShape3D
+		var boite := (forme.shape as BoxShape3D).duplicate() as BoxShape3D
+		boite.size.z = TIROIRS_OUVERTS[i]
+		forme.shape = boite
+		marche.global_position.z = FOND_TIROIRS + TIROIRS_OUVERTS[i] * 0.5
+	_decor.add_child(LINGE.instantiate())
 
 
 ## Le fil et la prise du modèle, sous le bureau, donnaient envie de la débrancher.

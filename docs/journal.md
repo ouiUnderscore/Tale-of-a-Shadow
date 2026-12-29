@@ -1953,3 +1953,15 @@ Capture : `docs/screens/2026-12-29_chambre_retour_et_noir_avant_apres.jpg`.
 **Ce que l'IA avait mal fait.**
 - L'ombre qui cherche le noir ne l'a pas aidé, mais l'essai ne prouve rien : l'outil lui montrait l'image moins d'une seconde après la touche, avant la fin du geste.
 - Dans l'ancien salon, un test disait que la lumière barrait le passage vers la cuisine le long du mur. En fait la flaque restait coincée sur un pied du meuble de la télé. Dès qu'elle a su le contourner, elle est passée. La pièce n'est plus dans le jeu.
+
+## 29/12 : les tiroirs de la chambre deviennent un escalier
+
+**La demande.** Qu'on puisse trouver la solution sans le dessin : les ombres font un chemin, les tiroirs un escalier.
+
+**Ce que montrait l'agent joueur.** Il comprend dès l'intro qu'il faut sortir par la porte, et suit le chemin d'ombres. Mais il décrit les tiroirs comme fermés : ils n'étaient ouverts que de 17, 10 et 4 cm, et le couvercle du coffre à jouets cachait celui du bas.
+
+**Ce qui change.** Les tiroirs s'ouvrent de 26, 17 et 8 cm, avec du linge clair plié et deux chaussettes qui pendent. Le coffre est avancé de 25 cm. Le dessin des livres ne vient plus qu'au bout de trois minutes.
+
+Capture : `docs/screens/2026-12-29_chambre_tiroirs_avant_apres.jpg`.
+
+**Ce que l'IA avait mal fait.** Elle avait dit que la lampe empêchait d'ouvrir davantage, d'après un calcul fait de tête. En mesurant, le devant des tiroirs est à l'ombre. Elle les a alors ouverts de 30, 20 et 10 cm, un peu trop : il ne restait que 11 cm d'ombre pour passer devant, et c'est le robot qui filme la démo qui l'a montré.

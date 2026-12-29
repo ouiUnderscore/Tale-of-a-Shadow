@@ -144,7 +144,7 @@ func _chambre() -> void:
 	await se_transformer(ShadowController.Form.HUMAN)
 	var pile := niveau.find_child("InteractionPile", true, false) as Node3D
 	# Les tiroirs ouverts en escalier (0,22 puis 0,45), puis le plateau (0,75).
-	await aller(Vector3(4.62, 0.0, -3.08), 0.04)
+	await aller(Vector3(4.62, 0.0, -3.07), 0.04)
 	await grimper(Vector3(0.0, 0.0, -1.0), 0.7)
 	_carte(zone, true)
 	await aller(Vector3(4.40, 0.76, -3.66), 0.05)
