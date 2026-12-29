@@ -786,6 +786,11 @@ func is_in_action() -> bool:
 	return _action_restante > 0.0
 
 
+## Vrai pendant une scène jouée (`bloquer_commandes`), pas pendant un simple geste.
+func en_scene() -> bool:
+	return _en_scene and _action_restante > 0.0
+
+
 ## Retour au début de la pièce (GDD : la mort coûte peu).
 func respawn() -> void:
 	reformer()

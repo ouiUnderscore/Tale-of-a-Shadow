@@ -86,6 +86,15 @@ func _charger(nom: String) -> void:
 func _un_essai(nom: String) -> void:
 	_recit.clear()
 	_tout_lacher()
+	# Une scène de l'essai d'avant (le frigo) se joue encore : elle va au bout.
+	var attendu := 0
+	while ombre.is_in_action() and attendu < 3000:
+		attendu += 1
+		await _images(1)
+	if attendu == 3000:
+		_recit.append("fin d'essai")
+		_casse("commandes perdues", "")
+		_recit.clear()
 	if nom == "chambre" and (niveau._fini or niveau._pile_renversee and alea.randf() < 0.3):
 		if niveau._pile_renversee and not niveau._lampe_tombee:
 			_recit.append("fin d'essai")

@@ -143,6 +143,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _debug_lumiere:
 			_debug_lumiere.panneau_visible = _debug_light
 	elif event.is_action_pressed(&"reset_room"):
+		if _shadow.en_scene():
+			return             # la caméra est partie, l'ombre aussi : la scène finit d'abord
 		_shadow.release()
 		Piece.remettre_les_objets(get_tree())
 		_recommencer()

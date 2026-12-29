@@ -119,6 +119,18 @@ func _run() -> void:
 	_check(not _shadow.is_dead and is_equal_approx(_shadow.ink, 1.0), "R : l'ombre revient, taille normale")
 	_check(_shadow.global_position.distance_to(SPAWN_DARK) < 0.3, "R : retour au début de la pièce")
 
+	# Pendant une scène jouée, R attend : sinon l'ombre partait et la caméra restait.
+	var la := SPAWN_DARK + Vector3(1.0, 0, 0)
+	await _place(la, 5)
+	_shadow.bloquer_commandes(30.0)
+	Input.parse_input_event(ev)
+	await _frames(5)
+	_check(_shadow.is_in_action() and _shadow.global_position.distance_to(la) < 0.2, "R pendant une scène : elle va jusqu'au bout")
+	_shadow.debloquer_commandes()
+	Input.parse_input_event(ev)
+	await _frames(5)
+	_check(_shadow.global_position.distance_to(SPAWN_DARK) < 0.3, "la scène finie, R marche de nouveau")
+
 	# La constante de durée est réglable.
 	_shadow.light_death_time = 2.0
 	await _place(LIT, 72)
