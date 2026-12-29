@@ -66,6 +66,7 @@ func _ready() -> void:
 	_dessus = aabb.end.y
 	_materiau = ShaderMaterial.new()
 	_materiau.shader = preload("res://shaders/tapis_souple.gdshader")
+	_materiau.set_shader_parameter(&"rayon_tapis", _rayon)
 	var origine := tapis.get_active_material(0) as BaseMaterial3D
 	if origine:
 		_materiau.set_shader_parameter(&"albedo", origine.albedo_color)

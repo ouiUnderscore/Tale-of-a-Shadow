@@ -39,6 +39,15 @@ uniform vec3 teinte_d = vec3(0.75, 0.84, 1.1);
 uniform vec3 teinte_e = vec3(1.25, 1.18, 1.1);
 uniform vec3 teinte_f = vec3(0.72, 0.62, 0.7);
 
+// Les couleurs du tapis (multiplient le tissu) : un champ vert, deux bandes claires près
+// du bord. Sous la lampe, le tissu gris prenait la couleur du plancher : on ne voyait pas
+// de tapis, donc pas qu'on passe dessous. Ni sombre (on le prendrait pour de l'ombre), ni
+// rouge (sa brûlure).
+uniform vec3 couleur_champ = vec3(0.42, 1.15, 0.85);
+uniform vec3 couleur_bandes = vec3(2.6, 2.7, 2.3);
+// Rayon du tapis, en mètres (donné par TapisSouple) ; les bandes se comptent depuis le bord.
+uniform float rayon_tapis = 1.05;
+
 // Elle est là-dessous : son noir traverse le tissu, ses deux yeux plissés de
 // contentement luisent du côté de la caméra. Elle est à l'abri, et ça se voit ;
 // deux yeux pâles sur un tapis clair se lisaient comme une ombre qui se dissout.
@@ -130,6 +139,9 @@ void fragment() {
 	float teinte_relief = (1.0 + relief_peint * v_crete * (1.0 - yeux)) * (1.0 - 1.1 * relief_peint * v_pli);
 	float creux = mix(0.6, 1.0, h);
 	ALBEDO = albedo * texture(albedo_tex, v_uv).rgb * c * creux * teinte_relief;
+	float du_bord = rayon_tapis - r;
+	float bande_claire = max(step(0.037, du_bord) * step(du_bord, 0.105), step(0.206, du_bord) * step(du_bord, 0.24));
+	ALBEDO *= mix(couleur_champ, couleur_bandes, bande_claire);
 	// Rugosité glTF : canal vert.
 	ROUGHNESS = roughness * texture(roughness_tex, v_uv).g;
 	METALLIC = 0.0;
