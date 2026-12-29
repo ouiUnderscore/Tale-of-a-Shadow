@@ -98,6 +98,15 @@ static func lieu_enregistre() -> String:
 	return "%s#%s" % [cfg.get_value(SECTION, "piece", ""), cfg.get_value(SECTION, "entree", "")]
 
 
+## Vrai si la partie enregistrée, sans la charger, a cette note ou ce pouvoir.
+static func enregistre(cle: String, capacite: StringName) -> bool:
+	var cfg := ConfigFile.new()
+	if cfg.load(chemin) != OK:
+		return false
+	return (cfg.get_value(SECTION, "etat", {}) as Dictionary).get(cle, false) \
+			or capacite in _noms(cfg.get_value(SECTION, "capacites", []))
+
+
 static func sauvegarder() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value(SECTION, "morceaux", Array(morceaux))

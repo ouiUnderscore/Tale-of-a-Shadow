@@ -122,7 +122,8 @@ func _update_prompt() -> void:
 	var alive := shadow != null and not shadow.is_dead
 	var a := _place(_prompt, shadow.focus_activate if alive else null, &"interact", Rect2())
 	var occupied := Rect2(_prompt.position, _prompt.size) if a else Rect2()
-	_place(_move_prompt, shadow.focus_move if alive else null, &"grab", occupied)
+	if _place(_move_prompt, shadow.focus_move if alive else null, &"grab", occupied):
+		ControlsConfig.apprendre(&"grab")
 
 
 ## Place une touche au-dessus de son élément ; renvoie vrai si elle est affichée.

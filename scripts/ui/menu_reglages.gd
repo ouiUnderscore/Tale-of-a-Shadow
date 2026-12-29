@@ -23,6 +23,7 @@ var _rendu: HSlider
 var _rendu_texte: Label
 var _plein_ecran: CheckBox
 var _touches := {}                  # action → Button
+var _noms_touches := {}             # action → Label
 var _attendue: StringName = &""
 
 
@@ -76,6 +77,8 @@ func attend_une_touche() -> bool:
 
 ## Change la touche d'une action : la prochaine touche pressée la remplace.
 func demander_touche(action: StringName) -> void:
+	if not ControlsConfig.apprise(action):
+		return
 	annuler()
 	_attendue = action
 	(_touches[action] as Button).text = "…"
@@ -115,6 +118,8 @@ func _prendre(touche: Key) -> void:
 
 
 func _nom(action: StringName) -> String:
+	if not ControlsConfig.apprise(action):
+		return ControlsConfig.PAS_ENCORE
 	for ligne in ControlsConfig.ACTIONS:
 		if ligne[0] == action:
 			return ligne[1]
@@ -256,6 +261,7 @@ func _onglet_touches() -> Control:
 		var l := StyleMenu.texte(ligne[1], 24)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grille.add_child(l)
+		_noms_touches[action] = l
 		var b := Button.new()
 		b.name = String(action)
 		b.custom_minimum_size = Vector2(170, 42)
@@ -312,4 +318,12 @@ func _rafraichir() -> void:
 	_rendu_texte.text = "%d %%" % roundi(GraphicsConfig.rendu * 100.0)
 	_plein_ecran.set_pressed_no_signal(GraphicsConfig.plein_ecran)
 	for action: StringName in _touches:
-		(_touches[action] as Button).text = ControlsConfig.label_for_action(action)
+		# Pas encore apprise : ni son nom ni sa touche, et on ne s'y arrête pas.
+		var b := _touches[action] as Button
+		var sue := ControlsConfig.apprise(action)
+		b.text = ControlsConfig.label_for_action(action) if sue else "?"
+		b.disabled = not sue
+		b.focus_mode = Control.FOCUS_ALL if sue else Control.FOCUS_NONE
+		var l := _noms_touches[action] as Label
+		l.text = _nom(action)
+		l.modulate.a = 1.0 if sue else 0.45

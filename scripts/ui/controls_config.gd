@@ -26,8 +26,29 @@ const ACTIONS: Array[Array] = [
 	[&"reset_room", "Recommencer la pièce"],
 ]
 
+## Ce qu'elle apprend en route : les réglages n'en disent rien avant que le jeu ait montré
+## la touche. Lus dans la chambre, où ils ne servent pas, on perdait son temps à les
+## essayer, et la surprise de la cuisine avec (agent joueur, 29/12).
+const APPRISES_EN_ROUTE: Array[StringName] = [&"grab", &"etirer"]
+const PAS_ENCORE := "???"
+
 ## Touches réservées : on ne peut pas les affecter à une action.
 const RESERVED: Array[Key] = [KEY_ESCAPE, KEY_F1, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8]
+
+
+## Vrai si le joueur connaît déjà cette action dans sa partie (celle en cours, ou celle
+## qu'il peut reprendre depuis le menu du début).
+static func apprise(action: StringName) -> bool:
+	if not action in APPRISES_EN_ROUTE or Monde.a(action):
+		return true
+	return Monde.lire("touche/" + action, false) or Monde.enregistre("touche/" + action, action)
+
+
+## Le jeu vient de montrer cette touche. Noté dans la partie sans l'enregistrer tout de
+## suite : au pire, le jeu la remontrera.
+static func apprendre(action: StringName) -> void:
+	if action in APPRISES_EN_ROUTE and not Monde.lire("touche/" + action, false):
+		Monde.etat["touche/" + action] = true
 
 
 ## Touche principale (code physique) d'une action, ou KEY_NONE.

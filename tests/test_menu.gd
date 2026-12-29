@@ -14,6 +14,8 @@ func _run() -> void:
 	var backup := FileAccess.get_file_as_bytes(ControlsConfig.SAVE_PATH) if FileAccess.file_exists(ControlsConfig.SAVE_PATH) else PackedByteArray()
 	# Repartir des touches par défaut (sans toucher au fichier du joueur).
 	ControlsConfig.reset_defaults()
+	Monde.chemin = "user://test_menu.cfg"
+	Monde.reinitialiser()
 	var room: Node3D = load("res://scenes/levels/test_room.tscn").instantiate()
 	root.add_child(room)
 	await _frames(10)
@@ -57,6 +59,29 @@ func _run() -> void:
 	SonsConfig.sauver()
 	_check(not AudioServer.is_bus_mute(musique) and is_equal_approx(AudioServer.get_bus_volume_db(musique), prevu), "le volume d'avant est revenu")
 	menu.open_options(MenuReglages.TOUCHES)
+
+	# Ce qu'elle n'a pas encore appris ne se lit pas dans les réglages.
+	var ligne := func(action: String) -> Array:
+		var b := menu.get_node("Root").find_child(action, true, false) as Button
+		var nom := b.get_parent().get_child(b.get_index() - 1) as Label
+		return [nom.text, b.text, b.disabled]
+	_check(ligne.call("grab") == ["???", "?", true] and ligne.call("etirer") == ["???", "?", true], "A et C : « ??? » tant que le jeu ne les a pas montrées")
+	_check(not ligne.call("jump")[2] and ligne.call("interact")[0] == "Activer / désactiver", "les autres touches se lisent")
+	menu.begin_rebind(&"grab")
+	_check(not menu.is_waiting_for_key(), "on ne change pas une touche qu'on ne connaît pas")
+	ControlsConfig.apprendre(&"grab")
+	menu.open_options(MenuReglages.TOUCHES)
+	_check(ligne.call("grab") == ["Déplacer un objet (humanoïde)", "Q", false] and ligne.call("etirer")[2], "A montrée une fois : elle se lit, C toujours pas")
+	Monde.recuperer(&"essai", &"etirer")
+	menu.open_options(MenuReglages.TOUCHES)
+	_check(not ligne.call("etirer")[2] and ControlsConfig.label_for_action(&"etirer") == ligne.call("etirer")[1], "le morceau retrouvé : C se lit")
+	Monde.morceaux.clear()
+	Monde.capacites.clear()
+	Monde.etat = {}
+	_check(ControlsConfig.apprise(&"grab") and ControlsConfig.apprise(&"etirer"), "au menu du début, la partie à reprendre suffit")
+	Monde.reinitialiser()
+	_check(not ControlsConfig.apprise(&"grab") and not ControlsConfig.apprise(&"etirer"), "nouvelle partie : tout est à réapprendre")
+	ControlsConfig.apprendre(&"grab")
 
 	# Réaffecter « Sauter » sur J.
 	menu.begin_rebind(&"jump")
