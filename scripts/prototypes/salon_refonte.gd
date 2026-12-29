@@ -431,7 +431,8 @@ func _couper_les_murs() -> void:
 	noir.albedo_color = Color(0.012, 0.011, 0.014)
 	for mur: MeshInstance3D in $DecorCave.find_children("SET_Mur_*", "MeshInstance3D", true, false):
 		var b := mur.global_transform * mur.get_aabb()
-		if b.end.y < -0.05 or minf(b.size.x, b.size.z) > 0.6:
+		# Le mur de l'escalier s'arrête 5 cm plus bas : sa tranche brillait, en pointillé.
+		if b.end.y < -0.2 or minf(b.size.x, b.size.z) > 0.6 or "Fantome" in mur.name:
 			continue
 		var m := MeshInstance3D.new()
 		m.name = "Tranche_%s" % mur.name
