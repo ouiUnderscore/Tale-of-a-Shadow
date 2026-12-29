@@ -2025,3 +2025,9 @@ Capture : `docs/screens/2026-12-29_chambre_sous_le_tapis_avant_apres.jpg`.
 **Ce que l'IA avait mal fait.** Elle avait mis dans la liste deux allègements du code (le capteur de lumière, les réglages renvoyés à la carte) sans les avoir mesurés. Ils auraient gagné un dixième de milliseconde : retirés, remplacés par les ombres de la chambre.
 
 **Les ombres de la chambre : non.** Tous les meubles réunis en un seul meuble d'ombre invisible, 66 objets redessinés au lieu de 596, même image. Sur la vraie carte : 0,1 ms de gagné sur 22. Abandonné avant d'entrer dans le jeu. Ce qui coûte (6 ms), c'est d'adoucir le bord des ombres, pas de redessiner les meubles.
+
+**La limite d'images : gardée.** Un choix 30, 60 ou Libre dans les réglages d'image, à 60 au départ. À 30, le PC chauffe moins. Vérifié dans le jeu : 30 et 60 images par seconde, pile.
+
+Capture : `docs/screens/2026-12-29_reglages_images_par_seconde.jpg`.
+
+**Ce que l'IA avait mal fait.** Sa photo des réglages a écrasé les réglages d'image du joueur, et sa vérification complète a écrasé la partie enregistrée. Ses outils ont maintenant leur propre dossier de sauvegarde.

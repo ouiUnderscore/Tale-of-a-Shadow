@@ -21,6 +21,7 @@ var _auto: Button
 var _qualites: Array[Button] = []
 var _rendu: HSlider
 var _rendu_texte: Label
+var _limites: Array[Button] = []
 var _plein_ecran: CheckBox
 var _touches := {}                  # action → Button
 var _noms_touches := {}             # action → Label
@@ -135,6 +136,7 @@ func _par_defaut() -> void:
 			SonsConfig.sauver()
 		IMAGE:
 			GraphicsConfig.choisir_auto()
+			GraphicsConfig.limite = 60
 			_image_changee()
 		TOUCHES:
 			ControlsConfig.reset_defaults()
@@ -210,6 +212,20 @@ func _onglet_image() -> Control:
 	grille.add_child(_rendu)
 	_rendu_texte = _pourcent()
 	grille.add_child(_rendu_texte)
+
+	grille.add_child(StyleMenu.texte("Images/seconde", 26))
+	var vitesses := HBoxContainer.new()
+	vitesses.name = "Images"
+	vitesses.add_theme_constant_override(&"separation", 12)
+	var ensemble := ButtonGroup.new()
+	for n in GraphicsConfig.LIMITES:
+		var b := _choix("Libre" if n == 0 else str(n), ensemble, func(): GraphicsConfig.limite = n)
+		b.pressed.connect(func(): _bas.text = {30: "Le PC chauffe moins et fait moins de bruit.",
+				60: "Plus fluide, si ton PC suit.", 0: "Autant d'images que ton écran peut en montrer."}[n])
+		_limites.append(b)
+		vitesses.add_child(b)
+	grille.add_child(vitesses)
+	grille.add_child(Control.new())
 
 	grille.add_child(StyleMenu.texte("Plein écran", 26))
 	_plein_ecran = CheckBox.new()
@@ -316,6 +332,8 @@ func _rafraichir() -> void:
 		_qualites[i].set_pressed_no_signal(not GraphicsConfig.auto and i == GraphicsConfig.qualite)
 	_rendu.set_value_no_signal(GraphicsConfig.rendu)
 	_rendu_texte.text = "%d %%" % roundi(GraphicsConfig.rendu * 100.0)
+	for i in _limites.size():
+		_limites[i].set_pressed_no_signal(GraphicsConfig.LIMITES[i] == GraphicsConfig.limite)
 	_plein_ecran.set_pressed_no_signal(GraphicsConfig.plein_ecran)
 	for action: StringName in _touches:
 		# Pas encore apprise : ni son nom ni sa touche, et on ne s'y arrête pas.

@@ -97,6 +97,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Engine.max_fps = _images_max
+	GraphicsConfig.limiter()      # au lancement, les réglages arrivent pendant cet écran
 
 
 ## Rien ne répond pendant ce temps : ni le menu de pause, ni « recommencer ». Dans

@@ -52,6 +52,10 @@ static var qualite: Qualite = Qualite.HAUT
 ## Résolution de rendu choisie (le préréglage la règle, le curseur l'ajuste).
 static var rendu: float = 0.75
 static var plein_ecran := false
+## Images par seconde au plus (0 : autant que l'écran en montre). La synchronisation avec
+## l'écran reste toujours là : l'image ne se déchire pas. À 30, le PC chauffe moins.
+const LIMITES: Array[int] = [30, 60, 0]
+static var limite := 60
 ## Le jeu choisit lui-même la qualité, selon le PC.
 static var auto := false
 ## Où les choix sont gardés (les tests en changent).
@@ -134,12 +138,25 @@ static func appliquer(arbre: SceneTree, scene: Node = null) -> void:
 	if scene:
 		for n in scene.find_children("*", "WorldEnvironment", true, false):
 			_appliquer_environnement((n as WorldEnvironment).environment, p)
+	limiter()
 	if DisplayServer.get_name() != "headless":
 		var mode := DisplayServer.window_get_mode()
 		var plein := mode == DisplayServer.WINDOW_MODE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
 		if plein != plein_ecran:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if plein_ecran
 					else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+## Applique la limite d'images. Un test, un film ou une capture va à sa propre vitesse.
+static func limiter() -> void:
+	if not est_un_outil():
+		Engine.max_fps = images_max(limite, DisplayServer.screen_get_refresh_rate())
+
+
+## Ce qu'on demande au moteur. Un écran qui ne va pas plus vite que la limite suffit à
+## retenir le jeu : deux freins à la fois donneraient des à-coups.
+static func images_max(voulue: int, ecran: float) -> int:
+	return 0 if ecran > 0.0 and voulue >= floori(ecran) else voulue
 
 
 ## L'environnement de la pièce garde ses réglages d'origine (méta) : passer
@@ -163,6 +180,7 @@ static func sauver() -> void:
 	cfg.set_value(SECTION, "qualite", int(qualite))
 	cfg.set_value(SECTION, "rendu", rendu)
 	cfg.set_value(SECTION, "plein_ecran", plein_ecran)
+	cfg.set_value(SECTION, "images", limite)
 	cfg.save(chemin)
 
 
@@ -180,6 +198,9 @@ static func lire() -> void:
 		choisir_auto()
 		return
 	plein_ecran = bool(cfg.get_value(SECTION, "plein_ecran", false))
+	limite = int(cfg.get_value(SECTION, "images", 60))
+	if limite not in LIMITES:
+		limite = 60
 	auto = bool(cfg.get_value(SECTION, "auto", false))
 	if auto and cfg.get_value(SECTION, "carte", "") != RenderingServer.get_video_adapter_name():
 		choisir_auto()             # une autre carte : on repart d'elle

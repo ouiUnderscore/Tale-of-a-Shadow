@@ -97,6 +97,20 @@ func _run() -> void:
 	(panneau.find_child("Rendu", true, false) as HSlider).value = 0.9
 	_check(not GraphicsConfig.auto and is_equal_approx(GraphicsConfig.rendu, 0.9), "la finesse réglée à la main aussi est gardée")
 
+	# --- La limite d'images ---
+	_check(GraphicsConfig.limite == 60 and (panneau.find_child("60", true, false) as Button).button_pressed, "60 images par seconde au départ")
+	(panneau.find_child("30", true, false) as Button).pressed.emit()
+	_check(GraphicsConfig.limite == 30 and aide.text.begins_with("Le PC chauffe moins"), "30 : %s" % aide.text)
+	GraphicsConfig.limite = 0
+	GraphicsConfig.lire()
+	_check(GraphicsConfig.limite == 30, "et c'est gardé")
+	_check(not GraphicsConfig.auto and is_equal_approx(GraphicsConfig.rendu, 0.9), "sans toucher au reste")
+	panneau.find_child("Defaults", true, false).emit_signal(&"pressed")
+	_check(GraphicsConfig.limite == 60, "« Par défaut » revient à 60")
+	for cas: Array in [[30, 60.0, 30], [60, 59.94, 0], [60, 144.0, 60], [0, 60.0, 0], [60, -1.0, 60]]:
+		_check(GraphicsConfig.images_max(cas[0], cas[1]) == cas[2], "limite %d sur un écran à %s Hz : %d" % cas)
+	_check(Engine.max_fps == 0, "un test ou un film n'est pas freiné")
+
 	panneau.queue_free()
 	await process_frame
 	_oublier()
