@@ -65,6 +65,10 @@ func _run() -> void:
 	_shadow.respawn()
 	await _frames(2)
 
+	# Son halo a la même force à l'écran dans une pièce sombre (œil très ouvert) ou non.
+	_check(absf(ShadowController.force_halo(3.0) * 3.0 - ShadowController.force_halo(1.6) * 1.6) < 0.001
+			and ShadowController.force_halo(7.0) > 0.0, "le halo est aussi doux dans une pièce sombre")
+
 	# Le côté que la lumière touche se rétracte, et elle se serre de l'autre. Les dégâts,
 	# eux, viennent toujours des cinq mêmes points.
 	var capteur: LightSensor = _shadow.get_node("LightSensor")

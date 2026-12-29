@@ -2065,3 +2065,5 @@ Capture : `docs/screens/2026-12-29_reglages_images_par_seconde.jpg`.
 **La tache de lune de la salle de bain : gardée.** Sur le carrelage, la lune faisait un rectangle blanc avec un gros halo. Carrelage et faïence sont plus sombres, l'ambiance de la pièce est réglée à part : on voit les carreaux et le bord de la lumière. La lune est la même. Capture : `docs/screens/2026-12-29_bain_tache_de_lune.jpg` (à gauche, avant).
 
 **Le haut du mur de la cave : gardé.** Une ligne claire en pointillé brillait en haut du mur de l'escalier : c'était sa tranche, éclairée. Le plan supposait un réglage des ombres, et se trompait : ce mur s'arrête 5 cm plus bas que les autres, et le cache noir l'oubliait. Capture : `docs/screens/2026-12-29_cave_haut_du_mur.jpg` (en haut, avant).
+
+**Le halo plus doux : gardé.** Le rond bleu autour de la flaque était très vif dans les pièces sombres et s'effaçait dans les claires. Sa force suit maintenant l'exposition de la pièce : à peu près la même partout. Il est plus pâle dans la cave, à surveiller. Capture : `docs/screens/2026-12-29_ombre_halo_plus_doux.jpg` (en haut, avant : hall, cave, salle de bain, chambre).

@@ -179,6 +179,9 @@ enum Form { FLAT, HUMAN }
 
 ## Diamètre de la tache à l'échelle 1 (modèle shadow_blob.glb).
 const BLOB_DIAMETER := 1.0
+## La force du halo de la flaque, pour l'exposition où il est réglé.
+const HALO := 0.28
+const HALO_EXPOSITION := 1.4
 const FLAT_RADIUS := 0.42
 const HUMAN_RADIUS := 0.28
 
@@ -1398,8 +1401,20 @@ func _update_halo() -> void:
 		mat.set_shader_parameter(&"zone", _zone_glow)
 		mat.set_shader_parameter(&"danger", _agitation)
 		# De près, on n'a plus besoin d'elle comme repère.
-		mat.set_shader_parameter(&"intensite", 0.28 * lerpf(1.0, 0.45, morph) * (1.0 - lerpf(0.5, 1.0, morph) * vue_de_pres()))
+		mat.set_shader_parameter(&"intensite", HALO * force_halo(_exposition_ici()) * lerpf(1.0, 0.45, morph) * (1.0 - lerpf(0.5, 1.0, morph) * vue_de_pres()))
 		mat.set_shader_parameter(&"face_camera", smoothstep(0.0, 1.0, _gather))
+
+
+## Le halo se voit pareil partout : l'œil très ouvert d'une pièce sombre en faisait un
+## anneau éclatant, et celui de la cuisine en pleine lumière l'effaçait.
+static func force_halo(exposition: float) -> float:
+	return clampf(HALO_EXPOSITION / maxf(exposition, 0.01), 0.2, 1.8)
+
+
+func _exposition_ici() -> float:
+	var cam := get_viewport().get_camera_3d()
+	var env := cam.environment if cam and cam.environment else get_world_3d().environment
+	return env.tonemap_exposure if env else 1.0
 
 
 func _track_landing(delta: float, fall_speed: float) -> void:
