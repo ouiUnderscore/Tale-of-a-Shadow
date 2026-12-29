@@ -4,6 +4,7 @@
 #   bash tools/tests/mesure_vitesse.sh maison code     le code seulement (sans fenêtre)
 #   bash tools/tests/mesure_vitesse.sh maison image    l'affichage seulement
 #   bash tools/tests/mesure_vitesse.sh maison image salon cave     ces endroits seulement
+#   bash tools/tests/mesure_vitesse.sh chambre carte   ce que coûte chaque effet (vraie carte)
 # L'affichage passe par la carte logicielle de Windows (CARTE=1) : on y compte ce qui
 # est dessiné, son temps ne vaut rien. CARTE=0 : la vraie carte.
 # Un seul Godot à la fois : refuse de partir si l'éditeur ou un jeu est ouvert.
@@ -23,6 +24,10 @@ mesurer() {
 }
 
 outil="res://tools/tests/mesure_vitesse.gd"
+if [ "$2" = "carte" ]; then
+	mesurer --gpu-index "${CARTE:-0}" --max-fps 60 --position -6000,-6000 --resolution "${TAILLE:-1920x1080}" -s "$outil" -- "$1" carte "${@:3}"
+	exit 0
+fi
 [ "$2" != "image" ] && mesurer --headless -s "$outil" -- "$1" "${@:3}"
 [ "$2" != "code" ] && mesurer --gpu-index "${CARTE:-1}" --disable-vsync --position -6000,-6000 --resolution 640x360 -s "$outil" -- "$1" "${@:3}"
 exit 0

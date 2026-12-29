@@ -8,6 +8,9 @@ extends SceneTree
 ## du capteur de lumière. Avec une fenêtre, il compte ce que la carte doit dessiner et
 ## la mémoire vidéo, en qualité « Haut » comme tous les outils. Le temps de la carte n'a
 ## de sens que sur la vraie carte.
+##
+## Avec `carte`, il cherche où part ce temps : il retire un effet à la fois, en qualité
+## « Moyen », et dit ce que chacun coûte.
 
 const BelleMere := preload("res://tools/tests/belle_mere.gd")
 const CHAMBRE := "res://scenes/levels/chambre.tscn"
@@ -59,6 +62,12 @@ func _run() -> void:
 	ombre.invincible = true
 	var vues: Dictionary = VUES_CHAMBRE if nom == "chambre" else BelleMere.VUES[nom]
 	var seule := OS.get_cmdline_user_args().slice(1)          # un seul endroit, si on le nomme
+	var detail := "carte" in seule
+	seule.erase("carte")
+	if detail:
+		GraphicsConfig._charge = true
+		GraphicsConfig._prendre(GraphicsConfig.Qualite.MOYEN)
+		GraphicsConfig.appliquer(self, niveau)
 	for vue: String in vues:
 		if not seule.is_empty() and vue not in seule:
 			continue
@@ -68,7 +77,9 @@ func _run() -> void:
 		await _images(60)
 		await _attendre()
 		print("MESURE %s, %s" % [nom, vue])
-		if fenetre:
+		if detail:
+			await _detail()
+		elif fenetre:
 			await _affichage()
 		else:
 			await _code()
@@ -167,6 +178,62 @@ func _affichage() -> void:
 	print("      temps de la carte : %.1f ms (%s)" % [
 			RenderingServer.viewport_get_measured_render_time_gpu(vue), RenderingServer.get_video_adapter_name()])
 	root.set_disable_3d(true)
+
+
+## Ce que coûte chaque effet : le temps de la carte avec tout, puis sans lui. Deux tours,
+## pour voir si les chiffres se tiennent.
+func _detail() -> void:
+	var vue := root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vue, true)
+	root.set_disable_3d(false)
+	var env := (niveau.find_children("*", "WorldEnvironment", true, false)[0] as WorldEnvironment).environment
+	var lampes := niveau.find_children("*", "Light3D", true, false).filter(func(l: Light3D) -> bool: return l.is_visible_in_tree())
+	var ombrees := lampes.filter(func(l: Light3D) -> bool: return l.shadow_enabled)
+	var reflets := lampes.filter(func(l: Light3D) -> bool: return not l.is_in_group(LightSensor.LIGHT_GROUP))
+	var regler := func(objets: Array, quoi: StringName, valeur: Variant) -> void:
+		for o: Object in objets:
+			o.set(quoi, valeur)
+	var brume := env.volumetric_fog_enabled
+	var halo := env.glow_enabled
+	var lissage := root.msaa_3d
+	var finesse := root.scaling_3d_scale
+	var effets := {
+		"les ombres portées": func(oui: bool) -> void: regler.call(ombrees, &"shadow_enabled", oui),
+		"la brume": func(oui: bool) -> void: env.volumetric_fog_enabled = brume and oui,
+		"le halo": func(oui: bool) -> void: env.glow_enabled = halo and oui,
+		"le lissage des bords": func(oui: bool) -> void: root.msaa_3d = lissage if oui else Viewport.MSAA_DISABLED,
+		"les reflets d'appoint": func(oui: bool) -> void: regler.call(reflets, &"visible", oui),
+		"un tiers de la finesse": func(oui: bool) -> void: root.scaling_3d_scale = finesse if oui else finesse * 0.667,
+	}
+	print("      %s, %d × %d, finesse %.2f" % [RenderingServer.get_video_adapter_name(), root.size.x, root.size.y, finesse])
+	var lente := RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_CPU
+	await _temps_carte(vue, lente)          # à blanc : les premières images chargent encore
+	for tour in 1 if lente else 2:
+		var touts := PackedFloat64Array()
+		var lignes: Array[String] = []
+		for nom: String in effets:
+			var tout := await _temps_carte(vue, lente)
+			touts.append(tout)
+			effets[nom].call(false)
+			lignes.append("        %5.1f ms  %s" % [tout - await _temps_carte(vue, lente), nom])
+			effets[nom].call(true)
+		touts.sort()
+		print("      tour %d, avec tout : %.1f ms (de %.1f à %.1f), dont" % [tour + 1, touts[touts.size() / 2], touts[0], touts[-1]])
+		for l in lignes:
+			print(l)
+	root.set_disable_3d(true)
+
+
+## Le temps de la carte d'habitude (ms), une fois l'image installée.
+func _temps_carte(vue: RID, lente: bool) -> float:
+	var d := PackedFloat64Array()
+	for i in 4 if lente else 36:
+		await process_frame
+		await RenderingServer.frame_post_draw
+		if i >= (1 if lente else 10):
+			d.append(RenderingServer.viewport_get_measured_render_time_gpu(vue))
+	d.sort()
+	return d[d.size() / 2]
 
 
 func _compte(vue: RID, quoi: RenderingServer.ViewportRenderInfoType, info: RenderingServer.ViewportRenderInfo) -> int:

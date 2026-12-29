@@ -2023,3 +2023,5 @@ Capture : `docs/screens/2026-12-29_chambre_sous_le_tapis_avant_apres.jpg`.
 - La maison garde 246 Mo de textures en mémoire, la chambre 128.
 
 **Ce que l'IA avait mal fait.** Elle avait mis dans la liste deux allègements du code (le capteur de lumière, les réglages renvoyés à la carte) sans les avoir mesurés. Ils auraient gagné un dixième de milliseconde : retirés, remplacés par les ombres de la chambre.
+
+**Les ombres de la chambre : non.** Tous les meubles réunis en un seul meuble d'ombre invisible, 66 objets redessinés au lieu de 596, même image. Sur la vraie carte : 0,1 ms de gagné sur 22. Abandonné avant d'entrer dans le jeu. Ce qui coûte (6 ms), c'est d'adoucir le bord des ombres, pas de redessiner les meubles.
