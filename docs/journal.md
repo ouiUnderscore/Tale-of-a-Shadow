@@ -2043,3 +2043,5 @@ Capture : `docs/screens/2026-12-29_reglages_images_par_seconde.jpg`.
 **Le morceau qui bat : gardé.** Sur le buffet de la cuisine, le morceau bleu passait pour l'ombre elle-même. Il est plus petit, tout rond, et bat comme un cœur ; quand elle s'approche, sa flaque bat avec lui. Capture : `docs/screens/2026-12-29_cuisine_morceau_qui_bat.jpg`.
 
 **Ses yeux dans l'image : gardés.** Derrière le coffre à jouets de la chambre, l'ombre sortait de l'écran, ou n'y laissait qu'un œil. Ses deux yeux s'arrêtent maintenant au bord de l'image. Capture : `docs/screens/2026-12-29_chambre_yeux_au_bord.jpg`.
+
+**Les dessins de la chambre à jour : gardés.** Ils montraient l'ancienne chambre. Refaits sur celle d'aujourd'hui : les tiroirs en escalier, le cube et la corbeille près du bureau. Capture : `docs/screens/2026-12-29_chambre_dessins_a_jour.jpg` (en haut à gauche, l'ancien).

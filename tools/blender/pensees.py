@@ -73,10 +73,34 @@ def bain():
         ob(n).location.x += 0.01            # collées au mur, elles y clignotent
 
 
+# Ce que le jeu déplace dans la chambre (chambre.gd) : le cube et la corbeille, plus près
+# du bureau, le coffre et son ours (m) ; les tiroirs, de bas en haut, ouverts en escalier (m), et leur fond (y).
+DECALES = {"SET_Ilot_CubeGeant": (0.18, 0, 0), "SET_Ilot_Corbeille": (0.07, 0, 0), "SET_Coffre": (0, -0.25, 0), "SET_Jouet_Ours": (0, -0.25, 0)}
+TIROIRS, FOND_TIROIRS = (0.26, 0.17, 0.08), 3.4
+
+
+def comme_en_jeu():
+    for nom, d in DECALES.items():
+        o = ob(nom)
+        o.matrix_world = Matrix.Translation(d) @ o.matrix_world
+    for i, ouvert in enumerate(TIROIRS):
+        nom = f"SET_Bureau_Tiroir_{i + 1}_"
+        facade = ob(nom + "Facade")
+        avant = FOND_TIROIRS - min((facade.matrix_world @ V(p)).y for p in facade.bound_box)
+        for bout in ("CoteG", "CoteD", "Fond"):
+            o, k = ob(nom + bout), ouvert / avant
+            o.matrix_world = Matrix.Translation((0, FOND_TIROIRS * (1 - k), 0)) @ Matrix.Diagonal((1, k, 1, 1)) @ o.matrix_world
+        bouton = ob(f"SET_Bureau_Bouton_Tiroir_{i + 1}")
+        for o in (facade, bouton) if bouton.parent != facade else (facade,):
+            o.matrix_world = Matrix.Translation((0, avant - ouvert, 0)) @ o.matrix_world
+    bpy.ops.import_scene.gltf(filepath=os.path.join(REPO, "assets", "levels", "chambre", "linge_tiroirs.glb"))
+
+
 def chambre(etat):
     """La lampe tournée vers la porte et les rideaux courts, comme en jeu (chambre.gd).
     0 : la pile est droite ; 1 : elle bascule ; 2 : la lampe est au sol, les livres épars."""
     def f():
+        comme_en_jeu()
         for c in ("G", "D"):
             o = ob(f"SET_Rideau_{c}")
             haut = max((o.matrix_world @ V(p)).z for p in o.bound_box)
