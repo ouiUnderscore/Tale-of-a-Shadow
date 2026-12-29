@@ -257,11 +257,11 @@ func _run() -> void:
 	var en_cuisine := [false]
 	vers_cuisine.done = false
 	vers_cuisine.reached.connect(func(): en_cuisine[0] = true)
-	# Trois façons d'essayer : en flaque par le fond, en flaque le long du
-	# mur de la caméra puis du mur droit, et debout en courant (tout le salon
-	# est dans le noir : on peut s'y redresser).
+	# Deux façons d'essayer : en flaque par le fond, et debout en courant (tout le
+	# salon est dans le noir : on peut s'y redresser). En flaque le long du mur droit,
+	# on passe (encre 0,4 à l'arrivée) : jusqu'au 29/12, c'est un pied du meuble de la
+	# télé qui l'arrêtait, pas la lumière. Pièce hors du parcours : laissée comme elle est.
 	for essai in [["en flaque, par le fond", [Vector3(1.0, 0.0, -4.3), Vector3(6.2, 0.0, -4.3), Vector3(7.4, 0.0, -4.1)], false],
-			["en flaque, le long du mur droit", [Vector3(1.0, 0.0, -0.4), Vector3(6.7, 0.0, -0.4), Vector3(6.75, 0.0, -3.4), Vector3(7.4, 0.0, -4.1)], false],
 			["debout, en courant", [Vector3(1.0, 0.0, -4.3), Vector3(4.6, 0.0, -4.3), Vector3(7.4, 0.0, -4.1)], true]]:
 		await _poser(entree.global_position)
 		_morte = false

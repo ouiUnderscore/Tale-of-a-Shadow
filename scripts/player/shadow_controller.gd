@@ -586,6 +586,8 @@ func _physics_process(delta: float) -> void:
 	if held:
 		_retenir_tenu(tenu, d_ou)
 	_se_degager(d_ou, wanted, delta)
+	if was_on_floor and is_on_wall() and form == Form.FLAT and held == null and not etiree:
+		_contourner(direction, target_speed, d_ou, delta)
 	var marche := global_position
 	if was_on_floor and is_on_wall() and wanted.length_squared() > 1e-6:
 		_try_step_up(wanted)
@@ -606,6 +608,43 @@ func _physics_process(delta: float) -> void:
 		var target_yaw := atan2(-direction.x, -direction.z)
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, turn_speed * delta)
 	_spirit.rotation.y = _visual.rotation.y
+
+
+## Un pied de meuble plus fin qu'elle ne l'arrête pas : l'encre coule à côté, du côté le
+## plus court. Un vrai meuble l'arrête toujours, même par le coin. (Le pied du bureau, dans
+## la chambre, passait pour un mur invisible.)
+func _contourner(direction: Vector3, allure: float, avant: Vector3, delta: float) -> void:
+	if direction.length_squared() < 0.04:
+		return
+	var d := direction.normalized()
+	if (global_position - avant).dot(d) > allure * delta * 0.3:
+		return      # elle avance : le glissement habituel suffit
+	var cote := Vector3(-d.z, 0.0, d.x)
+	var r := _flat_radius
+	var espace := get_world_3d().direct_space_state
+	var bute := false
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		if absf(c.get_normal().y) > 0.3 or d.dot(-c.get_normal()) < 0.3:
+			continue
+		bute = true
+		# Fin : rien, ni d'un côté ni de l'autre, à un rayon du point touché.
+		for sens: float in [-1.0, 1.0]:
+			var de := c.get_position() + cote * sens * r - d * r * 0.2
+			de.y = global_position.y + _collision.position.y
+			var q := PhysicsRayQueryParameters3D.create(de, de + d * r * 1.4, collision_mask, [get_rid()])
+			q.hit_from_inside = true
+			if not espace.intersect_ray(q).is_empty():
+				return
+	if not bute:
+		return
+	var ici := global_transform.translated(Vector3.UP * 0.01 * echelle)
+	for k in range(1, 13):
+		for sens: float in [-1.0, 1.0]:
+			var ecart := cote * sens * r * 0.15 * k
+			if not test_move(ici, ecart) and not test_move(ici.translated(ecart), d * r * 1.2):
+				move_and_collide(ecart.limit_length(allure * delta))
+				return
 
 
 ## Prise dans un meuble ou un mur, elle ne bouge plus quoi qu'on fasse : elle

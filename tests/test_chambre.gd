@@ -78,6 +78,13 @@ func _run() -> void:
 			"morte après avoir trouvé le noir du bureau, elle y revient")
 	_check(_o.can_transform(), "et peut s'y redresser")
 
+	# --- Le pied du bureau ne l'arrête pas, un vrai meuble si ---
+	for cas: Array in [[Vector2(4.0, -3.27), Vector2(0, -1)], [Vector2(3.97, -3.27), Vector2(0, -1)], [Vector2(3.9, -3.27), Vector2(1, -1)], [Vector2(3.8, -3.38), Vector2(1, 0)]]:
+		_check(await _pousse(cas[0], cas[1]) > 0.25, "le pied du bureau ne l'arrête pas, de %s vers %s" % cas)
+	for cas: Array in [[Vector2(4.42, -3.45), Vector2(1, 0)], [Vector2(3.69, -2.86), Vector2(0, -1)]]:
+		var fait := await _pousse(cas[0], cas[1])
+		_check(fait < 0.12, "un vrai meuble l'arrête, de %s vers %s (%.2f m)" % [cas[0], cas[1], fait])
+
 	# --- Elle cherche le noir (à l'essai) ---
 	var cherche := _n.get_node_or_null("ChercheLeNoir") as ChercheLeNoir
 	_check((cherche != null) == _n.elle_cherche_le_noir, "elle cherche le noir : %s" % ("oui" if cherche else "non"))
@@ -181,6 +188,24 @@ func _marcher(points: Array, fin: Array, arret := 0.0) -> void:
 			break
 		await physics_frame
 	_lacher()
+
+
+## Combien elle avance (m) vers `sens` en trois quarts de seconde, partie de `de`.
+func _pousse(de: Vector2, sens: Vector2) -> float:
+	_o.respawn()
+	_o.invincible = true
+	_o.global_position = Vector3(de.x, 0.02, de.y)
+	await _images(12)
+	var avant := _o.global_position
+	_touche(&"move_right", sens.x > 0.0)
+	_touche(&"move_left", sens.x < 0.0)
+	_touche(&"move_back", sens.y > 0.0)
+	_touche(&"move_forward", sens.y < 0.0)
+	await _images(45)
+	_lacher()
+	_o.invincible = false
+	var fait := _o.global_position - avant
+	return Vector2(fait.x, fait.z).length()
 
 
 func _fini() -> bool:
