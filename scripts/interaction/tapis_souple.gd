@@ -9,7 +9,8 @@ extends Node
 ##   sur `couche_dessus` : seule la forme humaine marche dessus, la flaque
 ##   passe dessous (ShadowController.human_only_layers).
 ## - Sous le tapis, l'ombre est cachée par le tissu : halo et silhouette
-##   s'effacent (ShadowController.under_cover), ses yeux luisent à travers.
+##   s'effacent (ShadowController.under_cover), son noir et ses yeux plissés se
+##   voient à travers.
 ##   Le tapis est un occulteur, il la protège aussi de la lumière.
 ##
 ## Usage (dans le script du niveau) :
@@ -26,7 +27,7 @@ extends Node
 
 @export_group("Bosse")
 ## Hauteur de la bosse pour une ombre à pleine encre, en mètres.
-@export var hauteur_bosse: float = 0.075
+@export var hauteur_bosse: float = 0.105
 ## Rayon de la bosse pour une ombre à pleine encre, en mètres.
 @export var rayon_bosse: float = 0.13
 ## Temps de réponse du tissu (la bosse traîne un peu derrière l'ombre).

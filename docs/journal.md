@@ -1975,3 +1975,23 @@ Capture : `docs/screens/2026-12-29_chambre_tiroirs_avant_apres.jpg`.
 **Ce que l'IA avait mal fait.**
 - L'ombre qui cherche le noir trompait. Elle sortait à moitié de sa flaque, l'agent l'a crue debout et a sauté pour rien. Retirée.
 - Elle a proposé un parapluie pendu au plafond, pour faire le noir au pied des tiroirs. Refusé : le but n'est pas de rendre le jeu simple.
+
+## 29/12 : l'agent joueur sort de la chambre
+
+**Ce qu'il a fait.** 59 actions, une seule mort, aucun dessin. Il suit les ombres jusqu'au bureau, se redresse dessous, remarque « les tiroirs ouverts en escalier », les monte, renverse la pile, descend et passe sous la porte. Les trois essais finis avant lui s'arrêtaient à 75 actions, dans la chambre.
+
+**Ce qui reste flou pour lui.** Il a renversé les livres parce que la touche s'affichait, et ne peut pas dire s'il avait prévu la chute de la lampe. Il ne sait pas combien de temps il peut rester dans la lumière.
+
+**Ce que l'IA avait mal fait.** Il a noté que la touche Entrée ne marchait pas dans le menu. C'était l'outil : il gardait la touche enfoncée. Corrigé.
+
+## 29/12 : le tapis protège, et ça se voit
+
+**La demande.** En lisant la partie de l'agent joueur : il n'a pas compris qu'on est à l'abri sous le tapis, et il ne se comporte pas comme un vrai joueur, plutôt comme quelqu'un qui se réincarne et découvre un monde.
+
+**Ce qui se passait sous le tapis.** L'agent y est passé, sans aucun dégât. Mais il ne voyait que deux yeux pâles sur le tissu éclairé, et il a noté qu'il se dissolvait à la lumière. Le dessin fonçait le tissu avec le noir de l'ombre, puis l'éclaircissait presque autant sur le dessus de la bosse.
+
+**Ce qui change.** La bosse est plus haute, son noir traverse le tissu et ses yeux se plissent de contentement. Rien n'explique qu'on peut passer dessous : ça reste à découvrir.
+
+Capture : `docs/screens/2026-12-29_chambre_sous_le_tapis_avant_apres.jpg`.
+
+**Ce que l'IA avait mal fait.** La consigne de l'agent lui demandait de décrire chaque image et d'avancer par petits gestes : il observait au lieu de jouer. Elle est réécrite. C'est maintenant quelqu'un qui a fini beaucoup de jeux et qui essaie celui-ci chez un ami. Il cherche ce que le jeu attend de lui, bouge franchement et parle en phrases courtes. Il n'en sait pas plus sur le jeu.

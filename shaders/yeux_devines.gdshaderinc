@@ -1,5 +1,5 @@
 // Les deux yeux de l'ombre quand on ne la voit pas elle-même : à travers le
-// meuble qui la cache (silhouette_ombre), sous le tissu du tapis (tapis_souple).
+// meuble qui la cache (silhouette_ombre).
 // p : où l'on est, x vers la droite de l'écran, y vers le haut ; tout est en
 // parts de `demi`, la moitié de la largeur d'un œil. De 0 à 1.
 float yeux_devines(vec2 p, float ecart, float demi, float temps) {

@@ -39,11 +39,13 @@ uniform vec3 teinte_d = vec3(0.75, 0.84, 1.1);
 uniform vec3 teinte_e = vec3(1.25, 1.18, 1.1);
 uniform vec3 teinte_f = vec3(0.72, 0.62, 0.7);
 
-// Ses deux yeux qui luisent à travers le tissu, du côté de la caméra.
+// Elle est là-dessous : son noir traverse le tissu, ses deux yeux plissés de
+// contentement luisent du côté de la caméra. Elle est à l'abri, et ça se voit ;
+// deux yeux pâles sur un tapis clair se lisaient comme une ombre qui se dissout.
 uniform float yeux : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 couleur_yeux : source_color = vec3(0.86, 0.9, 1.0);
-
-#include "res://shaders/yeux_devines.gdshaderinc"
+// Ce que son noir laisse de la couleur du tissu.
+uniform vec3 couleur_noir = vec3(0.035, 0.032, 0.06);
 
 varying flat vec2 v_droite;
 varying float v_crete;
@@ -124,7 +126,8 @@ void fragment() {
 	vec3 grad = sign(det) * (dFdxFine(hh) * r1 + dFdyFine(hh) * r2);
 	NORMAL = normalize(abs(det) * n - grad);
 
-	float teinte_relief = (1.0 + 1.0 * relief_peint * v_crete) * (1.0 - 1.1 * relief_peint * v_pli);
+	// La crête claire s'efface quand elle est dessous : elle annulait son noir.
+	float teinte_relief = (1.0 + relief_peint * v_crete * (1.0 - yeux)) * (1.0 - 1.1 * relief_peint * v_pli);
 	float creux = mix(0.6, 1.0, h);
 	ALBEDO = albedo * texture(albedo_tex, v_uv).rgb * c * creux * teinte_relief;
 	// Rugosité glTF : canal vert.
@@ -135,12 +138,18 @@ void fragment() {
 		vec2 q = v_loc - bosse_centre;
 		vec2 p = vec2(dot(q, v_droite), dot(q, vec2(v_droite.y, -v_droite.x)));
 		p.y += bosse_rayon * 0.12;
-		float oeil = yeux_devines(p, bosse_rayon * 0.3, bosse_rayon * 0.2, TIME);
-		// Son noir se devine sous le tissu, autour d'eux.
-		ALBEDO *= 1.0 - 0.65 * yeux * exp(-dot(q, q) / (bosse_rayon * bosse_rayon * 0.45));
+		// Deux arcs, comme des yeux qui sourient.
+		vec2 z = vec2(abs(p.x) - bosse_rayon * 0.32, p.y) / (bosse_rayon * 0.22);
+		float arc = abs(z.y + 0.3 - 0.75 * (1.0 - z.x * z.x));
+		float oeil = (1.0 - smoothstep(0.2, 0.34, arc)) * (1.0 - smoothstep(0.85, 1.0, abs(z.x)));
+		// Son noir, au bord qui ondule un peu, comme celui de la flaque.
+		float tour = atan(q.y, q.x);
+		float contour = 0.98 + 0.05 * sin(tour * 3.0 + TIME * 1.3) + 0.04 * sin(tour * 5.0 - TIME * 0.9);
+		float noir = 1.0 - smoothstep(contour - 0.28, contour + 0.1, length(q) / bosse_rayon);
+		ALBEDO *= mix(vec3(1.0), couleur_noir, 0.97 * noir * yeux);
 		// La lueur filtre entre les brins, et déborde un peu autour.
 		p.x = abs(p.x) - bosse_rayon * 0.3;
-		float lueur = exp(-dot(p, p) / (bosse_rayon * bosse_rayon * 0.05)) * 0.12;
-		EMISSION = couleur_yeux * (oeil * mix(0.55, 1.0, h) + lueur) * yeux * 0.6;
+		float lueur = exp(-dot(p, p) / (bosse_rayon * bosse_rayon * 0.05)) * 0.03;
+		EMISSION = couleur_yeux * (oeil * mix(0.8, 1.0, h) + lueur) * yeux * 0.6;
 	}
 }
