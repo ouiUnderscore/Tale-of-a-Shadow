@@ -13,7 +13,8 @@ extends Node3D
 ## pose peut plier les jambes ou l'asseoir sans régler sa hauteur.
 ##
 ## Objet saisi (`held` de l'ombre) : mains à plat dessus, corps penché dans
-## l'effort, en avant quand on pousse, en arrière quand on tire.
+## l'effort, en avant quand on pousse, en arrière quand on tire. Le moment où elle le
+## saisit et celui où elle le lâche ont leur geste (Prise, 29/12).
 ##
 ## Actions (`jouer_action`) : poses clés jouées par-dessus l'animation de base,
 ## ex. « pousser » (élan, poussée bras tendus, regard qui suit la chute).
@@ -58,6 +59,7 @@ var _blink: float = 0.0
 var _bouge: float = 0.0           # 0 = arrêt, 1 = en marche (lissé, pas d'à-coup)
 var _tient: float = 0.0           # 0 = mains libres, 1 = sur un objet saisi
 var _cote: float = 0.0            # objet mené de côté : -1 à gauche, 1 à droite
+var _prise := Prise.new()         # le geste pour saisir et pour lâcher
 var _tire: float = 0.0            # 0 = pousse, 1 = tire à reculons
 var _reception: float = 0.0       # écrasement à l'atterrissage, retombe vite
 var _au_sol_avant := true
@@ -288,6 +290,8 @@ func _process(delta: float) -> void:
 		_poids = 0.0
 		_tour = 0.0
 		_appui = 0.0
+		if _body:
+			_prise.taire(_body.get(&"held") != null)
 		return
 	_time += delta
 	_plonger(delta)
@@ -296,6 +300,7 @@ func _process(delta: float) -> void:
 		humeur.regler(_mats_yeux, TeteFlaque.PLUS_OUVERTS)
 	if not _action.is_empty():
 		_poids = 0.0
+		_prise.taire(_body.get(&"held") != null)
 		_jouer(delta)
 		return
 	_ferme = _plongee.paupieres() if _plongee else 0.0
@@ -316,6 +321,10 @@ func _process(delta: float) -> void:
 	var lateral := v.dot(global_basis.x.normalized())
 	var recule := tient and devant < -0.3 * speed and speed > 0.05
 	_tient = move_toward(_tient, 1.0 if tient else 0.0, delta * 5.0)
+	if _prise.suivre(delta, tient):
+		# Ses mains claquent sur l'objet, ou s'en décollent.
+		_elan_ressort += -2.4 if tient else 1.6
+		_pousser_les_oreilles(Vector2(-8.0 if tient else 5.0, 0))
 	if tient and speed > 0.05:
 		_tire = move_toward(_tire, 1.0 if recule else 0.0, delta * 5.0)
 	var cote_voulu := lateral / speed if tient and speed > 0.05 else 0.0
@@ -353,7 +362,7 @@ func _process(delta: float) -> void:
 	_elan_lean += ((penche_corps - _lean) * 130.0 - _elan_lean * lerpf(13.0, 22.0, effort)) * minf(delta, 0.03)
 	_lean += _elan_lean * minf(delta, 0.03)
 	_ressentir(humeur, delta, on_floor)
-	_model.rotation.x = lerpf(_lean + _penche_humeur, _penche_geste, _geste_part)
+	_model.rotation.x = lerpf(lerpf(_lean + _penche_humeur, _prise.lean, _prise.part), _penche_geste, _geste_part)
 	_model.rotation.y = _tour
 	# Respiration, transfert de poids au repos.
 	var calme := 1.0 - gait
@@ -783,6 +792,9 @@ func _pose(nom: String, cible: Vector3, k: float) -> void:
 		if nom == "Head":
 			part = maxf(part, 0.35 * (1.0 - _air) * (1.0 - _tient))
 		cible = cible * (1.0 - _seul if nom == "Head" else 1.0 - maxf(0.65 * _poids, _seul)) + _valeur(_pose_humeur, nom) * part
+	if _prise.part > 0.0 and _action.is_empty() and Prise.mene(nom):
+		cible = cible.lerp(_prise.angle(nom, _valeur), _prise.part)
+		k = lerpf(k, 1.0, 0.5 * _prise.part)
 	if _geste_part > 0.0:
 		cible = cible.lerp(_valeur(_geste, nom), _geste_part)
 		k = lerpf(k, 1.0, 0.55 * _geste_part)

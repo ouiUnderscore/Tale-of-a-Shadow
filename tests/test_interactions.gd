@@ -127,7 +127,12 @@ func _run() -> void:
 	var c0 := crate.global_position
 	var s0 := _shadow.global_position
 	Input.action_press(&"move_left")
-	await _frames(40)
+	await _frames(8)
+	await process_frame
+	var prise: Prise = _shadow.get_node("Spirit")._prise
+	_check(prise.nom() == &"saisir" and crate.global_position.distance_to(c0) > 0.05,
+			"ses mains claquent dessus, et la caisse part sans attendre (%s, %.2f m)" % [prise.nom(), crate.global_position.distance_to(c0)])
+	await _frames(32)
 	Input.action_release(&"move_left")
 	await _frames(10)
 	var dc := crate.global_position - c0
@@ -138,6 +143,9 @@ func _run() -> void:
 	_check(dc.distance_to(ds) < 0.05, "caisse et ombre bougent ensemble (caisse %s, ombre %s)" % [dc, ds])
 	await _action(&"grab")
 	_check(_shadow.held == null, "A : la caisse est lâchée")
+	await process_frame
+	await process_frame
+	_check(prise.nom() == &"lacher", "elle décolle ses mains (%s)" % prise.nom())
 	c0 = crate.global_position
 	Input.action_press(&"move_back")
 	await _frames(30)

@@ -2049,3 +2049,5 @@ Capture : `docs/screens/2026-12-29_reglages_images_par_seconde.jpg`.
 **Sous la porte de la chambre : gardé.** Elle passait dessous sans changer de forme. Elle se tasse contre le bois, plisse les yeux, puis devient mince et longue et file ; le noir ne vient qu'une fois à moitié passée. Capture : `docs/screens/2026-12-29_chambre_sous_la_porte.jpg`.
 
 **Le rond quand elle s'étire : gardé.** On voyait mal où l'étirement commence et où il finit. L'ombre réagit comme de l'eau : un rond se referme sur elle quand elle s'y fond, un autre s'élargit là où elle ressort. Capture : `docs/screens/2026-12-29_cuisine_onde_etirement.jpg`.
+
+**Le geste pour saisir et pour lâcher : gardé.** Ses mains arrivaient d'un coup sur l'objet. Elle recule, ouvre les bras et ses mains claquent dessus ; pour lâcher, elles décollent et elle les secoue. La poussée n'attend pas le geste. Capture : `docs/screens/2026-12-29_hall_saisir_lacher.jpg` (lignes 1 et 3, avant ; 2 et 4, après).
