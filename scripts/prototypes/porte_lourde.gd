@@ -3,14 +3,18 @@ extends Node3D
 ## rien ne vient ; elle s'arc-boute, tremble, patine ; la porte cède par à-coups,
 ## puis lâche d'un coup et l'envoie en arrière. Elle s'éponge le front.
 ##
-## Ses mains restent sur la poignée, trop haute pour elle : ses bras s'étirent, c'est
-## ce que le morceau retrouvé lui permet. Son corps suit, et la porte ne la pousse
+## La poignée est à sa place de poignée, trois fois plus haut qu'elle : elle la
+## regarde, prend son élan, et ses bras filent jusque-là ; c'est ce que le morceau
+## retrouvé lui permet. Elle s'y pend de tout son poids, et la porte ne la pousse
 ## jamais. Elle reste derrière le battant tout du long, donc dans son ombre. L'angle
 ## de départ et celui de la fin sont ceux de la pièce.
 
 signal fini
 
-const SAISIT := 0.35
+## Avant l'effort (s) : elle lève la tête, plie les genoux, et ses bras partent.
+const ELAN := 0.95
+const FILENT := -0.12    # ses bras partent
+const SAISIT := 0.12
 const HEIN := 1.05       # rien n'a bougé ; elle regarde la porte
 const PLANTE := 1.35     # les pieds plantés, les genoux pliés
 const CEDE := [2.35, 2.85, 3.3]
@@ -21,18 +25,31 @@ const ENVOL := 3.93      # la poignée lui échappe
 const RATTRAPE := 4.75
 const SOUFFLE := 5.05
 const FIN := 6.0
-## La poignée : sa distance à la charnière, et son relief. Le recul de l'envol (m).
+## La poignée : sa distance à la charnière, et son relief. Où l'envol la laisse, à
+## l'horizontale depuis la poignée (m).
 const POIGNEE_R := 0.61
 const RELIEF := 0.07
 ## Où chaque main la tient (m du sol), l'une au-dessus de l'autre.
-const MAINS := {"L": 0.27, "R": 0.305}
+const MAINS := {"L": 0.76, "R": 0.81}
 ## De ses épaules à la poignée, à l'horizontale : au repos, et en plus en forçant.
-const BRAS := 0.075
-const BRAS_ETIRES := 0.07
+const BRAS := 0.2
+const BRAS_ETIRES := 0.14
 ## De ses pieds à la poignée, au moins : plus près, couchée en arrière, elle
 ## passerait à travers la porte, dans la lumière.
 const PIEDS := 0.06
-const RECUL := 0.3
+const RECUL := 0.36
+
+## L'élan, avant POSES.
+const POSES_ELAN := [
+	{"t": 0.0, "lean": 0.0, "UpperArm_": Vector3(0.1, 0, 0.1), "Forearm_": Vector3(0.2, 0, 0)},
+	# C'est haut.
+	{"t": 0.22, "lean": 0.1, "Spine": Vector3(-0.1, 0, 0), "Head": Vector3(0.6, 0, 0), "UpperArm_": Vector3(0.05, 0, 0.15), "Forearm_": Vector3(0.2, 0, 0)},
+	{"t": 0.48, "lean": 0.1, "Spine": Vector3(-0.1, 0, 0), "Head": Vector3(0.62, 0, 0.1), "UpperArm_": Vector3(0.05, 0, 0.15), "Forearm_": Vector3(0.2, 0, 0)},
+	{"t": 0.7, "lean": -0.12, "Spine": Vector3(0.1, 0, 0), "Head": Vector3(0.5, 0, 0), "UpperArm_": Vector3(-0.7, 0, 0.25), "Forearm_": Vector3(0.3, 0, 0),
+		"Thigh_": Vector3(0.75, 0, 0.08), "Shin_": Vector3(-1.1, 0, 0), "Foot_": Vector3(0.35, 0, 0)},
+	{"t": 0.86, "lean": 0.04, "Spine": Vector3(-0.1, 0, 0), "Head": Vector3(0.5, 0, 0), "UpperArm_": Vector3(2.7, 0, 0.05), "Forearm_": Vector3(0.0, 0, 0),
+		"Foot_": Vector3(0.6, 0, 0)},
+]
 
 ## Poses clés (spirit_animator.gd). « tremble », « patine », « ferme » (les yeux) et
 ## « bas » (le bassin descend) vont de 0 à 1, sauf « bas », en mètres.
@@ -40,9 +57,9 @@ const POSES := {
 	"duree": FIN,
 	"secousse": ENVOL,
 	"cles": [
-		{"t": 0.0, "lean": 0.0, "UpperArm_": Vector3(0.1, 0, 0.1), "Forearm_": Vector3(0.2, 0, 0)},
-		{"t": SAISIT, "lean": -0.08, "UpperArm_": Vector3(1.85, 0, 0.02), "Forearm_": Vector3(0.25, 0, 0), "Hand_": Vector3(-0.3, 0, 0),
-			"Head": Vector3(0.25, 0, 0)},
+		{"t": SAISIT, "lean": 0.05, "UpperArm_": Vector3(2.7, 0, 0.02), "Hand_": Vector3(-0.3, 0, 0), "Head": Vector3(0.5, 0, 0),
+			"Foot_": Vector3(0.6, 0, 0)},
+		{"t": 0.35, "lean": -0.04, "UpperArm_": Vector3(2.5, 0, 0.02), "Hand_": Vector3(-0.3, 0, 0), "Head": Vector3(0.45, 0, 0)},
 		# Un premier coup, confiante.
 		{"t": 0.55, "lean": 0.36, "UpperArm_": Vector3(1.45, 0, 0.02), "Forearm_": Vector3(0.05, 0, 0), "Head": Vector3(0.1, 0, 0),
 			"Thigh_": Vector3(0.45, 0, 0), "Shin_": Vector3(-0.5, 0, 0), "Foot_": Vector3(-0.2, 0, 0), "bas": -0.03, "tremble": 0.3},
@@ -105,12 +122,14 @@ const POSES := {
 var piece: Node3D
 var cin: Cinematique
 
-var _t := 0.0
+var _t := -ELAN
 var _esprit: Node3D
 var _os: Skeleton3D
 var _dessin: Effort
 var _depuis := Vector3.ZERO
 var _envol := Vector3.ZERO
+var _recul := 0.0
+var _longs := {"L": 1.0, "R": 1.0}
 var _faits := {}
 
 
@@ -119,7 +138,7 @@ func _ready() -> void:
 	_esprit = piece.ombre.get_node(^"Spirit")
 	_os = _esprit.find_children("*", "Skeleton3D", true, false).front()
 	_depuis = piece.ombre.global_position
-	_esprit.jouer_poses(POSES)
+	_esprit.jouer_poses(_poses())
 	_de_pres(true)
 	var calque := CanvasLayer.new()
 	calque.name = "Calque"
@@ -128,9 +147,10 @@ func _ready() -> void:
 	_dessin = Effort.new()
 	calque.add_child(_dessin)
 	_dessiner()                 # sa tête est placée avant la première image
-	# De profil, dans le noir derrière la porte, sur le fond éclairé. Des plans
-	# coupés : en mouvement, la caméra traverserait la lumière du frigo, puis elle.
-	_couper(piece._m(10.5, 4.68, 0.4), 30.0)
+	# Face à la porte : elle, toute petite, la poignée là-haut, et ses bras noirs sur la
+	# peinture claire. Des plans coupés : en mouvement, la caméra traverserait la
+	# lumière du frigo, puis elle.
+	_couper(piece._m(8.95, 4.55, 0.42), 59.0)
 
 
 func _process(delta: float) -> void:
@@ -144,6 +164,17 @@ func _process(delta: float) -> void:
 		_de_pres(false)
 		set_process(false)
 		fini.emit()
+
+
+## L'élan, puis l'effort, d'un seul tenant.
+func _poses() -> Dictionary:
+	var poses := POSES.duplicate(true)
+	for cle: Dictionary in poses["cles"]:
+		cle["t"] += ELAN
+	poses["cles"] = POSES_ELAN + (poses["cles"] as Array)
+	poses["duree"] += ELAN
+	poses["secousse"] += ELAN
+	return poses
 
 
 # --- La porte -----------------------------------------------------------------------
@@ -187,18 +218,19 @@ func _porter() -> void:
 		var epaules := (_main("UpperArm_L") + _main("UpperArm_R")) * 0.5 - ombre.global_position
 		var la := poignee + dehors * maxf(BRAS + BRAS_ETIRES * _force() - epaules.dot(dehors), PIEDS)
 		la.y = _depuis.y
-		la = _depuis.lerp(la, smoothstep(0.0, SAISIT, _t))
+		la = _depuis.lerp(la, smoothstep(-0.5, 0.45, _t))
 		ombre.placer(la, poignee)
 		_envol = la
+		_recul = maxf(RECUL - (la - poignee).dot(dehors), 0.1)
 		for c: String in MAINS:
-			_tendre(c, poignee + Vector3.UP * MAINS[c], smoothstep(0.15, SAISIT, _t))
+			_tendre(c, poignee + Vector3.UP * MAINS[c], smoothstep(FILENT, SAISIT, _t))
 		return
 	# Les bras claquent en revenant à leur taille.
 	for c: String in MAINS:
-		_allonger(c, 1.0)
+		_allonger(c, 1.0 + (_longs[c] - 1.0) * exp(-(_t - ENVOL) / 0.07))
 	_eponger()
 	var x := clampf((_t - ENVOL) / (RATTRAPE - ENVOL), 0.0, 1.0)
-	var ici := _envol + _dehors(piece.angle_ouvert) * RECUL * (1.0 - (1.0 - x) * (1.0 - x))
+	var ici := _envol + _dehors(piece.angle_ouvert) * _recul * (1.0 - (1.0 - x) * (1.0 - x))
 	# D'aplomb, elle se retourne vers nous.
 	var devant := poignee - ici
 	var cam := get_viewport().get_camera_3d()
@@ -214,7 +246,8 @@ func _tendre(cote: String, but: Vector3, part: float) -> void:
 	var pose := _os.get_bone_global_pose(bras)
 	var main := _os.get_bone_global_pose(_os.find_bone("Hand_" + cote)).origin - pose.origin
 	var vers := _os.global_transform.affine_inverse() * but - pose.origin
-	_allonger(cote, lerpf(1.0, clampf(vers.length() / main.length(), 0.6, 3.0), part))
+	_longs[cote] = lerpf(1.0, clampf(vers.length() / main.length(), 0.6, 12.0), part)
+	_allonger(cote, _longs[cote])
 	var tourne := Quaternion.IDENTITY.slerp(Quaternion(main.normalized(), vers.normalized()), part)
 	_tourner_os(bras, tourne, pose)
 
@@ -297,13 +330,16 @@ func _dessiner() -> void:
 	_dessin.force = _force()
 	_dessin.eclat = clampf((_t - LACHE) / 0.4, 0.0, 1.0)
 	_dessin.soupir = clampf((_t - SOUFFLE + 0.1) / 0.8, 0.0, 1.0)
-	_dessin.prise = piece._autour(piece.angle_battant(), POIGNEE_R) + Vector3.UP * 0.3
+	_dessin.prise = piece._autour(piece.angle_battant(), POIGNEE_R) + Vector3.UP * MAINS["R"]
 
 
 func _moments() -> void:
 	var ou: Vector3 = piece.ombre.global_position
 	if _une_fois(&"tire", 0.45):
 		Son.jouer(&"refus", ou, -10.0)
+	if _une_fois(&"force", PLANTE + 0.1):
+		# Son visage, de profil, sur le fond éclairé.
+		_couper(piece._m(10.5, 4.68, 0.4), 32.0)
 	for i in 3:
 		if _une_fois(StringName("cede%d" % i), CEDE[i]):
 			Son.jouer(&"placard", ou, -12.0 + 2.0 * i, 0.12)
@@ -315,7 +351,7 @@ func _moments() -> void:
 		_dessin.gicler(5)
 		if cin:
 			cin.secouer(0.008, 0.3)
-		_couper(piece._m(8.95, 5.0, 0.36), 34.0)
+		_couper(piece._m(8.95, 5.0, 0.38), 54.0)
 	for i in 3:
 		if _une_fois(StringName("pas%d" % i), ENVOL + 0.12 + 0.2 * i):
 			Son.jouer(&"pas", ou, -4.0)
@@ -336,8 +372,17 @@ func _couper(place: Vector3, ouverture: float) -> void:
 		return
 	var avant := cin.fov
 	cin.fov = ouverture
-	cin.couper(place, func() -> Vector3: return _tete() - Vector3.UP * 0.07)
+	cin.couper(place, _vise)
 	cin.fov = avant
+
+
+## Elle et la poignée tant qu'on les regarde toutes les deux, puis elle seule.
+func _vise() -> Vector3:
+	var tete := _tete() - Vector3.UP * 0.07
+	if _faits.has(&"force") and _t < LACHE:
+		return tete
+	var haut := tete.lerp(piece._autour(piece.angle_battant(), POIGNEE_R) + Vector3.UP * MAINS["R"], 0.25 if _t > LACHE else 0.55)
+	return haut.lerp(tete, smoothstep(ENVOL - 0.1, ENVOL + 0.35, _t))
 
 
 func _une_fois(quoi: StringName, quand: float) -> bool:

@@ -143,6 +143,30 @@ const ACTIONS := {
 		],
 		"secousse": 0.3,
 	},
+	# Bien trop haut : elle se hisse sur la pointe des pieds, les bras en l'air, deux
+	# fois, la deuxième en sautillant ; puis ses épaules tombent.
+	&"hisser": {
+		"duree": 1.5,
+		"cles": [
+			{"t": 0.0, "lean": 0.0},
+			{"t": 0.16, "lean": -0.05, "Head": Vector3(0.4, 0, 0), "UpperArm_": Vector3(-0.3, 0, 0.2), "Forearm_": Vector3(0.4, 0, 0),
+				"Thigh_": Vector3(0.5, 0, 0.05), "Shin_": Vector3(-0.8, 0, 0), "Foot_": Vector3(0.25, 0, 0)},
+			{"t": 0.36, "lean": 0.02, "Spine": Vector3(-0.1, 0, 0), "Head": Vector3(0.5, 0, 0), "UpperArm_": Vector3(2.95, 0, 0.12),
+				"Forearm_": Vector3(0.05, 0, 0), "Hand_": Vector3(0.2, 0, 0), "Foot_": Vector3(0.6, 0, 0), "bas": 0.012, "tremble": 0.3},
+			{"t": 0.56, "lean": 0.02, "Spine": Vector3(-0.1, 0, 0.12), "Head": Vector3(0.5, 0, 0.1), "UpperArm_R": Vector3(3.1, 0, 0.05),
+				"UpperArm_L": Vector3(2.4, 0, 0.35), "Forearm_": Vector3(0.05, 0, 0), "Foot_": Vector3(0.65, 0, 0), "bas": 0.012, "tremble": 0.6},
+			{"t": 0.72, "lean": -0.05, "Head": Vector3(0.4, 0, 0), "UpperArm_": Vector3(0.9, 0, 0.3), "Forearm_": Vector3(0.6, 0, 0),
+				"Thigh_": Vector3(0.65, 0, 0.05), "Shin_": Vector3(-1.0, 0, 0), "Foot_": Vector3(0.3, 0, 0)},
+			{"t": 0.9, "lean": 0.04, "Spine": Vector3(-0.12, 0, 0), "Head": Vector3(0.55, 0, 0), "UpperArm_": Vector3(3.05, 0, 0.08),
+				"Forearm_": Vector3(0.0, 0, 0), "Hand_": Vector3(0.3, 0, 0), "Foot_": Vector3(0.75, 0, 0), "bas": 0.075, "ferme": 0.6},
+			{"t": 1.08, "lean": -0.04, "Head": Vector3(0.3, 0, 0), "UpperArm_": Vector3(1.6, 0, 0.3), "Forearm_": Vector3(0.3, 0, 0),
+				"Thigh_": Vector3(0.4, 0, 0), "Shin_": Vector3(-0.65, 0, 0), "Foot_": Vector3(0.2, 0, 0)},
+			{"t": 1.26, "lean": -0.1, "Spine": Vector3(0.3, 0, 0), "Head": Vector3(-0.3, 0, 0), "UpperArm_": Vector3(0.35, 0, 0.05),
+				"Forearm_": Vector3(0.1, 0, 0), "ferme": 0.7},
+			{"t": 1.5, "lean": 0.0},
+		],
+		"secousse": 0.9,
+	},
 	# Prologue : la lumière le brûle ; il recule, les bras devant le visage.
 	&"brule": {
 		"duree": 1.7,

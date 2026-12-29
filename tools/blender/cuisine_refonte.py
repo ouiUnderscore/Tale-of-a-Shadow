@@ -56,6 +56,7 @@ PORTE_CAVE = (3.3, 3.9, 2.0)                # y0, y1, hauteur
 FRIGO = (3.95, L, 1.35, 2.05, 1.6)          # façade, dos, y0, y1, hauteur
 CHARNIERE = V((3.93, 2.05, 0.0))
 BATTANT = 0.68
+POIGNEE = 0.875             # le milieu de sa poignée (cuisine_grise.gd)
 BUFFET = (0.0, 0.46, 0.55, 1.65, 0.8)      # on y saute depuis le banc
 PLACARD = (1.1, 1.9, 0.65)                  # x0, x1, haut : le seau y attend
 JOUR = 0.015
@@ -67,6 +68,7 @@ def materiaux():
     # vert pâle : il attire moins l'œil que ce qu'il éclaire.
     M["frigo"] = mat("M_Frigo", (0.19, 0.31, 0.23), 0.4)
     # Le dedans de sa porte, ouverte, prend la lampe de plein fouet : plus sombre encore.
+    M["poignee"] = mat("M_Frigo_Poignee", (0.42, 0.29, 0.12), 0.45)      # se lit dans le noir
     M["contre_porte"] = mat("M_Frigo_Porte", (0.075, 0.135, 0.1), 0.6)
     M["balconnet"] = mat("M_Frigo_Balconnet", (0.15, 0.19, 0.17), 0.5)
     M["creme"] = mat("M_Gres", (0.55, 0.52, 0.45), 0.5)
@@ -221,12 +223,12 @@ def frigo(M):
     boite(bm, V((0.062, -0.46, 1.172)), (0.05, 0.11, 0.05), mi=3)
     balconnets = objet("OBJ_Frigo_Balconnets", bm, [M["balconnet"], M["creme_froide"], M["confiture"], M["M_Jouet_Moutarde"]],
                        collection="OBJ", sans_collision=1, sans_ombre=1)
-    bm = bmesh.new()                                    # la poignée, à portée de l'ombre debout
+    bm = bmesh.new()                                    # la poignée, au milieu de la porte : trois fois plus haut qu'elle
     y = -(BATTANT - 0.07)
-    cylindre(bm, V((-0.058, y, 0.4)), 0.011, 0.011, 0.3, seg=12)
-    for z in (0.27, 0.53):
+    cylindre(bm, V((-0.058, y, POIGNEE)), 0.011, 0.011, 0.34, seg=12)
+    for z in (POIGNEE - 0.14, POIGNEE + 0.14):
         cylindre(bm, V((-0.04, y, z)), 0.009, 0.009, 0.04, rot=orienter(V((1, 0, 0))), seg=10)
-    poignee = objet("OBJ_Frigo_Poignee", bm, [M["M_Laiton_Vieux"]], collection="OBJ", sans_collision=1, lisse=True)
+    poignee = objet("OBJ_Frigo_Poignee", bm, [M["poignee"]], collection="OBJ", sans_collision=1, lisse=True)
     bm = bmesh.new()                                    # le dessin et ses aimants
     boite(bm, V((-0.029, -0.3, 1.12)), (0.003, 0.2, 0.26))
     for (yy, z, mi) in ((-0.3, 1.25, 1), (-0.5, 1.3, 2), (-0.14, 0.95, 3), (-0.47, 0.98, 1)):

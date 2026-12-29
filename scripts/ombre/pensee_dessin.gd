@@ -60,7 +60,7 @@ const FONDS := {
 ## Où tombent, sur la feuille (large de 1, haute de 0,625), les points de la pièce.
 const REPERES := {
 	&"etirer": {&"abri": Vector2(0.6692, 0.4358), &"deborde": Vector2(0.5150, 0.3083), &"trait": Vector2(0.4338, 0.2428), &"porte": Vector2(0.3898, 0.1769), &"dedans": Vector2(0.3895, 0.1541)},
-	&"bras": {&"pied": Vector2(0.403, 0.545), &"tete": Vector2(0.398, 0.345), &"poignee": Vector2(0.561, 0.287), &"recule": Vector2(0.215, 0.545), &"poignee_2": Vector2(0.327, 0.277)},
+	&"bras": {&"pied": Vector2(0.443, 0.560), &"tete": Vector2(0.442, 0.401), &"poignee": Vector2(0.560, 0.190), &"recule": Vector2(0.235, 0.560), &"poignee_2": Vector2(0.383, 0.190)},
 	&"seau": {&"abri": Vector2(0.862, 0.518), &"devant": Vector2(0.422, 0.250), &"main": Vector2(0.708, 0.358), &"main_2": Vector2(0.688, 0.415), &"trait": Vector2(0.760, 0.435), &"pied": Vector2(0.690, 0.400), &"ombre": Vector2(0.500, 0.280), &"ombre_2": Vector2(0.400, 0.225), &"porte": Vector2(0.300, 0.165), &"dedans": Vector2(0.277, 0.145)},
 	&"miroir": {&"noir": Vector2(0.780, 0.500), &"bord": Vector2(0.590, 0.440), &"lavabo": Vector2(0.500, 0.170)},
 	&"noir": {&"sol": Vector2(0.645, 0.555), &"sol_2": Vector2(0.585, 0.465), &"pouf": Vector2(0.450, 0.385), &"echarpe": Vector2(0.655, 0.215)},
@@ -218,8 +218,8 @@ func _essais(debuts: Array, aller := 0.5) -> Vector2:
 func _dessin_poignee_haute() -> void:
 	var r: Dictionary = REPERES[&"bras"]
 	var essai := _essais([0.5, 2.1], 0.6).x
-	_debout(r.pied, 0.2, 0.0, r.poignee)
-	_bras(r.pied, 0.2, r.poignee, essai * 0.62)
+	_debout(r.pied, 0.16, 0.0, r.poignee)
+	_bras(r.pied, 0.16, r.poignee, essai * 0.5)
 
 
 ## Au bout du sol, la porte. On s'élance dans la lumière, on brûle, on revient.
@@ -304,14 +304,14 @@ func _dessin_livres() -> void:
 ## Trop court ; un morceau de nous revient, et le bras atteint la poignée.
 func _dessin_bras() -> void:
 	var r: Dictionary = REPERES[&"bras"]
-	var essai := _essais([0.4], 0.5).x * 0.62
+	var essai := _essais([0.4], 0.5).x * 0.5
 	var ouvre := _u(4.3, 5.0)
 	var pied := (r.pied as Vector2).lerp(r.recule, ouvre)
 	var recu := _u(2.35, 2.5) * (1.0 - _u(2.5, 2.9))
 	var poignee := (r.poignee as Vector2).lerp(r.poignee_2, ouvre)
 	var morceau := Vector2(0.13, 0.40)
-	_debout(pied, 0.2 * (1.0 + 0.12 * recu), 0.0, morceau if _t > 1.3 and _t < 2.4 else poignee)
-	_bras(pied, 0.2, poignee, maxf(essai, _u(3.1, 3.9)))
+	_debout(pied, 0.16 * (1.0 + 0.12 * recu), 0.0, morceau if _t > 1.3 and _t < 2.4 else poignee)
+	_bras(pied, 0.16, poignee, maxf(essai, _u(3.1, 3.9)))
 	if _t > 1.0 and _t < 2.45:
 		var va := _u(1.4, 2.4)
 		var p := morceau.lerp(pied - Vector2(0.0, 0.08), va) - Vector2(0.0, 0.07 * sin(PI * va))

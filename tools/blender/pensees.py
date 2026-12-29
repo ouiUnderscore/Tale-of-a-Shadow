@@ -33,7 +33,7 @@ def tourner(noms, degres):
 
 
 def frigo(degres):
-    return lambda: tourner(("OBJ_Frigo_Porte", "OBJ_Frigo_Dessin", "OBJ_Frigo_Poignee"), -degres)
+    return lambda: tourner(("OBJ_Frigo_Porte", "OBJ_Frigo_Balconnets", "OBJ_Frigo_Dessin", "OBJ_Frigo_Poignee"), -degres)
 
 
 def centre(nom):
@@ -199,7 +199,7 @@ DESSINS = {
     },
     "bras": {
         "blend": CUISINE, "etats": [(frigo(35), FRIGO), (frigo(75), FRIGO)],
-        "oeil": (2.0, 0.35, 0.85), "vise": (3.55, 1.72, 0.33), "champ": 46, "sans": VIDE,
+        "oeil": (1.75, 0.2, 0.7), "vise": (3.5, 1.72, 0.5), "champ": 54, "sans": VIDE,
         "points": {"pied": (3.2, 1.62, 0.0), "tete": (3.2, 1.62, 0.34), "poignee": centre("OBJ_Frigo_Poignee")},
         "points_2": {"poignee_2": centre("OBJ_Frigo_Poignee")},
     },

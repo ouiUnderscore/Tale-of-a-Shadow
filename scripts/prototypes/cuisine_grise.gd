@@ -28,6 +28,8 @@ const PORTE_CAVE := Vector2(5.3, 5.9)      # y du bas et du haut de l'ouverture
 const LAMPE := Vector3(10.5, 3.7, 0.34)    # x, y, hauteur
 const CHARNIERE := Vector2(10.33, 4.05)
 const BATTANT := 0.68
+## Le milieu de sa poignée, comme sur un vrai frigo : trois fois plus haut qu'elle.
+const POIGNEE := 0.875
 ## Le placard sous l'évier : x0, x1, façade ; et le bas de sa porte (le jour).
 const PLACARD := Vector3(7.5, 8.3, 5.4)
 const PLACARD_HAUT := 0.65
@@ -133,7 +135,7 @@ func _ouvrir_frigo(_o: ShadowController) -> void:
 		return
 	if not ombre.peut_etirer:
 		# Le bras n'est pas assez long : il manque quelque chose de nous.
-		ombre.geste_vers(_poignee.global_position)
+		ombre.play_action(&"hisser", _poignee.global_position)
 		Son.jouer(&"refus", _poignee.global_position, -6.0)
 		_pensee_frigo.buter()
 		return
@@ -465,12 +467,12 @@ func _frigo() -> void:
 	_corps_battant = porte.get_child(0) as StaticBody3D
 	var barre := _boite("Barre", Vector3(0.03, 0.3, 0.03), Color(0.85, 0.65, 0.2), false)
 	_battant.add_child(barre)
-	barre.position = Vector3(-0.05, 0.4, BATTANT - 0.07)
+	barre.position = Vector3(-0.05, POIGNEE, BATTANT - 0.07)
 	_poignee = Interactable.new()
 	_poignee.name = "Poignee"
 	_poignee.requires_human_form = true
 	_poignee.prompt = "Ouvrir"
-	_poignee.prompt_height = 0.25
+	_poignee.prompt_height = 0.35
 	_poignee.add_child(_sphere(0.28))
 	_battant.add_child(_poignee)
 	_poignee.position = Vector3(-0.08, 0.3, BATTANT - 0.1)
