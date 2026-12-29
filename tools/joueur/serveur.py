@@ -33,8 +33,8 @@ BRUITS = {
 }
 MUETS = {"pas", "saut_flaque", "saut_humain", "menu_choix", "menu_valide"}
 
-VU = {"type": "string", "description": "Ce que montre la dernière image : où tu es, ce qui a changé depuis la précédente, ce que tu n'avais pas encore remarqué."}
-BUT = {"type": "string", "description": "Ce que tu essaies de faire dans le jeu avec cette action, en une phrase."}
+VU = {"type": "string", "description": "Ce qui vient de se passer à l'écran, en une ou deux phrases courtes, comme tu le dirais à l'ami assis à côté."}
+BUT = {"type": "string", "description": "Ce que tu veux faire maintenant dans le jeu, en une phrase courte."}
 IMAGES = {"type": "integer", "minimum": 1, "maximum": 4, "description": "Combien d'images recevoir, réparties sur la durée. 1 : seulement la fin. Plus : pour voir un mouvement. Après un appui sur une touche autre qu'une direction, tu en reçois deux de plus : ce que ça fait ensuite."}
 OUTILS = [
     {"name": "jouer", "description": "Appuie sur des touches du clavier, puis montre l'écran. Les gestes se suivent ; dans un geste, les touches sont tenues ensemble. "

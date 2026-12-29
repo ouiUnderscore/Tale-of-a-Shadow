@@ -99,6 +99,7 @@ func _preparer(gestes: Array, regards: int) -> void:
 func _voir_la_suite() -> void:
 	var ombre := _scene.get_node_or_null("Shadow") as ShadowController if _scene else null
 	if _suite > CHAUFFE * 2 and ombre and not ombre.is_lit and not ombre.is_dead:
+		_tenir([])      # relâchée : le menu ne valide qu'à ce moment-là
 		_regards.append(_total + _suite / 2)
 		_total += _suite
 		_regards.append(_total)
