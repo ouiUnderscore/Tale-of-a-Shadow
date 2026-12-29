@@ -10,6 +10,7 @@ Les suites de `tests/` vérifient ce qu'on sait déjà. Eux cherchent ce qu'on n
 | **Moufles** | connaît la solution mais vise mal et traîne : où meurt-on ? | `personnage.sh moufles 1 3` (première graine, parties) |
 | **L'insomnie** | enchaîne les pièces en boucle : qu'est-ce qui grossit ? | `LIMITE=3700 personnage.sh insomnie 60` (minutes) |
 | **La belle-mère** | photographie les pièces et compare : qu'est-ce qui a changé ? | `belle_mere.sh maison` (ouvre une petite fenêtre hors de l'écran) |
+| **Le chronomètre** | mesure chaque endroit : le temps du code, ce que la carte dessine, la mémoire vidéo. À lancer avant et après une amélioration de vitesse | `mesure_vitesse.sh maison` (`code` ou `image` pour une moitié, puis des endroits : `mesure_vitesse.sh maison image salon`) |
 
 Les commandes se lancent avec `bash tools/tests/…`. Un seul Godot à la fois : elles refusent de partir si l'éditeur est ouvert. `LIMITE` est la durée maximale en secondes (280 par défaut).
 

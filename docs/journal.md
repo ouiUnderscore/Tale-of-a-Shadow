@@ -2010,3 +2010,16 @@ Capture : `docs/screens/2026-12-29_chambre_sous_le_tapis_avant_apres.jpg`.
 **Ce que l'IA avait mal fait.** Le matin même, elle avait rendu la bosse du tapis plus visible sans voir que le tapis lui-même ne se voyait pas. Et sa première correction du coffre dessinait quatre yeux sous la chaise, les vrais et deux de plus : vu sur une image de contrôle, corrigé.
 
 **La suite.** L'agent joueur est abandonné : il a montré de vrais défauts, mais il ne réagira jamais assez comme une personne pour dire si l'on comprend le jeu. Le bilan : `docs/agent_joueur.md`.
+
+## 29/12 : cinquante améliorations, une par une
+
+**La demande.** Trouver cinquante améliorations (détails, gestes, compréhension, image, vitesse), puis les faire une par une : après chacune, on garde, on corrige ou on retire.
+
+**La première : un chronomètre.** `tools/tests/mesure_vitesse.sh` mesure chaque endroit du jeu, avant et après un changement : le temps du code, ce que la carte dessine, la mémoire vidéo.
+
+**Ce qu'il a montré.**
+- Le code prend moins de 1 ms par image, sur les 16,7 dont on dispose. Ce n'est pas lui qui fait ramer.
+- Dans la chambre, 596 objets sont redessinés à chaque image pour les seules ombres, deux fois plus que ce que l'on voit. À la cuisine et au jardin : aucun.
+- La maison garde 246 Mo de textures en mémoire, la chambre 128.
+
+**Ce que l'IA avait mal fait.** Elle avait mis dans la liste deux allègements du code (le capteur de lumière, les réglages renvoyés à la carte) sans les avoir mesurés. Ils auraient gagné un dixième de milliseconde : retirés, remplacés par les ombres de la chambre.
