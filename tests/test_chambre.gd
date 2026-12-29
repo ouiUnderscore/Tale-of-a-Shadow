@@ -180,6 +180,19 @@ func _run() -> void:
 	_check(_n._images_pile.is_empty() or _n._vacille < 0.0, "les livres tombés ne vacillent plus")
 	await _marcher(CHEMINS["de derrière la chaise"], [&"move_forward"])
 	_check(_n._fini and _o.ink > 0.8, "lampe tombée : on sort par la porte (encre %.2f)" % _o.ink)
+	var serre := 0.0
+	var fin := 0.0
+	var parti := 0
+	for k in 90:
+		await physics_frame
+		serre = minf(serre, _o.glissade)
+		fin = maxf(fin, _o.glissade)
+		if _n.get_node_or_null("Passage"):
+			parti = k
+			_check(_o.global_position.z < _n._porte.end.z, "le noir ne vient qu'une fois à moitié dessous (z %.2f, porte %.2f)" % [_o.global_position.z, _n._porte.end.z])
+			break          # la pièce suivante arrive
+	_check(serre < -0.2 and fin > 0.95, "contre le bois elle se tasse, puis elle s'affine pour passer (%.2f, %.2f)" % [serre, fin])
+	_check(parti > 0 and parti < 60, "sans faire attendre (%.2f s)" % (parti / 60.0))
 
 	await _fermer()
 	print("RESULT: %s (%d échec(s))" % ["OK" if _failures == 0 else "FAIL", _failures])

@@ -314,6 +314,11 @@ var _tuyau: ModeTuyau
 @onready var _visual: Node3D = $Visual
 ## Étirement de la flaque pendant un geste (largeur, longueur ; 1 au repos).
 var _etirement := Vector2.ONE
+## Sous une porte (SousPorte) : -1 tassée contre le bois, 0 entière, 1 mince et longue.
+var glissade := 0.0:
+	set(x):
+		glissade = x
+		_refresh_visual_scale()
 @onready var _sensor: LightSensor = $LightSensor
 @onready var _interact_area: Area3D = $InteractArea
 @onready var _haze: MeshInstance3D = $HeatHaze
@@ -753,6 +758,13 @@ func _etirer(x: float) -> void:
 	_refresh_visual_scale()
 
 
+## Elle se tourne vers `la` (`x` : de 0, où elle regardait, à 1).
+func tourner_vers(x: float, la: Vector3) -> void:
+	var d := la - global_position
+	if Vector2(d.x, d.z).length_squared() > 1e-6:
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-d.x, -d.z), x)
+
+
 ## Replace l'ombre d'un coup (sous un plan coupé) en `position`, tournée vers `vers`.
 func placer(position: Vector3, vers: Vector3) -> void:
 	global_position = position
@@ -803,6 +815,7 @@ func en_scene() -> bool:
 ## Retour au début de la pièce (GDD : la mort coûte peu).
 func respawn() -> void:
 	reformer()
+	glissade = 0.0
 	quitter_mur()
 	_drop_possession()
 	release()
@@ -1092,11 +1105,16 @@ func _montrer_le_corps() -> void:
 	_spirit.scale = Vector3.ONE * echelle
 
 
+func _taille_glissade() -> Vector3:
+	return Vector3(lerpf(1.0, 0.58, glissade), 1.0, lerpf(1.0, 1.8, glissade))
+
+
 func _refresh_visual_scale() -> void:
 	var s := get_blob_scale()
 	# La flaque se résorbe dans le corps (un peu de flaque reste aux pieds).
 	var k := plongee.part_flaque()
 	_visual.scale = Vector3(s * k * _etirement.x, 1.0, s * k * _etirement.y) * echelle * _pulse * coeur
+	_visual.scale *= _taille_glissade()
 
 
 ## La touche d'un élément du décor. Grisée, elle répond quand même : l'ombre fait
@@ -1205,10 +1223,10 @@ func _update_eyes(delta: float) -> void:
 	var o := _eyes_rest.origin
 	# Même coulée vers l'avant que ink_blob.gdshader, même écrasement à l'atterrissage.
 	o.z *= 1.0 + _stretch * 0.45
-	var pos := Vector3(o.x * s, o.y * echelle * (1.0 - _splat * 0.6), o.z * s)
+	var pos := Vector3(o.x * s, o.y * echelle * (1.0 - _splat * 0.6), o.z * s) * _taille_glissade()
 	# Repère des yeux (glTF) : X largeur, Y hauteur de l'amande.
 	var b := (yaw * _eyes_rest.basis).scaled_local(
-			Vector3(1.0 + 0.15 * _eyes_fear, 1.0 + 0.45 * _eyes_fear, 1.0)) * (s * vis)
+			Vector3(1.0 + 0.15 * _eyes_fear, (1.0 + 0.45 * _eyes_fear) * (1.0 - 0.6 * clampf(absf(glissade) * 2.5, 0.0, 1.0)), 1.0)) * (s * vis)
 	_eyes.global_transform = marches.poser(Transform3D(b, _visual.global_position + yaw * pos), _visual.global_position)
 
 
@@ -1262,7 +1280,7 @@ func _process(delta: float) -> void:
 ## La marge ignore ce qui cache le disque de moins que la hauteur de l'ombre
 ## (l'ombre elle-même, surtout debout).
 func _update_silhouette() -> void:
-	_silhouette.visible = not is_dead and not under_cover
+	_silhouette.visible = not is_dead and not under_cover and glissade < 0.5
 	# En saut, le disque suit la goutte de vol (sinon la goutte, juste
 	# au-dessus de lui, le cache et passe pour un meuble).
 	var sol := lerpf(get_blob_scale(), 1.0, morph)
@@ -1340,7 +1358,7 @@ func _update_halo() -> void:
 	var k := lerpf(sol, goutte, _gather)
 	var sx := k / (1.0 + coulee * 0.35)
 	var sz := k * (1.0 + coulee)
-	_halo.basis = (Basis(Vector3.UP, _visual.rotation.y) if is_zero_approx(_visual.rotation.x) else _visual.basis.orthonormalized()).scaled(Vector3(sx, k, sz) * echelle)
+	_halo.basis = (Basis(Vector3.UP, _visual.rotation.y) if is_zero_approx(_visual.rotation.x) else _visual.basis.orthonormalized()).scaled(Vector3(sx, k, sz) * echelle * _taille_glissade().lerp(Vector3.ONE, 0.45))
 	_halo.position = _halo_base_position.lerp(_air_drop.position, _gather)
 	# Plus il fait noir, plus le halo se refroidit et respire lentement ;
 	# complètement dans le noir total (on peut s'y redresser).

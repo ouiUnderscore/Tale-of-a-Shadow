@@ -831,7 +831,7 @@ func _guetter_la_porte() -> void:
 		_passer_sous_la_porte()
 
 
-## Elle continue sur son élan jusque derrière la porte ; le noir ne vient que
+## Elle continue sur son élan jusque derrière la porte (SousPorte) ; le noir ne vient que
 ## lorsqu'elle est à moitié dessous.
 func _passer_sous_la_porte() -> void:
 	_fini = true
@@ -840,9 +840,8 @@ func _passer_sous_la_porte() -> void:
 	_shadow.set_physics_process(false)
 	var ici := _shadow.global_position
 	var derriere := Vector3(clampf(ici.x, _porte.position.x + r, _porte.end.x - r), ici.y, _porte.position.z - 2.0 * r)
-	var duree := ici.distance_to(derriere) / elan
-	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	t.tween_property(_shadow, "global_position", derriere, duree)
-	t.parallel().tween_callback(passer.bind(SUITE, ENTREE_SUITE)).set_delay((ici.z - _porte.end.z) / elan)
+	SousPorte.passer(_shadow, derriere, elan)
+	var moitie := SousPorte.instant(ici, derriere, elan, (ici.z - _porte.end.z) / (ici.z - derriere.z))
+	create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).tween_callback(passer.bind(SUITE, ENTREE_SUITE)).set_delay(moitie)
 
 

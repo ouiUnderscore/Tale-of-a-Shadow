@@ -2045,3 +2045,5 @@ Capture : `docs/screens/2026-12-29_reglages_images_par_seconde.jpg`.
 **Ses yeux dans l'image : gardés.** Derrière le coffre à jouets de la chambre, l'ombre sortait de l'écran, ou n'y laissait qu'un œil. Ses deux yeux s'arrêtent maintenant au bord de l'image. Capture : `docs/screens/2026-12-29_chambre_yeux_au_bord.jpg`.
 
 **Les dessins de la chambre à jour : gardés.** Ils montraient l'ancienne chambre. Refaits sur celle d'aujourd'hui : les tiroirs en escalier, le cube et la corbeille près du bureau. Capture : `docs/screens/2026-12-29_chambre_dessins_a_jour.jpg` (en haut à gauche, l'ancien).
+
+**Sous la porte de la chambre : gardé.** Elle passait dessous sans changer de forme. Elle se tasse contre le bois, plisse les yeux, puis devient mince et longue et file ; le noir ne vient qu'une fois à moitié passée. Capture : `docs/screens/2026-12-29_chambre_sous_la_porte.jpg`.
