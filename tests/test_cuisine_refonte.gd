@@ -228,6 +228,7 @@ func _run() -> void:
 	Input.action_press(&"etirer")
 	await _frames(3)
 	_check(_ombre.etiree, "derrière la brosse, on s'étire")
+	_check(_ombre.has_node("Onde"), "un rond se referme là où elle se fond")
 	var cam := root.get_camera_3d()
 	var champ := cam.fov
 	var serre := champ

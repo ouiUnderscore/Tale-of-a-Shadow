@@ -417,6 +417,9 @@ func _ready() -> void:
 	var sons := SonsOmbre.new()
 	sons.name = &"SonsOmbre"
 	add_child(sons)
+	etirement.connect(func(actif: bool) -> void:
+		if not is_dead:
+			Onde.faire(self, not actif))
 
 
 ## Multiplie la taille du personnage par `e` : longueurs × e, vitesses et
