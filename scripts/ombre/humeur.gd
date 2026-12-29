@@ -74,7 +74,7 @@ const MIMIQUES := {
 			"UpperArm_": Vector3(0.25, 0, 0.75), "Forearm_": Vector3(0.5, 0, 0),
 			"Thigh_": Vector3(0.4, 0, 0.1), "Shin_": Vector3(-0.75, 0, 0), "Foot_": Vector3(0.3, 0, 0)},
 		"tete": Vector3(1.0, 1.05, 0.0)},
-	# Elle sursaute : tout ronds, et la tête qui jaillit.
+	# Elle sursaute (aussi en jeu, au tonnerre) : tout ronds, et la tête qui jaillit.
 	&"sursaut": {
 		"yeux": [{"haut": 1.0, "bas": 0.95, "large": 0.82, "rond": 0.5, "pente": 0.0}, {"haut": 1.0, "bas": 0.95, "large": 0.82, "rond": 0.5, "pente": 0.0}],
 		"corps": {"lean": 0.2, "bas": 0.05, "Head": Vector3(0.12, 0, 0), "dresse": 1.0, "Ear_1_": Vector3(-0.1, 0, 0.3), "Ear_2_": Vector3(-0.1, 0, 0.1),
@@ -209,6 +209,15 @@ func montrer(quoi: StringName, duree := 3.0, cible := Vector3.INF, de_dos := fal
 	_demande = duree
 	_demande_vers = cible
 	_dos = de_dos
+
+
+## Un grand bruit (ShadowController.sursauter) : les yeux ronds, puis un peu peur.
+func sursauter(force: float) -> void:
+	if force < 1.0:
+		_clin = 0.3
+		return
+	montrer(&"sursaut", 0.7)
+	_peur = 2.0
 
 
 ## Ce qu'elle regarde bouge.

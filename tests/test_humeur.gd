@@ -113,6 +113,27 @@ func _run() -> void:
 			await _attendre(1.5)
 			_check(_ombre.humeur.nom != &"ebroue", "elle n'y revient pas (%s)" % _ombre.humeur.nom)
 
+	print("— Un grand bruit")
+	_poser(noir)
+	await _attendre(1.0)
+	var place := _ombre.global_position
+	_ombre.sursauter()
+	await _attendre(0.2)
+	_check(_ombre.humeur.nom == &"sursaut", "elle sursaute (%s)" % _ombre.humeur.nom)
+	await _attendre(1.0)
+	_check(_ombre.humeur.nom == &"peur" and _ombre.global_position.distance_to(place) < 0.01 and not _ombre.is_in_action(),
+			"puis elle a un peu peur, sans avoir bougé, et on garde la main (%s)" % _ombre.humeur.nom)
+	await _attendre(2.5)
+	_ombre.sursauter(0.5)
+	await _attendre(0.2)
+	_check(_ombre.humeur.nom == &"calme", "un bruit qu'elle connaît : elle tressaille, sans plus (%s)" % _ombre.humeur.nom)
+	_ombre.bloquer_commandes(0.5)
+	_ombre.sursauter()
+	await _attendre(0.2)
+	_check(_ombre.humeur.nom != &"sursaut", "jamais pendant une scène")
+	_ombre.debloquer_commandes()
+	await _attendre(0.5)
+
 	print("— Un objet utile")
 	var objet: Interactable = null
 	for a in current_scene.find_children("*", "Area3D", true, false):

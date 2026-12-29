@@ -856,6 +856,17 @@ func ressentir(quoi: StringName, duree := 3.0, cible := Vector3.INF) -> void:
 	humeur.montrer(quoi, duree, cible)
 
 
+## Un grand bruit la fait sursauter, sans la déplacer ni lui prendre les commandes. Sous 1,
+## elle tressaille seulement : le corps et un clignement, pas de frayeur.
+func sursauter(force := 1.0) -> void:
+	if is_dead or en_scene() or possessed != null or _tuyau != null:
+		return
+	if form == Form.FLAT:
+		_splat = maxf(_splat, 0.55 * force)
+	_spirit.call(&"tressaillir", force)
+	humeur.sursauter(force)
+
+
 ## La caméra est venue la voir de près (Approche) : 0 non, 1 tout près.
 func vue_de_pres() -> float:
 	return humeur.manies.approche.part if humeur else 0.0

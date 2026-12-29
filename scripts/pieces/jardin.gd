@@ -82,6 +82,7 @@ var _branche: Node3D
 var _repos_branche := Basis.IDENTITY
 var _t := 0.0
 var _niveau_eclair := 0
+var _tonnerres := 0
 var _ciel: ShaderMaterial
 var _phase := 0.0
 var _verre: StandardMaterial3D
@@ -288,9 +289,18 @@ func appliquer(t: float) -> void:
 	if _niveau_eclair == 2 and avant != 2 and active:
 		if _ciel:
 			_ciel.set_shader_parameter(&"graine", randf() * 10.0)
-		get_tree().create_timer(0.7).timeout.connect(Son.jouer.bind(&"tonnerre", null, -3.0, 0.05))
+		get_tree().create_timer(0.7).timeout.connect(_tonner)
 	_bouger_branche(t)
 	_bouger_portillon(t)
+
+
+## Le tonnerre la fait sursauter ; à force, elle ne fait plus que tressaillir.
+func _tonner() -> void:
+	Son.jouer(&"tonnerre", null, -3.0, 0.05)
+	var ombre := get_tree().get_first_node_in_group(&"shadow_player") as ShadowController
+	if ombre:
+		ombre.sursauter(1.0 if _tonnerres < 3 or _tonnerres % 3 == 0 else 0.5)
+		_tonnerres += 1
 
 
 func _regler_oeil(part: float) -> void:

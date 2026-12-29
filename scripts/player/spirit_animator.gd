@@ -473,6 +473,12 @@ func _pousser_les_oreilles(v: Vector2) -> void:
 		_elan_oreilles[i] += v * (1.0 if i == 0 else 0.8)
 
 
+## Un bruit : tout son corps saute sur ses ressorts, les oreilles dressées.
+func tressaillir(force: float) -> void:
+	_elan_ressort += 3.6 * force
+	_pousser_les_oreilles(Vector2(-10.0 * force, 0))
+
+
 ## Les ressorts des deux oreilles, attirés par `but`.
 func _oreiller(delta: float, but: Vector2) -> void:
 	var d := minf(delta, 0.03)

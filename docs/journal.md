@@ -2055,3 +2055,5 @@ Capture : `docs/screens/2026-12-29_reglages_images_par_seconde.jpg`.
 **Le côté brûlé qui se rétracte : gardé.** On voyait qu'elle brûlait, pas de quel côté. En flaque, le bord touché par la lumière se retire et se dentelle, et elle se serre du côté de l'ombre. L'encre perdue est la même. Capture : `docs/screens/2026-12-29_ombre_cote_brule.jpg` (en haut, avant).
 
 **Elle s'ébroue après une grosse brûlure : gardé.** Rien ne montrait son soulagement. Arrêtée à l'abri après avoir perdu près d'un tiers de son encre, elle se secoue comme un petit chien, avec quelques gouttes ; le premier pas l'interrompt. Capture : `docs/screens/2026-12-29_ombre_s_ebroue.jpg`.
+
+**Elle sursaute au tonnerre : gardé.** L'orage grondait dans le jardin sans qu'elle réagisse. Elle bondit sur place, les yeux grands et les oreilles dressées ; après trois coups, elle s'habitue et ne fait souvent que tressaillir. On garde les commandes. Capture : `docs/screens/2026-12-29_ombre_sursaut_tonnerre.jpg` (sursaut déclenché dans la maison, pour mieux la voir).
