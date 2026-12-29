@@ -705,6 +705,7 @@ func _ressentir(h: Humeur, delta: float, on_floor: bool) -> void:
 		if bond < _bond_avant - 0.02 and bond < 0.25 and _poids > 0.5:
 			_pousser_les_oreilles(Vector2(80.0 * delta, 0))      # ses oreilles retombent après elle
 		_bond_avant = bond
+		_pousser_les_oreilles(Vector2(0, 95.0 * delta * h.ebrouement(0.06)))
 	_bas_humeur = lerpf(_bas_humeur, bas * _poids, 1.0 - exp(-24.0 * delta))
 	if h and _poids > 0.0:
 		_model.position.x = 0.012 * h.tremblement() * _poids
@@ -813,7 +814,11 @@ func _pose(nom: String, cible: Vector3, k: float) -> void:
 	var a: Vector3 = (_angles[nom] as Vector3).lerp(cible, k)
 	_angles[nom] = a
 	if nom == "Head" and _body.get(&"humeur") is Humeur:
-		a.y += (_body.get(&"humeur") as Humeur).non()      # d'un coup, sans lissage
+		var h := _body.get(&"humeur") as Humeur
+		a.y += h.non() + 0.6 * h.ebrouement()      # d'un coup, sans lissage
+		a.z += 0.3 * h.ebrouement(0.03)
+	elif nom == "Spine" and _body.get(&"humeur") is Humeur:
+		a.y += 0.4 * (_body.get(&"humeur") as Humeur).ebrouement(0.04)
 	_tourner(nom, a)
 
 

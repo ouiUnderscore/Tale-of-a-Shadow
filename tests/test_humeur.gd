@@ -82,6 +82,37 @@ func _run() -> void:
 	await _attendre(2.0)
 	_check(_ombre.humeur.nom == &"calme", "puis elle se calme (%s)" % _ombre.humeur.nom)
 
+	print("— Sortie d'une grosse brûlure, elle s'ébroue")
+	for pas in [false, true]:
+		_poser(ou)
+		for i in 700:
+			await physics_frame
+			if _ombre.ink < 0.55:
+				break
+		var encre := _ombre.ink
+		_poser(noir)
+		var vue := false
+		for i in 150:
+			await physics_frame
+			if _ombre.humeur.nom == &"ebroue":
+				vue = true
+				break
+		if not pas:
+			await _attendre(0.3)
+			_check(vue and _ombre.humeur._gouttes.volent() > 2, "elle s'ébroue, des gouttes partent (encre %.2f, %d gouttes)" % [encre, _ombre.humeur._gouttes.volent()])
+			await _attendre(1.2)
+			_check(_ombre.humeur.nom != &"ebroue" and _ombre.humeur.nom != &"peur", "puis elle est soulagée (%s)" % _ombre.humeur.nom)
+			await _attendre(1.0)
+			_check(_ombre.humeur._gouttes.volent() == 0 and _ombre.humeur.nom != &"ebroue", "une seule fois, et les gouttes ont séché")
+		else:
+			Input.action_press(&"move_right")
+			await _attendre(0.15)
+			_check(vue and _ombre.humeur.ebrouement() == 0.0, "le premier pas l'interrompt")
+			Input.action_release(&"move_right")
+			_poser(noir)
+			await _attendre(1.5)
+			_check(_ombre.humeur.nom != &"ebroue", "elle n'y revient pas (%s)" % _ombre.humeur.nom)
+
 	print("— Un objet utile")
 	var objet: Interactable = null
 	for a in current_scene.find_children("*", "Area3D", true, false):

@@ -870,6 +870,11 @@ func peut_lever_la_tete() -> bool:
 			and get_floor_normal().y > 0.96
 
 
+## Vrai quand sa tête est sortie de la flaque.
+func tete_levee() -> bool:
+	return _tete.sortie > 0.85
+
+
 ## Taille de la tache selon l'encre restante.
 func get_blob_scale() -> float:
 	return lerpf(min_scale, 1.0, ink)

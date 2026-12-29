@@ -7,6 +7,8 @@ extends Node
 ##
 ## L'humeur vient de ce qui se passe vraiment :
 ## - peur : la lumière la brûle, ou vient de la brûler, ou commence juste à côté ;
+## - soulagée : sortie d'une grosse brûlure, elle s'ébroue comme un petit chien, une fois
+##   à l'arrêt (29/12) ;
 ## - triste : elle vient de mourir, elle revient timidement ;
 ## - curieuse : un objet utile est à portée ; elle le regarde, puis nous regarde ;
 ## - contente, fière : une pièce le demande (`montrer`) quand une énigme avance ou
@@ -63,8 +65,15 @@ const HUMEURS := {
 }
 
 ## Ses mimiques (25/12), en plus des humeurs : les cinématiques les demandent, le jeu
-## jamais. `montrer` les prend de la même façon.
+## jamais, sauf « ebroue ». `montrer` les prend de la même façon.
 const MIMIQUES := {
+	# Elle s'ébroue : les yeux serrés, tout le corps qui tourne et retourne.
+	&"ebroue": {
+		"yeux": [{"haut": 0.1, "bas": 0.12, "large": 0.85, "courbe": 0.2, "pente": 0.12}, {"haut": 0.1, "bas": 0.12, "large": 0.85, "courbe": 0.2, "pente": 0.12}],
+		"corps": {"lean": -0.2, "bas": -0.05, "Head": Vector3(-0.15, 0, 0), "Ear_1_": Vector3(0.1, 0, -0.5),
+			"UpperArm_": Vector3(0.25, 0, 0.75), "Forearm_": Vector3(0.5, 0, 0),
+			"Thigh_": Vector3(0.4, 0, 0.1), "Shin_": Vector3(-0.75, 0, 0), "Foot_": Vector3(0.3, 0, 0)},
+		"tete": Vector3(1.0, 1.05, 0.0)},
 	# Elle sursaute : tout ronds, et la tête qui jaillit.
 	&"sursaut": {
 		"yeux": [{"haut": 1.0, "bas": 0.95, "large": 0.82, "rond": 0.5, "pente": 0.0}, {"haut": 1.0, "bas": 0.95, "large": 0.82, "rond": 0.5, "pente": 0.0}],
@@ -107,6 +116,9 @@ const DUREE_PEUR := 2.2         # après la brûlure
 const DUREE_BORD := 4.0         # au bord d'une lumière qui ne bouge pas : elle s'y fait
 const MIN_HUMEUR := 0.6         # pas de grimace qui clignote
 const CADENCE_SAUTS := 6.5      # contente : ses petits bonds (rad/s)
+const DUREE_EBROUE := 0.85      # elle s'ébroue (s)
+const FORTE_BRULURE := 0.3      # l'encre perdue à partir de laquelle elle s'ébroue
+const ATTENTE_EBROUE := 0.45    # à l'abri depuis (s) ; passé 5 s, elle n'y pense plus
 const DUREE_NON := 0.75         # elle fait non de la tête (s) : deux allers-retours
 ## Où commence « juste à côté », en rayons de flaque.
 const RAYONS_BORD := 2.1
@@ -142,6 +154,11 @@ var _tour := 0
 var _mesure := 0.0
 var _au_bord := false
 var _non := 0.0
+var _ebroue := 0.0
+var _perdue := 0.0              # l'encre perdue dans la lumière d'où elle sort
+var _abri := 0.0
+var _gouttes := GouttesEncre.new()
+var _prochaine_goutte := 0.0
 var _brulure := Vector3.INF
 var _clin := 0.0
 var _prochain_clin := 2.0
@@ -171,6 +188,7 @@ func _init() -> void:
 func _ready() -> void:
 	manies.ombre = ombre
 	add_child(manies)
+	add_child(_gouttes)
 	# Une ombre étirée jusqu'au bout, c'est un effort ; un refus, une petite peine.
 	ombre.etirement_fini.connect(func(passe: bool):
 		if passe:
@@ -224,13 +242,14 @@ func _process(delta: float) -> void:
 	if ombre.is_lit:
 		_peur = DUREE_PEUR
 		_brulure = ombre.global_position
+	_s_ebrouer(delta)
 	_guetter_la_lumiere(delta)
 	var voulue := _voulue()
 	manies.suivre(delta, voulue == &"calme")
 	if voulue == &"calme":
 		voulue = manies.nom()
 	# Une pièce qui demande est servie tout de suite ; une manie s'arrête de même.
-	if voulue != nom and (_depuis > MIN_HUMEUR or voulue == &"peur" or Manies.FORMES.has(nom) or (_demande > 0.0 and voulue == _demandee)):
+	if voulue != nom and (_depuis > MIN_HUMEUR or voulue == &"peur" or voulue == &"ebroue" or Manies.FORMES.has(nom) or (_demande > 0.0 and voulue == _demandee)):
 		nom = voulue
 		_depuis = 0.0
 		_coup_d_oeil = 0.0
@@ -249,11 +268,46 @@ func _voulue() -> StringName:
 		return _demandee
 	if _triste > 0.0:
 		return &"triste"
+	if _ebroue > 0.0:
+		return &"ebroue"
 	if _peur > 0.0 or _bord > 0.0:
 		return &"peur"
 	if objet() != null:
 		return &"curieuse"
 	return &"calme"
+
+
+## Sortie d'une forte brûlure et arrêtée à l'abri, elle s'ébroue. Le premier pas
+## l'interrompt, et elle n'y revient pas.
+func _s_ebrouer(delta: float) -> void:
+	if ombre.is_dead or ombre.en_scene():
+		_perdue = 0.0
+		_ebroue = 0.0
+		return
+	if ombre.is_lit:
+		_perdue = maxf(_perdue, 1.0 - ombre.ink)
+		_abri = 0.0
+		_ebroue = 0.0
+		return
+	_abri += delta
+	var arretee := Vector2(ombre.velocity.x, ombre.velocity.z).length() < 0.1 and ombre.is_on_floor()
+	if _ebroue > 0.0:
+		_ebroue = maxf(_ebroue - delta, 0.0) if arretee else 0.0
+		_prochaine_goutte -= delta
+		if _prochaine_goutte <= 0.0 and _ebroue > 0.25:
+			_prochaine_goutte = 0.045
+			_gouttes.echelle = ombre.echelle
+			_gouttes.sol = ombre.global_position.y
+			var d := Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU)
+			_gouttes.lancer(_tete() + d * 0.12 * ombre.echelle, (d * randf_range(1.0, 1.9) + Vector3.UP * randf_range(0.9, 1.9)) * ombre.echelle)
+		if _ebroue <= 0.0:
+			_peur = 0.0      # c'est passé
+	elif _perdue > FORTE_BRULURE and arretee and _abri > ATTENTE_EBROUE \
+			and (ombre.form == ShadowController.Form.HUMAN or ombre.tete_levee()):
+		_perdue = 0.0
+		_ebroue = DUREE_EBROUE
+	if _abri > 5.0:
+		_perdue = 0.0
 
 
 ## L'objet utile à portée (celui que le jeu propose de toucher).
@@ -385,6 +439,14 @@ func tangage() -> float:
 func non() -> float:
 	var reste := _non / DUREE_NON
 	return 0.6 * sin((1.0 - reste) * 2.0 * TAU) * minf(reste * 2.0, 1.0)
+
+
+## De combien elle tourne quand elle s'ébroue (rad), de la tête puis du corps.
+func ebrouement(retard := 0.0) -> float:
+	if _ebroue <= 0.0:
+		return 0.0
+	var t := DUREE_EBROUE - _ebroue
+	return sin((t - retard) * 40.0) * smoothstep(0.0, 0.12, t) * smoothstep(0.0, 0.3, _ebroue)
 
 
 # --- Ce que ça fait à son visage et à son corps -------------------------------------

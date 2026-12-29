@@ -2053,3 +2053,5 @@ Capture : `docs/screens/2026-12-29_reglages_images_par_seconde.jpg`.
 **Le geste pour saisir et pour lâcher : gardé.** Ses mains arrivaient d'un coup sur l'objet. Elle recule, ouvre les bras et ses mains claquent dessus ; pour lâcher, elles décollent et elle les secoue. La poussée n'attend pas le geste. Capture : `docs/screens/2026-12-29_hall_saisir_lacher.jpg` (lignes 1 et 3, avant ; 2 et 4, après).
 
 **Le côté brûlé qui se rétracte : gardé.** On voyait qu'elle brûlait, pas de quel côté. En flaque, le bord touché par la lumière se retire et se dentelle, et elle se serre du côté de l'ombre. L'encre perdue est la même. Capture : `docs/screens/2026-12-29_ombre_cote_brule.jpg` (en haut, avant).
+
+**Elle s'ébroue après une grosse brûlure : gardé.** Rien ne montrait son soulagement. Arrêtée à l'abri après avoir perdu près d'un tiers de son encre, elle se secoue comme un petit chien, avec quelques gouttes ; le premier pas l'interrompt. Capture : `docs/screens/2026-12-29_ombre_s_ebroue.jpg`.
