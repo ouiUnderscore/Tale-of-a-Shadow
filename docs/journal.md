@@ -1965,3 +1965,13 @@ Capture : `docs/screens/2026-12-29_chambre_retour_et_noir_avant_apres.jpg`.
 Capture : `docs/screens/2026-12-29_chambre_tiroirs_avant_apres.jpg`.
 
 **Ce que l'IA avait mal fait.** Elle avait dit que la lampe empêchait d'ouvrir davantage, d'après un calcul fait de tête. En mesurant, le devant des tiroirs est à l'ombre. Elle les a alors ouverts de 30, 20 et 10 cm, un peu trop : il ne restait que 11 cm d'ombre pour passer devant, et c'est le robot qui filme la démo qui l'a montré.
+
+## 29/12 : la chambre, quatrième passage de l'agent joueur
+
+**La demande.** Voir si on trouve sans le dessin. L'essai a été arrêté en route, après 82 actions.
+
+**Ce qu'il a fait.** Il a trouvé l'escalier tout seul, avant le dessin, et visait la pile de livres. Aucune mort entre le cube, la poubelle et le bureau. Il est resté sur le premier tiroir : en flaque, on saute 22 cm, et la marche suivante en fait 23. Il faut être debout, donc se redresser dans le noir, sous le bureau.
+
+**Ce que l'IA avait mal fait.**
+- L'ombre qui cherche le noir trompait. Elle sortait à moitié de sa flaque, l'agent l'a crue debout et a sauté pour rien. Retirée.
+- Elle a proposé un parapluie pendu au plafond, pour faire le noir au pied des tiroirs. Refusé : le but n'est pas de rendre le jeu simple.
