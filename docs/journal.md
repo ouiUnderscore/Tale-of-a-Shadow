@@ -1936,3 +1936,20 @@ Capture : `docs/screens/2026-12-29_chambre_retour_et_noir_avant_apres.jpg`.
 **Ce que l'IA avait mal fait.**
 - Le matin, elle annonçait « 0,3 d'encre » pour aller au bureau et « Moufles ne meurt jamais ». C'était le détour le plus sûr, que personne ne prend. En allant d'objet en objet, comme l'agent, le dernier passage prenait bien plus.
 - Elle a ensuite accusé la lampe renforcée la veille. En mesurant l'ancienne chambre, le passage était déjà aussi dur avant.
+
+## 29/12 : la chambre, troisième passage de l'agent joueur
+
+**La demande.** Relancer l'agent sur la chambre corrigée, avec une consigne plus curieuse, puis faire trois changements.
+
+**Ce qu'il a fait.** Il n'est pas sorti, mais l'essai s'est arrêté à la 75e action, juste quand il entrait sous le bureau. Cinq morts, dont une seule entre le cube, la poubelle et le bureau (cinq la fois d'avant). Il s'est redressé, a sauté, a essayé de pousser la chaise et le cartable, et a testé F à six endroits.
+
+**Ce qui l'a bloqué.** Le pied du bureau, 5 cm de large, arrêtait net la flaque : il a cru à un « rebord invisible ». Et il est reparti de la chaise alors qu'il était déjà dans l'ombre du bureau.
+
+**Les changements.**
+1. La flaque coule autour d'un pied plus fin qu'elle, dans toutes les pièces. Un vrai meuble l'arrête toujours.
+2. Le retour sous le bureau compte dès qu'on entre dans son ombre.
+3. L'agent a 120 actions dans la chambre. Après un appui sur une touche, il voit la suite du mouvement pendant deux secondes, comme n'importe qui.
+
+**Ce que l'IA avait mal fait.**
+- L'ombre qui cherche le noir ne l'a pas aidé, mais l'essai ne prouve rien : l'outil lui montrait l'image moins d'une seconde après la touche, avant la fin du geste.
+- Dans l'ancien salon, un test disait que la lumière barrait le passage vers la cuisine le long du mur. En fait la flaque restait coincée sur un pied du meuble de la télé. Dès qu'elle a su le contourner, elle est passée. La pièce n'est plus dans le jeu.

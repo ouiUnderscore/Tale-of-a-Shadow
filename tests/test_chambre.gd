@@ -78,6 +78,15 @@ func _run() -> void:
 			"morte après avoir trouvé le noir du bureau, elle y revient")
 	_check(_o.can_transform(), "et peut s'y redresser")
 
+	# Dès le bord de son ombre, et pas avant (derrière la poubelle, on n'y est pas encore).
+	await _ouvrir()
+	_o.global_position = Vector3(3.62, 0.02, -2.8)
+	await _images(20)
+	_check(not _n._abri_trouve, "à l'ombre de la poubelle, le bureau n'est pas encore à elle")
+	_o.global_position = Vector3(3.9, 0.02, -3.27)
+	await _images(20)
+	_check(_n._abri_trouve and not _o.is_in_total_darkness(), "au bord de l'ombre du bureau, si")
+
 	# --- Le pied du bureau ne l'arrête pas, un vrai meuble si ---
 	for cas: Array in [[Vector2(4.0, -3.27), Vector2(0, -1)], [Vector2(3.97, -3.27), Vector2(0, -1)], [Vector2(3.9, -3.27), Vector2(1, -1)], [Vector2(3.8, -3.38), Vector2(1, 0)]]:
 		_check(await _pousse(cas[0], cas[1]) > 0.25, "le pied du bureau ne l'arrête pas, de %s vers %s" % cas)

@@ -753,16 +753,17 @@ func _sur_zone_entree(corps: Node3D, nom_zone: String) -> void:
 		Son.jouer(&"refus", _shadow.global_position, -6.0)
 
 
-## Le noir sous le bureau, une fois trouvé, est à elle : si elle meurt, elle revient là, et
-## plus sous la chaise. Refaire toutes les traversées décourageait (l'agent joueur, 29/12).
+## Le dessous du bureau est à elle dès qu'elle entre dans son ombre : si elle meurt, elle
+## revient là, dans le noir, et plus sous la chaise. Refaire toutes les traversées
+## décourageait, et l'agent joueur (29/12) est reparti de la chaise alors qu'il y était entré.
 const ABRI := Vector3(4.25, 0.0, -3.65)
 var _abri_trouve := false
 
 
 func _noter_l_abri() -> void:
 	var p := _shadow.global_position
-	if _abri_trouve or _shadow.is_dead or p.y > 0.1 or p.x < 3.95 or p.z > -3.3 \
-			or not _shadow.is_on_floor() or not _shadow.is_in_total_darkness():
+	if _abri_trouve or _shadow.is_dead or p.y > 0.1 or p.x < 3.8 or p.z > -3.05 \
+			or not _shadow.is_on_floor() or _shadow.is_lit:
 		return
 	_abri_trouve = true
 	_shadow.noter_depart(Transform3D(_shadow.global_basis, ABRI))
