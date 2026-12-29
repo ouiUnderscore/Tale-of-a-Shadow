@@ -1995,3 +1995,18 @@ Capture : `docs/screens/2026-12-29_chambre_tiroirs_avant_apres.jpg`.
 Capture : `docs/screens/2026-12-29_chambre_sous_le_tapis_avant_apres.jpg`.
 
 **Ce que l'IA avait mal fait.** La consigne de l'agent lui demandait de décrire chaque image et d'avancer par petits gestes : il observait au lieu de jouer. Elle est réécrite. C'est maintenant quelqu'un qui a fini beaucoup de jeux et qui essaie celui-ci chez un ami. Il cherche ce que le jeu attend de lui, bouge franchement et parle en phrases courtes. Il n'en sait pas plus sur le jeu.
+
+## 29/12 : l'agent joueur joue comme un joueur, et trois défauts se montrent
+
+**Ce qu'il a fait.** Sorti de la chambre en 112 actions et 6 morts, sans le dessin des livres. Il a un but avant même d'avoir la main (« sauter d'ombre en ombre jusqu'à la porte »), cherche à éteindre la lampe, ouvre les réglages pour lire les touches, et remarque que « les tiroirs ouverts font comme un escalier ». Son meilleur moment : la lampe qui tombe.
+
+**Trois défauts du jeu, corrigés.**
+- Le tapis avait sous la lampe la couleur du plancher. L'agent est passé trois fois dessous en se croyant dans la lumière, et n'a jamais écrit le mot « tapis ». Il est maintenant vert, avec deux bandes claires.
+- Les réglages donnaient toutes les touches dès le début : une dizaine d'actions perdues à essayer « déplacer » et « s'étirer », qui s'apprennent dans la cuisine. Elles sont écrites « ??? » tant que le jeu ne les a pas montrées.
+- Debout contre le coffre à jouets, l'ombre disparaissait tout à fait : le jeu ignorait un meuble trop près d'elle, pour ne pas la confondre avec elle-même. On voit de nouveau ses yeux.
+
+**Ce qu'on garde.** Quatre morts derrière la corbeille, tout près de la lampe. L'endroit est bien éclairé et il a compris que c'était un piège : c'est une difficulté, pas un défaut.
+
+**Ce que l'IA avait mal fait.** Le matin même, elle avait rendu la bosse du tapis plus visible sans voir que le tapis lui-même ne se voyait pas. Et sa première correction du coffre dessinait quatre yeux sous la chaise, les vrais et deux de plus : vu sur une image de contrôle, corrigé.
+
+**La suite.** L'agent joueur est abandonné : il a montré de vrais défauts, mais il ne réagira jamais assez comme une personne pour dire si l'on comprend le jeu. Le bilan : `docs/agent_joueur.md`.
