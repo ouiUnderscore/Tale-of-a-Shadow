@@ -124,7 +124,7 @@ func _frigo() -> void:
 	# Le bloc de la porte garde sa collision, qui fait l'ombre du capteur.
 	(_corps_battant.get_parent() as MeshInstance3D).mesh = null
 	_battant.get_node("Barre").free()
-	_habiller(_battant, ["OBJ_Frigo_Porte", "OBJ_Frigo_Poignee", "OBJ_Frigo_Dessin"])
+	_habiller(_battant, ["OBJ_Frigo_Porte", "OBJ_Frigo_Balconnets", "OBJ_Frigo_Poignee", "OBJ_Frigo_Dessin"])
 
 
 func _seau() -> void:

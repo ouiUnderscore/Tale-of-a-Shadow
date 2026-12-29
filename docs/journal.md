@@ -2057,3 +2057,5 @@ Capture : `docs/screens/2026-12-29_reglages_images_par_seconde.jpg`.
 **Elle s'ébroue après une grosse brûlure : gardé.** Rien ne montrait son soulagement. Arrêtée à l'abri après avoir perdu près d'un tiers de son encre, elle se secoue comme un petit chien, avec quelques gouttes ; le premier pas l'interrompt. Capture : `docs/screens/2026-12-29_ombre_s_ebroue.jpg`.
 
 **Elle sursaute au tonnerre : gardé.** L'orage grondait dans le jardin sans qu'elle réagisse. Elle bondit sur place, les yeux grands et les oreilles dressées ; après trois coups, elle s'habitue et ne fait souvent que tressaillir. On garde les commandes. Capture : `docs/screens/2026-12-29_ombre_sursaut_tonnerre.jpg` (sursaut déclenché dans la maison, pour mieux la voir).
+
+**La porte du frigo : gardée.** Ouverte, elle était vide et presque blanche sous la lampe. On voit sa couleur, et trois étagères avec du lait, de la confiture et des œufs. La lampe est la même, et rien de tout cela ne fait d'ombre. Capture : `docs/screens/2026-12-29_cuisine_porte_du_frigo.jpg` (à gauche en haut, avant).

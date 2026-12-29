@@ -66,7 +66,12 @@ def materiaux():
     # Le frigo est à 60 cm de sa lampe : blanc, il brûlerait l'image. Un vieil émail
     # vert pâle : il attire moins l'œil que ce qu'il éclaire.
     M["frigo"] = mat("M_Frigo", (0.19, 0.31, 0.23), 0.4)
+    # Le dedans de sa porte, ouverte, prend la lampe de plein fouet : plus sombre encore.
+    M["contre_porte"] = mat("M_Frigo_Porte", (0.075, 0.135, 0.1), 0.6)
+    M["balconnet"] = mat("M_Frigo_Balconnet", (0.15, 0.19, 0.17), 0.5)
     M["creme"] = mat("M_Gres", (0.55, 0.52, 0.45), 0.5)
+    M["creme_froide"] = mat("M_Lait", (0.3, 0.31, 0.3), 0.4)
+    M["confiture"] = mat("M_Confiture", (0.22, 0.04, 0.03), 0.25)
     M["interieur"] = B["_emissif"]("M_Frigo_Fond", (0.2, 0.21, 0.22), 0.6)
     M["bouteille"] = mat("M_Bouteille", (0.03, 0.12, 0.06), 0.12)
     M["zinc"] = mat("M_Zinc", (0.42, 0.45, 0.48), 0.45, 0.6)
@@ -182,6 +187,10 @@ def frigo(M):
     boite(bm, V(((x0 + x1) / 2, ym, 0.025)), (x1 - x0, y1 - y0, 0.05))
     objet("SET_Frigo_Caisse", bm, [M["frigo"]])
     cube("SET_Frigo_Interieur", x1 - 0.05, x1 - 0.04, y0 + e, y1 - e, 0.05, h - e, M["interieur"], sans_collision=1, sans_ombre=1)
+    bm = bmesh.new()                                    # les parois, côté lampe, du ton de la contre-porte
+    for y in (y0 + e + 0.002, y1 - e - 0.002):
+        boite(bm, V(((x0 + x1) / 2 - 0.018, y, h / 2)), (x1 - x0 - 0.04, 0.004, h - 2 * e))
+    objet("SET_Frigo_Parois", bm, [M["contre_porte"]], sans_collision=1, sans_ombre=1)
     bm = bmesh.new()
     for z in (0.62, 0.92, 1.22):
         boite(bm, V(((x0 + x1) / 2 + 0.03, ym, z)), (x1 - x0 - 0.14, y1 - y0 - 2 * e, 0.008))
@@ -194,9 +203,24 @@ def frigo(M):
 
     bm = bmesh.new()                                    # 4 cm, bombée côté pièce
     yb = 0.03 - BATTANT - 0.03
-    boite(bm, V((0, (0.03 + yb) / 2 - 0.015, 0.805)), (0.04, 0.03 - yb, 1.59))
+    boite(bm, V((0, (0.03 + yb) / 2 - 0.015, 0.805)), (0.04, 0.03 - yb, 1.59), mi=1)
     boite(bm, V((-0.022, (0.03 + yb) / 2 - 0.015, 0.805)), (0.01, 0.03 - yb - 0.05, 1.53))
-    porte = objet("OBJ_Frigo_Porte", bm, [M["frigo"]], collection="OBJ", sans_collision=1)
+    porte = objet("OBJ_Frigo_Porte", bm, [M["frigo"], M["contre_porte"]], collection="OBJ", sans_collision=1)
+    # Côté froid : trois balconnets et ce qu'on y range. Ils ne font pas d'ombre.
+    bm = bmesh.new()
+    ym, lg = (0.03 + yb) / 2 - 0.015, 0.03 - yb - 0.12
+    for z in (0.3, 0.72, 1.14):
+        boite(bm, V((0.062, ym, z)), (0.084, lg, 0.012))
+        boite(bm, V((0.1, ym, z + 0.045)), (0.008, lg, 0.05))
+        for s in (-1, 1):
+            boite(bm, V((0.062, ym + s * lg / 2, z + 0.035)), (0.084, 0.008, 0.07))
+    for (y, z, r, h) in ((-0.17, 0.306, 0.032, 0.25), (-0.26, 0.306, 0.032, 0.25), (-0.5, 0.726, 0.03, 0.12), (-0.42, 0.726, 0.03, 0.12)):
+        cylindre(bm, V((0.062, y, z + h / 2)), r, r * 0.75, h, seg=14, mi=1 if h > 0.2 else 2)
+    for i in range(4):
+        ellipsoide(bm, V((0.062, -0.15 - 0.055 * i, 1.175)), (0.021, 0.021, 0.028), seg=12, anneaux=8, mi=1)
+    boite(bm, V((0.062, -0.46, 1.172)), (0.05, 0.11, 0.05), mi=3)
+    balconnets = objet("OBJ_Frigo_Balconnets", bm, [M["balconnet"], M["creme_froide"], M["confiture"], M["M_Jouet_Moutarde"]],
+                       collection="OBJ", sans_collision=1, sans_ombre=1)
     bm = bmesh.new()                                    # la poignée, à portée de l'ombre debout
     y = -(BATTANT - 0.07)
     cylindre(bm, V((-0.058, y, 0.4)), 0.011, 0.011, 0.3, seg=12)
@@ -209,7 +233,7 @@ def frigo(M):
         boite(bm, V((-0.033, yy, z)), (0.008, 0.035, 0.035), mi=mi)
     dessin = objet("OBJ_Frigo_Dessin", bm, [M["M_Papier"], M["M_Jouet_Rouge"], M["M_Jouet_Moutarde"], M["M_Livre_Bleu"]],
                    collection="OBJ", sans_collision=1, sans_ombre=1)
-    for o in (porte, poignee, dessin):
+    for o in (porte, balconnets, poignee, dessin):
         o.location = CHARNIERE
 
 
