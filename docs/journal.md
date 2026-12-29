@@ -2035,3 +2035,5 @@ Capture : `docs/screens/2026-12-29_reglages_images_par_seconde.jpg`.
 **La pause automatique : gardée.** On quitte la fenêtre du jeu, il se met en pause tout seul et le PC se repose (15 images par seconde). Si une scène joue, il attend qu'elle finisse. Au retour, la pause reste ouverte : on reprend quand on veut.
 
 **R pendant une scène : gardée.** Le robot « singe » avait cru voir un étirement bloqué après avoir lâché C. La vraie cause : R pendant une scène renvoyait l'ombre au départ, et la caméra restait sur la scène. R attend maintenant la fin de la scène.
+
+**La touche grisée lisible : gardée.** Devant le frigo ouvert, une touche grisée devenait transparente et ne se lisait plus. Sa plaque sombre reste maintenant pleine ; seuls la lettre et le mot sont gris. Capture : `docs/screens/2026-12-29_hud_touche_grisee.jpg`.

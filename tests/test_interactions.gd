@@ -41,6 +41,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	_check(_shadow.is_lit and _hud.is_move_prompt_visible() and _hud.is_move_prompt_dim() and not _hud.is_form_prompt_visible(), "sous la lampe, près de la caisse : A grisée")
+	_check(_hud._move_prompt.modulate.a == 1.0 and _hud._move_prompt.self_modulate.a > 1.0, "grisée, sa plaque reste pleine : lisible sur un fond clair")
 	await _action(&"grab")
 	await process_frame
 	await process_frame

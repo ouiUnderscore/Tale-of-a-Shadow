@@ -18,7 +18,10 @@ extends CanvasLayer
 ## L'ombre suivie par le HUD (assignée par le niveau).
 var shadow: ShadowController
 
-const GRISE := 0.55
+## Une touche grisée : la lettre et le mot s'éteignent, la plaque fonce. Tout transparent,
+## cela ne se lisait plus sur un fond clair (la porte du frigo).
+const GRISE := Color(0.6, 0.6, 0.64)
+const PLAQUE_GRISE := 1.5
 ## L'appui sur une touche grisée (s) : elle tremble, puis la touche qui manque bat.
 const DUREE_TREMBLE := 0.45
 const DUREE_BAT := 1.8
@@ -99,7 +102,7 @@ func get_prompt_action() -> String:
 
 
 func is_prompt_dim() -> bool:
-	return _prompt.modulate.a < 0.99
+	return _est_grise(_prompt)
 
 
 func is_move_prompt_visible() -> bool:
@@ -115,7 +118,7 @@ func get_move_prompt_action() -> String:
 
 
 func is_move_prompt_dim() -> bool:
-	return _move_prompt.modulate.a < 0.99
+	return _est_grise(_move_prompt)
 
 
 func _update_prompt() -> void:
@@ -137,7 +140,7 @@ func _place(panel: Control, target: Interactable, action: StringName, avoid: Rec
 		panel.visible = false
 		return false
 	_ecrire(panel, action, target.get_prompt())
-	panel.modulate = Color(1, 1, 1, 1.0 if target.can_interact(shadow) else GRISE)
+	_griser(panel, not target.can_interact(shadow))
 	panel.visible = true
 	panel.reset_size()
 	var screen := camera.unproject_position(world_pos)
@@ -203,6 +206,7 @@ func reveler_capacite(capacite: StringName, ombre: Node3D) -> void:
 	vol.name = "CapaciteEnVol"
 	add_child(vol)
 	_ecrire(vol, action, Capacites.MOTS.get(capacite, ""))
+	_griser(vol, false)
 	vol.visible = true
 	vol.reset_size()
 	vol.pivot_offset = vol.size * 0.5
@@ -236,7 +240,7 @@ func get_form_prompt_action() -> String:
 
 
 func is_form_prompt_dim() -> bool:
-	return _form_prompt.modulate.a < 0.99
+	return _est_grise(_form_prompt)
 
 
 ## Transformation refusée : la touche reste un instant, grisée (`reason` sert
@@ -297,7 +301,8 @@ func _update_form_prompt(delta: float) -> void:
 	var a := 1.0 if grise else clampf(1.0 - (_forme_depuis - DUREE_TOUCHE_FORME) / 0.8, 0.0, 1.0)
 	_ecrire(_form_prompt, &"transform", "Se redresser" if shadow.form == ShadowController.Form.FLAT else "S'aplatir")
 	# Refusée : grisée et rougie, bien distincte de la touche disponible.
-	_form_prompt.modulate = Color(1.0, 0.55, 0.5, GRISE) if grise else Color(1, 1, 1, a)
+	_griser(_form_prompt, grise, Color(1.0, 0.55, 0.5))
+	_form_prompt.modulate.a = a
 	_form_prompt.visible = true
 	_form_prompt.reset_size()
 	var view := get_viewport().get_visible_rect().size
@@ -318,7 +323,7 @@ func get_host_prompt_key() -> String:
 
 ## Possession en cours (l'ombre de l'hôte noircit) : la touche s'estompe.
 func is_host_prompt_dim() -> bool:
-	return _host_prompt.modulate.a < 0.99
+	return _est_grise(_host_prompt)
 
 
 func is_ink_gauge_visible() -> bool:
@@ -346,7 +351,7 @@ func _update_possession() -> void:
 		_host_prompt.visible = false
 		return
 	_ecrire(_host_prompt, &"possess", "Quitter" if host else "Posséder")
-	_host_prompt.modulate = Color(1, 1, 1, 0.7 if shadow.possess_target == target else 1.0)
+	_griser(_host_prompt, shadow.possess_target == target)
 	_host_prompt.visible = true
 	_host_prompt.reset_size()
 	if host:
@@ -376,6 +381,18 @@ func _key(panel: Control) -> Label:
 
 func _mot(panel: Control) -> Label:
 	return panel.get_node("Row/Action") as Label
+
+
+## Grise la touche et le mot (teintés, si on le demande), jamais la plaque dessous.
+func _griser(panel: Control, oui: bool, teinte := Color.WHITE) -> void:
+	var c := GRISE * teinte if oui else Color.WHITE
+	(panel.get_node("Row/KeyCap") as Control).modulate = c
+	_mot(panel).modulate = c
+	panel.self_modulate.a = PLAQUE_GRISE if oui else 1.0
+
+
+func _est_grise(panel: Control) -> bool:
+	return _mot(panel).modulate != Color.WHITE
 
 
 ## La touche de `action`, et ce qu'elle fait ici.
