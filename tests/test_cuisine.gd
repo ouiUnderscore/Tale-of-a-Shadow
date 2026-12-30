@@ -131,6 +131,16 @@ func _run() -> void:
 			and capa.find_children("Key", "Label", false, false).any(func(l): return (l as Label).text == Hud.key_label(&"etirer")),
 			"en haut à gauche : la goutte d'« s'étirer », pleine, avec sa touche (%s)" % [capa.montrees()])
 	_check(Capacites.EMPLACEMENTS > 1, "et des emplacements en creux pour les morceaux à retrouver")
+	var ouverts := 0.0
+	var fin := Time.get_ticks_msec() + 2500
+	while Time.get_ticks_msec() < fin:
+		var tous := 1.0
+		for i in range(1, Capacites.EMPLACEMENTS):
+			tous = minf(tous, capa.ouverture(i))
+		ouverts = maxf(ouverts, tous)
+		await process_frame
+	_check(ouverts > 0.9 and capa.ouverture(0) == 0.0, "les yeux des creux s'ouvrent un instant (%.2f)" % ouverts)
+	_check(capa.ouverture(1) == 0.0 and capa.ouverture(Capacites.EMPLACEMENTS - 1) == 0.0, "puis se rendorment")
 	# La goutte prise, une mort ramène au pied de la chaise, pas à l'évier.
 	_ombre.respawn()
 	await _frames(20)

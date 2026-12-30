@@ -2073,3 +2073,5 @@ Capture : `docs/screens/2026-12-29_reglages_images_par_seconde.jpg`.
 **Les objets qui basculent quand elle les touche : pas gardé.** L'IA l'avait d'abord fait si faible qu'on ne le voyait pas depuis la caméra du salon, puis plus fort. Clément n'en veut pas : tout est retiré.
 
 **Trois défauts du plan n'existaient plus.** La lune étirée du salon, les points blancs du hall et le fond vide à droite du jardin : l'IA les avait relevés sur d'anciennes captures, sans vérifier dans le jeu.
+
+**Des yeux qui dorment dans les ronds vides : gardé.** Les trois ronds vides en haut à gauche ne disaient rien. Deux yeux fermés y respirent, et s'ouvrent une seconde quand elle retrouve un morceau : on devine qu'il en manque, sans un mot. Capture : `docs/screens/2026-12-30_interface_yeux_des_ronds_vides.jpg` (en haut à gauche, avant).
