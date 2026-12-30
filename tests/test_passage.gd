@@ -47,8 +47,13 @@ func _run() -> void:
 
 	print("== Une pièce légère : le noir, sans elle")
 	var avant := Engine.max_fps
+	# Déjà en mémoire : elle arrive tout de suite, quel que soit le PC. Sur une machine
+	# lente, la charger prend plus de DELAI (0,23 s mesurées le 30/12) et l'écran se montre,
+	# comme prévu : le test échouait sans que le jeu ait changé.
+	var en_memoire := load(TUYAU) as PackedScene
 	var r: Array = await _passer(TUYAU, &"")
-	_check(r[0] and not r[1], "le tuyau arrive sans qu'on la voie")
+	_check(en_memoire != null and r[0] and not r[1], "le tuyau arrive sans qu'on la voie")
+	en_memoire = null
 	_check(not root.disable_3d and _ecran() == null, "l'écran est parti, la 3D est revenue")
 
 	_check(Engine.max_fps == avant, "et le nombre d'images aussi")
