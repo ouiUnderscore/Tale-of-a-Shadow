@@ -2069,3 +2069,7 @@ Capture : `docs/screens/2026-12-29_reglages_images_par_seconde.jpg`.
 **Le halo plus doux : gardé.** Le rond bleu autour de la flaque était très vif dans les pièces sombres et s'effaçait dans les claires. Sa force suit maintenant l'exposition de la pièce : à peu près la même partout. Il est plus pâle dans la cave, à surveiller. Capture : `docs/screens/2026-12-29_ombre_halo_plus_doux.jpg` (en haut, avant : hall, cave, salle de bain, chambre).
 
 **L'encre qui la quitte : gardée, gouttes grossies.** Quand elle brûle, des gouttes se détachent, montent et s'évaporent. Clément doutait qu'on les voie : depuis la caméra du salon, on ne les voyait pas. L'IA ne les avait jugées que sur des photos prises de près. Elles ont maintenant une taille minimale à l'écran. Capture : `docs/screens/2026-12-30_ombre_encre_qui_la_quitte.jpg` (à gauche, avant).
+
+**Les objets qui basculent quand elle les touche : pas gardé.** L'IA l'avait d'abord fait si faible qu'on ne le voyait pas depuis la caméra du salon, puis plus fort. Clément n'en veut pas : tout est retiré.
+
+**Trois défauts du plan n'existaient plus.** La lune étirée du salon, les points blancs du hall et le fond vide à droite du jardin : l'IA les avait relevés sur d'anciennes captures, sans vérifier dans le jeu.
