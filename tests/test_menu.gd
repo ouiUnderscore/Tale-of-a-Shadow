@@ -133,6 +133,31 @@ func _run() -> void:
 	# Échap : Options → page principale → jeu.
 	await _key(KEY_ESCAPE)
 	_check(menu.is_open() and not menu.is_options_open(), "Échap depuis les réglages : retour à la page principale")
+	# Le carnet : rien tant qu'elle n'a pas dessiné, puis une page par dessin.
+	var carnet := menu.get_node("Root").find_child("Carnet", true, false) as Button
+	menu._show_main()
+	_check(not carnet.visible, "pas de carnet avant le premier dessin")
+	for d: StringName in [&"porte_lampe", &"livres", &"livres"]:
+		Carnet.garder(d)
+	menu._show_main()
+	_check(carnet.visible and Carnet.vus().size() == 2, "deux dessins faits : deux pages, pas trois")
+	carnet.pressed.emit()
+	await _frames(3)
+	var pages: Carnet = menu._carnet
+	_check(pages.visible and pages.dessin() == &"livres", "il s'ouvre sur le dernier")
+	await _key(KEY_RIGHT)
+	_check(pages.dessin() == &"livres", "après lui, rien")
+	await _key(KEY_LEFT)
+	_check(pages.dessin() == &"porte_lampe", "à gauche, celui d'avant")
+	var faux := 0
+	for d: StringName in PenseeDessin.DUREES:
+		Monde.etat[Carnet.NOTE] = [String(d)]
+		pages.ouvrir()
+		await _frames(2)
+		faux += int(pages.dessin() != d or pages._plume._fonds.is_empty())
+	_check(faux == 0, "tous les dessins se rejouent sur la page (%d)" % PenseeDessin.DUREES.size())
+	await _key(KEY_ESCAPE)
+	_check(menu.is_open() and not pages.visible, "Échap : du carnet au menu")
 	await _key(KEY_ESCAPE)
 	_check(not menu.is_open() and not paused, "Échap : menu fermé, le jeu reprend")
 

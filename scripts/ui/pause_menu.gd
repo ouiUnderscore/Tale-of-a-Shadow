@@ -1,7 +1,8 @@
 class_name PauseMenu
 extends CanvasLayer
-## Menu pause (Échap / Start) : Reprendre, Réglages, Menu principal, Quitter. La
-## partie s'enregistre toute seule à chaque passage de pièce.
+## Menu pause (Échap / Start) : Reprendre, Carnet (dès qu'elle a fait un dessin),
+## Réglages, Menu principal, Quitter. La partie s'enregistre toute seule à chaque
+## passage de pièce.
 ## Le jeu est en pause tant que le menu est ouvert. Échap revient en arrière
 ## (Réglages → page principale → jeu). Le menu du début (MenuTitre) passe devant.
 ##
@@ -16,6 +17,8 @@ const CHAMBRE := "res://scenes/levels/chambre.tscn"
 var _root: Control
 var _main: Control
 var _options: MenuReglages
+var _carnet: Carnet
+var _vers_carnet: Button
 var _resume_button: Button
 
 
@@ -91,6 +94,12 @@ func open_options(onglet := MenuReglages.SON) -> void:
 	_options.ouvrir(onglet)
 
 
+func open_carnet() -> void:
+	_main.visible = false
+	_carnet.visible = true
+	_carnet.ouvrir()
+
+
 ## Commence la réaffectation d'une action : la prochaine touche pressée
 ## devient sa touche principale.
 func begin_rebind(action: StringName) -> void:
@@ -104,7 +113,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if not _root.visible:
 			open()
-		elif _options.visible:
+		elif _options.visible or _carnet.visible:
 			_show_main()
 		else:
 			close()
@@ -113,6 +122,8 @@ func _input(event: InputEvent) -> void:
 func _show_main() -> void:
 	_options.annuler()
 	_options.visible = false
+	_carnet.visible = false
+	_vers_carnet.visible = not Carnet.vus().is_empty()
 	_main.visible = true
 	_resume_button.grab_focus()
 
@@ -146,6 +157,10 @@ func _build() -> void:
 	_options.visible = false
 	_options.retour.connect(_show_main)
 	center.add_child(_options)
+	_carnet = Carnet.new()
+	_carnet.visible = false
+	_carnet.retour.connect(_show_main)
+	center.add_child(_carnet)
 
 
 func _build_main() -> Control:
@@ -157,6 +172,8 @@ func _build_main() -> Control:
 	box.add_child(StyleMenu.titre("Pause"))
 	_resume_button = StyleMenu.bouton("Reprendre", close)
 	box.add_child(_resume_button)
+	_vers_carnet = StyleMenu.bouton("Carnet", open_carnet)
+	box.add_child(_vers_carnet)
 	box.add_child(StyleMenu.bouton("Réglages", open_options, "Reglages"))
 	box.add_child(StyleMenu.bouton("Menu principal", _menu_principal, "MenuPrincipal"))
 	box.add_child(StyleMenu.bouton("Quitter", func(): get_tree().quit()))

@@ -88,13 +88,9 @@ var _marche: Tween
 
 
 func jouer(dessin: StringName, qui: Node3D) -> void:
-	_dessin = dessin
+	_prendre(dessin)
 	_qui = qui
-	var noms: Array = FONDS[dessin]
-	if noms[1] is int:
-		noms = range(noms[1]).map(func(k: int) -> String: return "%s%s" % [FONDS[dessin][0], "" if k == 0 else "_%d" % (k + 1)])
-	for nom in noms:
-		_fonds.append(load("res://assets/pensees/%s_1k.png" % nom))
+	Carnet.garder(dessin)
 	layer = 6
 	_feuille = Control.new()
 	_feuille.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -114,6 +110,37 @@ func jouer(dessin: StringName, qui: Node3D) -> void:
 	_marche = null
 	await _reflexion.finir()
 	queue_free()
+
+
+func _prendre(dessin: StringName) -> void:
+	_dessin = dessin
+	_pale = 0.0
+	_fonds.clear()
+	var noms: Array = FONDS[dessin]
+	if noms[1] is int:
+		noms = range(noms[1]).map(func(k: int) -> String: return "%s%s" % [FONDS[dessin][0], "" if k == 0 else "_%d" % (k + 1)])
+	for nom in noms:
+		_fonds.append(load("res://assets/pensees/%s_1k.png" % nom))
+
+
+## Le Carnet le rejoue sur sa page `sur` : l'instant `t`, la feuille (large de 1) posée
+## par `repere`.
+func rejouer(sur: Control, dessin: StringName, t: float, repere: Transform2D) -> void:
+	if dessin != _dessin:
+		_prendre(dessin)
+	_feuille = sur
+	_t = t
+	_graine = int(t * 7.0) % 4
+	_repere = repere
+	_peindre()
+
+
+## Une feuille vide, dans la pénombre d'une pile.
+func papier(sur: Control, repere: Transform2D, clair: float) -> void:
+	if _fonds.is_empty():
+		return
+	sur.draw_set_transform_matrix(repere)
+	sur.draw_texture_rect(_fonds[0], Rect2(0.0, 0.0, 1.0, float(_fonds[0].get_height()) / _fonds[0].get_width()), false, Color(clair, clair, clair))
 
 
 func _input(event: InputEvent) -> void:
@@ -164,14 +191,20 @@ func _dessiner() -> void:
 		_feuille.draw_circle(nuage.lerp(bas, 0.1 + 0.3 * i), l * (0.008 + 0.006 * i) * _ouvert, PAPIER, true, -1.0, true)
 	_repere = Transform2D(0.012 * sin(_t * 0.9) - 0.02 * cote, Vector2.ONE * l * maxf(_ouvert, 0.001), 0.0, centre)
 	_repere = _repere.translated_local(Vector2(-0.5, -0.5 * h / l))
+	_peindre()
+
+
+## La feuille, sa pièce, et nous dedans.
+func _peindre() -> void:
+	var tout := Rect2(0.0, 0.0, 1.0, float(_fonds[0].get_height()) / _fonds[0].get_width())
 	_feuille.draw_set_transform_matrix(_repere)
-	_feuille.draw_texture_rect(fond, Rect2(0.012, 0.016, 1.0, h / l), false, Color(0, 0, 0, 0.35))
-	_feuille.draw_texture_rect(fond, Rect2(0.0, 0.0, 1.0, h / l), false)
+	_feuille.draw_texture_rect(_fonds[0], Rect2(Vector2(0.012, 0.016), tout.size), false, Color(0, 0, 0, 0.35))
+	_feuille.draw_texture_rect(_fonds[0], tout, false)
 	# L'état de la pièce, et le suivant qui sèche par-dessus.
 	var etat := clampf(_etat(), 0.0, _fonds.size() - 1.0)
 	for k in range(1, _fonds.size()):
 		if etat > k - 1 and etat < k + 1:
-			_feuille.draw_texture_rect(_fonds[k], Rect2(0.0, 0.0, 1.0, h / l), false, Color(1, 1, 1, clampf(etat - k + 1, 0.0, 1.0)))
+			_feuille.draw_texture_rect(_fonds[k], tout, false, Color(1, 1, 1, clampf(etat - k + 1, 0.0, 1.0)))
 	call("_dessin_" + _dessin)
 
 

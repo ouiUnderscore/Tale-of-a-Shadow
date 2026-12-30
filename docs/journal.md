@@ -2085,3 +2085,5 @@ Capture : `docs/screens/2026-12-29_reglages_images_par_seconde.jpg`.
 **Les vibrations de la manette : gardées.** Elle vibre quand l'ombre brûle, pousse, tombe de haut ou disparaît, et une case les coupe. Jamais essayé avec une vraie manette.
 
 **Les éclairs doux : gardés.** Une case, décochée au départ, pour les yeux sensibles : le ciel blanchit trois fois moins et ne vacille plus. La lumière qui brûle garde sa force et son rythme. Capture : `docs/screens/2026-12-30_menu_eclairs_doux.jpg`.
+
+**Le carnet : gardé.** Dans la pause, on revoit les dessins qu'elle a déjà faits, et seulement ceux-là. Capture : `docs/screens/2026-12-30_menu_carnet.jpg`.
