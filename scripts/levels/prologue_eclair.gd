@@ -2553,7 +2553,8 @@ func _construire_calque() -> void:
 	_voile = _rect(Color.BLACK, Control.PRESET_FULL_RECT)
 	_passer = Label.new()
 	# La touche et son action, comme ailleurs.
-	_passer.text = "%s : passer" % Hud.key_label(&"jump")
+	_ecrire_passer()
+	Manette.installer().change.connect(_ecrire_passer)
 	_passer.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_passer.add_theme_font_override(&"font", StyleMenu.ECRITURE)
 	_passer.add_theme_font_size_override(&"font_size", 20)
@@ -2564,6 +2565,10 @@ func _construire_calque() -> void:
 	_passer.offset_top = -40
 	_calque.add_child(_passer)
 	create_tween().tween_property(_passer, "modulate:a", 0.55, 1.0).set_delay(2.0)
+
+
+func _ecrire_passer() -> void:
+	_passer.text = "%s : passer" % Hud.key_label(&"jump")
 
 
 func _afficher_titres() -> void:

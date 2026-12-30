@@ -53,6 +53,25 @@ func _run() -> void:
 	_check(_hud.is_prompt_visible() and _hud.get_prompt_key() == Hud.key_label(&"interact") and not _hud.is_prompt_dim(), "HUD : touche E, active (%s)" % _hud.get_prompt_key())
 	_check(_hud.get_prompt_action().begins_with("Éteindre"), "HUD : ce qu'elle fait est écrit à côté (%s)" % _hud.get_prompt_action())
 	_check(_textes_visibles().is_empty(), "HUD : rien d'autre d'écrit (%s)" % ", ".join(_textes_visibles()))
+	# Un bouton de la manette, et l'écran parle d'elle ; une touche, et il revient au clavier.
+	var bouton := InputEventJoypadButton.new()
+	bouton.button_index = JOY_BUTTON_DPAD_UP
+	bouton.pressed = true
+	Input.parse_input_event(bouton)
+	await _frames(3)
+	_check(_hud.get_prompt_key() == "X" and Hud.key_label(&"transform") == "B" and Hud.key_label(&"etirer") == "RT",
+			"à la manette, ses boutons s'affichent (%s, %s, %s)" % [_hud.get_prompt_key(), Hud.key_label(&"transform"), Hud.key_label(&"etirer")])
+	bouton = bouton.duplicate()
+	bouton.pressed = false
+	Input.parse_input_event(bouton)
+	Manette.marque = Manette.marque_de("PS5 Controller")
+	_check(Hud.key_label(&"jump") == "Croix" and Manette.marque_de("Xbox Series Controller") == &"xbox", "sur une PlayStation, « Croix »")
+	var touche := InputEventKey.new()
+	touche.physical_keycode = KEY_F9
+	touche.pressed = true
+	Input.parse_input_event(touche)
+	await _frames(3)
+	_check(_hud.get_prompt_key() == "E", "au clavier, la touche revient (%s)" % _hud.get_prompt_key())
 	await _action(&"interact")
 	_check(not lamp.visible, "E : la lampe s'éteint (forme flaque)")
 	await _frames(2)

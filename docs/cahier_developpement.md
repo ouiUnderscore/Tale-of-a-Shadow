@@ -112,7 +112,7 @@ Les énigmes sont **un peu plus dures à chaque pièce**, et chaque pièce appor
 | Activer (interrupteur, objet) | E | X / Carré |
 | Pousser ou tirer un objet (debout) | A (AZERTY) / Q (QWERTY) | Y / Triangle |
 | Se redresser / redevenir flaque | F | B / Rond |
-| S'étirer | C | RB / R1 |
+| S'étirer | C | RT / R2 |
 | Sprinter (debout) | Maj | LB / L1 |
 | Recommencer la pièce | R | Select |
 | Menu pause | Échap | Start |

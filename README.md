@@ -46,6 +46,7 @@ La salle de test, `scenes/levels/test_room.tscn`, se lance à part (F6) :
 | Activer / désactiver | E | X / Carré |
 | Déplacer un objet (humanoïde) | A (AZERTY) / Q (QWERTY) | Y / Triangle |
 | Se transformer (pièce sans lumière) | F | B / Rond |
+| S'étirer le long d'une ombre | C | RT / R2 |
 | Sprinter (humanoïde) | Maj | LB / L1 |
 | Posséder / quitter un hôte (sur sa trace) | P | RB / R1 |
 | Afficher / masquer les commandes | H | |

@@ -339,7 +339,7 @@ func _rafraichir() -> void:
 		# Pas encore apprise : ni son nom ni sa touche, et on ne s'y arrête pas.
 		var b := _touches[action] as Button
 		var sue := ControlsConfig.apprise(action)
-		b.text = ControlsConfig.label_for_action(action) if sue else "?"
+		b.text = ControlsConfig.key_label(ControlsConfig.get_key(action)) if sue else "?"      # ici, on règle le clavier
 		b.disabled = not sue
 		b.focus_mode = Control.FOCUS_ALL if sue else Control.FOCUS_NONE
 		var l := _noms_touches[action] as Label

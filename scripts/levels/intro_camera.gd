@@ -44,6 +44,7 @@ var _titre: Label
 var _sous_titre: Label
 var _passer: Control
 var _hud: Node
+var _mot_passer: Label
 
 
 func _ready() -> void:
@@ -94,7 +95,9 @@ func _touche_passer() -> Control:
 	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var lbl := Label.new()
 	lbl.name = "Key"
-	lbl.text = "%s : passer" % Hud.key_label(&"jump")
+	_mot_passer = lbl
+	_ecrire_passer()
+	Manette.installer().change.connect(_ecrire_passer)
 	lbl.add_theme_color_override(&"font_color", Color(0.05, 0.05, 0.07))
 	lbl.add_theme_font_size_override(&"font_size", 16)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -104,6 +107,10 @@ func _touche_passer() -> Control:
 	cap.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	cap.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	return cap
+
+
+func _ecrire_passer() -> void:
+	_mot_passer.text = "%s : passer" % Hud.key_label(&"jump")
 
 
 func _construire_calque() -> void:

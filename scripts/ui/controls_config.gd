@@ -98,8 +98,10 @@ static func key_label(key: Key) -> String:
 	return text.to_upper() if text.length() == 1 else text
 
 
+## Ce qu'il faut presser, sur le dernier appareil utilisé.
 static func label_for_action(action: StringName) -> String:
-	return key_label(get_key(action))
+	var bouton := Manette.libelle(action) if Manette.active else ""
+	return bouton if bouton != "" else key_label(get_key(action))
 
 
 ## Remet les touches du projet (project.godot).
@@ -122,6 +124,7 @@ static func save() -> void:
 
 
 static func load_saved() -> void:
+	Manette.installer()
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK:
 		return

@@ -1,0 +1,89 @@
+class_name Manette
+extends Node
+## Le dernier appareil utilisé : clavier ou manette. L'écran montre ses touches à lui.
+## Le nœud se crée tout seul sous la racine (`installer`, appelé quand les touches se
+## chargent) et reste d'une pièce à l'autre.
+
+## On vient de passer du clavier à la manette, ou l'inverse.
+signal change
+
+## En dessous, un stick qui tremble au repos ne compte pas.
+const STICK_MIN := 0.5
+
+## Ce qui est écrit sur le bouton, selon la marque. Godot les numérote par leur place :
+## 0 est celui du bas partout, qu'il s'appelle A, Croix ou B.
+const BOUTONS := {
+	&"xbox": {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
+			JOY_BUTTON_BACK: "Select", JOY_BUTTON_START: "Start", JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
+			JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3"},
+	&"playstation": {JOY_BUTTON_A: "Croix", JOY_BUTTON_B: "Rond", JOY_BUTTON_X: "Carré", JOY_BUTTON_Y: "Triangle",
+			JOY_BUTTON_BACK: "Share", JOY_BUTTON_START: "Options", JOY_BUTTON_LEFT_SHOULDER: "L1", JOY_BUTTON_RIGHT_SHOULDER: "R1",
+			JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3"},
+	&"nintendo": {JOY_BUTTON_A: "B", JOY_BUTTON_B: "A", JOY_BUTTON_X: "Y", JOY_BUTTON_Y: "X",
+			JOY_BUTTON_BACK: "-", JOY_BUTTON_START: "+", JOY_BUTTON_LEFT_SHOULDER: "L", JOY_BUTTON_RIGHT_SHOULDER: "R",
+			JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3"},
+}
+## Les deux gâchettes, gauche et droite.
+const GACHETTES := {&"xbox": ["LT", "RT"], &"playstation": ["L2", "R2"], &"nintendo": ["ZL", "ZR"]}
+
+static var active := false
+static var marque: StringName = &"xbox"
+static var _ici: Manette
+
+
+static func installer() -> Manette:
+	if is_instance_valid(_ici):
+		return _ici
+	_ici = Manette.new()
+	_ici.name = "Manette"
+	_ici.process_mode = Node.PROCESS_MODE_ALWAYS
+	# Différé : on est souvent appelé depuis un _ready, racine occupée.
+	(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_ici)
+	return _ici
+
+
+func _ready() -> void:
+	Input.joy_connection_changed.connect(func(_n: int, la: bool):
+		if not la and Input.get_connected_joypads().is_empty():
+			_passer(false))
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey or event is InputEventMouseButton:
+		if event.is_pressed():
+			_passer(false)
+	elif event is InputEventJoypadButton and event.is_pressed() \
+			or event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > STICK_MIN:
+		marque = marque_de(Input.get_joy_name(event.device))
+		_passer(true)
+
+
+func _passer(manette: bool) -> void:
+	if manette == active:
+		return
+	active = manette
+	change.emit()
+
+
+static func marque_de(nom: String) -> StringName:
+	var n := nom.to_lower()
+	for m in ["ps3", "ps4", "ps5", "playstation", "dualshock", "dualsense", "sony"]:
+		if m in n:
+			return &"playstation"
+	for m in ["nintendo", "switch", "joy-con", "pro controller"]:
+		if m in n:
+			return &"nintendo"
+	return &"xbox"
+
+
+## Le bouton de `action`, ou rien s'il n'y en a pas à la manette.
+static func libelle(action: StringName) -> String:
+	if not InputMap.has_action(action):
+		return ""
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventJoypadButton:
+			return BOUTONS[marque].get((ev as InputEventJoypadButton).button_index, "")
+		var axe := ev as InputEventJoypadMotion
+		if axe and axe.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]:
+			return GACHETTES[marque][int(axe.axis == JOY_AXIS_TRIGGER_RIGHT)]
+	return ""
