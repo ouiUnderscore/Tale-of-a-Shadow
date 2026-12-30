@@ -343,6 +343,8 @@ const YEUX_DEVINES := 0.55
 var _morph_tween: Tween
 
 var _ink_material: ShaderMaterial
+var _vapeur: GouttesEncre          # l'encre qui la quitte quand elle brûle
+var _prochaine_goutte := 0.0
 var bord := BordBrule.new()       # le côté que la lumière touche se rétracte
 var _stretch: float = 0.0
 var _agitation: float = 0.0
@@ -1279,6 +1281,7 @@ func _process(delta: float) -> void:
 	_agitation = lerpf(_agitation, cible_agitation, 1.0 - exp(-6.0 * delta))
 	_ink_material.set_shader_parameter(&"stretch", _stretch)
 	_ink_material.set_shader_parameter(&"agitation", _agitation)
+	_perdre_des_gouttes(delta)
 	bord.avancer(delta)
 	_ink_material.set_shader_parameter(&"retrait", bord.retrait)
 	# Saut : se ramasse en goutte en l'air, s'écrase à l'atterrissage.
@@ -1403,6 +1406,32 @@ func _update_halo() -> void:
 		# De près, on n'a plus besoin d'elle comme repère.
 		mat.set_shader_parameter(&"intensite", HALO * force_halo(_exposition_ici()) * lerpf(1.0, 0.45, morph) * (1.0 - lerpf(0.5, 1.0, morph) * vue_de_pres()))
 		mat.set_shader_parameter(&"face_camera", smoothstep(0.0, 1.0, _gather))
+
+
+## Une goutte à l'écran, au moins (part de sa hauteur).
+const GOUTTE_A_L_ECRAN := 0.012
+
+
+## Dans la lumière, on voit l'encre la quitter : des gouttes se détachent de son bord, ou
+## de son corps, et s'évaporent. D'autant plus que ça brûle ; rien à l'abri.
+func _perdre_des_gouttes(delta: float) -> void:
+	if not is_lit or is_dead or _tuyau != null:
+		return
+	_prochaine_goutte -= delta * clampf(0.6 + burn, 0.6, 2.5)
+	if _prochaine_goutte > 0.0:
+		return
+	_prochaine_goutte = randf_range(0.03, 0.075)
+	if _vapeur == null:
+		_vapeur = GouttesEncre.new()
+		_vapeur.name = &"Vapeur"
+		add_child(_vapeur)
+	_vapeur.echelle = echelle * maxf(_tete.gros() / get_blob_scale(), 1.0)
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		_vapeur.au_moins = GOUTTE_A_L_ECRAN * 2.0 * cam.global_position.distance_to(global_position) * tan(deg_to_rad(cam.fov) * 0.5)
+	var d := Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU)
+	var rayon := lerpf(0.4 * get_blob_scale(), 0.13, morph)
+	_vapeur.evaporer(global_position + (d * rayon + Vector3.UP * lerpf(0.03, randf_range(0.25, 1.1), morph)) * echelle, d)
 
 
 ## Le halo se voit pareil partout : l'œil très ouvert d'une pièce sombre en faisait un

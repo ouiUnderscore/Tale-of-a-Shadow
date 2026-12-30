@@ -44,9 +44,13 @@ func _run() -> void:
 	var v := _shadow.get_node("Visual") as Node3D
 	_check(v.scale.x < 0.7, "la tache a rétréci (échelle %.2f)" % v.scale.x)
 
+	_check(_shadow._vapeur != null and _shadow._vapeur.volent() >= 4, "on voit l'encre la quitter (%d gouttes)" % (_shadow._vapeur.volent() if _shadow._vapeur else 0))
+
 	# Regonflement : 0,6 s dans le noir -> taille normale.
 	await _place(SPAWN_DARK, 36)
 	_check(_shadow.ink > 0.95, "0,6 s de noir : taille revenue (%.2f)" % _shadow.ink)
+	await _frames(40)
+	_check(_shadow._vapeur.volent() == 0, "à l'abri, plus une goutte ne part")
 	_check(not _shadow.is_room_dark(), "pièce 2 : la lampe est une source de lumière active")
 	# Transformation : selon la lumière reçue, pas selon la pièce.
 	_check(_shadow.can_transform(), "à l'abri de la lampe (noir total) : transformation possible")
