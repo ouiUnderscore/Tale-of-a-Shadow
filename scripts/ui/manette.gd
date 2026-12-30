@@ -23,7 +23,9 @@ const BOUTONS := {
 			JOY_BUTTON_BACK: "-", JOY_BUTTON_START: "+", JOY_BUTTON_LEFT_SHOULDER: "L", JOY_BUTTON_RIGHT_SHOULDER: "R",
 			JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3"},
 }
-## Les deux gâchettes, gauche et droite.
+## Les deux gâchettes, gauche et droite : ce sont des axes, on leur donne un numéro à part.
+const GACHETTE_G := 100
+const GACHETTE_D := 101
 const GACHETTES := {&"xbox": ["LT", "RT"], &"playstation": ["L2", "R2"], &"nintendo": ["ZL", "ZR"]}
 
 static var active := false
@@ -87,14 +89,25 @@ static func marque_de(nom: String) -> StringName:
 	return &"xbox"
 
 
-## Le bouton de `action`, ou rien s'il n'y en a pas à la manette.
+## Le nom du bouton de `action`, ou rien s'il n'y en a pas à la manette.
 static func libelle(action: StringName) -> String:
+	return nom_de(bouton(action))
+
+
+## Le numéro du bouton de `action` ; -1 s'il n'y en a pas à la manette.
+static func bouton(action: StringName) -> int:
 	if not InputMap.has_action(action):
-		return ""
+		return -1
 	for ev in InputMap.action_get_events(action):
 		if ev is InputEventJoypadButton:
-			return BOUTONS[marque].get((ev as InputEventJoypadButton).button_index, "")
+			return (ev as InputEventJoypadButton).button_index
 		var axe := ev as InputEventJoypadMotion
 		if axe and axe.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]:
-			return GACHETTES[marque][int(axe.axis == JOY_AXIS_TRIGGER_RIGHT)]
-	return ""
+			return GACHETTE_D if axe.axis == JOY_AXIS_TRIGGER_RIGHT else GACHETTE_G
+	return -1
+
+
+static func nom_de(numero: int) -> String:
+	if numero >= GACHETTE_G:
+		return GACHETTES[marque][numero - GACHETTE_G]
+	return BOUTONS[marque].get(numero, "")

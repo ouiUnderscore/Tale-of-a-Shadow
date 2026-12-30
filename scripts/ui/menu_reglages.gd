@@ -27,6 +27,8 @@ var _limites: Array[Button] = []
 var _plein_ecran: CheckBox
 var _doux: CheckBox
 var _vibre: CheckBox
+var _clavier: ScrollContainer
+var _schema: SchemaManette
 var _touches := {}                  # action → Button
 var _noms_touches := {}             # action → Label
 var _attendue: StringName = &""
@@ -63,6 +65,7 @@ func _init() -> void:
 	rang.add_child(StyleMenu.bouton("Par défaut", _par_defaut, "Defaults"))
 	rang.add_child(StyleMenu.bouton("Retour", func(): retour.emit(), "Retour"))
 	_onglets.tab_changed.connect(func(_i: int): _dire_l_aide())
+	Manette.installer().change.connect(_changer_d_appareil)
 
 
 func ouvrir(onglet := SON) -> void:
@@ -73,7 +76,24 @@ func ouvrir(onglet := SON) -> void:
 	match onglet:
 		SON: (_curseurs[&"general"] as Control).grab_focus()
 		IMAGE: (_auto if GraphicsConfig.auto else _qualites[GraphicsConfig.qualite]).grab_focus()
-		TOUCHES: (_touches[ControlsConfig.ACTIONS[0][0]] as Control).grab_focus()
+		TOUCHES:
+			(_vibre if Manette.active else _touches[ControlsConfig.ACTIONS[0][0]] as Control).grab_focus()
+			_clavier.set_deferred(&"scroll_vertical", 0)
+
+
+## Il a pris la manette, ou repris le clavier : l'onglet montre l'un ou l'autre.
+func _changer_d_appareil() -> void:
+	annuler()
+	_rafraichir()
+	_dire_l_aide()
+	_rechoisir.call_deferred()
+
+
+## La touche choisie vient de disparaître avec la liste. Après coup : sinon ce premier
+## bouton, si c'est A, cocherait ou décocherait déjà quelque chose.
+func _rechoisir() -> void:
+	if Manette.active and is_visible_in_tree() and _onglets.current_tab == TOUCHES and get_viewport().gui_get_focus_owner() == null:
+		_vibre.grab_focus()
 
 
 func attend_une_touche() -> bool:
@@ -157,7 +177,8 @@ func _dire_l_aide() -> void:
 		IMAGE: _bas.text = ("S'adapte à ton PC. En ce moment : %s." % GraphicsConfig.NOMS_QUALITE[GraphicsConfig.qualite]
 				if GraphicsConfig.auto else ["Pour les petits PC : sans brume ni halo, ombres plus simples.",
 				"Brume et ombres allégées.", "Le rendu prévu."][GraphicsConfig.qualite]) + " Seule l'image change, pas le jeu."
-		TOUCHES: _bas.text = "Clique sur une touche pour la changer. Les flèches et la manette marchent toujours."
+		TOUCHES: _bas.text = ("Touche au clavier ou à la souris pour revoir leurs touches." if Manette.active
+				else "Clique sur une touche pour la changer. Les flèches et la manette marchent toujours.")
 
 
 # --- Les trois onglets --------------------------------------------------------
@@ -291,9 +312,19 @@ func _choix(texte: String, groupe: ButtonGroup, choisir: Callable) -> Button:
 	return b
 
 
+## Le clavier, ou la manette dessinée si c'est elle qu'il a en main.
 func _onglet_touches() -> Control:
+	var pile := VBoxContainer.new()
+	pile.name = "Touches"
+	pile.add_theme_constant_override(&"separation", 2)
 	var defile := ScrollContainer.new()
-	defile.name = "Touches"
+	_clavier = defile
+	defile.name = "Clavier"
+	defile.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pile.add_child(defile)
+	_schema = SchemaManette.new()
+	_schema.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pile.add_child(_schema)
 	defile.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	defile.follow_focus = true
 	var marge := MarginContainer.new()
@@ -320,13 +351,18 @@ func _onglet_touches() -> Control:
 		b.pressed.connect(demander_touche.bind(action))
 		grille.add_child(b)
 		_touches[action] = b
-	grille.add_child(StyleMenu.texte("Vibrations de la manette", 24))
+	var rang := HBoxContainer.new()
+	rang.name = "Vibre"
+	rang.alignment = BoxContainer.ALIGNMENT_CENTER
+	rang.add_theme_constant_override(&"separation", 16)
+	pile.add_child(rang)
+	rang.add_child(StyleMenu.texte("Vibrations de la manette", 24))
 	_vibre = _case("Vibrations", func(oui: bool):
 		Manette.vibre = oui
 		Manette.vibrer(VibrationsOmbre.CHUTE, 0.15)      # on la sent tout de suite
 		ControlsConfig.save())
-	grille.add_child(_vibre)
-	return defile
+	rang.add_child(_vibre)
+	return pile
 
 
 func _grille(nom: String) -> GridContainer:
@@ -381,6 +417,10 @@ func _rafraichir() -> void:
 	_plein_ecran.set_pressed_no_signal(GraphicsConfig.plein_ecran)
 	_doux.set_pressed_no_signal(GraphicsConfig.eclairs_doux)
 	_vibre.set_pressed_no_signal(Manette.vibre)
+	_clavier.visible = not Manette.active
+	_schema.visible = Manette.active
+	_schema.queue_redraw()
+	(_vibre.get_parent() as Control).visible = Manette.active or not Input.get_connected_joypads().is_empty()
 	for action: StringName in _touches:
 		# Pas encore apprise : ni son nom ni sa touche, et on ne s'y arrête pas.
 		var b := _touches[action] as Button

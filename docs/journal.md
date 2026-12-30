@@ -2087,3 +2087,5 @@ Capture : `docs/screens/2026-12-29_reglages_images_par_seconde.jpg`.
 **Les éclairs doux : gardés.** Une case, décochée au départ, pour les yeux sensibles : le ciel blanchit trois fois moins et ne vacille plus. La lumière qui brûle garde sa force et son rythme. Capture : `docs/screens/2026-12-30_menu_eclairs_doux.jpg`.
 
 **Le carnet : gardé.** Dans la pause, on revoit les dessins qu'elle a déjà faits, et seulement ceux-là. Capture : `docs/screens/2026-12-30_menu_carnet.jpg`.
+
+**La manette dessinée : idée de Clément, gardée.** Il voulait voir une manette Xbox dans l'onglet Touches. Elle remplace la liste dès qu'on prend la manette, avec l'action de chaque bouton, et « ??? » pour ce qu'elle n'a pas appris. Un test a trouvé un défaut de l'IA : le premier appui sur A décochait les vibrations. Capture : `docs/screens/2026-12-30_menu_manette_dessinee.jpg`.

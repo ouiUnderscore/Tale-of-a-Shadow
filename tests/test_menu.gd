@@ -90,6 +90,41 @@ func _run() -> void:
 	Manette.vibre = true
 	ControlsConfig.load_saved()
 	_check(not Manette.vibre, "coupée, elle le reste au lancement suivant")
+	Manette.vibre = true
+	ControlsConfig.save()
+
+	# --- À la manette, l'onglet Touches montre la manette ---
+	var onglet := menu.get_node("Root").find_child("Touches", true, false)
+	var schema := onglet.get_node("Manette") as SchemaManette
+	var clavier := onglet.get_node("Clavier") as Control
+	menu.open_options(MenuReglages.TOUCHES)
+	await process_frame
+	_check(clavier.visible and not schema.visible, "au clavier, la liste des touches")
+	_presser_manette(JOY_BUTTON_A)
+	await process_frame
+	await process_frame
+	_check(schema.is_visible_in_tree() and not clavier.visible, "un bouton de la manette, et elle s'affiche")
+	_check(root.gui_get_focus_owner() == case_vibre and Manette.vibre, "la case des vibrations est choisie, et ce premier A ne l'a pas décochée")
+	var mots := schema.mots()
+	_check(mots[int(JOY_BUTTON_A)] == "Sauter" and mots[int(JOY_BUTTON_X)] == "Activer" and mots[int(JOY_BUTTON_B)] == "Se transformer"
+			and mots[int(JOY_BUTTON_LEFT_SHOULDER)] == "Sprinter" and mots[int(JOY_BUTTON_START)] == "Pause", "chaque bouton dit ce qu'il fait")
+	for bouton: int in mots:
+		_check(bouton in SchemaManette.PLACES, "le bouton %d a sa place sur le dessin" % bouton)
+	var su: Variant = Monde.etat.get("touche/etirer")
+	Monde.etat.erase("touche/etirer")
+	if not ControlsConfig.apprise(&"etirer"):
+		_check(schema.mots()[Manette.GACHETTE_D] == ControlsConfig.PAS_ENCORE, "ce qu'elle n'a pas appris reste caché")
+	Monde.etat["touche/etirer"] = true
+	_check(schema.mots()[Manette.GACHETTE_D] == "S'étirer", "une fois appris, son nom paraît")
+	if su == null:
+		Monde.etat.erase("touche/etirer")
+	var touche_clavier := InputEventKey.new()
+	touche_clavier.physical_keycode = KEY_F9
+	touche_clavier.pressed = true
+	Input.parse_input_event(touche_clavier)
+	await process_frame
+	await process_frame
+	_check(clavier.visible and not schema.visible and not Manette.active, "une touche du clavier, et la liste revient")
 	case_vibre.button_pressed = true
 
 	# Réaffecter « Sauter » sur J.
@@ -244,3 +279,11 @@ func _check(ok: bool, label: String) -> void:
 	print(("  ok   " if ok else "  FAIL ") + label)
 	if not ok:
 		_failures += 1
+
+
+func _presser_manette(numero: JoyButton) -> void:
+	for appuye in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = numero
+		e.pressed = appuye
+		Input.parse_input_event(e)
