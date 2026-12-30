@@ -148,6 +148,15 @@ func _run() -> void:
 	await _poser(PORTE)
 	await create_timer(0.9).timeout
 	_check(_piece._tonnerres > 0, "le tonnerre arrive après l'éclair, et la fait sursauter")
+	var ciel := {}
+	for doux: bool in [false, true]:
+		GraphicsConfig.eclairs_doux = doux
+		_piece.appliquer(T_ECLAT)
+		ciel[doux] = float(_piece._ciel.get_shader_parameter(&"eclair"))
+		_piece.appliquer(T_PROJECTEUR)
+		_check(_piece._projecteur.visible, "le projecteur garde son rythme")
+	GraphicsConfig.eclairs_doux = false
+	_check(ciel[false] == 1.0 and ciel[true] < 0.4, "éclairs doux : le ciel blanchit moins (%.2f au lieu de %.2f)" % [ciel[true], ciel[false]])
 	_piece.appliquer(_piece.depart_cycle)
 	await _aller(Vector3(3.0, 0.0, -12.6), int(_piece.periode * 60.0) * 2)
 	_check(_morte and not _dehors, "tout droit de la porte au portillon, on brûle")

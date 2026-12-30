@@ -284,7 +284,7 @@ func appliquer(t: float) -> void:
 	var avant := _niveau_eclair
 	_niveau_eclair = niveau_eclair(t) if rythme_actif else 0
 	if _ciel:
-		_ciel.set_shader_parameter(&"eclair", [0.0, 0.25, 1.0][_niveau_eclair])
+		_ciel.set_shader_parameter(&"eclair", GraphicsConfig.eclair([0.0, 0.25, 1.0][_niveau_eclair]))
 		_ciel.set_shader_parameter(&"trait", 1.0 if _niveau_eclair == 2 else 0.0)
 	if _niveau_eclair == 2 and avant != 2 and active:
 		if _ciel:

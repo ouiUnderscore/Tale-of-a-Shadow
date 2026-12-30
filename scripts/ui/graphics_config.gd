@@ -57,6 +57,10 @@ static var plein_ecran := false
 const LUMINOSITE_MIN := 0.8
 const LUMINOSITE_MAX := 1.3
 static var luminosite := 1.0
+## Pour les yeux sensibles : les éclairs montent moins haut et ne vacillent plus. Seul le
+## ciel et le blanc à l'écran changent, jamais une lumière qui brûle, ni son rythme.
+static var eclairs_doux := false
+const DOUCEUR_ECLAIR := 0.3
 ## Images par seconde au plus (0 : autant que l'écran en montre). La synchronisation avec
 ## l'écran reste toujours là : l'image ne se déchire pas. À 30, le PC chauffe moins.
 const LIMITES: Array[int] = [30, 60, 0]
@@ -155,6 +159,11 @@ static func appliquer(arbre: SceneTree, scene: Node = null) -> void:
 					else DisplayServer.WINDOW_MODE_WINDOWED)
 
 
+## La force d'un éclair de force `x`, selon ce que le joueur supporte.
+static func eclair(x: float) -> float:
+	return x * DOUCEUR_ECLAIR if eclairs_doux else x
+
+
 ## Applique la limite d'images. Un test, un film ou une capture va à sa propre vitesse.
 static func limiter() -> void:
 	if not est_un_outil():
@@ -193,6 +202,7 @@ static func sauver() -> void:
 	cfg.set_value(SECTION, "plein_ecran", plein_ecran)
 	cfg.set_value(SECTION, "images", limite)
 	cfg.set_value(SECTION, "luminosite", luminosite)
+	cfg.set_value(SECTION, "eclairs_doux", eclairs_doux)
 	cfg.save(chemin)
 
 
@@ -214,6 +224,7 @@ static func lire() -> void:
 	if limite not in LIMITES:
 		limite = 60
 	luminosite = clampf(float(cfg.get_value(SECTION, "luminosite", 1.0)), LUMINOSITE_MIN, LUMINOSITE_MAX)
+	eclairs_doux = bool(cfg.get_value(SECTION, "eclairs_doux", false))
 	auto = bool(cfg.get_value(SECTION, "auto", false))
 	if auto and cfg.get_value(SECTION, "carte", "") != RenderingServer.get_video_adapter_name():
 		choisir_auto()             # une autre carte : on repart d'elle

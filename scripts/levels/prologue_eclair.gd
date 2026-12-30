@@ -450,7 +450,7 @@ func _derouler(enchaine := false) -> void:
 	_flash(0.9)
 	_chaise_dans_la_lampe(true)
 	_foudre_vitre()
-	_eclair.light_energy = 7.0
+	_eclair.light_energy = 1.5 + GraphicsConfig.eclair(5.5)
 	_lacher_la_piece()
 	_ouvrir_la_fenetre()
 	_couper(Vector3(1.92, 1.42, -2.3), FENETRE + Vector3(0.05, -0.03, 0.0), 47.0)
@@ -960,7 +960,7 @@ func _lueur(energie: float, duree: float) -> void:
 
 func _flash_vitre(force: float, duree: float) -> void:
 	var t := _tw()
-	t.tween_method(func(x: float): _tempete.set_shader_parameter(&"eclair", x), force, 0.0, duree) \
+	t.tween_method(func(x: float): _tempete.set_shader_parameter(&"eclair", x), GraphicsConfig.eclair(force), 0.0, duree) \
 			.set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 
 
@@ -970,17 +970,17 @@ func _foudre_vitre() -> void:
 	var t := _tw().set_parallel(true)
 	t.tween_method(func(x: float): _tempete.set_shader_parameter(&"trait", x), 1.0, 0.0, 0.9) \
 			.set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-	t.tween_method(func(x: float): _tempete.set_shader_parameter(&"eclair", x), 1.0, 0.0, 1.2) \
+	t.tween_method(func(x: float): _tempete.set_shader_parameter(&"eclair", x), GraphicsConfig.eclair(1.0), 0.0, 1.2) \
 			.set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 
 
 ## Flash blanc à l'écran et surexposition, qui retombent.
 func _flash(force: float) -> void:
-	_voile.color = Color(1, 1, 1, force)
+	_voile.color = Color(1, 1, 1, GraphicsConfig.eclair(force))
 	var t := _tw().set_parallel(true)
 	t.tween_property(_voile, "color:a", 0.0, 0.7).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 	if _env:
-		_env.tonemap_exposure = _exposition * 3.0
+		_env.tonemap_exposure = _exposition * (1.0 + GraphicsConfig.eclair(2.0))
 		t.tween_property(_env, "tonemap_exposure", _exposition, 0.9).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 
 
@@ -990,8 +990,8 @@ func _rester_eclaire(duree: float) -> void:
 	_tw_eclair = t
 	t.tween_property(_eclair, "light_energy", 1.8, 0.25)
 	for k in 8:
-		t.tween_property(_eclair, "light_energy", randf_range(0.8, 2.6), 0.07)
-		t.tween_property(_eclair, "light_energy", randf_range(1.0, 1.8), 0.16)
+		t.tween_property(_eclair, "light_energy", 1.5 + GraphicsConfig.eclair(randf_range(-0.7, 1.1)), 0.07)
+		t.tween_property(_eclair, "light_energy", 1.5 + GraphicsConfig.eclair(randf_range(-0.5, 0.3)), 0.16)
 	t.tween_property(_eclair, "light_energy", 0.25, maxf(duree - 2.1, 0.3))
 
 
@@ -1695,8 +1695,8 @@ func _eclairer(energie: float, duree: float) -> void:
 		_tw_eclair.kill()
 	var t := _tw()
 	_tw_eclair = t
-	t.tween_property(_eclair, "light_energy", energie * 1.25, 0.07)
-	t.tween_property(_eclair, "light_energy", energie * 0.5, 0.09)
+	t.tween_property(_eclair, "light_energy", energie * (1.0 + GraphicsConfig.eclair(0.25)), 0.07)
+	t.tween_property(_eclair, "light_energy", energie * (1.0 - GraphicsConfig.eclair(0.5)), 0.09)
 	t.tween_property(_eclair, "light_energy", energie, 0.08)
 	for k in int((duree - 0.24) / 0.4):
 		t.tween_property(_eclair, "light_energy", energie * randf_range(0.82, 0.95), 0.2)
@@ -1719,8 +1719,9 @@ func _faire_sauter_le_plomb() -> void:
 			o.set_surface_override_material(0, mat)
 	var t := _tw()
 	for x: float in [0.55, 1.1, 0.4, 1.25]:
-		t.tween_method(_mettre_le_courant, x, x, 0.055)
-	t.tween_method(_mettre_le_courant, 1.6, 2.4, 0.06)
+		var y := 1.0 + GraphicsConfig.eclair(x - 1.0)
+		t.tween_method(_mettre_le_courant, y, y, 0.055)
+	t.tween_method(_mettre_le_courant, 1.0 + GraphicsConfig.eclair(0.6), 1.0 + GraphicsConfig.eclair(1.4), 0.06)
 	t.tween_callback(func() -> void: Son.jouer(&"fusible", null, 0.0, 0.0))
 	# La brume garde la lumière des images d'avant : sans cela, le noir met une demi-seconde.
 	t.tween_method(_mettre_le_courant, 0.0, 0.0, 0.02)

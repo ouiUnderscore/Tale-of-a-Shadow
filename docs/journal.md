@@ -2083,3 +2083,5 @@ Capture : `docs/screens/2026-12-29_reglages_images_par_seconde.jpg`.
 **La luminosité : gardée.** Un curseur de 80 à 130 % dans l'onglet Image. Seule l'image change, pas la lumière qui brûle. Capture : `docs/screens/2026-12-30_menu_luminosite.jpg`.
 
 **Les vibrations de la manette : gardées.** Elle vibre quand l'ombre brûle, pousse, tombe de haut ou disparaît, et une case les coupe. Jamais essayé avec une vraie manette.
+
+**Les éclairs doux : gardés.** Une case, décochée au départ, pour les yeux sensibles : le ciel blanchit trois fois moins et ne vacille plus. La lumière qui brûle garde sa force et son rythme. Capture : `docs/screens/2026-12-30_menu_eclairs_doux.jpg`.

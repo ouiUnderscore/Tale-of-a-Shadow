@@ -121,6 +121,17 @@ func _run() -> void:
 	GraphicsConfig.lire()
 	_check(is_equal_approx(GraphicsConfig.luminosite, 1.3), "et c'est gardé")
 
+	# --- Les éclairs doux ---
+	var doux := panneau.find_child("EclairsDoux", true, false) as CheckBox
+	_check(not doux.button_pressed and GraphicsConfig.eclair(1.0) == 1.0, "les éclairs, comme prévus au départ")
+	doux.button_pressed = true
+	GraphicsConfig.eclairs_doux = false
+	GraphicsConfig.lire()
+	_check(GraphicsConfig.eclairs_doux and GraphicsConfig.eclair(1.0) < 0.4, "éclairs doux : trois fois moins forts, et c'est gardé")
+	panneau.find_child("Defaults", true, false).emit_signal(&"pressed")
+	_check(not GraphicsConfig.eclairs_doux and is_equal_approx(GraphicsConfig.luminosite, 1.0), "« Par défaut » remet les éclairs et la luminosité")
+	GraphicsConfig.luminosite = 1.3
+
 	panneau.queue_free()
 	await process_frame
 	var pres := Environment.new()

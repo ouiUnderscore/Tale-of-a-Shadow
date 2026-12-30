@@ -25,6 +25,7 @@ var _luminosite: HSlider
 var _luminosite_texte: Label
 var _limites: Array[Button] = []
 var _plein_ecran: CheckBox
+var _doux: CheckBox
 var _vibre: CheckBox
 var _touches := {}                  # action → Button
 var _noms_touches := {}             # action → Label
@@ -141,6 +142,7 @@ func _par_defaut() -> void:
 			GraphicsConfig.choisir_auto()
 			GraphicsConfig.limite = 60
 			GraphicsConfig.luminosite = 1.0
+			GraphicsConfig.eclairs_doux = false
 			_image_changee()
 		TOUCHES:
 			ControlsConfig.reset_defaults()
@@ -247,7 +249,20 @@ func _onglet_image() -> Control:
 	_plein_ecran = _case("PleinEcran", func(oui: bool):
 		GraphicsConfig.plein_ecran = oui
 		_image_changee())
-	grille.add_child(_plein_ecran)
+	var cases := HBoxContainer.new()
+	cases.name = "Cases"
+	cases.add_theme_constant_override(&"separation", 16)
+	cases.add_child(_plein_ecran)
+	var trou := Control.new()
+	trou.custom_minimum_size.x = 30.0
+	cases.add_child(trou)
+	cases.add_child(StyleMenu.texte("Éclairs doux", 26))
+	_doux = _case("EclairsDoux", func(oui: bool):
+		GraphicsConfig.eclairs_doux = oui
+		GraphicsConfig.sauver()
+		_bas.text = "L'orage éblouit moins et ne clignote plus. La lumière brûle toujours pareil.")
+	cases.add_child(_doux)
+	grille.add_child(cases)
 	return grille
 
 
@@ -364,6 +379,7 @@ func _rafraichir() -> void:
 	for i in _limites.size():
 		_limites[i].set_pressed_no_signal(GraphicsConfig.LIMITES[i] == GraphicsConfig.limite)
 	_plein_ecran.set_pressed_no_signal(GraphicsConfig.plein_ecran)
+	_doux.set_pressed_no_signal(GraphicsConfig.eclairs_doux)
 	_vibre.set_pressed_no_signal(Manette.vibre)
 	for action: StringName in _touches:
 		# Pas encore apprise : ni son nom ni sa touche, et on ne s'y arrête pas.
