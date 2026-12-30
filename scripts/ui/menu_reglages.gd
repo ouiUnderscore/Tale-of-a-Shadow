@@ -25,6 +25,7 @@ var _luminosite: HSlider
 var _luminosite_texte: Label
 var _limites: Array[Button] = []
 var _plein_ecran: CheckBox
+var _vibre: CheckBox
 var _touches := {}                  # action → Button
 var _noms_touches := {}             # action → Label
 var _attendue: StringName = &""
@@ -143,6 +144,7 @@ func _par_defaut() -> void:
 			_image_changee()
 		TOUCHES:
 			ControlsConfig.reset_defaults()
+			Manette.vibre = true
 			ControlsConfig.save()
 	_rafraichir()
 
@@ -242,18 +244,23 @@ func _onglet_image() -> Control:
 	grille.add_child(Control.new())
 
 	grille.add_child(StyleMenu.texte("Plein écran", 26))
-	_plein_ecran = CheckBox.new()
-	_plein_ecran.name = "PleinEcran"
-	_plein_ecran.toggled.connect(func(oui: bool):
+	_plein_ecran = _case("PleinEcran", func(oui: bool):
 		GraphicsConfig.plein_ecran = oui
 		_image_changee())
-	# La case n'a pas de texte à colorer : c'est elle qui s'allume.
-	for etat: Array in [[_plein_ecran.focus_entered, "_vive"], [_plein_ecran.focus_exited, ""]]:
-		(etat[0] as Signal).connect(func():
-			_plein_ecran.add_theme_icon_override(&"unchecked", load("res://assets/ui/case_vide%s.svg" % etat[1]))
-			_plein_ecran.add_theme_icon_override(&"checked", load("res://assets/ui/case_cochee%s.svg" % etat[1])))
 	grille.add_child(_plein_ecran)
 	return grille
+
+
+func _case(nom: String, changer: Callable) -> CheckBox:
+	var c := CheckBox.new()
+	c.name = nom
+	c.toggled.connect(changer)
+	# La case n'a pas de texte à colorer : c'est elle qui s'allume.
+	for etat: Array in [[c.focus_entered, "_vive"], [c.focus_exited, ""]]:
+		(etat[0] as Signal).connect(func():
+			c.add_theme_icon_override(&"unchecked", load("res://assets/ui/case_vide%s.svg" % etat[1]))
+			c.add_theme_icon_override(&"checked", load("res://assets/ui/case_cochee%s.svg" % etat[1])))
+	return c
 
 
 func _choix(texte: String, groupe: ButtonGroup, choisir: Callable) -> Button:
@@ -298,6 +305,12 @@ func _onglet_touches() -> Control:
 		b.pressed.connect(demander_touche.bind(action))
 		grille.add_child(b)
 		_touches[action] = b
+	grille.add_child(StyleMenu.texte("Vibrations de la manette", 24))
+	_vibre = _case("Vibrations", func(oui: bool):
+		Manette.vibre = oui
+		Manette.vibrer(VibrationsOmbre.CHUTE, 0.15)      # on la sent tout de suite
+		ControlsConfig.save())
+	grille.add_child(_vibre)
 	return defile
 
 
@@ -351,6 +364,7 @@ func _rafraichir() -> void:
 	for i in _limites.size():
 		_limites[i].set_pressed_no_signal(GraphicsConfig.LIMITES[i] == GraphicsConfig.limite)
 	_plein_ecran.set_pressed_no_signal(GraphicsConfig.plein_ecran)
+	_vibre.set_pressed_no_signal(Manette.vibre)
 	for action: StringName in _touches:
 		# Pas encore apprise : ni son nom ni sa touche, et on ne s'y arrête pas.
 		var b := _touches[action] as Button

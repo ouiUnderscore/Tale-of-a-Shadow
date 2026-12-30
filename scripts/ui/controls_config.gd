@@ -120,6 +120,7 @@ static func save() -> void:
 	var cfg := ConfigFile.new()
 	for entry in ACTIONS:
 		cfg.set_value(SECTION, String(entry[0]), int(get_key(entry[0])))
+	cfg.set_value("manette", "vibre", Manette.vibre)
 	cfg.save(SAVE_PATH)
 
 
@@ -128,6 +129,7 @@ static func load_saved() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK:
 		return
+	Manette.vibre = bool(cfg.get_value("manette", "vibre", true))
 	for entry in ACTIONS:
 		var key: int = cfg.get_value(SECTION, String(entry[0]), KEY_NONE)
 		if key != KEY_NONE:

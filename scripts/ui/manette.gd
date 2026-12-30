@@ -28,6 +28,9 @@ const GACHETTES := {&"xbox": ["LT", "RT"], &"playstation": ["L2", "R2"], &"ninte
 
 static var active := false
 static var marque: StringName = &"xbox"
+## Réglage du joueur : la manette vibre, ou pas (enregistré par ControlsConfig).
+static var vibre := true
+static var _appareil := 0
 static var _ici: Manette
 
 
@@ -54,6 +57,7 @@ func _input(event: InputEvent) -> void:
 			_passer(false)
 	elif event is InputEventJoypadButton and event.is_pressed() \
 			or event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > STICK_MIN:
+		_appareil = event.device
 		marque = marque_de(Input.get_joy_name(event.device))
 		_passer(true)
 
@@ -63,6 +67,13 @@ func _passer(manette: bool) -> void:
 		return
 	active = manette
 	change.emit()
+
+
+## Fait vibrer la manette du joueur, si c'est elle qu'il a en main. `force` : le petit
+## moteur (x) et le gros (y).
+static func vibrer(force: Vector2, duree: float) -> void:
+	if active and vibre:
+		Input.start_joy_vibration(_appareil, clampf(force.x, 0.0, 1.0), clampf(force.y, 0.0, 1.0), duree)
 
 
 static func marque_de(nom: String) -> StringName:

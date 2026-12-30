@@ -420,6 +420,9 @@ func _ready() -> void:
 	marches.ombre = self
 	_halo.visible = show_halo
 	_apply_morph(0.0)
+	var vibrations := VibrationsOmbre.new()
+	vibrations.name = &"Vibrations"
+	add_child(vibrations)
 	var sons := SonsOmbre.new()
 	sons.name = &"SonsOmbre"
 	add_child(sons)

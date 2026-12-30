@@ -2081,3 +2081,5 @@ Capture : `docs/screens/2026-12-29_reglages_images_par_seconde.jpg`.
 **Les boutons de la manette à l'écran : gardé.** L'écran montre les boutons de l'appareil qu'on vient d'utiliser, aux noms de la marque. « S'étirer » passe de RB à la gâchette droite. Capture : `docs/screens/2026-12-30_interface_boutons_manette.jpg`.
 
 **La luminosité : gardée.** Un curseur de 80 à 130 % dans l'onglet Image. Seule l'image change, pas la lumière qui brûle. Capture : `docs/screens/2026-12-30_menu_luminosite.jpg`.
+
+**Les vibrations de la manette : gardées.** Elle vibre quand l'ombre brûle, pousse, tombe de haut ou disparaît, et une case les coupe. Jamais essayé avec une vraie manette.

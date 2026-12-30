@@ -39,6 +39,8 @@ func _run() -> void:
 	# Rétrécissement : 0,5 s dans la lumière -> environ la moitié de l'encre.
 	await _place(LIT, 30)
 	_check(_shadow.is_lit, "éclairée à découvert près de la lampe")
+	var vibre := _shadow.get_node("Vibrations") as VibrationsOmbre
+	_check(vibre.force().x > 0.15, "la manette grésille (%s)" % vibre.force())
 	_check(_shadow.form == ShadowController.Form.FLAT, "forme plate dans la lumière")
 	_check(_shadow.ink > 0.35 and _shadow.ink < 0.65, "0,5 s de lumière : encre ≈ 0,5 (%.2f)" % _shadow.ink)
 	var v := _shadow.get_node("Visual") as Node3D
@@ -51,6 +53,7 @@ func _run() -> void:
 	_check(_shadow.ink > 0.95, "0,6 s de noir : taille revenue (%.2f)" % _shadow.ink)
 	await _frames(40)
 	_check(_shadow._vapeur.volent() == 0, "à l'abri, plus une goutte ne part")
+	_check(vibre.force() == Vector2.ZERO, "et la manette se tait")
 	_check(not _shadow.is_room_dark(), "pièce 2 : la lampe est une source de lumière active")
 	# Transformation : selon la lumière reçue, pas selon la pièce.
 	_check(_shadow.can_transform(), "à l'abri de la lampe (noir total) : transformation possible")

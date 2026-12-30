@@ -83,6 +83,15 @@ func _run() -> void:
 	_check(not ControlsConfig.apprise(&"grab") and not ControlsConfig.apprise(&"etirer"), "nouvelle partie : tout est à réapprendre")
 	ControlsConfig.apprendre(&"grab")
 
+	# Les vibrations de la manette se coupent, et c'est gardé.
+	var case_vibre := menu.get_node("Root").find_child("Vibrations", true, false) as CheckBox
+	_check(case_vibre.button_pressed and Manette.vibre, "la manette vibre au départ")
+	case_vibre.button_pressed = false
+	Manette.vibre = true
+	ControlsConfig.load_saved()
+	_check(not Manette.vibre, "coupée, elle le reste au lancement suivant")
+	case_vibre.button_pressed = true
+
 	# Réaffecter « Sauter » sur J.
 	menu.begin_rebind(&"jump")
 	_check(menu.is_waiting_for_key(), "attend une touche")
