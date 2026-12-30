@@ -69,6 +69,24 @@ func _run() -> void:
 	await _attendre(1.0)
 	_check(_esprit._derape < 0.05 and absf(_patte("L").y) < 0.012, "puis elle se tient")
 
+	print("— Presque plus d'encre, elle se traîne")
+	Input.action_press(&"move_left")
+	await _attendre(0.6)
+	var frais := await _levee()
+	var oreille: Vector3 = _esprit._oreilles_pose["Ear_1_L"]
+	_ombre.regen_time = 1e6
+	_ombre._set_ink(0.08)
+	await _attendre(0.8)
+	var lasse := await _levee()
+	_check(absf(_vitesse() - _ombre.human_speed) < 0.05, "même vitesse qu'avant (%.2f m/s)" % _vitesse())
+	_check(lasse < 0.6 * frais, "ses pattes rasent le sol (%.3f m, au lieu de %.3f)" % [lasse, frais])
+	_check(_esprit._angles["Spine"].x < -0.2, "le dos rond (%.2f)" % _esprit._angles["Spine"].x)
+	_check((_esprit._oreilles_pose["Ear_1_L"] as Vector3).distance_to(oreille) > 0.6, "les oreilles pendent")
+	Input.action_release(&"move_left")
+	_ombre.regen_time = 1.0
+	await _attendre(3.0)
+	_check(_ombre.ink == 1.0 and _esprit._las == 0.0, "l'encre revenue, elle se redresse")
+
 	print("— Ses humeurs dans les oreilles")
 	for h in [[&"peur", 1.0, "couchées par la peur"], [&"curieuse", -0.2, "dressées par la curiosité"]]:
 		_ombre.humeur.montrer(h[0], 1.5)
@@ -143,6 +161,15 @@ func _regarder_les_pattes(court: bool) -> void:
 	_check(minf(devant["L"], devant["R"]) > 0.15, "chacune passe devant elle (%.2f, %.2f)" % [devant["L"], devant["R"]])
 	_check(maxf(derriere["L"], derriere["R"]) < (0.05 if court else -0.1), "puis derrière (%.2f, %.2f)" % [derriere["L"], derriere["R"]])
 	_check(enfonce > -0.012, "elles n'entrent pas dans le sol (%.3f)" % enfonce)
+
+
+## Pendant une seconde de marche : à quelle hauteur monte une patte, à l'échelle 1.
+func _levee() -> float:
+	var haut := 0.0
+	for i in 60:
+		await process_frame
+		haut = maxf(haut, maxf(_patte("L").y, _patte("R").y) / 0.2)
+	return haut
 
 
 ## Le dessous d'une patte (monde).

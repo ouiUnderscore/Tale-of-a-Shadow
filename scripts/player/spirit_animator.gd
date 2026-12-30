@@ -52,6 +52,7 @@ var _haut_action := 0.0
 var _ressort := 0.0               # étirée (> 0) ou écrasée (< 0), comme un ressort
 var _elan_ressort := 0.0
 var _demarche := Demarche.new()
+var _las := 0.0                   # 1 : presque plus d'encre, elle se traîne
 var _echarpe := EcharpeOmbre.new()
 var _last_yaw: float = 0.0
 var _blink_in: float = 2.0
@@ -205,6 +206,15 @@ var _eyes: Array[Node3D] = []
 var _mats_yeux: Array = []
 var _appuis: Array = []           # [os, point dans l'os, rayon]
 ## La demi-largeur d'un œil, et de combien il dépasse de la capuche (repère de l'os).
+## Sous un tiers d'encre, sa pose change ; à un dixième, elle n'en peut plus.
+## À l'abri, l'encre revient en une seconde : elle, elle met un peu plus à se redresser.
+const ENCRE_LASSE := 0.34
+const ENCRE_A_BOUT := 0.1
+const LASSE_VIENT := 3.0
+const LASSE_PART := 0.55
+## Ce que la fatigue ajoute à ses oreilles : elles pendent.
+const LASSE := {"Ear_1_": Vector3(0.35, 0, -0.95), "Ear_2_": Vector3(0, 0, -0.6)}
+
 const DEMI_OEIL := 0.05
 const DEVANT_OEIL := 0.004
 ## Du poignet au bout de sa moufle (m, dans le modèle).
@@ -357,10 +367,12 @@ func _process(delta: float) -> void:
 	# À reculons, les jambes repassent la foulée à l'envers.
 	if on_floor and _demarche.avancer(delta, speed / e, gait, recule):
 		pas_pose.emit(gait)
+	_se_lasser(delta)
 	_bouge = move_toward(_bouge, 1.0 if speed > 0.05 else 0.0, delta * 4.0)
 	var moving := _bouge
 	var course := _demarche.course * moving
-	var swing := _demarche.balancier() * moving
+	var lasse := _las * (1.0 - _air) * (1.0 - _poids)
+	var swing := _demarche.balancier() * moving * (1.0 - 0.45 * lasse)
 	_air = lerpf(_air, 0.0 if on_floor else 1.0, k)
 	# Réception : à l'atterrissage, elle s'écrase un instant, les oreilles retombent.
 	if on_floor and not _au_sol_avant:
@@ -381,7 +393,7 @@ func _process(delta: float) -> void:
 
 	# Penchée en avant en courant (vers -Z, l'avant du modèle) : elle part et s'arrête
 	# un peu trop, comme sur un ressort.
-	var penche_corps := -0.13 * moving - 0.36 * course + 0.34 * _derape
+	var penche_corps := -0.13 * moving - 0.36 * course + 0.34 * _derape - 0.1 * lasse
 	penche_corps = lerpf(penche_corps, lerpf(-0.14 - 0.3 * moving * (1.0 - 0.6 * absf(_cote)), -0.05 + 0.3 * moving, _tire), effort)
 	_elan_lean += ((penche_corps - _lean) * 130.0 - _elan_lean * lerpf(13.0, 22.0, effort)) * minf(delta, 0.03)
 	_lean += _elan_lean * minf(delta, 0.03)
@@ -447,13 +459,16 @@ func _process(delta: float) -> void:
 		ecart = lerpf(ecart, -0.1 * sgn, effort)
 		coude = lerpf(coude, lerpf(0.45, 0.12, moving) + 0.12 * absf(sin(TAU * _demarche.phase)) * moving, effort)
 		main = lerpf(main, -1.0, effort)
+		# Lasse, ils pendent devant elle.
+		bras += 0.42 * lasse * (1.0 - effort) * (1.0 - course)
+		ecart *= 1.0 - 0.6 * lasse * (1.0 - effort)
 		_pose("UpperArm_" + c, Vector3(bras, 0, ecart), lerpf(k, 1.0 - exp(-22.0 * delta), maxf(moving, _air)))
 		_pose("Forearm_" + c, Vector3(coude, 0, 0), k)
 		_pose("Hand_" + c, Vector3(main, 0, 0), k)
 
 	# Tronc : respiration, torsion contraire aux hanches en marchant, buste qui
 	# se ramasse à la réception.
-	_pose("Spine", Vector3(souffle * 0.035 * calme + rec * 0.3 - 0.1 * course, swing * 0.24 * (1.0 - 0.4 * course), -appui * 0.04), lerpf(k, 1.0, pas * 0.6))
+	_pose("Spine", Vector3(souffle * (0.035 + 0.06 * lasse) * calme + rec * 0.3 - 0.1 * course - 0.34 * lasse, swing * 0.24 * (1.0 - 0.4 * course), -appui * 0.04), lerpf(k, 1.0, pas * 0.6))
 	# Tête : au repos, elle regarde autour d'elle (créature curieuse), penche ;
 	# en marche, elle compense la torsion et regarde devant.
 	_regard_dans -= delta
@@ -466,7 +481,7 @@ func _process(delta: float) -> void:
 				clampf(humeur.tangage() * 0.6, -0.35, 0.35))
 	_regard = _regard.lerp(_regard_cible * (1.0 - moving), 1.0 - exp(-(5.0 if humeur else 3.0) * delta))
 	var penche := sin(_time * 0.45) * 0.16 * calme * (1.0 - moving)
-	_pose("Head", Vector3(-_lean * 0.7 - 0.2 * falling + 0.15 * rising + _regard.y - rec * 0.2,
+	_pose("Head", Vector3(-_lean * 0.7 - 0.2 * falling + 0.15 * rising + _regard.y - rec * 0.2 - 0.12 * lasse,
 			_regard.x - swing * 0.16, penche - _roulis * 0.6 - 0.05 * sin(TAU * _demarche.phase) * moving), k)
 
 	# Le corps se pose sur ce qu'il a de plus bas ; en marche, la foulée décide.
@@ -490,6 +505,14 @@ func _process(delta: float) -> void:
 	_tremper()
 
 	_update_blink(delta)
+
+
+## Il n'y a pas de barre de vie : c'est son corps qui dit combien d'encre il lui reste.
+func _se_lasser(delta: float) -> void:
+	var encre: Variant = _body.get(&"ink")
+	var but := 1.0 - smoothstep(ENCRE_A_BOUT, ENCRE_LASSE, float(encre)) if encre != null else 0.0
+	_las = move_toward(_las, but, delta * (LASSE_VIENT if but > _las else LASSE_PART))
+	_demarche.las = _las
 
 
 func _pousser_les_oreilles(v: Vector2) -> void:
@@ -530,6 +553,7 @@ func _poser_les_oreilles(pose: Dictionary, part: float, delta: float) -> void:
 		for n in 2:
 			var nom := "Ear_%d_%s" % [n + 1, c]
 			var but := (_valeur(pose, nom) * part).lerp(_valeur(_geste, nom), _geste_part)
+			but += _valeur(LASSE, nom) * _las * (1.0 - part) * (1.0 - _geste_part)
 			if i == 1 and n == 1:
 				but += PLIEE * (1.0 - _dresse) * (1.0 - _capuche_tenue)
 			_oreilles_pose[nom] = (_oreilles_pose.get(nom, Vector3.ZERO) as Vector3).lerp(but, k)

@@ -23,6 +23,9 @@ const PIED_EN_L_AIR := [[0.0, 0.0], [0.3, -0.75], [0.78, 0.95], [1.0, 1.05]]
 var phase := 0.0
 ## 0 : la marche ; 1 : la course.
 var course := 0.0
+## 1 : à bout d'encre, elle traîne les pattes (réglé par SpiritAnimator). La même
+## vitesse, en pas plus petits et plus bas.
+var las := 0.0
 
 var _foulee := 0.6
 var _portee := 0.25
@@ -53,7 +56,7 @@ func mesurer(os: Skeleton3D, taille: float) -> void:
 ## Avance de `delta` s à la vitesse `v` (m/s à l'échelle 1) ; vrai si une patte se pose.
 func avancer(delta: float, v: float, allure: float, recule: bool) -> bool:
 	course = smoothstep(0.6, 0.95, allure)
-	_foulee = FOULEE.x + FOULEE.y * v
+	_foulee = (FOULEE.x + FOULEE.y * v) * (1.0 - 0.24 * _traine())
 	_portee = minf(_foulee * 0.55, lerpf(PORTEE.x, PORTEE.y, course))
 	_appui = _portee / _foulee
 	var avant := phase
@@ -61,9 +64,14 @@ func avancer(delta: float, v: float, allure: float, recule: bool) -> bool:
 	return v > 0.05 and floori(avant * 2.0) != floori(phase * 2.0)
 
 
+## Ce qu'elle traîne les pattes : en marchant, pas en courant.
+func _traine() -> float:
+	return las * (1.0 - 0.7 * course)
+
+
 ## Le corps monte et descend : au plus bas au milieu de l'appui, au plus haut en l'air.
 func hauteur() -> float:
-	return -lerpf(0.02, 0.05, course) - lerpf(0.032, 0.06, course) * cos(TAU * (phase * 2.0 - _appui))
+	return -lerpf(0.02, 0.05, course) - 0.03 * _traine() - lerpf(0.032, 0.06, course) * cos(TAU * (phase * 2.0 - _appui))
 
 
 ## 1 quand la jambe gauche est devant, -1 quand c'est la droite.
@@ -84,8 +92,9 @@ func jambe(gauche: bool, penche: float, haut: float, vers: Vector2) -> Array[Vec
 	else:
 		var s := (p - _appui) / (1.0 - _appui)
 		but.x = _portee * (2.0 * smoothstep(0.0, 0.88, s) - 1.0)
-		but.y += lerpf(0.11, 0.2, course) * sin(PI * pow(s, 0.8))
+		but.y += lerpf(0.11, 0.2, course) * (1.0 - 0.8 * _traine()) * sin(PI * pow(s, 0.8))
 		pied = _suivre(PIED_EN_L_AIR, s)
+	pied *= 1.0 - 0.7 * _traine()
 	var cote := but.x * vers.y
 	but.x *= vers.x
 	# La hanche, une fois le corps penché ; la patte se pose autour d'elle.
