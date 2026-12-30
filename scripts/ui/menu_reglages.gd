@@ -21,6 +21,8 @@ var _auto: Button
 var _qualites: Array[Button] = []
 var _rendu: HSlider
 var _rendu_texte: Label
+var _luminosite: HSlider
+var _luminosite_texte: Label
 var _limites: Array[Button] = []
 var _plein_ecran: CheckBox
 var _touches := {}                  # action → Button
@@ -137,6 +139,7 @@ func _par_defaut() -> void:
 		IMAGE:
 			GraphicsConfig.choisir_auto()
 			GraphicsConfig.limite = 60
+			GraphicsConfig.luminosite = 1.0
 			_image_changee()
 		TOUCHES:
 			ControlsConfig.reset_defaults()
@@ -212,6 +215,17 @@ func _onglet_image() -> Control:
 	grille.add_child(_rendu)
 	_rendu_texte = _pourcent()
 	grille.add_child(_rendu_texte)
+
+	grille.add_child(StyleMenu.texte("Luminosité", 26))
+	_luminosite = _curseur(GraphicsConfig.LUMINOSITE_MIN, GraphicsConfig.LUMINOSITE_MAX)
+	_luminosite.name = "Luminosite"
+	_luminosite.value_changed.connect(func(v: float):
+		GraphicsConfig.luminosite = v
+		_image_changee()
+		_bas.text = "Monte un peu si tu perds les coins sombres de vue. La lumière brûle toujours pareil.")
+	grille.add_child(_luminosite)
+	_luminosite_texte = _pourcent()
+	grille.add_child(_luminosite_texte)
 
 	grille.add_child(StyleMenu.texte("Images/seconde", 26))
 	var vitesses := HBoxContainer.new()
@@ -332,6 +346,8 @@ func _rafraichir() -> void:
 		_qualites[i].set_pressed_no_signal(not GraphicsConfig.auto and i == GraphicsConfig.qualite)
 	_rendu.set_value_no_signal(GraphicsConfig.rendu)
 	_rendu_texte.text = "%d %%" % roundi(GraphicsConfig.rendu * 100.0)
+	_luminosite.set_value_no_signal(GraphicsConfig.luminosite)
+	_luminosite_texte.text = "%d %%" % roundi(GraphicsConfig.luminosite * 100.0)
 	for i in _limites.size():
 		_limites[i].set_pressed_no_signal(GraphicsConfig.LIMITES[i] == GraphicsConfig.limite)
 	_plein_ecran.set_pressed_no_signal(GraphicsConfig.plein_ecran)

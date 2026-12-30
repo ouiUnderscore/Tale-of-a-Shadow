@@ -52,6 +52,11 @@ static var qualite: Qualite = Qualite.HAUT
 ## Résolution de rendu choisie (le préréglage la règle, le curseur l'ajuste).
 static var rendu: float = 0.75
 static var plein_ecran := false
+## Luminosité de l'image, pour s'accorder à l'écran du joueur (1 : le rendu prévu). Bornes
+## serrées : plus bas, le noir total avale tout ; plus haut, la pénombre ne se voit plus.
+const LUMINOSITE_MIN := 0.8
+const LUMINOSITE_MAX := 1.3
+static var luminosite := 1.0
 ## Images par seconde au plus (0 : autant que l'écran en montre). La synchronisation avec
 ## l'écran reste toujours là : l'image ne se déchire pas. À 30, le PC chauffe moins.
 const LIMITES: Array[int] = [30, 60, 0]
@@ -174,6 +179,9 @@ static func _appliquer_environnement(env: Environment, p: Dictionary) -> void:
 	env.volumetric_fog_enabled = bool(env.get_meta(&"origine_brouillard")) and p["brouillard"]
 	env.glow_enabled = bool(env.get_meta(&"origine_halo")) and p["halo"]
 	env.ssao_enabled = bool(env.get_meta(&"origine_contact")) and p["contact"]
+	# Sur l'image finie : l'exposition, elle, appartient aux pièces, qui la font varier.
+	env.adjustment_enabled = not is_equal_approx(luminosite, 1.0)
+	env.adjustment_brightness = luminosite
 
 
 static func sauver() -> void:
@@ -184,6 +192,7 @@ static func sauver() -> void:
 	cfg.set_value(SECTION, "rendu", rendu)
 	cfg.set_value(SECTION, "plein_ecran", plein_ecran)
 	cfg.set_value(SECTION, "images", limite)
+	cfg.set_value(SECTION, "luminosite", luminosite)
 	cfg.save(chemin)
 
 
@@ -204,6 +213,7 @@ static func lire() -> void:
 	limite = int(cfg.get_value(SECTION, "images", 60))
 	if limite not in LIMITES:
 		limite = 60
+	luminosite = clampf(float(cfg.get_value(SECTION, "luminosite", 1.0)), LUMINOSITE_MIN, LUMINOSITE_MAX)
 	auto = bool(cfg.get_value(SECTION, "auto", false))
 	if auto and cfg.get_value(SECTION, "carte", "") != RenderingServer.get_video_adapter_name():
 		choisir_auto()             # une autre carte : on repart d'elle

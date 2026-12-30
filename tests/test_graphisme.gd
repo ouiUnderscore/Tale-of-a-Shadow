@@ -111,8 +111,26 @@ func _run() -> void:
 		_check(GraphicsConfig.images_max(cas[0], cas[1]) == cas[2], "limite %d sur un écran à %s Hz : %d" % cas)
 	_check(Engine.max_fps == 0, "un test ou un film n'est pas freiné")
 
+	# --- La luminosité ---
+	var curseur := panneau.find_child("Luminosite", true, false) as HSlider
+	_check(is_equal_approx(curseur.value, 1.0), "luminosité à 100 % au départ")
+	GraphicsConfig.choisir_auto()
+	curseur.value = 2.0
+	_check(is_equal_approx(GraphicsConfig.luminosite, 1.3) and GraphicsConfig.auto, "au plus 130 %, sans quitter « Auto »")
+	GraphicsConfig.luminosite = 1.0
+	GraphicsConfig.lire()
+	_check(is_equal_approx(GraphicsConfig.luminosite, 1.3), "et c'est gardé")
+
 	panneau.queue_free()
 	await process_frame
+	var pres := Environment.new()
+	pres.tonemap_exposure = 2.4
+	GraphicsConfig._appliquer_environnement(pres, GraphicsConfig.PREREGLAGES[Q.HAUT])
+	_check(pres.adjustment_enabled and is_equal_approx(pres.adjustment_brightness, 1.3) and is_equal_approx(pres.tonemap_exposure, 2.4),
+			"l'image s'éclaircit, l'exposition de la pièce ne bouge pas")
+	GraphicsConfig.luminosite = 1.0
+	GraphicsConfig._appliquer_environnement(pres, GraphicsConfig.PREREGLAGES[Q.HAUT])
+	_check(not pres.adjustment_enabled, "à 100 %, c'est le rendu prévu")
 	_oublier()
 
 	# --- Ce que chaque qualité allège, et ce qui ne doit plus alourdir le jeu ---

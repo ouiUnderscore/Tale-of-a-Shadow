@@ -2079,3 +2079,5 @@ Capture : `docs/screens/2026-12-29_reglages_images_par_seconde.jpg`.
 **Sa démarche quand elle est à bout : gardée.** Sous un tiers d'encre, ses oreilles tombent, son dos s'arrondit et ses pieds traînent, à la même vitesse : il n'y a pas de barre de vie, c'est son corps qui le dit. Au salon, de loin, on ne voit guère que son dos courbé. Capture : `docs/screens/2026-12-30_ombre_a_bout_d_encre.jpg` (à gauche, en forme).
 
 **Les boutons de la manette à l'écran : gardé.** L'écran montre les boutons de l'appareil qu'on vient d'utiliser, aux noms de la marque. « S'étirer » passe de RB à la gâchette droite. Capture : `docs/screens/2026-12-30_interface_boutons_manette.jpg`.
+
+**La luminosité : gardée.** Un curseur de 80 à 130 % dans l'onglet Image. Seule l'image change, pas la lumière qui brûle. Capture : `docs/screens/2026-12-30_menu_luminosite.jpg`.
